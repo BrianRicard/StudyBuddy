@@ -52,7 +52,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -73,7 +75,9 @@ import com.studybuddy.core.ui.adaptive.ContentConstraint
 import com.studybuddy.core.ui.adaptive.LayoutType
 import com.studybuddy.core.ui.adaptive.LocalLayoutType
 import com.studybuddy.core.ui.adaptive.TwoPaneLayout
+import com.studybuddy.core.ui.theme.LocalAccessibilityConfig
 import com.studybuddy.core.ui.theme.StudyBuddyTheme
+import com.studybuddy.core.ui.theme.SyllableHighlighter
 import com.studybuddy.feature.poems.detail.ModelDownloadSheet
 import com.studybuddy.feature.poems.detail.ResultBottomSheet
 import com.studybuddy.feature.poems.detail.ResultContent
@@ -517,17 +521,19 @@ private fun PoemLines(
 ) {
     val wordsByLine = state.words.groupBy { it.lineIndex }
     val hasScoring = state.recordingState == RecordingState.SCORED
+    val a11y = LocalAccessibilityConfig.current
+    var focusedLineIndex by remember { mutableIntStateOf(0) }
 
     LazyColumn(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(if (a11y.dyslexiaMode) 10.dp else 4.dp),
     ) {
         item {
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = poem.author,
                 style = MaterialTheme.typography.titleSmall,
-                fontStyle = FontStyle.Italic,
+                fontStyle = if (a11y.dyslexiaMode) FontStyle.Normal else FontStyle.Italic,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(modifier = Modifier.height(16.dp))
@@ -535,6 +541,8 @@ private fun PoemLines(
 
         itemsIndexed(poem.lines) { index, _ ->
             val lineWords = wordsByLine[index] ?: emptyList()
+            val isRulerFocused = a11y.readingRulerEnabled && !state.isReadingAloud && index == focusedLineIndex
+            val isRulerDimmed = a11y.readingRulerEnabled && !state.isReadingAloud && index != focusedLineIndex
             if (hasScoring) {
                 PoemLineWords(
                     words = lineWords,
@@ -545,8 +553,16 @@ private fun PoemLines(
             } else {
                 PoemLineItem(
                     line = lineWords.joinToString(" ") { it.text },
-                    isHighlighted = state.isReadingAloud && index == state.currentReadLine,
+                    isHighlighted = (state.isReadingAloud && index == state.currentReadLine) || isRulerFocused,
+                    isRulerHighlight = isRulerFocused,
+                    isDimmed = isRulerDimmed,
+                    syllableHighlight = a11y.syllableHighlightEnabled,
+                    rulerColor = a11y.readingOverlayTint.rulerHighlightColor,
                     textStyle = poemTextStyle,
+                    onClick = {
+                        focusedLineIndex = index
+                        lineWords.firstOrNull()?.let { onIntent(PoemDetailIntent.TapWord(it.globalIndex)) }
+                    },
                 )
             }
         }
@@ -724,13 +740,18 @@ private fun MicFab(
 private fun PoemLineItem(
     line: String,
     isHighlighted: Boolean,
+    isRulerHighlight: Boolean = false,
+    isDimmed: Boolean = false,
+    syllableHighlight: Boolean = false,
+    rulerColor: Color = Color(0xFFFFF59D).copy(alpha = 0.45f),
     textStyle: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyLarge,
+    onClick: () -> Unit = {},
 ) {
     val backgroundColor by animateColorAsState(
-        targetValue = if (isHighlighted) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.background
+        targetValue = when {
+            isRulerHighlight -> rulerColor
+            isHighlighted -> MaterialTheme.colorScheme.primaryContainer
+            else -> Color.Transparent
         },
         label = "lineHighlight",
     )
@@ -738,19 +759,28 @@ private fun PoemLineItem(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(backgroundColor)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .alpha(if (isDimmed) 0.42f else 1f),
     ) {
-        Text(
-            text = line,
-            style = textStyle,
-            color = if (isHighlighted) {
-                MaterialTheme.colorScheme.onPrimaryContainer
-            } else {
-                MaterialTheme.colorScheme.onBackground
-            },
-        )
+        if (syllableHighlight) {
+            Text(
+                text = SyllableHighlighter.formatLine(line),
+                style = textStyle,
+            )
+        } else {
+            Text(
+                text = line,
+                style = textStyle,
+                color = if (isHighlighted && !isRulerHighlight) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onBackground
+                },
+            )
+        }
     }
 }
 

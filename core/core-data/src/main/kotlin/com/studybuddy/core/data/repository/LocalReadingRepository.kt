@@ -61,22 +61,13 @@ class LocalReadingRepository @Inject constructor(
     override suspend fun isNextTierUnlocked(
         currentTier: Int,
         language: String,
-    ): Boolean {
-        if (currentTier <= 1) return true
-        val previousTier = currentTier - 1
-        val passedCount = readingDao.getPassedPassageIds(
-            tier = previousTier,
-            language = language.uppercase(),
-            minAccuracy = TIER_UNLOCK_ACCURACY,
-        ).size
-        return passedCount >= TIER_UNLOCK_COUNT
-    }
+    ): Boolean = currentTier in 1..4
 
     override suspend fun loadContentIfNeeded(language: String) {
-        val existingCount = readingDao.getPassageCount(language.uppercase())
-        if (existingCount > 0) return
-
         val content = contentLoader.loadPassages(language)
+        val existingCount = readingDao.getPassageCount(language.uppercase())
+        if (existingCount >= content.passages.size) return
+
         val passageEntities = content.passages.map { passage ->
             ReadingPassageEntity(
                 id = passage.id,

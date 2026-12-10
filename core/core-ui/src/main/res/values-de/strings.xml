@@ -840,4 +840,54 @@
         <item quantity="one">%d Tag in Folge</item>
         <item quantity="other">%d Tage in Folge</item>
     </plurals>
+
+    <!-- Redesign: Navigation, Startseite, Einmaleins, Shop & Schrank -->
+    <string name="nav_shop">Shop</string>
+    <string name="home_brand_title">StudyBuddy</string>
+    <string name="home_style_avatar">Stylen</string>
+    <string name="home_multiplication_spotlight_title">Einmaleins-Garten</string>
+    <string name="home_multiplication_spotlight_subtitle">Übe das Einmaleins von ×2 bis ×12</string>
+    <plurals name="home_tables_due_subtitle">
+        <item quantity="one">%d Reihe heute zum Gießen bereit</item>
+        <item quantity="other">%d Reihen heute zum Gießen bereit</item>
+    </plurals>
+    <string name="math_mult_quick_title">Schnelles Einmaleins</string>
+    <string name="math_mult_preset_warmup">×2–×5 Aufwärmen</string>
+    <string name="math_mult_preset_focus">×6–×9 Fokus</string>
+    <string name="math_mult_preset_master">×2–×12 Profi</string>
+    <string name="math_quit_session">Beenden</string>
+    <string name="avatar_tab_characters">Begleiter</string>
+    <string name="avatar_tab_hats">Hüte</string>
+    <string name="avatar_tab_face">Brillen</string>
+    <string name="avatar_tab_outfits">Outfits</string>
+    <string name="avatar_tab_pets">Tiere</string>
+    <string name="avatar_hat_not_supported_hint">Dieser Begleiter trägt schon seinen eigenen Hut! Wechsle den Begleiter, um Hüte anzuprobieren.</string>
+    <string name="rewards_closet_shortcut">Schrank</string>
+    <string name="rewards_featured_avatars_section">Neue Sternen-Avatare</string>
+
+    <!-- Lese- & Schreibhilfe (Legasthenie & Dysgraphie) -->
+    <string name="settings_accessibility_section">Lese- &amp; Schreibhilfe</string>
+    <string name="settings_accessibility_subtitle">Hilfreiche Werkzeuge für Legasthenie und Dysgraphie</string>
+    <string name="settings_dyslexia_font">Lesefreundlicher Text</string>
+    <string name="settings_dyslexia_font_desc">Größere Buchstaben- und Zeilenabstände für entspanntes Lesen</string>
+    <string name="settings_dysgraphia_mode">Dysgraphie-Helfer</string>
+    <string name="settings_dysgraphia_mode_desc">Startet Diktate mit Buchstaben-Kacheln, nachsichtigen Akzenten und Mathe ohne Zeitdruck</string>
+    <string name="settings_reading_ruler">Leselineal</string>
+    <string name="settings_reading_ruler_desc">Hebt beim Lesen immer eine Zeile oder einen Satz hervor</string>
+    <string name="settings_syllable_colors">Silben-Farbhilfe</string>
+    <string name="settings_syllable_colors_desc">Färbt Silben sanft abwechselnd ein, um das Lesen zu erleichtern</string>
+    <string name="settings_slow_read_aloud">Langsames Vorlesen</string>
+    <string name="settings_slow_read_aloud_desc">Liest Geschichten, Gedichte und Diktate in ruhigem Tempo vor</string>
+    <string name="settings_page_tint">Seitenfarbe</string>
+    <string name="settings_page_tint_desc">Sanfter Pastell-Hintergrund gegen grelles Weiß</string>
+    <string name="dictee_dysgraphia_tiles_tip">Buchstaben-Kacheln &amp; ruhiges Tempo sind aktiv</string>
+
+    <!-- Lesekomfort-Leiste & Stufenfilter -->
+    <string name="reading_aid_ruler">Lineal</string>
+    <string name="reading_aid_syllables">Silben</string>
+    <string name="reading_aid_slow_audio">Langsam</string>
+    <string name="reading_ruler_step">Satz %1$d von %2$d</string>
+    <string name="reading_filter_all">Alle</string>
+    <string name="reading_filter_tier">Stufe %1$d</string>
+    <string name="reading_advanced_badge">Profi</string>
 </resources>

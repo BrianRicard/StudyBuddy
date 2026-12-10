@@ -103,6 +103,7 @@ data class HomeState(
 sealed interface HomeIntent {
     data object NavigateToDictee : HomeIntent
     data object NavigateToMath : HomeIntent
+    data object NavigateToTables : HomeIntent
     data object NavigateToMathChallenge : HomeIntent
     data object NavigateToPoems : HomeIntent
     data object NavigateToReading : HomeIntent
@@ -119,6 +120,7 @@ sealed interface HomeIntent {
 sealed interface HomeEffect {
     data object OpenDictee : HomeEffect
     data object OpenMath : HomeEffect
+    data object OpenTables : HomeEffect
     data object OpenMathChallenge : HomeEffect
     data object OpenPoems : HomeEffect
     data object OpenReading : HomeEffect
@@ -159,6 +161,7 @@ class HomeViewModel @Inject constructor(
             when (intent) {
                 HomeIntent.NavigateToDictee -> _effects.emit(HomeEffect.OpenDictee)
                 HomeIntent.NavigateToMath -> _effects.emit(HomeEffect.OpenMath)
+                HomeIntent.NavigateToTables -> _effects.emit(HomeEffect.OpenTables)
                 HomeIntent.NavigateToMathChallenge -> _effects.emit(HomeEffect.OpenMathChallenge)
                 HomeIntent.NavigateToPoems -> _effects.emit(HomeEffect.OpenPoems)
                 HomeIntent.NavigateToReading -> _effects.emit(HomeEffect.OpenReading)

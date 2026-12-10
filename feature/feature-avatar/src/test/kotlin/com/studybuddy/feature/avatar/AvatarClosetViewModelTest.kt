@@ -226,9 +226,9 @@ class AvatarClosetViewModelTest {
             "avatarConfig must be non-null (default) when use case returns null",
         )
         assertEquals(
-            AvatarConfig.default(),
+            defaultConfig,
             state.avatarConfig,
-            "avatarConfig must be the default config when use case returns null",
+            "avatarConfig must be the normalized default config when use case returns null",
         )
         assertEquals(100L, state.starBalance)
     }

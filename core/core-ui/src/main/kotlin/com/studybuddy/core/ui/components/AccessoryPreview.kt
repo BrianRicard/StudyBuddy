@@ -29,7 +29,7 @@ fun AccessoryPreview(
     Canvas(modifier = modifier.size(size)) {
         val cx = this.size.width / 2f
         val cy = this.size.height / 2f
-        val s = this.size.minDimension * 0.8f
+        val s = this.size.minDimension * 0.44f
 
         when {
             itemId.startsWith("hat_") && itemId != "hat_none" -> drawHat(itemId, cx, cy, s)

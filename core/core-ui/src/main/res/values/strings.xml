@@ -841,4 +841,54 @@
         <item quantity="one">%d day streak</item>
         <item quantity="other">%d day streak</item>
     </plurals>
+
+    <!-- Redesign: Navigation, Home, Multiplication, Shop & Avatar Closet -->
+    <string name="nav_shop">Shop</string>
+    <string name="home_brand_title">StudyBuddy</string>
+    <string name="home_style_avatar">Style</string>
+    <string name="home_multiplication_spotlight_title">Times Tables Garden</string>
+    <string name="home_multiplication_spotlight_subtitle">Practice ×2 to ×12 and grow every table</string>
+    <plurals name="home_tables_due_subtitle">
+        <item quantity="one">%d table ready to water today</item>
+        <item quantity="other">%d tables ready to water today</item>
+    </plurals>
+    <string name="math_mult_quick_title">Quick Multiplication Practice</string>
+    <string name="math_mult_preset_warmup">×2–×5 Warm-up</string>
+    <string name="math_mult_preset_focus">×6–×9 Focus</string>
+    <string name="math_mult_preset_master">×2–×12 Master</string>
+    <string name="math_quit_session">Quit</string>
+    <string name="avatar_tab_characters">Buddies</string>
+    <string name="avatar_tab_hats">Hats</string>
+    <string name="avatar_tab_face">Glasses</string>
+    <string name="avatar_tab_outfits">Outfits</string>
+    <string name="avatar_tab_pets">Pets</string>
+    <string name="avatar_hat_not_supported_hint">This buddy already wears its own hat! Switch buddies to try on hats.</string>
+    <string name="rewards_closet_shortcut">Closet</string>
+    <string name="rewards_featured_avatars_section">New Star Squad Avatars</string>
+
+    <!-- Reading & Writing Support (Dyslexia & Dysgraphia) -->
+    <string name="settings_accessibility_section">Reading &amp; Writing Support</string>
+    <string name="settings_accessibility_subtitle">Helpful tools designed for dyslexia and dysgraphia</string>
+    <string name="settings_dyslexia_font">Dyslexia-Friendly Text</string>
+    <string name="settings_dyslexia_font_desc">Wider letter spacing, taller lines, and clear readable fonts</string>
+    <string name="settings_dysgraphia_mode">Dysgraphia Helper</string>
+    <string name="settings_dysgraphia_mode_desc">Starts dictée with tap-to-spell tiles, lenient accents, and untimed math</string>
+    <string name="settings_reading_ruler">Reading Focus Ruler</string>
+    <string name="settings_reading_ruler_desc">Highlights one line or sentence at a time while reading</string>
+    <string name="settings_syllable_colors">Syllable Colour Helper</string>
+    <string name="settings_syllable_colors_desc">Gently tints word syllables in alternating colours to ease decoding</string>
+    <string name="settings_slow_read_aloud">Slower Read-Aloud</string>
+    <string name="settings_slow_read_aloud_desc">Reads stories, poems, and dictée words at a calm, clear pace</string>
+    <string name="settings_page_tint">Reading Page Tint</string>
+    <string name="settings_page_tint_desc">Soft pastel background to reduce bright-white glare</string>
+    <string name="dictee_dysgraphia_tiles_tip">Tap-to-spell tiles &amp; calm pace are active</string>
+
+    <!-- Reading Comfort Bar & Level Filters -->
+    <string name="reading_aid_ruler">Ruler</string>
+    <string name="reading_aid_syllables">Syllables</string>
+    <string name="reading_aid_slow_audio">Slow voice</string>
+    <string name="reading_ruler_step">Sentence %1$d of %2$d</string>
+    <string name="reading_filter_all">All</string>
+    <string name="reading_filter_tier">Level %1$d</string>
+    <string name="reading_advanced_badge">Challenge</string>
 </resources>

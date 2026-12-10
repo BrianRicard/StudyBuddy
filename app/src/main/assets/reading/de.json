@@ -6,34 +6,44 @@
       "language": "DE",
       "tier": 1,
       "theme": "ANIMALS",
-      "title": "Der Hase und die Schildkr\u00f6te",
+      "title": "Der Hase und die Schildkröte",
       "source": "PUBLIC_DOMAIN",
-      "sourceAttribution": "Nach einer Fabel von \u00c4sop",
-      "passage": "Ein Hase hat eine Schildkr\u00f6te ausgelacht, weil sie so langsam war. Die Schildkr\u00f6te hat gesagt: \u201eLass uns ein Rennen machen!\u201c Das Rennen hat angefangen. Der Hase ist schnell gerannt. Er war so weit vorne, dass er sich hingelegt und geschlafen hat. Die Schildkr\u00f6te ist langsam weitergelaufen. Als der Hase aufgewacht ist, war die Schildkr\u00f6te schon im Ziel.",
+      "sourceAttribution": "Nach einer Fabel von Äsop",
+      "passage": "Ein Hase hat eine Schildkröte ausgelacht, weil sie so langsam war. Die Schildkröte hat gesagt: „Lass uns ein Rennen machen!“ Das Rennen hat angefangen. Der Hase ist schnell gerannt. Er war so weit vorne, dass er sich hingelegt und geschlafen hat. Die Schildkröte ist langsam weitergelaufen. Als der Hase aufgewacht ist, war die Schildkröte schon im Ziel.",
       "wordCount": 58,
       "questions": [
         {
           "type": "MULTIPLE_CHOICE",
-          "questionText": "Warum hat der Hase die Schildkr\u00f6te ausgelacht?",
-          "options": ["Weil sie klein war", "Weil sie langsam war", "Weil sie Angst hatte", "Weil sie nicht schwimmen konnte"],
+          "questionText": "Warum hat der Hase die Schildkröte ausgelacht?",
+          "options": [
+            "Weil sie klein war",
+            "Weil sie langsam war",
+            "Weil sie Angst hatte",
+            "Weil sie nicht schwimmen konnte"
+          ],
           "correctAnswer": "1",
-          "explanation": "\u201eDer Hase hat eine Schildkr\u00f6te ausgelacht, weil sie so langsam war.\u201c",
+          "explanation": "„Der Hase hat eine Schildkröte ausgelacht, weil sie so langsam war.“",
           "evidenceSentenceIndex": 0
         },
         {
           "type": "MULTIPLE_CHOICE",
-          "questionText": "Was hat der Hase w\u00e4hrend des Rennens gemacht?",
-          "options": ["Er hat gegessen", "Er hat sich hingelegt und geschlafen", "Er hat mit Freunden geredet", "Er hat sich verlaufen"],
+          "questionText": "Was hat der Hase während des Rennens gemacht?",
+          "options": [
+            "Er hat gegessen",
+            "Er hat sich hingelegt und geschlafen",
+            "Er hat mit Freunden geredet",
+            "Er hat sich verlaufen"
+          ],
           "correctAnswer": "1",
-          "explanation": "\u201eEr war so weit vorne, dass er sich hingelegt und geschlafen hat.\u201c",
+          "explanation": "„Er war so weit vorne, dass er sich hingelegt und geschlafen hat.“",
           "evidenceSentenceIndex": 4
         },
         {
           "type": "TRUE_FALSE",
-          "questionText": "Die Schildkr\u00f6te hat das Rennen gewonnen.",
+          "questionText": "Die Schildkröte hat das Rennen gewonnen.",
           "options": null,
           "correctAnswer": "true",
-          "explanation": "\u201eAls der Hase aufgewacht ist, war die Schildkr\u00f6te schon im Ziel.\u201c",
+          "explanation": "„Als der Hase aufgewacht ist, war die Schildkröte schon im Ziel.“",
           "evidenceSentenceIndex": 6
         }
       ]
@@ -45,24 +55,34 @@
       "theme": "ADVENTURE",
       "title": "Der Junge, der Wolf rief",
       "source": "PUBLIC_DOMAIN",
-      "sourceAttribution": "Nach einer Fabel von \u00c4sop",
-      "passage": "Ein Junge hat auf einem H\u00fcgel Schafe geh\u00fctet. Ihm war langweilig, also hat er gerufen: \u201eWolf! Wolf!\u201c Die Leute aus dem Dorf sind gerannt gekommen, aber es war kein Wolf da. Der Junge hat gelacht. Am n\u00e4chsten Tag hat er es wieder gemacht. Die Leute sind wieder gekommen. Aber am dritten Tag ist ein echter Wolf gekommen. Der Junge hat um Hilfe gerufen, aber niemand ist gekommen. Sie haben gedacht, er l\u00fcgt wieder. Der Wolf hat die Schafe verjagt.",
+      "sourceAttribution": "Nach einer Fabel von Äsop",
+      "passage": "Ein Junge hat auf einem Hügel Schafe gehütet. Ihm war langweilig, also hat er gerufen: „Wolf! Wolf!“ Die Leute aus dem Dorf sind gerannt gekommen, aber es war kein Wolf da. Der Junge hat gelacht. Am nächsten Tag hat er es wieder gemacht. Die Leute sind wieder gekommen. Aber am dritten Tag ist ein echter Wolf gekommen. Der Junge hat um Hilfe gerufen, aber niemand ist gekommen. Sie haben gedacht, er lügt wieder. Der Wolf hat die Schafe verjagt.",
       "wordCount": 82,
       "questions": [
         {
           "type": "MULTIPLE_CHOICE",
-          "questionText": "Warum hat der Junge \u201eWolf!\u201c gerufen?",
-          "options": ["Er hat einen Wolf gesehen", "Er hatte Angst", "Ihm war langweilig", "Er wollte nach Hause"],
+          "questionText": "Warum hat der Junge „Wolf!“ gerufen?",
+          "options": [
+            "Er hat einen Wolf gesehen",
+            "Er hatte Angst",
+            "Ihm war langweilig",
+            "Er wollte nach Hause"
+          ],
           "correctAnswer": "2",
-          "explanation": "\u201eIhm war langweilig, also hat er gerufen: \u2018Wolf! Wolf!\u2019\u201c",
+          "explanation": "„Ihm war langweilig, also hat er gerufen: ‘Wolf! Wolf!’“",
           "evidenceSentenceIndex": 1
         },
         {
           "type": "MULTIPLE_CHOICE",
           "questionText": "Was ist passiert, als der echte Wolf kam?",
-          "options": ["Die Leute haben die Schafe gerettet", "Der Junge ist weggerannt", "Niemand ist gekommen", "Der Wolf ist weggelaufen"],
+          "options": [
+            "Die Leute haben die Schafe gerettet",
+            "Der Junge ist weggerannt",
+            "Niemand ist gekommen",
+            "Der Wolf ist weggelaufen"
+          ],
           "correctAnswer": "2",
-          "explanation": "\u201eDer Junge hat um Hilfe gerufen, aber niemand ist gekommen.\u201c",
+          "explanation": "„Der Junge hat um Hilfe gerufen, aber niemand ist gekommen.“",
           "evidenceSentenceIndex": 6
         },
         {
@@ -70,7 +90,7 @@
           "questionText": "Die Leute haben dem Jungen immer geglaubt.",
           "options": null,
           "correctAnswer": "false",
-          "explanation": "\u201eSie haben gedacht, er l\u00fcgt wieder.\u201c",
+          "explanation": "„Sie haben gedacht, er lügt wieder.“",
           "evidenceSentenceIndex": 7
         },
         {
@@ -78,7 +98,7 @@
           "questionText": "Finde den Satz, in dem die Leute dem Jungen nicht mehr glauben.",
           "options": null,
           "correctAnswer": "7",
-          "explanation": "\u201eSie haben gedacht, er l\u00fcgt wieder.\u201c",
+          "explanation": "„Sie haben gedacht, er lügt wieder.“",
           "evidenceSentenceIndex": 7
         }
       ]
@@ -90,24 +110,34 @@
       "theme": "ANIMALS",
       "title": "Die Stadtmaus und die Landmaus",
       "source": "PUBLIC_DOMAIN",
-      "sourceAttribution": "Nach einer Fabel von \u00c4sop",
-      "passage": "Eine Landmaus hat ihre Freundin, die Stadtmaus, zu sich eingeladen. Sie hat ihr K\u00e4se, N\u00fcsse und Getreide angeboten. Die Stadtmaus hat gesagt: \u201eBei mir gibt es viel besseres Essen! Komm in die Stadt!\u201c In der Stadt gab es Kuchen, Schokolade und Brot. Aber pl\u00f6tzlich ist eine gro\u00dfe Katze gekommen. Die beiden M\u00e4use sind weggerannt. Die Landmaus hat gesagt: \u201eIch gehe lieber nach Hause. Dort ist es sicher, auch wenn das Essen einfacher ist.\u201c",
+      "sourceAttribution": "Nach einer Fabel von Äsop",
+      "passage": "Eine Landmaus hat ihre Freundin, die Stadtmaus, zu sich eingeladen. Sie hat ihr Käse, Nüsse und Getreide angeboten. Die Stadtmaus hat gesagt: „Bei mir gibt es viel besseres Essen! Komm in die Stadt!“ In der Stadt gab es Kuchen, Schokolade und Brot. Aber plötzlich ist eine große Katze gekommen. Die beiden Mäuse sind weggerannt. Die Landmaus hat gesagt: „Ich gehe lieber nach Hause. Dort ist es sicher, auch wenn das Essen einfacher ist.“",
       "wordCount": 78,
       "questions": [
         {
           "type": "MULTIPLE_CHOICE",
           "questionText": "Was hat die Landmaus ihrer Freundin angeboten?",
-          "options": ["Kuchen und Schokolade", "K\u00e4se, N\u00fcsse und Getreide", "Brot und Butter", "Fr\u00fcchte und Wasser"],
+          "options": [
+            "Kuchen und Schokolade",
+            "Käse, Nüsse und Getreide",
+            "Brot und Butter",
+            "Früchte und Wasser"
+          ],
           "correctAnswer": "1",
-          "explanation": "\u201eSie hat ihr K\u00e4se, N\u00fcsse und Getreide angeboten.\u201c",
+          "explanation": "„Sie hat ihr Käse, Nüsse und Getreide angeboten.“",
           "evidenceSentenceIndex": 1
         },
         {
           "type": "MULTIPLE_CHOICE",
           "questionText": "Was ist in der Stadt passiert?",
-          "options": ["Es hat geregnet", "Die M\u00e4use haben sich verlaufen", "Eine Katze ist gekommen", "Das Essen war schlecht"],
+          "options": [
+            "Es hat geregnet",
+            "Die Mäuse haben sich verlaufen",
+            "Eine Katze ist gekommen",
+            "Das Essen war schlecht"
+          ],
           "correctAnswer": "2",
-          "explanation": "\u201eAber pl\u00f6tzlich ist eine gro\u00dfe Katze gekommen.\u201c",
+          "explanation": "„Aber plötzlich ist eine große Katze gekommen.“",
           "evidenceSentenceIndex": 4
         },
         {
@@ -115,15 +145,15 @@
           "questionText": "Die Landmaus wollte in der Stadt bleiben.",
           "options": null,
           "correctAnswer": "false",
-          "explanation": "\u201eIch gehe lieber nach Hause. Dort ist es sicher, auch wenn das Essen einfacher ist.\u201c",
+          "explanation": "„Ich gehe lieber nach Hause. Dort ist es sicher, auch wenn das Essen einfacher ist.“",
           "evidenceSentenceIndex": 6
         },
         {
           "type": "FIND_IN_TEXT",
-          "questionText": "Finde den Satz, in dem die Landmaus erkl\u00e4rt, warum sie nach Hause geht.",
+          "questionText": "Finde den Satz, in dem die Landmaus erklärt, warum sie nach Hause geht.",
           "options": null,
           "correctAnswer": "6",
-          "explanation": "\u201eIch gehe lieber nach Hause. Dort ist es sicher, auch wenn das Essen einfacher ist.\u201c",
+          "explanation": "„Ich gehe lieber nach Hause. Dort ist es sicher, auch wenn das Essen einfacher ist.“",
           "evidenceSentenceIndex": 6
         }
       ]
@@ -136,31 +166,41 @@
       "title": "Papas Geburtstag",
       "source": "ORIGINAL",
       "sourceAttribution": null,
-      "passage": "Heute hat Papa Geburtstag. Lena und ihr Bruder Max haben heimlich einen Kuchen gebacken. Mama hat ihnen geholfen. Der Kuchen war mit Schokolade und Kerzen. Papa hat sich sehr gefreut. Er hat gesagt: \u201eDas ist der beste Kuchen, den ich je gegessen habe!\u201c Dann haben sie zusammen gespielt.",
+      "passage": "Heute hat Papa Geburtstag. Lena und ihr Bruder Max haben heimlich einen Kuchen gebacken. Mama hat ihnen geholfen. Der Kuchen war mit Schokolade und Kerzen. Papa hat sich sehr gefreut. Er hat gesagt: „Das ist der beste Kuchen, den ich je gegessen habe!“ Dann haben sie zusammen gespielt.",
       "wordCount": 46,
       "questions": [
         {
           "type": "MULTIPLE_CHOICE",
-          "questionText": "F\u00fcr wen haben die Kinder einen Kuchen gebacken?",
-          "options": ["F\u00fcr Mama", "F\u00fcr Oma", "F\u00fcr Papa", "F\u00fcr die Lehrerin"],
+          "questionText": "Für wen haben die Kinder einen Kuchen gebacken?",
+          "options": [
+            "Für Mama",
+            "Für Oma",
+            "Für Papa",
+            "Für die Lehrerin"
+          ],
           "correctAnswer": "2",
-          "explanation": "\u201eHeute hat Papa Geburtstag.\u201c und die Kinder haben den Kuchen f\u00fcr ihn gebacken.",
+          "explanation": "„Heute hat Papa Geburtstag.“ und die Kinder haben den Kuchen für ihn gebacken.",
           "evidenceSentenceIndex": 0
         },
         {
           "type": "MULTIPLE_CHOICE",
           "questionText": "Wer hat den Kindern beim Backen geholfen?",
-          "options": ["Papa", "Oma", "Mama", "Niemand"],
+          "options": [
+            "Papa",
+            "Oma",
+            "Mama",
+            "Niemand"
+          ],
           "correctAnswer": "2",
-          "explanation": "\u201eMama hat ihnen geholfen.\u201c",
+          "explanation": "„Mama hat ihnen geholfen.“",
           "evidenceSentenceIndex": 2
         },
         {
           "type": "TRUE_FALSE",
-          "questionText": "Papa war traurig \u00fcber den Kuchen.",
+          "questionText": "Papa war traurig über den Kuchen.",
           "options": null,
           "correctAnswer": "false",
-          "explanation": "\u201ePapa hat sich sehr gefreut.\u201c",
+          "explanation": "„Papa hat sich sehr gefreut.“",
           "evidenceSentenceIndex": 4
         }
       ]
@@ -179,17 +219,27 @@
         {
           "type": "MULTIPLE_CHOICE",
           "questionText": "Wohin ist die Klasse gefahren?",
-          "options": ["In den Wald", "In den Zoo", "Ans Meer", "In ein Museum"],
+          "options": [
+            "In den Wald",
+            "In den Zoo",
+            "Ans Meer",
+            "In ein Museum"
+          ],
           "correctAnswer": "1",
-          "explanation": "\u201eDie Klasse 2b ist heute in den Zoo gefahren.\u201c",
+          "explanation": "„Die Klasse 2b ist heute in den Zoo gefahren.“",
           "evidenceSentenceIndex": 0
         },
         {
           "type": "MULTIPLE_CHOICE",
           "questionText": "Welche Tiere hat Lina am liebsten gehabt?",
-          "options": ["Elefanten", "Affen", "Pinguine", "L\u00f6wen"],
+          "options": [
+            "Elefanten",
+            "Affen",
+            "Pinguine",
+            "Löwen"
+          ],
           "correctAnswer": "2",
-          "explanation": "\u201eAm besten hat Lina die Pinguine gefunden.\u201c",
+          "explanation": "„Am besten hat Lina die Pinguine gefunden.“",
           "evidenceSentenceIndex": 3
         },
         {
@@ -197,7 +247,7 @@
           "questionText": "Zum Mittagessen gab es Nudeln.",
           "options": null,
           "correctAnswer": "false",
-          "explanation": "\u201eZum Mittagessen gab es Pizza.\u201c",
+          "explanation": "„Zum Mittagessen gab es Pizza.“",
           "evidenceSentenceIndex": 5
         }
       ]
@@ -207,42 +257,52 @@
       "language": "DE",
       "tier": 2,
       "theme": "ANIMALS",
-      "title": "Das kleine Eichh\u00f6rnchen",
+      "title": "Das kleine Eichhörnchen",
       "source": "ORIGINAL",
       "sourceAttribution": null,
-      "passage": "Im Park hat Felix ein kleines Eichh\u00f6rnchen beobachtet. Es hat N\u00fcsse gesammelt und sie unter einem Baum versteckt. Felix wollte dem Eichh\u00f6rnchen eine Nuss geben, aber seine Mama hat gesagt, dass Wildtiere ihr Essen selbst finden sollen. Am n\u00e4chsten Tag hat Felix wieder nach dem Eichh\u00f6rnchen geschaut. Es hat seine N\u00fcsse ausgegraben und gefressen. Felix hat gel\u00e4chelt, weil das Eichh\u00f6rnchen sich erinnert hat, wo seine N\u00fcsse waren.",
+      "passage": "Im Park hat Felix ein kleines Eichhörnchen beobachtet. Es hat Nüsse gesammelt und sie unter einem Baum versteckt. Felix wollte dem Eichhörnchen eine Nuss geben, aber seine Mama hat gesagt, dass Wildtiere ihr Essen selbst finden sollen. Am nächsten Tag hat Felix wieder nach dem Eichhörnchen geschaut. Es hat seine Nüsse ausgegraben und gefressen. Felix hat gelächelt, weil das Eichhörnchen sich erinnert hat, wo seine Nüsse waren.",
       "wordCount": 70,
       "questions": [
         {
           "type": "MULTIPLE_CHOICE",
-          "questionText": "Was hat das Eichh\u00f6rnchen mit den N\u00fcssen gemacht?",
-          "options": ["Es hat sie gegessen", "Es hat sie unter einem Baum versteckt", "Es hat sie Felix gegeben", "Es hat sie ins Wasser geworfen"],
+          "questionText": "Was hat das Eichhörnchen mit den Nüssen gemacht?",
+          "options": [
+            "Es hat sie gegessen",
+            "Es hat sie unter einem Baum versteckt",
+            "Es hat sie Felix gegeben",
+            "Es hat sie ins Wasser geworfen"
+          ],
           "correctAnswer": "1",
-          "explanation": "\u201eEs hat N\u00fcsse gesammelt und sie unter einem Baum versteckt.\u201c",
+          "explanation": "„Es hat Nüsse gesammelt und sie unter einem Baum versteckt.“",
           "evidenceSentenceIndex": 1
         },
         {
           "type": "MULTIPLE_CHOICE",
-          "questionText": "Warum durfte Felix dem Eichh\u00f6rnchen keine Nuss geben?",
-          "options": ["Er hatte keine N\u00fcsse", "Wildtiere sollen ihr Essen selbst finden", "Das Eichh\u00f6rnchen hatte keinen Hunger", "N\u00fcsse sind ungesund f\u00fcr Eichh\u00f6rnchen"],
+          "questionText": "Warum durfte Felix dem Eichhörnchen keine Nuss geben?",
+          "options": [
+            "Er hatte keine Nüsse",
+            "Wildtiere sollen ihr Essen selbst finden",
+            "Das Eichhörnchen hatte keinen Hunger",
+            "Nüsse sind ungesund für Eichhörnchen"
+          ],
           "correctAnswer": "1",
-          "explanation": "\u201eSeine Mama hat gesagt, dass Wildtiere ihr Essen selbst finden sollen.\u201c",
+          "explanation": "„Seine Mama hat gesagt, dass Wildtiere ihr Essen selbst finden sollen.“",
           "evidenceSentenceIndex": 2
         },
         {
           "type": "TRUE_FALSE",
-          "questionText": "Das Eichh\u00f6rnchen hat vergessen, wo es seine N\u00fcsse versteckt hat.",
+          "questionText": "Das Eichhörnchen hat vergessen, wo es seine Nüsse versteckt hat.",
           "options": null,
           "correctAnswer": "false",
-          "explanation": "\u201eDas Eichh\u00f6rnchen sich erinnert hat, wo seine N\u00fcsse waren.\u201c",
+          "explanation": "„Das Eichhörnchen sich erinnert hat, wo seine Nüsse waren.“",
           "evidenceSentenceIndex": 5
         },
         {
           "type": "FIND_IN_TEXT",
-          "questionText": "Finde den Satz, in dem Felix etwas \u00fcber Wildtiere lernt.",
+          "questionText": "Finde den Satz, in dem Felix etwas über Wildtiere lernt.",
           "options": null,
           "correctAnswer": "2",
-          "explanation": "\u201eSeine Mama hat gesagt, dass Wildtiere ihr Essen selbst finden sollen.\u201c",
+          "explanation": "„Seine Mama hat gesagt, dass Wildtiere ihr Essen selbst finden sollen.“",
           "evidenceSentenceIndex": 2
         }
       ]
@@ -252,42 +312,52 @@
       "language": "DE",
       "tier": 3,
       "theme": "SCIENCE",
-      "title": "Warum Bl\u00e4tter ihre Farbe \u00e4ndern",
+      "title": "Warum Blätter ihre Farbe ändern",
       "source": "ORIGINAL",
       "sourceAttribution": null,
-      "passage": "Im Fr\u00fchling und Sommer sind die Bl\u00e4tter der B\u00e4ume gr\u00fcn. Das kommt von einem Stoff namens Chlorophyll. Chlorophyll hilft den Bl\u00e4ttern, Sonnenlicht in Energie umzuwandeln. Im Herbst werden die Tage k\u00fcrzer und es gibt weniger Sonne. Die B\u00e4ume h\u00f6ren auf, neues Chlorophyll zu machen. Ohne Chlorophyll verschwinden die gr\u00fcne Farbe. Andere Farben wie Gelb, Orange und Rot werden sichtbar. Diese Farben waren die ganze Zeit in den Bl\u00e4ttern versteckt. Am Ende fallen die bunten Bl\u00e4tter auf den Boden.",
+      "passage": "Im Frühling und Sommer sind die Blätter der Bäume grün. Das kommt von einem Stoff namens Chlorophyll. Chlorophyll hilft den Blättern, Sonnenlicht in Energie umzuwandeln. Im Herbst werden die Tage kürzer und es gibt weniger Sonne. Die Bäume hören auf, neues Chlorophyll zu machen. Ohne Chlorophyll verschwinden die grüne Farbe. Andere Farben wie Gelb, Orange und Rot werden sichtbar. Diese Farben waren die ganze Zeit in den Blättern versteckt. Am Ende fallen die bunten Blätter auf den Boden.",
       "wordCount": 83,
       "questions": [
         {
           "type": "MULTIPLE_CHOICE",
-          "questionText": "Was macht die Bl\u00e4tter gr\u00fcn?",
-          "options": ["Wasser", "Sonne", "Chlorophyll", "Die Erde"],
+          "questionText": "Was macht die Blätter grün?",
+          "options": [
+            "Wasser",
+            "Sonne",
+            "Chlorophyll",
+            "Die Erde"
+          ],
           "correctAnswer": "2",
-          "explanation": "\u201eDas kommt von einem Stoff namens Chlorophyll.\u201c",
+          "explanation": "„Das kommt von einem Stoff namens Chlorophyll.“",
           "evidenceSentenceIndex": 1
         },
         {
           "type": "MULTIPLE_CHOICE",
-          "questionText": "Warum \u00e4ndern die Bl\u00e4tter im Herbst ihre Farbe?",
-          "options": ["Weil es regnet", "Weil die B\u00e4ume kein neues Chlorophyll mehr machen", "Weil die Bl\u00e4tter krank werden", "Weil der Wind kommt"],
+          "questionText": "Warum ändern die Blätter im Herbst ihre Farbe?",
+          "options": [
+            "Weil es regnet",
+            "Weil die Bäume kein neues Chlorophyll mehr machen",
+            "Weil die Blätter krank werden",
+            "Weil der Wind kommt"
+          ],
           "correctAnswer": "1",
-          "explanation": "\u201eDie B\u00e4ume h\u00f6ren auf, neues Chlorophyll zu machen.\u201c",
+          "explanation": "„Die Bäume hören auf, neues Chlorophyll zu machen.“",
           "evidenceSentenceIndex": 4
         },
         {
           "type": "TRUE_FALSE",
-          "questionText": "Die gelben und roten Farben kommen erst im Herbst in die Bl\u00e4tter.",
+          "questionText": "Die gelben und roten Farben kommen erst im Herbst in die Blätter.",
           "options": null,
           "correctAnswer": "false",
-          "explanation": "\u201eDiese Farben waren die ganze Zeit in den Bl\u00e4ttern versteckt.\u201c",
+          "explanation": "„Diese Farben waren die ganze Zeit in den Blättern versteckt.“",
           "evidenceSentenceIndex": 7
         },
         {
           "type": "FIND_IN_TEXT",
-          "questionText": "Finde den Satz, der erkl\u00e4rt, was Chlorophyll macht.",
+          "questionText": "Finde den Satz, der erklärt, was Chlorophyll macht.",
           "options": null,
           "correctAnswer": "2",
-          "explanation": "\u201eChlorophyll hilft den Bl\u00e4ttern, Sonnenlicht in Energie umzuwandeln.\u201c",
+          "explanation": "„Chlorophyll hilft den Blättern, Sonnenlicht in Energie umzuwandeln.“",
           "evidenceSentenceIndex": 2
         },
         {
@@ -295,7 +365,7 @@
           "questionText": "Finde den Satz, der sagt, dass die Farben schon vorher da waren.",
           "options": null,
           "correctAnswer": "7",
-          "explanation": "\u201eDiese Farben waren die ganze Zeit in den Bl\u00e4ttern versteckt.\u201c",
+          "explanation": "„Diese Farben waren die ganze Zeit in den Blättern versteckt.“",
           "evidenceSentenceIndex": 7
         }
       ]
@@ -305,42 +375,52 @@
       "language": "DE",
       "tier": 3,
       "theme": "ADVENTURE",
-      "title": "Die Geheimh\u00f6hle",
+      "title": "Die Geheimhöhle",
       "source": "ORIGINAL",
       "sourceAttribution": null,
-      "passage": "Beim Wandern hat Mia einen schmalen Pfad zwischen den Felsen entdeckt. Sie hat ihren Bruder Tim gerufen. Zusammen sind sie durch den Pfad gegangen. Dahinter war eine kleine H\u00f6hle. An den W\u00e4nden waren bunte Steine, die im Licht der Taschenlampe geglitzert haben. Tim hat einen glatten, runden Stein gefunden. Er war dunkelblau mit goldenen Flecken. Sie haben die H\u00f6hle \u201edie Geheimh\u00f6hle\u201c genannt. Bevor sie gegangen sind, haben sie den Eingang mit Steinen markiert, um ihn wiederzufinden.",
+      "passage": "Beim Wandern hat Mia einen schmalen Pfad zwischen den Felsen entdeckt. Sie hat ihren Bruder Tim gerufen. Zusammen sind sie durch den Pfad gegangen. Dahinter war eine kleine Höhle. An den Wänden waren bunte Steine, die im Licht der Taschenlampe geglitzert haben. Tim hat einen glatten, runden Stein gefunden. Er war dunkelblau mit goldenen Flecken. Sie haben die Höhle „die Geheimhöhle“ genannt. Bevor sie gegangen sind, haben sie den Eingang mit Steinen markiert, um ihn wiederzufinden.",
       "wordCount": 80,
       "questions": [
         {
           "type": "MULTIPLE_CHOICE",
           "questionText": "Was hat Mia entdeckt?",
-          "options": ["Einen Fluss", "Einen schmalen Pfad zwischen den Felsen", "Ein Tier", "Einen Schatz"],
+          "options": [
+            "Einen Fluss",
+            "Einen schmalen Pfad zwischen den Felsen",
+            "Ein Tier",
+            "Einen Schatz"
+          ],
           "correctAnswer": "1",
-          "explanation": "\u201eMia hat einen schmalen Pfad zwischen den Felsen entdeckt.\u201c",
+          "explanation": "„Mia hat einen schmalen Pfad zwischen den Felsen entdeckt.“",
           "evidenceSentenceIndex": 0
         },
         {
           "type": "MULTIPLE_CHOICE",
-          "questionText": "Was hat Tim in der H\u00f6hle gefunden?",
-          "options": ["Gold", "Einen glatten, runden Stein", "Ein Bild", "Eine alte M\u00fcnze"],
+          "questionText": "Was hat Tim in der Höhle gefunden?",
+          "options": [
+            "Gold",
+            "Einen glatten, runden Stein",
+            "Ein Bild",
+            "Eine alte Münze"
+          ],
           "correctAnswer": "1",
-          "explanation": "\u201eTim hat einen glatten, runden Stein gefunden.\u201c",
+          "explanation": "„Tim hat einen glatten, runden Stein gefunden.“",
           "evidenceSentenceIndex": 5
         },
         {
           "type": "TRUE_FALSE",
-          "questionText": "Sie haben den Eingang der H\u00f6hle markiert.",
+          "questionText": "Sie haben den Eingang der Höhle markiert.",
           "options": null,
           "correctAnswer": "true",
-          "explanation": "\u201eSie haben den Eingang mit Steinen markiert, um ihn wiederzufinden.\u201c",
+          "explanation": "„Sie haben den Eingang mit Steinen markiert, um ihn wiederzufinden.“",
           "evidenceSentenceIndex": 8
         },
         {
           "type": "FIND_IN_TEXT",
-          "questionText": "Finde den Satz, der beschreibt, wie die Steine in der H\u00f6hle aussahen.",
+          "questionText": "Finde den Satz, der beschreibt, wie die Steine in der Höhle aussahen.",
           "options": null,
           "correctAnswer": "4",
-          "explanation": "\u201eAn den W\u00e4nden waren bunte Steine, die im Licht der Taschenlampe geglitzert haben.\u201c",
+          "explanation": "„An den Wänden waren bunte Steine, die im Licht der Taschenlampe geglitzert haben.“",
           "evidenceSentenceIndex": 4
         },
         {
@@ -348,10 +428,262 @@
           "questionText": "Finde den Satz, der den besonderen Stein beschreibt.",
           "options": null,
           "correctAnswer": "6",
-          "explanation": "\u201eEr war dunkelblau mit goldenen Flecken.\u201c",
+          "explanation": "„Er war dunkelblau mit goldenen Flecken.“",
           "evidenceSentenceIndex": 6
         }
       ]
+    },
+    {
+      "id": "de_t3_science_02",
+      "language": "DE",
+      "tier": 3,
+      "theme": "SCIENCE",
+      "title": "Das geheime Leben der Kraken",
+      "source": "ORIGINAL",
+      "sourceAttribution": null,
+      "passage": "Tief unter den Wellen des Ozeans lebt eines der klügsten Tiere der Erde: der Krake. Anders als Fische hat ein Krake überhaupt keine Knochen in seinem weichen Körper. Weil er kein Skelett besitzt, kann sich selbst ein riesiger Krake durch ein münzgroßes Loch zwängen. Er hat drei schlagende Herzen und hellblaues Blut, das ihn im eisigen Wasser versorgt. Forscher fanden heraus, dass Kraken Rätsel lösen, Gläser aufschrauben und sich ihre liebsten Verstecke merken können. Wenn ein hungriger Hai vorbeischwimmt, verändert der Krake mit besonderen Hautzellen in weniger als einer Sekunde seine Farbe. Er ahmt graue Felsen, goldenen Sand oder wogendes grünes Seegras fast perfekt nach. Kommt ein Jäger dennoch zu nah, schießt der Krake eine dunkle Tintenwolke ins Wasser und entkommt sicher. Noch erstaunlicher ist: Verliert er einen seiner acht Arme, wächst langsam ein neuer Arm nach! Kein Wunder, dass Meeresforscher den Kraken ein echtes Unterwasser-Genie nennen.",
+      "questions": [
+        {
+          "type": "MULTIPLE_CHOICE",
+          "questionText": "Warum kann sich ein Krake durch ein winziges Loch zwängen?",
+          "options": [
+            "Seine Arme sind sehr kurz",
+            "Er hat keine Knochen im Körper",
+            "Er schrumpft im kalten Wasser",
+            "Seine Haut ist so glatt wie Seife"
+          ],
+          "correctAnswer": "1",
+          "explanation": "„Weil er kein Skelett besitzt, kann sich selbst ein riesiger Krake durch ein münzgroßes Loch zwängen.“",
+          "evidenceSentenceIndex": 2
+        },
+        {
+          "type": "MULTIPLE_CHOICE",
+          "questionText": "Wie viele Herzen hat ein Krake?",
+          "options": [
+            "Eins",
+            "Zwei",
+            "Drei",
+            "Acht"
+          ],
+          "correctAnswer": "2",
+          "explanation": "„Er hat drei schlagende Herzen und hellblaues Blut, das ihn im eisigen Wasser versorgt.“",
+          "evidenceSentenceIndex": 3
+        },
+        {
+          "type": "TRUE_FALSE",
+          "questionText": "Ein Krake braucht mehrere Minuten, um seine Farbe zu wechseln.",
+          "options": null,
+          "correctAnswer": "false",
+          "explanation": "Nein, er wechselt seine Farbe in weniger als einer Sekunde.",
+          "evidenceSentenceIndex": 5
+        },
+        {
+          "type": "FIND_IN_TEXT",
+          "questionText": "Finde den Satz, der erklärt, was der Krake tut, wenn ein Jäger trotzdem zu nah kommt.",
+          "options": null,
+          "correctAnswer": "7",
+          "explanation": "„Kommt ein Jäger dennoch zu nah, schießt der Krake eine dunkle Tintenwolke ins Wasser und entkommt sicher.“",
+          "evidenceSentenceIndex": 7
+        },
+        {
+          "type": "FIND_IN_TEXT",
+          "questionText": "Finde den Satz, der zeigt, dass Kraken kluge Problemlöser sind.",
+          "options": null,
+          "correctAnswer": "4",
+          "explanation": "„Forscher fanden heraus, dass Kraken Rätsel lösen, Gläser aufschrauben und sich ihre liebsten Verstecke merken können.“",
+          "evidenceSentenceIndex": 4
+        }
+      ],
+      "wordCount": 147
+    },
+    {
+      "id": "de_t3_adventure_02",
+      "language": "DE",
+      "tier": 3,
+      "theme": "ADVENTURE",
+      "title": "Das Geheimnis des Leuchtturms",
+      "source": "ORIGINAL",
+      "sourceAttribution": null,
+      "passage": "Jeden Sommer besuchte Maya ihre Tante, die sich um einen alten steinernen Leuchtturm kümmerte. An einem nebligen Abend hörte Maya ein seltsames rhythmisches Klopfen aus dem Wendeltreppenhaus. Sie schnappte sich ihre knallgelbe Taschenlampe und stieg langsam hinauf zum leuchtenden Laternenraum. Mit jeder Stufe wurde das Klopfen etwas lauter, fast wie kleine Holztrommeln. Ihr Herz pochte schnell, doch Maya erinnerte sich daran, dass gute Detektive immer nach echten Spuren suchen. Neben dem hohen Bogenfenster entdeckte sie drei nasse Federn auf dem steinernen Sims. Plötzlich hüpfte ein kleiner Papageitaucher hinter einem Stapel gerollter Wetterkarten hervor! Der Seevogel war durch ein offenes Fenster geflogen, um Schutz vor dem heulenden Küstenwind zu suchen. Sein gebogener oranger Schnabel hatte gegen eine Messingglocke an der Tür geklopft. Maya holte leise ihre Tante, und zusammen gaben sie dem Vogel ein trockenes Handtuch und eine Schale frisches Wasser. Als der Sturm im Morgengrauen nachließ, öffneten sie das breite Fenster und sahen ihrem mutigen Gast über dem glitzernden Meer nach.",
+      "questions": [
+        {
+          "type": "MULTIPLE_CHOICE",
+          "questionText": "Warum stieg Maya die Treppe des Leuchtturms hinauf?",
+          "options": [
+            "Das Licht ging aus",
+            "Sie hörte ein rhythmisches Klopfen",
+            "Ihre Tante rief nach ihr",
+            "Sie suchte ihre Taschenlampe"
+          ],
+          "correctAnswer": "1",
+          "explanation": "„An einem nebligen Abend hörte Maya ein seltsames rhythmisches Klopfen aus dem Wendeltreppenhaus.“",
+          "evidenceSentenceIndex": 1
+        },
+        {
+          "type": "MULTIPLE_CHOICE",
+          "questionText": "Warum war der Papageitaucher in den Leuchtturm geflogen?",
+          "options": [
+            "Um Futter zu suchen",
+            "Um einen anderen Vogel zu jagen",
+            "Um Schutz vor dem Küstenwind zu finden",
+            "Um ein Nest zu bauen"
+          ],
+          "correctAnswer": "2",
+          "explanation": "„Der Seevogel war durch ein offenes Fenster geflogen, um Schutz vor dem heulenden Küstenwind zu suchen.“",
+          "evidenceSentenceIndex": 7
+        },
+        {
+          "type": "TRUE_FALSE",
+          "questionText": "Das Klopfen kam vom Schnabel des Vogels an einer Messingglocke.",
+          "options": null,
+          "correctAnswer": "true",
+          "explanation": "„Sein gebogener oranger Schnabel hatte gegen eine Messingglocke an der Tür geklopft.“",
+          "evidenceSentenceIndex": 8
+        },
+        {
+          "type": "FIND_IN_TEXT",
+          "questionText": "Finde den Satz mit dem ersten Hinweis, den Maya am Fenster sah.",
+          "options": null,
+          "correctAnswer": "5",
+          "explanation": "„Neben dem hohen Bogenfenster entdeckte sie drei nasse Federn auf dem steinernen Sims.“",
+          "evidenceSentenceIndex": 5
+        },
+        {
+          "type": "FIND_IN_TEXT",
+          "questionText": "Finde den Satz, der beschreibt, wie die Geschichte im Morgengrauen endete.",
+          "options": null,
+          "correctAnswer": "10",
+          "explanation": "„Als der Sturm im Morgengrauen nachließ, öffneten sie das breite Fenster und sahen ihrem mutigen Gast über dem glitzernden Meer nach.“",
+          "evidenceSentenceIndex": 10
+        }
+      ],
+      "wordCount": 161
+    },
+    {
+      "id": "de_t4_nature_01",
+      "language": "DE",
+      "tier": 4,
+      "theme": "NATURE",
+      "title": "Wie Bäume unter der Erde sprechen",
+      "source": "ORIGINAL",
+      "sourceAttribution": null,
+      "passage": "Wenn man durch einen ruhigen Wald spaziert, wirken die hohen Bäume völlig getrennt voneinander. Doch verborgen unter dem bunten Laub und der dunklen Erde verbindet ein erstaunliches geheimes Netzwerk ihre Wurzeln. Fadenfeine Pilze legen sich sanft um die Wurzeln von Kiefern, Eichen und Birken und erstrecken sich meilenweit unter dem Boden. Biologen nennen dieses lebendige Netz manchmal das Internet des Waldes. Im Tausch gegen süßen Zucker aus sonnenbeschienenen Blättern liefern die Pilze Wasser und wichtige Mineralien an die Bäume. Noch bemerkenswerter ist, dass alte Mutterbäume über diese Fäden zusätzliche Nahrung an winzige Setzlinge im Schatten schicken können. Ohne diese unsichtbare Hilfe würden viele junge Bäumchen unter dem dichten Blätterdach niemals überleben. Bäume senden auch chemische Warnsignale durch den Boden, sobald hungrige Käfer oder Pflanzenkrankheiten auftauchen. Sobald die Nachbarbäume die Botschaft erhalten, bilden sie rasch bitter schmeckenden Saft in ihren Blättern, um sich zu schützen. Früher glaubten Wissenschaftler, dass Waldbäume nur gegeneinander um Sonnenlicht und Regen kämpfen. Heute wissen wir, dass ein gesunder Wald wie eine fürsorgliche Gemeinschaft funktioniert, in der Nachbarn teilen und aufeinander aufpassen.",
+      "questions": [
+        {
+          "type": "MULTIPLE_CHOICE",
+          "questionText": "Was verbindet die Baumwurzeln unter der Erde?",
+          "options": [
+            "Grabende Eichhörnchen",
+            "Fadenfeine Pilze",
+            "Unterirdische Bäche",
+            "Herabgefallene Zapfen"
+          ],
+          "correctAnswer": "1",
+          "explanation": "„Fadenfeine Pilze legen sich sanft um die Wurzeln von Kiefern, Eichen und Birken und erstrecken sich meilenweit unter dem Boden.“",
+          "evidenceSentenceIndex": 2
+        },
+        {
+          "type": "MULTIPLE_CHOICE",
+          "questionText": "Was tun Nachbarbäume, nachdem sie ein chemisches Warnsignal erhalten haben?",
+          "options": [
+            "Sie werfen alle Blätter ab",
+            "Sie wachsen über Nacht höher",
+            "Sie bilden bitteren Saft zum Schutz",
+            "Sie trinken keinen Regen mehr"
+          ],
+          "correctAnswer": "2",
+          "explanation": "„Sobald die Nachbarbäume die Botschaft erhalten, bilden sie rasch bitter schmeckenden Saft in ihren Blättern, um sich zu schützen.“",
+          "evidenceSentenceIndex": 8
+        },
+        {
+          "type": "TRUE_FALSE",
+          "questionText": "Mutterbäume können über das Pilznetz Nahrung an junge Setzlinge im Schatten senden.",
+          "options": null,
+          "correctAnswer": "true",
+          "explanation": "„Noch bemerkenswerter ist, dass alte Mutterbäume über diese Fäden zusätzliche Nahrung an winzige Setzlinge im Schatten schicken können.“",
+          "evidenceSentenceIndex": 5
+        },
+        {
+          "type": "FIND_IN_TEXT",
+          "questionText": "Finde den Satz, der erklärt, was die Pilze im Gegenzug von den Bäumen bekommen.",
+          "options": null,
+          "correctAnswer": "4",
+          "explanation": "„Im Tausch gegen süßen Zucker aus sonnenbeschienenen Blättern liefern die Pilze Wasser und wichtige Mineralien an die Bäume.“",
+          "evidenceSentenceIndex": 4
+        },
+        {
+          "type": "FIND_IN_TEXT",
+          "questionText": "Finde den Satz, der einen gesunden Wald mit einer fürsorglichen Gemeinschaft vergleicht.",
+          "options": null,
+          "correctAnswer": "10",
+          "explanation": "„Heute wissen wir, dass ein gesunder Wald wie eine fürsorgliche Gemeinschaft funktioniert, in der Nachbarn teilen und aufeinander aufpassen.“",
+          "evidenceSentenceIndex": 10
+        }
+      ],
+      "wordCount": 175
+    },
+    {
+      "id": "de_t4_science_01",
+      "language": "DE",
+      "tier": 4,
+      "theme": "SCIENCE",
+      "title": "Die Erforschung des Roten Planeten",
+      "source": "ORIGINAL",
+      "sourceAttribution": null,
+      "passage": "Der Mars ist der vierte Planet von der Sonne, und seit Jahrtausenden nennen Menschen ihn den Roten Planeten. Sein berühmter rostiger Glanz stammt von Eisenstaub, der seine felsigen Wüsten und gewaltigen Vulkane bedeckt. Ein Marsvulkan namens Olympus Mons ist fast dreimal so hoch wie der Mount Everest auf der Erde! Obwohl der Mars heute eisig und trocken wirkt, zeigen Fotos von Raumsonden gewundene Täler, durch die einst Flüsse strömten. Da Menschen die dünne Marsluft nicht einfach atmen können, schicken Raumfahrtagenturen zuerst robuste Forschungsroboter los. Diese Fahrzeuge auf Rädern tragen Kameras, Laser und winzige Labore, um Kieselsteine und roten Sand zu untersuchen. Ein Roboter nahm sogar einen leichten Hubschrauber namens Ingenuity mit, der bewies, dass Fliegen am Marshimmel möglich ist. Befehle an einen Roboter zu senden erfordert Geduld, weil Funksignale mehrere Minuten durch das weite Weltall reisen. Ingenieure planen jede Strecke genau, damit das Fahrzeug nicht in weichen Dünen stecken bleibt oder gegen scharfe Felsen stößt. Jede untersuchte Gesteinsprobe hilft Forschern herauszufinden, ob dort vor sehr langer Zeit winzige Lebewesen existierten. Eines Tages packen vielleicht junge Entdecker von heute ihre Raumanzüge und hinterlassen als erste Menschen Fußspuren auf dem Mars.",
+      "questions": [
+        {
+          "type": "MULTIPLE_CHOICE",
+          "questionText": "Warum sieht der Mars vom Weltraum aus rot aus?",
+          "options": [
+            "Rote Lava bedeckt alles",
+            "Eisenstaub bedeckt seine Wüsten und Vulkane",
+            "Die Sonne strahlt rotes Licht aus",
+            "Rote Wolken speichern Wärme"
+          ],
+          "correctAnswer": "1",
+          "explanation": "„Sein berühmter rostiger Glanz stammt von Eisenstaub, der seine felsigen Wüsten und gewaltigen Vulkane bedeckt.“",
+          "evidenceSentenceIndex": 1
+        },
+        {
+          "type": "MULTIPLE_CHOICE",
+          "questionText": "Warum brauchen Ingenieure Geduld beim Senden von Befehlen an den Mars-Roboter?",
+          "options": [
+            "Der Roboter schläft am Tag",
+            "Auf dem Mars gibt es kein Sonnenlicht",
+            "Funksignale reisen mehrere Minuten durch das Weltall",
+            "Der Hubschrauber stört den Funk"
+          ],
+          "correctAnswer": "2",
+          "explanation": "„Befehle an einen Roboter zu senden erfordert Geduld, weil Funksignale mehrere Minuten durch das weite Weltall reisen.“",
+          "evidenceSentenceIndex": 7
+        },
+        {
+          "type": "TRUE_FALSE",
+          "questionText": "Der Mount Everest auf der Erde ist höher als Olympus Mons auf dem Mars.",
+          "options": null,
+          "correctAnswer": "false",
+          "explanation": "Nein, Olympus Mons ist fast dreimal so hoch wie der Mount Everest.",
+          "evidenceSentenceIndex": 2
+        },
+        {
+          "type": "FIND_IN_TEXT",
+          "questionText": "Finde den Satz, der Hinweise darauf gibt, dass es einst Wasser auf dem Mars gab.",
+          "options": null,
+          "correctAnswer": "3",
+          "explanation": "„Obwohl der Mars heute eisig und trocken wirkt, zeigen Fotos von Raumsonden gewundene Täler, durch die einst Flüsse strömten.“",
+          "evidenceSentenceIndex": 3
+        },
+        {
+          "type": "FIND_IN_TEXT",
+          "questionText": "Finde den Satz, der den Hubschrauber auf dem Mars erwähnt.",
+          "options": null,
+          "correctAnswer": "6",
+          "explanation": "„Ein Roboter nahm sogar einen leichten Hubschrauber namens Ingenuity mit, der bewies, dass Fliegen am Marshimmel möglich ist.“",
+          "evidenceSentenceIndex": 6
+        }
+      ],
+      "wordCount": 189
     }
   ]
 }

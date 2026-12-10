@@ -30,10 +30,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Checkroom
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -73,6 +77,7 @@ import com.studybuddy.core.domain.model.RewardItem
 import com.studybuddy.core.ui.R as CoreUiR
 import com.studybuddy.core.ui.adaptive.AdaptiveDimensDefaults
 import com.studybuddy.core.ui.components.AccessoryPreview
+import com.studybuddy.core.ui.components.CharacterPreview
 import com.studybuddy.core.ui.components.LoadingState
 import com.studybuddy.core.ui.components.PointsBadge
 import com.studybuddy.core.ui.components.StudyBuddyButton
@@ -84,6 +89,7 @@ import com.studybuddy.core.ui.theme.CandyColorScheme
 import com.studybuddy.core.ui.theme.CorrectGreen
 import com.studybuddy.core.ui.theme.ForestColorScheme
 import com.studybuddy.core.ui.theme.GalaxyColorScheme
+import com.studybuddy.core.ui.theme.MapleColorScheme
 import com.studybuddy.core.ui.theme.OceanColorScheme
 import com.studybuddy.core.ui.theme.PointsGold
 import com.studybuddy.core.ui.theme.StudyBuddyTheme
@@ -93,6 +99,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun RewardsShopScreen(
     onNavigateBack: () -> Unit = {},
+    onNavigateToAvatar: () -> Unit = {},
     viewModel: RewardsShopViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -115,6 +122,7 @@ fun RewardsShopScreen(
         state = state,
         onIntent = viewModel::onIntent,
         onNavigateBack = onNavigateBack,
+        onNavigateToAvatar = onNavigateToAvatar,
         snackbarHostState = snackbarHostState,
     )
 }
@@ -126,6 +134,7 @@ private fun RewardsShopContent(
     onIntent: (RewardsShopIntent) -> Unit,
     modifier: Modifier = Modifier,
     onNavigateBack: () -> Unit = {},
+    onNavigateToAvatar: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     val pagerState = rememberPagerState(
@@ -162,9 +171,25 @@ private fun RewardsShopContent(
                     }
                 },
                 actions = {
+                    FilledTonalButton(
+                        onClick = onNavigateToAvatar,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(end = 6.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Checkroom,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = stringResource(CoreUiR.string.rewards_closet_shortcut),
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
                     PointsBadge(
                         points = state.starBalance,
-                        modifier = Modifier.padding(end = 16.dp),
+                        modifier = Modifier.padding(end = 12.dp),
                     )
                 },
             )
@@ -303,13 +328,26 @@ private fun AvatarTabContent(
     fun filterByTier(items: List<RewardItem>): List<RewardItem> =
         if (selectedTier == null) items else items.filter { it.tier == selectedTier }
 
+    val featuredIds = setOf(
+        "char_tide_otter",
+        "char_scholar_owl",
+        "char_snow_leopard",
+        "char_skater_fox",
+        "char_cosmic_cat",
+        "char_crystal_dragon",
+    )
+    val featuredCharacters = filterByTier(
+        RewardCatalog.characterItems.filter { it.id in featuredIds },
+    )
     val characterItems = filterByTier(
-        RewardCatalog.characterItems.filterNot { it.cost == 0 && it.tier == AvatarTier.STARTER },
+        RewardCatalog.characterItems.filterNot {
+            (it.cost == 0 && it.tier == AvatarTier.STARTER) || it.id in featuredIds
+        },
     )
     val sections = listOf(
         AvatarSection(
-            title = stringResource(CoreUiR.string.rewards_characters_section),
-            items = characterItems,
+            title = stringResource(CoreUiR.string.rewards_featured_avatars_section),
+            items = featuredCharacters,
         ),
         AvatarSection(
             title = stringResource(CoreUiR.string.rewards_hats_section),
@@ -328,6 +366,10 @@ private fun AvatarTabContent(
         AvatarSection(
             title = stringResource(CoreUiR.string.rewards_pets_section),
             items = filterByTier(RewardCatalog.pets.filterNot { it.id.endsWith("_none") }),
+        ),
+        AvatarSection(
+            title = stringResource(CoreUiR.string.rewards_characters_section),
+            items = characterItems,
         ),
     ).filter { it.items.isNotEmpty() }
 
@@ -421,15 +463,14 @@ private fun AvatarItemCard(
                 verticalArrangement = Arrangement.Center,
             ) {
                 if (item.category == RewardCategory.CHARACTER) {
-                    Text(
-                        text = item.icon,
-                        fontSize = with(LocalDensity.current) { artSize.toSp() },
-                        textAlign = TextAlign.Center,
+                    CharacterPreview(
+                        characterId = item.id.removePrefix("char_"),
+                        size = artSize * 1.25f,
                     )
                 } else {
                     AccessoryPreview(
                         itemId = item.id,
-                        size = artSize,
+                        size = artSize * 1.15f,
                     )
                 }
                 Spacer(modifier = Modifier.height(4.dp))
@@ -712,6 +753,11 @@ private fun getThemePreviewColors(themeId: String): List<Color> = when (themeId.
         ArcticColorScheme.primary,
         ArcticColorScheme.secondary,
         ArcticColorScheme.tertiary,
+    )
+    "maple" -> listOf(
+        MapleColorScheme.primary,
+        MapleColorScheme.secondary,
+        MapleColorScheme.tertiary,
     )
     else -> listOf(
         SunsetColorScheme.primary,
@@ -1099,13 +1145,25 @@ private fun CostChip(
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.small,
-        color = PointsGold.copy(alpha = 0.2f),
+        color = PointsGold.copy(alpha = 0.22f),
     ) {
-        Text(
-            text = "\u2B50 $cost",
-            style = MaterialTheme.typography.labelSmall,
+        Row(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-        )
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Star,
+                contentDescription = null,
+                tint = PointsGold,
+                modifier = Modifier.size(12.dp),
+            )
+            Text(
+                text = cost.toString(),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+            )
+        }
     }
 }
 
@@ -1127,12 +1185,26 @@ private fun PurchaseConfirmDialog(
         },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = item.icon,
-                    fontSize = 48.sp,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                when (item.category) {
+                    RewardCategory.CHARACTER -> CharacterPreview(
+                        characterId = item.id.removePrefix("char_"),
+                        size = 88.dp,
+                    )
+                    RewardCategory.HAT,
+                    RewardCategory.FACE,
+                    RewardCategory.OUTFIT,
+                    RewardCategory.PET,
+                    -> AccessoryPreview(
+                        itemId = item.id,
+                        size = 76.dp,
+                    )
+                    else -> Icon(
+                        imageVector = Icons.Rounded.AutoAwesome,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(48.dp),
+                    )
+                }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = item.name,

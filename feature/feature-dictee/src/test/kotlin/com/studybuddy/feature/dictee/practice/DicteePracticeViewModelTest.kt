@@ -75,6 +75,8 @@ class DicteePracticeViewModelTest {
         every { dicteeRepository.getList("list1") } returns flowOf(testList)
         every { getPracticeWordsUseCase("list1") } returns flowOf(testWords)
         coEvery { settingsRepository.isAccentStrict() } returns flowOf(false)
+        coEvery { settingsRepository.isDysgraphiaModeEnabled() } returns flowOf(false)
+        coEvery { settingsRepository.isSlowReadAloudEnabled() } returns flowOf(false)
         coEvery { awardPointsUseCase(any(), any(), any(), any(), any()) } returns 10
     }
 

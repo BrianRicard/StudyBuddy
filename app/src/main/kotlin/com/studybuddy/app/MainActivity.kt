@@ -20,6 +20,8 @@ import com.studybuddy.core.domain.repository.SettingsRepository
 import com.studybuddy.core.ui.adaptive.LayoutType
 import com.studybuddy.core.ui.adaptive.LocalLayoutType
 import com.studybuddy.core.ui.navigation.StudyBuddyRoutes
+import com.studybuddy.core.ui.theme.AccessibilityConfig
+import com.studybuddy.core.ui.theme.ReadingOverlayTint
 import com.studybuddy.core.ui.theme.StudyBuddyTheme
 import com.studybuddy.core.ui.theme.ThemeConfig
 import dagger.hilt.android.AndroidEntryPoint
@@ -50,6 +52,18 @@ class MainActivity : AppCompatActivity() {
                 .collectAsState(initial = null)
             val locale by settingsRepository.getAppLocale()
                 .collectAsState(initial = null)
+            val dyslexiaMode by settingsRepository.isDyslexiaModeEnabled()
+                .collectAsState(initial = false)
+            val readingOverlayTintId by settingsRepository.getReadingOverlayTint()
+                .collectAsState(initial = "none")
+            val readingRulerEnabled by settingsRepository.isReadingRulerEnabled()
+                .collectAsState(initial = false)
+            val syllableHighlightEnabled by settingsRepository.isSyllableHighlightEnabled()
+                .collectAsState(initial = false)
+            val slowReadAloud by settingsRepository.isSlowReadAloudEnabled()
+                .collectAsState(initial = false)
+            val dysgraphiaMode by settingsRepository.isDysgraphiaModeEnabled()
+                .collectAsState(initial = false)
 
             LaunchedEffect(locale) {
                 val targetLocale = locale ?: return@LaunchedEffect
@@ -67,9 +81,20 @@ class MainActivity : AppCompatActivity() {
             }
 
             val themeConfig = ThemeConfig.fromId(themeId)
+            val accessibilityConfig = AccessibilityConfig(
+                dyslexiaMode = dyslexiaMode,
+                readingOverlayTint = ReadingOverlayTint.fromId(readingOverlayTintId),
+                readingRulerEnabled = readingRulerEnabled,
+                syllableHighlightEnabled = syllableHighlightEnabled,
+                slowReadAloud = slowReadAloud,
+                dysgraphiaMode = dysgraphiaMode,
+            )
 
             CompositionLocalProvider(LocalLayoutType provides layoutType) {
-                StudyBuddyTheme(themeConfig = themeConfig) {
+                StudyBuddyTheme(
+                    themeConfig = themeConfig,
+                    accessibilityConfig = accessibilityConfig,
+                ) {
                     // Wait for DataStore to load before deciding start destination
                     if (isOnboardingComplete == null) {
                         return@StudyBuddyTheme

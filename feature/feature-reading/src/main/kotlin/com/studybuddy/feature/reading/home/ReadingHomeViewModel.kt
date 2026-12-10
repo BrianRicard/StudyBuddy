@@ -6,6 +6,7 @@ import com.studybuddy.core.domain.model.ReadingPassage
 import com.studybuddy.core.domain.repository.ReadingRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -18,12 +19,21 @@ import kotlinx.coroutines.launch
 data class ReadingHomeState(
     val passages: List<ReadingPassage> = emptyList(),
     val selectedLanguage: String = "EN",
+    val selectedTier: Int? = null,
     val isLoading: Boolean = true,
     val unlockedTiers: Set<Int> = setOf(1),
-)
+) {
+    val visiblePassages: List<ReadingPassage>
+        get() = if (selectedTier == null) {
+            passages
+        } else {
+            passages.filter { it.tier == selectedTier }
+        }
+}
 
 sealed interface ReadingHomeIntent {
     data class SelectLanguage(val language: String) : ReadingHomeIntent
+    data class SelectTier(val tier: Int?) : ReadingHomeIntent
     data class OpenPassage(val passageId: String) : ReadingHomeIntent
 }
 
@@ -42,13 +52,18 @@ class ReadingHomeViewModel @Inject constructor(
     private val _effects = MutableSharedFlow<ReadingHomeEffect>()
     val effects: SharedFlow<ReadingHomeEffect> = _effects.asSharedFlow()
 
+    private var loadJob: Job? = null
+
     init {
-        loadContent()
+        loadLanguageContent(_state.value.selectedLanguage)
     }
 
     fun onIntent(intent: ReadingHomeIntent) {
         when (intent) {
             is ReadingHomeIntent.SelectLanguage -> selectLanguage(intent.language)
+            is ReadingHomeIntent.SelectTier -> {
+                _state.update { it.copy(selectedTier = intent.tier) }
+            }
             is ReadingHomeIntent.OpenPassage -> {
                 viewModelScope.launch {
                     _effects.emit(ReadingHomeEffect.NavigateToPassage(intent.passageId))
@@ -57,28 +72,15 @@ class ReadingHomeViewModel @Inject constructor(
         }
     }
 
-    private fun loadContent() {
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true) }
-            val language = _state.value.selectedLanguage
-            readingRepository.loadContentIfNeeded(language)
-            val unlockedTiers = calculateUnlockedTiers(language)
-            _state.update { it.copy(unlockedTiers = unlockedTiers) }
-
-            readingRepository.getPassagesByLanguage(language).collect { passages ->
-                val withLocks = passages.map { passage ->
-                    passage.copy(isLocked = passage.tier !in _state.value.unlockedTiers)
-                }
-                _state.update {
-                    it.copy(passages = withLocks, isLoading = false)
-                }
-            }
-        }
-    }
-
     private fun selectLanguage(language: String) {
         _state.update { it.copy(selectedLanguage = language, isLoading = true) }
-        viewModelScope.launch {
+        loadLanguageContent(language)
+    }
+
+    private fun loadLanguageContent(language: String) {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            _state.update { it.copy(isLoading = true) }
             readingRepository.loadContentIfNeeded(language)
             val unlockedTiers = calculateUnlockedTiers(language)
             _state.update { it.copy(unlockedTiers = unlockedTiers) }

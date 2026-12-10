@@ -840,4 +840,54 @@
         <item quantity="one">série de %d jour</item>
         <item quantity="other">série de %d jours</item>
     </plurals>
+
+    <!-- Redesign : Navigation, Accueil, Multiplications, Boutique & Dressing -->
+    <string name="nav_shop">Boutique</string>
+    <string name="home_brand_title">StudyBuddy</string>
+    <string name="home_style_avatar">Style</string>
+    <string name="home_multiplication_spotlight_title">Le Jardin des Tables</string>
+    <string name="home_multiplication_spotlight_subtitle">Entraîne-toi sur les tables ×2 à ×12</string>
+    <plurals name="home_tables_due_subtitle">
+        <item quantity="one">%d table prête à arroser aujourd\'hui</item>
+        <item quantity="other">%d tables prêtes à arroser aujourd\'hui</item>
+    </plurals>
+    <string name="math_mult_quick_title">Multiplications rapides</string>
+    <string name="math_mult_preset_warmup">×2–×5 Échauffement</string>
+    <string name="math_mult_preset_focus">×6–×9 Focus</string>
+    <string name="math_mult_preset_master">×2–×12 Expert</string>
+    <string name="math_quit_session">Quitter</string>
+    <string name="avatar_tab_characters">Compagnons</string>
+    <string name="avatar_tab_hats">Chapeaux</string>
+    <string name="avatar_tab_face">Lunettes</string>
+    <string name="avatar_tab_outfits">Tenues</string>
+    <string name="avatar_tab_pets">Animaux</string>
+    <string name="avatar_hat_not_supported_hint">Ce compagnon porte déjà son propre chapeau ! Change de compagnon pour essayer des chapeaux.</string>
+    <string name="rewards_closet_shortcut">Dressing</string>
+    <string name="rewards_featured_avatars_section">Nouveaux avatars Étoiles</string>
+
+    <!-- Aide lecture & écriture (Dyslexie & Dysgraphie) -->
+    <string name="settings_accessibility_section">Aide lecture &amp; écriture</string>
+    <string name="settings_accessibility_subtitle">Outils adaptés pour la dyslexie et la dysgraphie</string>
+    <string name="settings_dyslexia_font">Texte adapté dyslexie</string>
+    <string name="settings_dyslexia_font_desc">Lettres plus espacées, lignes aérées et police facile à lire</string>
+    <string name="settings_dysgraphia_mode">Aide dysgraphie</string>
+    <string name="settings_dysgraphia_mode_desc">Démarre la dictée avec les tuiles de lettres, accents souples et maths sans chrono</string>
+    <string name="settings_reading_ruler">Règle de lecture</string>
+    <string name="settings_reading_ruler_desc">Met en valeur une ligne ou une phrase à la fois</string>
+    <string name="settings_syllable_colors">Syllabes en couleur</string>
+    <string name="settings_syllable_colors_desc">Colore les syllabes en alternance pour faciliter le déchiffrage</string>
+    <string name="settings_slow_read_aloud">Lecture vocale lente</string>
+    <string name="settings_slow_read_aloud_desc">Lit les histoires, poèmes et dictées à un rythme calme</string>
+    <string name="settings_page_tint">Teinte de page</string>
+    <string name="settings_page_tint_desc">Fond pastel doux pour réduire l\'éblouissement du blanc</string>
+    <string name="dictee_dysgraphia_tiles_tip">Tuiles de lettres et rythme calme activés</string>
+
+    <!-- Barre confort lecture & filtres de niveau -->
+    <string name="reading_aid_ruler">Règle</string>
+    <string name="reading_aid_syllables">Syllabes</string>
+    <string name="reading_aid_slow_audio">Voix lente</string>
+    <string name="reading_ruler_step">Phrase %1$d sur %2$d</string>
+    <string name="reading_filter_all">Tous</string>
+    <string name="reading_filter_tier">Niveau %1$d</string>
+    <string name="reading_advanced_badge">Défi</string>
 </resources>

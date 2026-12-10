@@ -7,9 +7,13 @@ enum class ThemeConfig(val displayName: String) {
     Galaxy("Galaxy"),
     Candy("Candy"),
     Arctic("Arctic"),
+    Maple("Maple"),
     ;
 
     companion object {
-        fun fromId(id: String): ThemeConfig = entries.firstOrNull { it.name.lowercase() == id.lowercase() } ?: Sunset
+        fun fromId(id: String): ThemeConfig {
+            val normalized = id.removePrefix("theme_").lowercase()
+            return entries.firstOrNull { it.name.lowercase() == normalized } ?: Sunset
+        }
     }
 }

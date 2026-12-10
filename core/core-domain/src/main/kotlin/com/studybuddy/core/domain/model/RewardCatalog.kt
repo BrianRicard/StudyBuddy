@@ -82,6 +82,13 @@ object RewardCatalog {
         CharacterBody("golden_griffin", "Golden Griffin", "\uD83E\uDD85"),
         CharacterBody("abyss_kraken", "Abyss Kraken", "\uD83D\uDC19"),
         CharacterBody("mythic_pegasus", "Mythic Pegasus", "\uD83E\uDD84"),
+        // Curated Star Squad roster (ages 8-9)
+        CharacterBody("tide_otter", "Tide Otter", "\uD83E\uDDA6"),
+        CharacterBody("scholar_owl", "Scholar Owl", "\uD83E\uDD89"),
+        CharacterBody("snow_leopard", "Snow Leopard", "\uD83D\uDC06"),
+        CharacterBody("skater_fox", "Skater Fox", "\uD83E\uDD8A"),
+        CharacterBody("cosmic_cat", "Cosmic Cat", "\uD83D\uDC31"),
+        CharacterBody("crystal_dragon", "Crystal Dragon", "\uD83D\uDC09"),
     )
 
     // ── Character purchase items ────────────────────────────────────────────────
@@ -397,6 +404,61 @@ object RewardCatalog {
             1500,
             AvatarTier.LEGENDARY,
         ),
+        // Curated Star Squad roster (ages 8-9)
+        RewardItem(
+            "char_tide_otter",
+            RewardCategory.CHARACTER,
+            "Tide Otter",
+            "\uD83E\uDDA6",
+            145,
+            AvatarTier.RARE,
+            "Wave-riding river explorer",
+        ),
+        RewardItem(
+            "char_scholar_owl",
+            RewardCategory.CHARACTER,
+            "Scholar Owl",
+            "\uD83E\uDD89",
+            165,
+            AvatarTier.RARE,
+            "Bookworm keeper of stories",
+        ),
+        RewardItem(
+            "char_snow_leopard",
+            RewardCategory.CHARACTER,
+            "Snow Leopard",
+            "\uD83D\uDC06",
+            185,
+            AvatarTier.RARE,
+            "Swift mountain adventurer",
+        ),
+        RewardItem(
+            "char_skater_fox",
+            RewardCategory.CHARACTER,
+            "Skater Fox",
+            "\uD83E\uDD8A",
+            340,
+            AvatarTier.EPIC,
+            "Cool cruiser with starry board",
+        ),
+        RewardItem(
+            "char_cosmic_cat",
+            RewardCategory.CHARACTER,
+            "Cosmic Cat",
+            "\uD83D\uDC31",
+            380,
+            AvatarTier.EPIC,
+            "Stargazer in a nebula cape",
+        ),
+        RewardItem(
+            "char_crystal_dragon",
+            RewardCategory.CHARACTER,
+            "Crystal Dragon",
+            "\uD83D\uDC09",
+            950,
+            AvatarTier.LEGENDARY,
+            "Shimmering amethyst guardian",
+        ),
     )
 
     // ── Hats ──────────────────────────────────────────────────────────────────
@@ -404,28 +466,61 @@ object RewardCatalog {
         RewardItem("hat_none", RewardCategory.HAT, "None", "", 0, AvatarTier.STARTER),
         RewardItem("hat_tophat", RewardCategory.HAT, "Top Hat", "\uD83C\uDFA9", 0, AvatarTier.STARTER),
         RewardItem("hat_party", RewardCategory.HAT, "Party Hat", "\uD83E\uDD73", 0, AvatarTier.STARTER),
+        RewardItem("hat_cap", RewardCategory.HAT, "Cool Cap", "\uD83E\uDDE2", 40, AvatarTier.COMMON),
+        RewardItem("hat_beanie", RewardCategory.HAT, "Star Beanie", "\uD83E\uDDE3", 45, AvatarTier.COMMON),
+        RewardItem("hat_cat_ears", RewardCategory.HAT, "Cat Ears", "\uD83D\uDC31", 60, AvatarTier.COMMON),
+        RewardItem("hat_beret", RewardCategory.HAT, "Artist Beret", "\uD83C\uDFA8", 65, AvatarTier.COMMON),
+        RewardItem("hat_flower", RewardCategory.HAT, "Flower Crown", "\uD83C\uDF38", 100, AvatarTier.RARE),
+        RewardItem("hat_headphones", RewardCategory.HAT, "Headphones", "\uD83C\uDFA7", 110, AvatarTier.RARE),
         RewardItem("hat_crown", RewardCategory.HAT, "Crown", "\uD83D\uDC51", 120, AvatarTier.RARE),
+        RewardItem("hat_explorer", RewardCategory.HAT, "Explorer Hat", "\uD83E\uDDED", 130, AvatarTier.RARE),
+        RewardItem("hat_tiara", RewardCategory.HAT, "Crystal Tiara", "\uD83D\uDC8E", 160, AvatarTier.RARE),
+        RewardItem("hat_graduation", RewardCategory.HAT, "Scholar Cap", "\uD83C\uDF93", 180, AvatarTier.RARE),
         RewardItem("hat_wizard", RewardCategory.HAT, "Wizard Hat", "\uD83E\uDDD9", 300, AvatarTier.EPIC),
+        RewardItem("hat_maple_crown", RewardCategory.HAT, "Maple Crown", "\uD83C\uDF41", 320, AvatarTier.EPIC),
     )
 
     // ── Face accessories ───────────────────────────────────────────────────────
     val faceAccessories = listOf(
         RewardItem("face_none", RewardCategory.FACE, "None", "", 0, AvatarTier.STARTER),
         RewardItem("face_shades", RewardCategory.FACE, "Sunglasses", "\uD83D\uDD76\uFE0F", 0, AvatarTier.STARTER),
+        RewardItem("face_glasses", RewardCategory.FACE, "Round Glasses", "\uD83D\uDC53", 40, AvatarTier.COMMON),
+        RewardItem("face_star", RewardCategory.FACE, "Star Sticker", "\u2B50", 55, AvatarTier.COMMON),
         RewardItem("face_mask", RewardCategory.FACE, "Mask", "\uD83C\uDFAD", 75, AvatarTier.COMMON),
+        RewardItem("face_heart", RewardCategory.FACE, "Heart Glasses", "\u2764\uFE0F", 110, AvatarTier.RARE),
+        RewardItem("face_maple_blush", RewardCategory.FACE, "Maple Blush", "\uD83C\uDF41", 125, AvatarTier.RARE),
         RewardItem("face_monocle", RewardCategory.FACE, "Monocle", "\uD83E\uDDD0", 150, AvatarTier.RARE),
     )
 
     // ── Outfits ────────────────────────────────────────────────────────────────
     val outfits = listOf(
         RewardItem("outfit_none", RewardCategory.OUTFIT, "None", "", 0, AvatarTier.STARTER),
+        RewardItem("outfit_scarf", RewardCategory.OUTFIT, "Cozy Scarf", "\uD83E\uDDE3", 40, AvatarTier.COMMON),
+        RewardItem("outfit_bowtie", RewardCategory.OUTFIT, "Bowtie", "\uD83C\uDF80", 50, AvatarTier.COMMON),
+        RewardItem("outfit_medal", RewardCategory.OUTFIT, "Gold Medal", "\uD83C\uDFC5", 70, AvatarTier.COMMON),
+        RewardItem("outfit_cape", RewardCategory.OUTFIT, "Hero Cape", "\uD83E\uDDB8", 120, AvatarTier.RARE),
+        RewardItem("outfit_lab_coat", RewardCategory.OUTFIT, "Science Coat", "\uD83E\uDD7C", 150, AvatarTier.RARE),
+        RewardItem("outfit_tuxedo", RewardCategory.OUTFIT, "Tuxedo", "\uD83E\uDD35", 180, AvatarTier.RARE),
+        RewardItem("outfit_superhero", RewardCategory.OUTFIT, "Super Suit", "\u26A1", 350, AvatarTier.EPIC),
     )
 
     // ── Pets ──────────────────────────────────────────────────────────────────
     val pets = listOf(
         RewardItem("pet_none", RewardCategory.PET, "None", "", 0, AvatarTier.STARTER),
         RewardItem("pet_chick", RewardCategory.PET, "Chick", "\uD83D\uDC25", 0, AvatarTier.STARTER),
+        RewardItem("pet_hamster", RewardCategory.PET, "Hamster", "\uD83D\uDC39", 45, AvatarTier.COMMON),
+        RewardItem("pet_ladybug", RewardCategory.PET, "Ladybug", "\uD83D\uDC1E", 55, AvatarTier.COMMON),
         RewardItem("pet_fish", RewardCategory.PET, "Fish", "\uD83D\uDC20", 60, AvatarTier.COMMON),
+        RewardItem("pet_raccoon", RewardCategory.PET, "Raccoon", "\uD83E\uDD9D", 110, AvatarTier.RARE),
+        RewardItem(
+            "pet_polar_bear",
+            RewardCategory.PET,
+            "Polar Cub",
+            "\uD83D\uDC3B\u200D\u2744\uFE0F",
+            150,
+            AvatarTier.RARE,
+        ),
+        RewardItem("pet_narwhal", RewardCategory.PET, "Narwhal", "\uD83D\uDC0B", 320, AvatarTier.EPIC),
     )
 
     // ── Themes ────────────────────────────────────────────────────────────────

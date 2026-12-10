@@ -33,6 +33,11 @@ fun DrawScope.drawHat(
         "hat_graduation" -> drawGraduation(cx, cy, s)
         "hat_chef" -> drawChefHat(cx, cy, s)
         "hat_hardhat" -> drawHardhat(cx, cy, s)
+        "hat_beanie" -> drawBeanie(cx, cy, s)
+        "hat_cat_ears" -> drawCatEars(cx, cy, s)
+        "hat_tiara" -> drawTiara(cx, cy, s)
+        "hat_headphones" -> drawHeadphones(cx, cy, s)
+        "hat_explorer" -> drawExplorerHat(cx, cy, s)
     }
 }
 
@@ -510,6 +515,157 @@ private fun DrawScope.drawHardhat(
     )
     // Ridge on top
     drawLine(Color(0xFFF57F17), Offset(cx, cy - s * 0.6f), Offset(cx, cy - s * 0.1f), s * 0.08f)
+}
+
+private fun DrawScope.drawBeanie(
+    cx: Float,
+    cy: Float,
+    s: Float,
+) {
+    // Cozy teal knit dome
+    val domePath = Path().apply {
+        moveTo(cx - s * 0.78f, cy + s * 0.35f)
+        cubicTo(cx - s * 0.78f, cy - s * 0.72f, cx + s * 0.78f, cy - s * 0.72f, cx + s * 0.78f, cy + s * 0.35f)
+        close()
+    }
+    drawPath(domePath, Color(0xFF00897B))
+    // Folded cuff
+    drawRoundRect(
+        Color(0xFF00695C),
+        topLeft = Offset(cx - s * 0.84f, cy + s * 0.15f),
+        size = Size(s * 1.68f, s * 0.35f),
+        cornerRadius = CornerRadius(s * 0.15f),
+    )
+    // Gold star patch on cuff
+    drawPath(starPath(cx, cy + s * 0.32f, s * 0.14f, s * 0.06f), Color(0xFFFFD54F))
+    // Fluffy pom-pom
+    drawCircle(Color(0xFFFFD54F), s * 0.2f, Offset(cx, cy - s * 0.56f))
+}
+
+private fun DrawScope.drawCatEars(
+    cx: Float,
+    cy: Float,
+    s: Float,
+) {
+    // Headband arc
+    val band = Path().apply {
+        moveTo(cx - s * 0.85f, cy + s * 0.35f)
+        cubicTo(cx - s * 0.65f, cy - s * 0.25f, cx + s * 0.65f, cy - s * 0.25f, cx + s * 0.85f, cy + s * 0.35f)
+    }
+    drawPath(band, Color(0xFF283593), style = Stroke(s * 0.14f, cap = StrokeCap.Round))
+    // Left outer ear
+    val leftEar = Path().apply {
+        moveTo(cx - s * 0.72f, cy + s * 0.12f)
+        lineTo(cx - s * 0.55f, cy - s * 0.68f)
+        lineTo(cx - s * 0.16f, cy - s * 0.12f)
+        close()
+    }
+    drawPath(leftEar, Color(0xFF3949AB))
+    val leftInner = Path().apply {
+        moveTo(cx - s * 0.60f, cy + s * 0.02f)
+        lineTo(cx - s * 0.50f, cy - s * 0.45f)
+        lineTo(cx - s * 0.26f, cy - s * 0.08f)
+        close()
+    }
+    drawPath(leftInner, Color(0xFFF48FB1))
+    // Right outer ear
+    val rightEar = Path().apply {
+        moveTo(cx + s * 0.72f, cy + s * 0.12f)
+        lineTo(cx + s * 0.55f, cy - s * 0.68f)
+        lineTo(cx + s * 0.16f, cy - s * 0.12f)
+        close()
+    }
+    drawPath(rightEar, Color(0xFF3949AB))
+    val rightInner = Path().apply {
+        moveTo(cx + s * 0.60f, cy + s * 0.02f)
+        lineTo(cx + s * 0.50f, cy - s * 0.45f)
+        lineTo(cx + s * 0.26f, cy - s * 0.08f)
+        close()
+    }
+    drawPath(rightInner, Color(0xFFF48FB1))
+}
+
+private fun DrawScope.drawTiara(
+    cx: Float,
+    cy: Float,
+    s: Float,
+) {
+    // Silver tiara crest
+    val tiaraPath = Path().apply {
+        moveTo(cx - s * 0.85f, cy + s * 0.35f)
+        lineTo(cx - s * 0.65f, cy - s * 0.05f)
+        lineTo(cx - s * 0.35f, cy + s * 0.12f)
+        lineTo(cx, cy - s * 0.55f)
+        lineTo(cx + s * 0.35f, cy + s * 0.12f)
+        lineTo(cx + s * 0.65f, cy - s * 0.05f)
+        lineTo(cx + s * 0.85f, cy + s * 0.35f)
+        close()
+    }
+    drawPath(tiaraPath, Color(0xFFE0E7FF))
+    drawPath(tiaraPath, Color(0xFF90A4AE), style = Stroke(s * 0.06f))
+    // Center crystal diamond
+    val gem = Path().apply {
+        moveTo(cx, cy - s * 0.32f)
+        lineTo(cx + s * 0.14f, cy - s * 0.05f)
+        lineTo(cx, cy + s * 0.20f)
+        lineTo(cx - s * 0.14f, cy - s * 0.05f)
+        close()
+    }
+    drawPath(gem, Color(0xFF26C6DA))
+    drawCircle(Color(0xFFEC407A), s * 0.09f, Offset(cx - s * 0.45f, cy + s * 0.12f))
+    drawCircle(Color(0xFFEC407A), s * 0.09f, Offset(cx + s * 0.45f, cy + s * 0.12f))
+}
+
+private fun DrawScope.drawHeadphones(
+    cx: Float,
+    cy: Float,
+    s: Float,
+) {
+    // Over-ear arch
+    val arch = Path().apply {
+        moveTo(cx - s * 0.85f, cy + s * 0.55f)
+        cubicTo(cx - s * 0.85f, cy - s * 0.72f, cx + s * 0.85f, cy - s * 0.72f, cx + s * 0.85f, cy + s * 0.55f)
+    }
+    drawPath(arch, Color(0xFF5E35B1), style = Stroke(s * 0.18f, cap = StrokeCap.Round))
+    drawPath(arch, Color(0xFF9575CD), style = Stroke(s * 0.07f, cap = StrokeCap.Round))
+    // Left & right ear cups
+    drawRoundRect(
+        Color(0xFF26C6DA),
+        topLeft = Offset(cx - s * 1.04f, cy + s * 0.15f),
+        size = Size(s * 0.34f, s * 0.65f),
+        cornerRadius = CornerRadius(s * 0.16f),
+    )
+    drawRoundRect(
+        Color(0xFF26C6DA),
+        topLeft = Offset(cx + s * 0.70f, cy + s * 0.15f),
+        size = Size(s * 0.34f, s * 0.65f),
+        cornerRadius = CornerRadius(s * 0.16f),
+    )
+    drawCircle(Color(0xFFFFD54F), s * 0.08f, Offset(cx - s * 0.87f, cy + s * 0.47f))
+    drawCircle(Color(0xFFFFD54F), s * 0.08f, Offset(cx + s * 0.87f, cy + s * 0.47f))
+}
+
+private fun DrawScope.drawExplorerHat(
+    cx: Float,
+    cy: Float,
+    s: Float,
+) {
+    // Wide safari brim
+    accOval(Color(0xFF8D6E63), cx, cy + s * 0.32f, s * 1.15f, s * 0.24f)
+    // Crown dome
+    drawRoundRect(
+        Color(0xFFA1887F),
+        topLeft = Offset(cx - s * 0.65f, cy - s * 0.42f),
+        size = Size(s * 1.3f, s * 0.75f),
+        cornerRadius = CornerRadius(s * 0.32f),
+    )
+    // Adventure band + compass buckle
+    drawRect(
+        Color(0xFF4E342E),
+        topLeft = Offset(cx - s * 0.65f, cy + s * 0.08f),
+        size = Size(s * 1.3f, s * 0.18f),
+    )
+    drawCircle(Color(0xFFFFCA28), s * 0.11f, Offset(cx, cy + s * 0.17f))
 }
 
 // ─── Face ───────────────────────────────────────────────────────────────────

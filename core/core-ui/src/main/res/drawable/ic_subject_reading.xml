@@ -1,20 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Generated from the Claude Design home icon set. Two-tone: an 18% fill under a
-     1.8px stroke, drawn black so Icon(tint = ...) recolours it per subject. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
+    <!-- Open adventure book pages (duotone fill) -->
     <path
-        android:pathData="M12 6.6C10.3 5.1 8 4.4 4 4.4v13.5c4 0 6.3.7 8 2.2 1.7-1.5 4-2.2 8-2.2V4.4c-4 0-6.3.7-8 2.2Z"
+        android:pathData="M3,5.5C3,4.4 3.9,3.5 5,3.5H9.5C10.9,3.5 12,4.6 12,6V19.5C12,18.4 10.9,17.5 9.5,17.5H5C3.9,17.5 3,16.6 3,15.5V5.5Z"
         android:fillColor="#FF000000"
-        android:fillAlpha=".18"
-        android:strokeColor="#FF000000"
-        android:strokeWidth="1.8"
-        android:strokeLineJoin="round" />
+        android:fillAlpha="0.20" />
     <path
-        android:pathData="M12 6.6v13.5"
+        android:pathData="M21,5.5C21,4.4 20.1,3.5 19,3.5H14.5C13.1,3.5 12,4.6 12,6V19.5C12,18.4 13.1,17.5 14.5,17.5H19C20.1,17.5 21,16.6 21,15.5V5.5Z"
+        android:fillColor="#FF000000"
+        android:fillAlpha="0.12" />
+    <!-- Crisp book outline -->
+    <path
+        android:pathData="M12,6C12,4.6 10.9,3.5 9.5,3.5H5C3.9,3.5 3,4.4 3,5.5V16.5C3,17.6 3.9,18.5 5,18.5H9.5C10.9,18.5 12,19.4 12,20.5M12,6C12,4.6 13.1,3.5 14.5,3.5H19C20.1,3.5 21,4.4 21,5.5V16.5C21,17.6 20.1,18.5 19,18.5H14.5C13.1,18.5 12,19.4 12,20.5M12,6V20.5"
+        android:fillColor="#00000000"
         android:strokeColor="#FF000000"
-        android:strokeWidth="1.8" />
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Reading lines + sparkle bookmark -->
+    <path
+        android:pathData="M6,8H9M6,11.5H9M15,8H18M15,11.5H17.5"
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.7"
+        android:strokeLineCap="round" />
 </vector>

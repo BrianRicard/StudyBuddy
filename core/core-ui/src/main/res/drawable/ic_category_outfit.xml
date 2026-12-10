@@ -1,96 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
-    android:width="48dp"
-    android:height="48dp"
-    android:viewportWidth="48"
-    android:viewportHeight="48">
-    <!-- Left bow -->
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Tee / cape silhouette -->
     <path
-        android:pathData="M24,24L6,14C4,13 2,14 2,16V32C2,34 4,35 6,34L24,24Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="linear"
-                android:startX="4"
-                android:startY="16"
-                android:endX="44"
-                android:endY="32">
-                <item android:offset="0" android:color="#FFEF5350"/>
-                <item android:offset="1" android:color="#FFC62828"/>
-            </gradient>
-        </aapt:attr>
-    </path>
-    <!-- Right bow -->
-    <path
-        android:pathData="M24,24L42,14C44,13 46,14 46,16V32C46,34 44,35 42,34L24,24Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="linear"
-                android:startX="4"
-                android:startY="16"
-                android:endX="44"
-                android:endY="32">
-                <item android:offset="0" android:color="#FFEF5350"/>
-                <item android:offset="1" android:color="#FFC62828"/>
-            </gradient>
-        </aapt:attr>
-    </path>
-    <!-- Center knot outer -->
-    <path
-        android:pathData="M28,24 A4,4 0 1,1 20,24 A4,4 0 1,1 28,24Z"
-        android:fillColor="#B71C1C"/>
-    <!-- Center knot inner -->
-    <path
-        android:pathData="M27,24 A3,3 0 1,1 21,24 A3,3 0 1,1 27,24Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="linear"
-                android:startX="4"
-                android:startY="16"
-                android:endX="44"
-                android:endY="32">
-                <item android:offset="0" android:color="#FFEF5350"/>
-                <item android:offset="1" android:color="#FFC62828"/>
-            </gradient>
-        </aapt:attr>
-    </path>
-    <!-- Highlights -->
-    <path
-        android:pathData="M6,16L18,22"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="0.8"
-        android:strokeAlpha="0.25"
-        android:fillColor="#00000000"/>
-    <path
-        android:pathData="M42,16L30,22"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="0.8"
-        android:strokeAlpha="0.25"
-        android:fillColor="#00000000"/>
-    <!-- Polka dots on left bow -->
-    <path
-        android:pathData="M13,20 A1,1 0 1,1 11,20 A1,1 0 1,1 13,20Z"
-        android:fillColor="#FFFFFF"
-        android:fillAlpha="0.2"/>
-    <path
-        android:pathData="M11,26 A1,1 0 1,1 9,26 A1,1 0 1,1 11,26Z"
-        android:fillColor="#FFFFFF"
-        android:fillAlpha="0.2"/>
-    <path
-        android:pathData="M17,24 A1,1 0 1,1 15,24 A1,1 0 1,1 17,24Z"
-        android:fillColor="#FFFFFF"
-        android:fillAlpha="0.2"/>
-    <!-- Polka dots on right bow -->
-    <path
-        android:pathData="M37,20 A1,1 0 1,1 35,20 A1,1 0 1,1 37,20Z"
-        android:fillColor="#FFFFFF"
-        android:fillAlpha="0.2"/>
-    <path
-        android:pathData="M39,26 A1,1 0 1,1 37,26 A1,1 0 1,1 39,26Z"
-        android:fillColor="#FFFFFF"
-        android:fillAlpha="0.2"/>
-    <path
-        android:pathData="M33,24 A1,1 0 1,1 31,24 A1,1 0 1,1 33,24Z"
-        android:fillColor="#FFFFFF"
-        android:fillAlpha="0.2"/>
+        android:pathData="M8,4.5L3.5,7.5L5.5,11.5L7.5,10.5V19.5H16.5V10.5L18.5,11.5L20.5,7.5L16,4.5C15.1,6.2 13.7,7 12,7C10.3,7 8.9,6.2 8,4.5Z"
+        android:fillColor="#FF000000"
+        android:fillAlpha="0.20"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
 </vector>

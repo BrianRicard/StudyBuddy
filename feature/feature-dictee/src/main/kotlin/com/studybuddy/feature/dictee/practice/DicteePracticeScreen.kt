@@ -36,9 +36,15 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Draw
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Extension
+import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -91,6 +97,8 @@ import com.studybuddy.core.ui.animation.PointsFlyUp
 import com.studybuddy.core.ui.components.PointsBadge
 import com.studybuddy.core.ui.components.StreakIndicator
 import com.studybuddy.core.ui.components.StudyBuddyProgressBar
+import com.studybuddy.core.ui.theme.LocalAccessibilityConfig
+import com.studybuddy.core.ui.theme.SyllableHighlighter
 import com.studybuddy.shared.ink.HandwritingCanvas
 
 // Shared feedback colors — identical to poems section
@@ -500,13 +508,15 @@ private fun SpeakerButton(
         FloatingActionButton(
             onClick = onClick,
             containerColor = fabColor,
+            contentColor = if (isPlaying) Color.White else MaterialTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier
                 .size(buttonSize)
                 .scale(scale),
         ) {
-            Text(
-                text = "\uD83D\uDD0A",
-                fontSize = 28.sp,
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                contentDescription = stringResource(CoreUiR.string.dictee_tap_to_listen),
+                modifier = Modifier.size(34.dp),
             )
         }
 
@@ -569,11 +579,36 @@ private fun InputSection(
     canvasHeight: androidx.compose.ui.unit.Dp = AdaptiveDimensDefaults.current().canvasHeight,
 ) {
     if (state.hasListenedAtLeastOnce) {
+        val accessibility = LocalAccessibilityConfig.current
         InputModeSelector(
             currentMode = state.inputMode,
             onModeSelected = { onIntent(DicteePracticeIntent.SwitchInputMode(it)) },
             enabled = state.feedback == null,
         )
+
+        if (accessibility.dysgraphiaMode && state.inputMode == InputMode.LETTER_TILES) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Extension,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = stringResource(CoreUiR.string.dictee_dysgraphia_tiles_tip),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+            }
+        }
 
         Spacer(modifier = Modifier.height(12.dp))
 
@@ -807,18 +842,29 @@ private fun ScoredContent(
         Spacer(modifier = Modifier.height(12.dp))
 
         if (!score.isCorrect) {
+            val accessibility = LocalAccessibilityConfig.current
             Text(
                 text = stringResource(CoreUiR.string.dictee_correct_spelling),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(
-                text = score.referenceWord,
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    letterSpacing = 2.sp,
-                ),
-                color = MaterialTheme.colorScheme.primary,
-            )
+            if (accessibility.syllableHighlightEnabled) {
+                Text(
+                    text = SyllableHighlighter.formatLine(score.referenceWord),
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        letterSpacing = 2.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                )
+            } else {
+                Text(
+                    text = score.referenceWord,
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        letterSpacing = 2.sp,
+                    ),
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -1066,22 +1112,39 @@ private fun SessionSummaryContent(
 @Composable
 private fun WordResultChip(result: DicteeWordScore) {
     val bgColor = if (result.isCorrect) CorrectBg else AccentWrongBg
-    val icon = if (result.isCorrect) "\u2705" else "\u26A0\uFE0F"
+    val tintColor = if (result.isCorrect) CorrectText else AccentWrongText
+    val statusIcon = if (result.isCorrect) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline
     val modeIcon = when (result.inputMode) {
-        InputMode.KEYBOARD -> "\u2328\uFE0F"
-        InputMode.HANDWRITING -> "\u270D\uFE0F"
-        InputMode.LETTER_TILES -> "\uD83E\uDDE9"
+        InputMode.KEYBOARD -> Icons.Rounded.Keyboard
+        InputMode.HANDWRITING -> Icons.Rounded.Draw
+        InputMode.LETTER_TILES -> Icons.Rounded.Extension
     }
 
-    Box(
+    Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(10.dp))
             .background(bgColor)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        Icon(
+            imageVector = statusIcon,
+            contentDescription = null,
+            tint = tintColor,
+            modifier = Modifier.size(16.dp),
+        )
         Text(
-            text = "$icon ${result.referenceWord} $modeIcon",
+            text = result.referenceWord,
             style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = tintColor,
+        )
+        Icon(
+            imageVector = modeIcon,
+            contentDescription = null,
+            tint = tintColor.copy(alpha = 0.75f),
+            modifier = Modifier.size(14.dp),
         )
     }
 }

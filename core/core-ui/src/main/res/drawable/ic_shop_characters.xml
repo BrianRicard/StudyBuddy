@@ -1,50 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
-    android:width="48dp"
-    android:height="48dp"
-    android:viewportWidth="48"
-    android:viewportHeight="48">
-    <!-- Head -->
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
     <path
-        android:pathData="M34,14 A10,10 0 1,1 14,14 A10,10 0 1,1 34,14Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="linear"
-                android:startX="24"
-                android:startY="4"
-                android:endX="24"
-                android:endY="44">
-                <item android:offset="0" android:color="#FF78909C"/>
-                <item android:offset="1" android:color="#FF546E7A"/>
-            </gradient>
-        </aapt:attr>
-    </path>
-    <!-- Body -->
+        android:pathData="M12,3.5C7.3,3.5 3.5,7.3 3.5,12C3.5,16.7 7.3,20.5 12,20.5C16.7,20.5 20.5,16.7 20.5,12C20.5,7.3 16.7,3.5 12,3.5Z"
+        android:fillColor="#FF000000"
+        android:fillAlpha="0.18"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.9" />
     <path
-        android:pathData="M8,44C8,34 15,28 24,28C33,28 40,34 40,44">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="linear"
-                android:startX="24"
-                android:startY="4"
-                android:endX="24"
-                android:endY="44">
-                <item android:offset="0" android:color="#FF78909C"/>
-                <item android:offset="1" android:color="#FF546E7A"/>
-            </gradient>
-        </aapt:attr>
-    </path>
-    <!-- Head highlight -->
+        android:pathData="M8.8,10.2a1,1 0 1,0 2,0a1,1 0 1,0 -2,0ZM13.2,10.2a1,1 0 1,0 2,0a1,1 0 1,0 -2,0Z"
+        android:fillColor="#FF000000" />
     <path
-        android:pathData="M23,11 A3,3 0 1,1 17,11 A3,3 0 1,1 23,11Z"
-        android:fillColor="#FFFFFF"
-        android:fillAlpha="0.15"/>
-    <!-- Shoulder highlight -->
-    <path
-        android:pathData="M14,34C18,30 22,29 24,28"
+        android:pathData="M8.5,14.5C9.5,16 11,16.5 12,16.5C13,16.5 14.5,16 15.5,14.5"
         android:fillColor="#00000000"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="1"
-        android:strokeAlpha="0.15"/>
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round" />
 </vector>

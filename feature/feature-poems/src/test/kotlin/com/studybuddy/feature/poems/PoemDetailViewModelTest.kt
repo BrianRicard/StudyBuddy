@@ -70,6 +70,7 @@ class PoemDetailViewModelTest {
         coEvery { modelDownloadManager.downloadModel(any(), any()) } returns Result.failure(Exception("test"))
         every { ttsManager.state } returns kotlinx.coroutines.flow.MutableStateFlow(TtsState.Ready)
         every { settingsRepository.getWhisperModel() } returns kotlinx.coroutines.flow.MutableStateFlow("")
+        every { settingsRepository.isSlowReadAloudEnabled() } returns kotlinx.coroutines.flow.MutableStateFlow(false)
     }
 
     @AfterEach

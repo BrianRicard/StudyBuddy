@@ -14,6 +14,8 @@ import androidx.navigation.navArgument
 import com.studybuddy.core.domain.model.conjugation.ConjugationStep
 import com.studybuddy.core.ui.navigation.StudyBuddyRoutes
 import com.studybuddy.core.ui.navigation.navigateSafely
+import com.studybuddy.core.ui.navigation.navigateTopLevelRoute
+import com.studybuddy.core.ui.navigation.popBackStackOrHome
 import com.studybuddy.feature.avatar.AvatarClosetScreen
 import com.studybuddy.feature.backup.BackupExportScreen
 import com.studybuddy.feature.conjugation.atelier.AtelierScreen
@@ -116,6 +118,11 @@ fun StudyBuddyNavHost(
                         launchSingleTop = true
                     }
                 },
+                onNavigateToTables = {
+                    navController.navigateSafely(StudyBuddyRoutes.MATH_TABLES) {
+                        launchSingleTop = true
+                    }
+                },
                 onNavigateToMathChallenge = {
                     navController.navigateSafely(StudyBuddyRoutes.MATH_CHALLENGE) {
                         launchSingleTop = true
@@ -137,24 +144,16 @@ fun StudyBuddyNavHost(
                     }
                 },
                 onNavigateToAvatar = {
-                    navController.navigateSafely(StudyBuddyRoutes.AVATAR) {
-                        launchSingleTop = true
-                    }
+                    navController.navigateTopLevelRoute(StudyBuddyRoutes.AVATAR)
                 },
                 onNavigateToStats = {
-                    navController.navigateSafely(StudyBuddyRoutes.STATS) {
-                        launchSingleTop = true
-                    }
+                    navController.navigateTopLevelRoute(StudyBuddyRoutes.STATS)
                 },
                 onNavigateToRewards = {
-                    navController.navigateSafely(StudyBuddyRoutes.REWARDS) {
-                        launchSingleTop = true
-                    }
+                    navController.navigateTopLevelRoute(StudyBuddyRoutes.REWARDS)
                 },
                 onNavigateToSettings = {
-                    navController.navigateSafely(StudyBuddyRoutes.SETTINGS) {
-                        launchSingleTop = true
-                    }
+                    navController.navigateTopLevelRoute(StudyBuddyRoutes.SETTINGS)
                 },
             )
         }
@@ -283,6 +282,7 @@ fun StudyBuddyNavHost(
                         popUpTo(StudyBuddyRoutes.MATH_SETUP)
                     }
                 },
+                onQuit = { navController.popBackStackOrHome() },
             )
         }
 
@@ -307,7 +307,8 @@ fun StudyBuddyNavHost(
                 },
                 onHome = {
                     navController.navigateSafely(StudyBuddyRoutes.HOME) {
-                        popUpTo(StudyBuddyRoutes.HOME) { inclusive = true }
+                        popUpTo(StudyBuddyRoutes.HOME) { inclusive = false }
+                        launchSingleTop = true
                     }
                 },
             )
@@ -316,10 +317,11 @@ fun StudyBuddyNavHost(
         // Math Challenge
         composable(route = StudyBuddyRoutes.MATH_CHALLENGE) {
             MathChallengeScreen(
-                onNavigateBack = { navController.popBackStack() },
+                onNavigateBack = { navController.popBackStackOrHome() },
                 onNavigateHome = {
                     navController.navigateSafely(StudyBuddyRoutes.HOME) {
-                        popUpTo(StudyBuddyRoutes.HOME) { inclusive = true }
+                        popUpTo(StudyBuddyRoutes.HOME) { inclusive = false }
+                        launchSingleTop = true
                     }
                 },
             )
@@ -328,21 +330,27 @@ fun StudyBuddyNavHost(
         // Avatar Closet
         composable(route = StudyBuddyRoutes.AVATAR) {
             AvatarClosetScreen(
-                onNavigateBack = { navController.popBackStack() },
+                onNavigateBack = { navController.popBackStackOrHome() },
+                onNavigateToShop = {
+                    navController.navigateTopLevelRoute(StudyBuddyRoutes.REWARDS)
+                },
             )
         }
 
         // Rewards Shop
         composable(route = StudyBuddyRoutes.REWARDS) {
             RewardsShopScreen(
-                onNavigateBack = { navController.popBackStack() },
+                onNavigateBack = { navController.popBackStackOrHome() },
+                onNavigateToAvatar = {
+                    navController.navigateTopLevelRoute(StudyBuddyRoutes.AVATAR)
+                },
             )
         }
 
         // Stats
         composable(route = StudyBuddyRoutes.STATS) {
             StatsScreen(
-                onNavigateBack = { navController.popBackStack() },
+                onNavigateBack = { navController.popBackStackOrHome() },
             )
         }
 
@@ -410,13 +418,11 @@ fun StudyBuddyNavHost(
             arguments = listOf(navArgument("passageId") { type = NavType.StringType }),
         ) {
             ReadingDetailScreen(
-                onNavigateBack = { navController.popBackStack() },
+                onNavigateBack = { navController.popBackStackOrHome() },
                 onNavigateToQuestions = { passageId, readingTimeMs ->
                     navController.navigateSafely(
                         StudyBuddyRoutes.readingQuestions(passageId, readingTimeMs),
-                    ) {
-                        popUpTo(StudyBuddyRoutes.READING)
-                    }
+                    )
                 },
             )
         }
@@ -429,7 +435,7 @@ fun StudyBuddyNavHost(
             ),
         ) {
             QuestionsScreen(
-                onNavigateBack = { navController.popBackStack() },
+                onNavigateBack = { navController.popBackStackOrHome() },
                 onNavigateToResults = { passageId, score, total, readTime, qTime, firstTry, tier ->
                     navController.navigateSafely(
                         StudyBuddyRoutes.readingResults(
@@ -468,7 +474,8 @@ fun StudyBuddyNavHost(
                 },
                 onNavigateHome = {
                     navController.navigateSafely(StudyBuddyRoutes.HOME) {
-                        popUpTo(StudyBuddyRoutes.HOME) { inclusive = true }
+                        popUpTo(StudyBuddyRoutes.HOME) { inclusive = false }
+                        launchSingleTop = true
                     }
                 },
             )

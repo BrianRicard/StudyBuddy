@@ -35,12 +35,12 @@ data class WordPopupData(
 )
 
 sealed interface ReadingDetailIntent {
-    data object StartReadAloud : ReadingDetailIntent
+    data class StartReadAloud(val speechRate: Float = 1.0f) : ReadingDetailIntent
     data object StopReadAloud : ReadingDetailIntent
     data class TapWord(val word: String) : ReadingDetailIntent
     data object DismissWordPopup : ReadingDetailIntent
     data object ReadyForQuestions : ReadingDetailIntent
-    data class SpeakWord(val word: String) : ReadingDetailIntent
+    data class SpeakWord(val word: String, val speechRate: Float = 1.0f) : ReadingDetailIntent
 }
 
 sealed interface ReadingDetailEffect {
@@ -71,12 +71,12 @@ class ReadingDetailViewModel @Inject constructor(
 
     fun onIntent(intent: ReadingDetailIntent) {
         when (intent) {
-            is ReadingDetailIntent.StartReadAloud -> startReadAloud()
+            is ReadingDetailIntent.StartReadAloud -> startReadAloud(intent.speechRate)
             is ReadingDetailIntent.StopReadAloud -> stopReadAloud()
             is ReadingDetailIntent.TapWord -> showWordPopup(intent.word)
             is ReadingDetailIntent.DismissWordPopup -> _state.update { it.copy(wordPopup = null) }
             is ReadingDetailIntent.ReadyForQuestions -> navigateToQuestions()
-            is ReadingDetailIntent.SpeakWord -> speakWord(intent.word)
+            is ReadingDetailIntent.SpeakWord -> speakWord(intent.word, intent.speechRate)
         }
     }
 
@@ -96,7 +96,7 @@ class ReadingDetailViewModel @Inject constructor(
         }
     }
 
-    private fun startReadAloud() {
+    private fun startReadAloud(speechRate: Float = 1.0f) {
         val passage = _state.value.passage ?: return
         val locale = when (passage.language.uppercase()) {
             "FR" -> java.util.Locale.FRENCH
@@ -110,7 +110,7 @@ class ReadingDetailViewModel @Inject constructor(
             sentences.forEachIndexed { index, sentence ->
                 if (!_state.value.isReadingAloud) return@launch
                 _state.update { it.copy(currentHighlightSentence = index) }
-                ttsManager.speak(sentence, locale)
+                ttsManager.speak(sentence, locale, speed = speechRate)
                 // Wait for TTS to finish speaking
                 ttsManager.state.first { it is TtsState.Ready || it is TtsState.Error }
             }
@@ -134,14 +134,17 @@ class ReadingDetailViewModel @Inject constructor(
         }
     }
 
-    private fun speakWord(word: String) {
+    private fun speakWord(
+        word: String,
+        speechRate: Float = 1.0f,
+    ) {
         val passage = _state.value.passage ?: return
         val locale = when (passage.language.uppercase()) {
             "FR" -> java.util.Locale.FRENCH
             "DE" -> java.util.Locale.GERMAN
             else -> java.util.Locale.ENGLISH
         }
-        ttsManager.speak(word, locale)
+        ttsManager.speak(word, locale, speed = speechRate)
     }
 
     private fun navigateToQuestions() {

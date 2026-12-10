@@ -4,109 +4,210 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
-// Sunset (Default)
-private val SunsetPrimary = Color(0xFFFF6B4A)
-private val SunsetSecondary = Color(0xFFFF9A76)
-private val SunsetTertiary = Color(0xFFFFD166)
-private val SunsetBackground = Color(0xFFFFF8F0)
+// Sunset (Default — warm coral & sunlit sand, crisp containers for 8-9 yr old appeal)
+private val SunsetPrimary = Color(0xFFE85D3F)
+private val SunsetSecondary = Color(0xFF0FA3A3)
+private val SunsetTertiary = Color(0xFFF2A900)
+private val SunsetBackground = Color(0xFFFAF7F2)
 private val SunsetSurface = Color(0xFFFFFFFF)
 private val SunsetOnPrimary = Color(0xFFFFFFFF)
-private val SunsetOnBackground = Color(0xFF2D2D2D)
+private val SunsetOnBackground = Color(0xFF23252F)
 
 val SunsetColorScheme = lightColorScheme(
     primary = SunsetPrimary,
-    secondary = SunsetSecondary,
-    tertiary = SunsetTertiary,
-    background = SunsetBackground,
-    surface = SunsetSurface,
     onPrimary = SunsetOnPrimary,
+    primaryContainer = Color(0xFFFFE5DC),
+    onPrimaryContainer = Color(0xFF5A1B0E),
+    secondary = SunsetSecondary,
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFD9F3F2),
+    onSecondaryContainer = Color(0xFF0A4747),
+    tertiary = SunsetTertiary,
+    onTertiary = Color(0xFF2A1C00),
+    tertiaryContainer = Color(0xFFFFF0C7),
+    onTertiaryContainer = Color(0xFF533900),
+    background = SunsetBackground,
     onBackground = SunsetOnBackground,
+    surface = SunsetSurface,
     onSurface = SunsetOnBackground,
+    surfaceVariant = Color(0xFFF3ECE3),
+    onSurfaceVariant = Color(0xFF5B5F6E),
+    outline = Color(0xFFD6CEC2),
+    outlineVariant = Color(0xFFE9E2D7),
 )
 
 // Ocean
-private val OceanPrimary = Color(0xFF4A90D9)
-private val OceanSecondary = Color(0xFF64B5F6)
-private val OceanTertiary = Color(0xFF81D4FA)
-private val OceanBackground = Color(0xFFF0F7FF)
+private val OceanPrimary = Color(0xFF2563EB)
+private val OceanSecondary = Color(0xFF0EA5E9)
+private val OceanTertiary = Color(0xFFF59E0B)
+private val OceanBackground = Color(0xFFF2F7FD)
 
 val OceanColorScheme = lightColorScheme(
     primary = OceanPrimary,
-    secondary = OceanSecondary,
-    tertiary = OceanTertiary,
-    background = OceanBackground,
-    surface = Color.White,
     onPrimary = Color.White,
-    onBackground = Color(0xFF1A237E),
-    onSurface = Color(0xFF1A237E),
+    primaryContainer = Color(0xFFDBEAFE),
+    onPrimaryContainer = Color(0xFF1E3A8A),
+    secondary = OceanSecondary,
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFE0F2FE),
+    onSecondaryContainer = Color(0xFF0C4A6E),
+    tertiary = OceanTertiary,
+    onTertiary = Color(0xFF2B1900),
+    tertiaryContainer = Color(0xFFFEF3C7),
+    onTertiaryContainer = Color(0xFF78350F),
+    background = OceanBackground,
+    onBackground = Color(0xFF172554),
+    surface = Color.White,
+    onSurface = Color(0xFF172554),
+    surfaceVariant = Color(0xFFE7EFFA),
+    onSurfaceVariant = Color(0xFF475569),
+    outline = Color(0xFFCBD5E1),
+    outlineVariant = Color(0xFFE2E8F0),
 )
 
 // Forest
-private val ForestPrimary = Color(0xFF4CAF50)
-private val ForestSecondary = Color(0xFF81C784)
-private val ForestTertiary = Color(0xFFA5D6A7)
-private val ForestBackground = Color(0xFFF1F8E9)
+private val ForestPrimary = Color(0xFF2E7D32)
+private val ForestSecondary = Color(0xFF00897B)
+private val ForestTertiary = Color(0xFFE68A00)
+private val ForestBackground = Color(0xFFF3F8F1)
 
 val ForestColorScheme = lightColorScheme(
     primary = ForestPrimary,
-    secondary = ForestSecondary,
-    tertiary = ForestTertiary,
-    background = ForestBackground,
-    surface = Color.White,
     onPrimary = Color.White,
-    onBackground = Color(0xFF1B5E20),
-    onSurface = Color(0xFF1B5E20),
+    primaryContainer = Color(0xFFD8F0D9),
+    onPrimaryContainer = Color(0xFF123B15),
+    secondary = ForestSecondary,
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFD4F1EC),
+    onSecondaryContainer = Color(0xFF004038),
+    tertiary = ForestTertiary,
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFFFECC7),
+    onTertiaryContainer = Color(0xFF523000),
+    background = ForestBackground,
+    onBackground = Color(0xFF1B3A1E),
+    surface = Color.White,
+    onSurface = Color(0xFF1B3A1E),
+    surfaceVariant = Color(0xFFE7F0E5),
+    onSurfaceVariant = Color(0xFF4B604D),
+    outline = Color(0xFFC8D7C5),
+    outlineVariant = Color(0xFFDDE8DB),
 )
 
-// Galaxy
-private val GalaxyPrimary = Color(0xFF7C4DFF)
-private val GalaxySecondary = Color(0xFFB388FF)
-private val GalaxyTertiary = Color(0xFFEA80FC)
-private val GalaxyBackground = Color(0xFF1A1A2E)
+// Galaxy (Dark Starlight)
+private val GalaxyPrimary = Color(0xFF9D7BFF)
+private val GalaxySecondary = Color(0xFF4FD1C5)
+private val GalaxyTertiary = Color(0xFFFBBF24)
+private val GalaxyBackground = Color(0xFF141628)
 
 val GalaxyColorScheme = darkColorScheme(
     primary = GalaxyPrimary,
+    onPrimary = Color(0xFF150A33),
+    primaryContainer = Color(0xFF33266B),
+    onPrimaryContainer = Color(0xFFEBE4FF),
     secondary = GalaxySecondary,
+    onSecondary = Color(0xFF062926),
+    secondaryContainer = Color(0xFF164346),
+    onSecondaryContainer = Color(0xFFCCFBF1),
     tertiary = GalaxyTertiary,
+    onTertiary = Color(0xFF2B1C00),
+    tertiaryContainer = Color(0xFF4F3B0F),
+    onTertiaryContainer = Color(0xFFFEF3C7),
     background = GalaxyBackground,
-    surface = Color(0xFF16213E),
-    onPrimary = Color.White,
-    onBackground = Color(0xFFE8E8E8),
-    onSurface = Color(0xFFE8E8E8),
+    onBackground = Color(0xFFF1F3FA),
+    surface = Color(0xFF1D213B),
+    onSurface = Color(0xFFF1F3FA),
+    surfaceVariant = Color(0xFF272C4B),
+    onSurfaceVariant = Color(0xFFB5BCD6),
+    outline = Color(0xFF474E75),
+    outlineVariant = Color(0xFF323859),
 )
 
 // Candy
-private val CandyPrimary = Color(0xFFE91E63)
-private val CandySecondary = Color(0xFFF48FB1)
-private val CandyTertiary = Color(0xFFCE93D8)
-private val CandyBackground = Color(0xFFFFF0F5)
+private val CandyPrimary = Color(0xFFD81B60)
+private val CandySecondary = Color(0xFF8E24AA)
+private val CandyTertiary = Color(0xFFFFA000)
+private val CandyBackground = Color(0xFFFFF5F8)
 
 val CandyColorScheme = lightColorScheme(
     primary = CandyPrimary,
-    secondary = CandySecondary,
-    tertiary = CandyTertiary,
-    background = CandyBackground,
-    surface = Color.White,
     onPrimary = Color.White,
-    onBackground = Color(0xFF880E4F),
-    onSurface = Color(0xFF880E4F),
+    primaryContainer = Color(0xFFFCE4EC),
+    onPrimaryContainer = Color(0xFF6A0B30),
+    secondary = CandySecondary,
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFF3E5F5),
+    onSecondaryContainer = Color(0xFF4A148C),
+    tertiary = CandyTertiary,
+    onTertiary = Color(0xFF2A1800),
+    tertiaryContainer = Color(0xFFFFF3CD),
+    onTertiaryContainer = Color(0xFF5D3A00),
+    background = CandyBackground,
+    onBackground = Color(0xFF3A1226),
+    surface = Color.White,
+    onSurface = Color(0xFF3A1226),
+    surfaceVariant = Color(0xFFF9E6EE),
+    onSurfaceVariant = Color(0xFF6E4B5B),
+    outline = Color(0xFFE4C5D3),
+    outlineVariant = Color(0xFFF2DCE6),
 )
 
 // Arctic
-private val ArcticPrimary = Color(0xFF00BCD4)
-private val ArcticSecondary = Color(0xFF4DD0E1)
-private val ArcticTertiary = Color(0xFF80DEEA)
-private val ArcticBackground = Color(0xFFE0F7FA)
+private val ArcticPrimary = Color(0xFF00838F)
+private val ArcticSecondary = Color(0xFF0288D1)
+private val ArcticTertiary = Color(0xFFFFB300)
+private val ArcticBackground = Color(0xFFF0FAFB)
 
 val ArcticColorScheme = lightColorScheme(
     primary = ArcticPrimary,
-    secondary = ArcticSecondary,
-    tertiary = ArcticTertiary,
-    background = ArcticBackground,
-    surface = Color.White,
     onPrimary = Color.White,
-    onBackground = Color(0xFF006064),
-    onSurface = Color(0xFF006064),
+    primaryContainer = Color(0xFFD3F2F5),
+    onPrimaryContainer = Color(0xFF003B42),
+    secondary = ArcticSecondary,
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFD8EFFC),
+    onSecondaryContainer = Color(0xFF013F63),
+    tertiary = ArcticTertiary,
+    onTertiary = Color(0xFF2A1D00),
+    tertiaryContainer = Color(0xFFFFF1C9),
+    onTertiaryContainer = Color(0xFF573B00),
+    background = ArcticBackground,
+    onBackground = Color(0xFF0D3840),
+    surface = Color.White,
+    onSurface = Color(0xFF0D3840),
+    surfaceVariant = Color(0xFFE0F1F4),
+    onSurfaceVariant = Color(0xFF45646B),
+    outline = Color(0xFFBBD7DC),
+    outlineVariant = Color(0xFFD6E9EC),
+)
+
+// Maple (Warm Autumn Crimson & Birch Cream)
+private val MaplePrimary = Color(0xFFC62828)
+private val MapleSecondary = Color(0xFFD97706)
+private val MapleTertiary = Color(0xFF2E7D32)
+private val MapleBackground = Color(0xFFFFF8F2)
+
+val MapleColorScheme = lightColorScheme(
+    primary = MaplePrimary,
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFFFE0DC),
+    onPrimaryContainer = Color(0xFF5E0D0D),
+    secondary = MapleSecondary,
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFFEF0D1),
+    onSecondaryContainer = Color(0xFF633200),
+    tertiary = MapleTertiary,
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFDCEFD9),
+    onTertiaryContainer = Color(0xFF143E16),
+    background = MapleBackground,
+    onBackground = Color(0xFF331B14),
+    surface = Color.White,
+    onSurface = Color(0xFF331B14),
+    surfaceVariant = Color(0xFFF6EAE1),
+    onSurfaceVariant = Color(0xFF695047),
+    outline = Color(0xFFDEC8BC),
+    outlineVariant = Color(0xFFEDE0D7),
 )
 
 // Subject hues — one per learning mode, deliberately fixed rather than theme-derived:
@@ -121,8 +222,8 @@ val SubjectReading = Color(0xFFF2921D)
 val SubjectArcade = Color(0xFF2D7DD2)
 
 // Shared colors
-val CorrectGreen = Color(0xFF4CAF50)
-val IncorrectRed = Color(0xFFE57373)
-val TimeoutAmber = Color(0xFFFFA726)
-val StreakOrange = Color(0xFFFF9800)
-val PointsGold = Color(0xFFFFD700)
+val CorrectGreen = Color(0xFF2E9E5B)
+val IncorrectRed = Color(0xFFE05A5A)
+val TimeoutAmber = Color(0xFFF2992E)
+val StreakOrange = Color(0xFFFF8C1A)
+val PointsGold = Color(0xFFF5B700)

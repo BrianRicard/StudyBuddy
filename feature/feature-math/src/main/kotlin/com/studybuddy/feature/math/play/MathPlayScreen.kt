@@ -30,6 +30,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
@@ -72,6 +75,7 @@ private val FeedbackOrangeBg = Color(0xFFFFE0B2)
 @Composable
 fun MathPlayScreen(
     viewModel: MathPlayViewModel = hiltViewModel(),
+    onQuit: () -> Unit = {},
     onGameComplete: (
         totalProblems: Int,
         correctCount: Int,
@@ -108,6 +112,7 @@ fun MathPlayScreen(
     MathPlayContent(
         state = state,
         onIntent = viewModel::onIntent,
+        onQuit = onQuit,
     )
 }
 
@@ -116,6 +121,7 @@ internal fun MathPlayContent(
     state: MathPlayState,
     onIntent: (MathPlayIntent) -> Unit,
     modifier: Modifier = Modifier,
+    onQuit: () -> Unit = {},
 ) {
     Box(
         modifier = modifier
@@ -189,6 +195,7 @@ internal fun MathPlayContent(
         if (state.isPaused) {
             PauseDialog(
                 onResume = { onIntent(MathPlayIntent.Resume) },
+                onQuit = onQuit,
             )
         }
 
@@ -558,7 +565,10 @@ private fun NumPadButton(
 }
 
 @Composable
-private fun PauseDialog(onResume: () -> Unit) {
+private fun PauseDialog(
+    onResume: () -> Unit,
+    onQuit: () -> Unit = {},
+) {
     AlertDialog(
         onDismissRequest = onResume,
         title = {
@@ -578,6 +588,14 @@ private fun PauseDialog(onResume: () -> Unit) {
                 Text(stringResource(CoreUiR.string.math_resume))
             }
         },
+        dismissButton = {
+            TextButton(onClick = onQuit) {
+                Text(
+                    text = stringResource(CoreUiR.string.math_quit_session),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        },
     )
 }
 
@@ -590,13 +608,18 @@ private fun CelebrationOverlay(
         modifier = modifier.padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(
-            text = when {
-                streak >= STREAK_MILESTONE_20 -> "\uD83C\uDF1F"
-                streak >= STREAK_MILESTONE_10 -> "\uD83D\uDD25"
-                else -> "\u2B50"
+        Icon(
+            imageVector = when {
+                streak >= STREAK_MILESTONE_20 -> Icons.Rounded.AutoAwesome
+                streak >= STREAK_MILESTONE_10 -> Icons.Rounded.LocalFireDepartment
+                else -> Icons.Rounded.Star
             },
-            fontSize = CELEBRATION_ICON_SIZE.sp,
+            contentDescription = null,
+            tint = when {
+                streak >= STREAK_MILESTONE_10 -> TimeoutAmber
+                else -> Color(0xFFFFC107)
+            },
+            modifier = Modifier.size(CELEBRATION_ICON_SIZE.dp),
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(

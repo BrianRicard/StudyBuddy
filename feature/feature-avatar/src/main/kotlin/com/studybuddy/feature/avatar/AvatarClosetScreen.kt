@@ -1,6 +1,8 @@
 package com.studybuddy.feature.avatar
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -8,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,24 +18,34 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -42,10 +55,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -66,6 +81,8 @@ import com.studybuddy.core.ui.R as CoreUiR
 import com.studybuddy.core.ui.adaptive.AdaptiveDimensDefaults
 import com.studybuddy.core.ui.adaptive.LayoutType
 import com.studybuddy.core.ui.adaptive.LocalLayoutType
+import com.studybuddy.core.ui.avatar.AvatarCharacterRegistry
+import com.studybuddy.core.ui.components.AccessoryPreview
 import com.studybuddy.core.ui.components.AvatarComposite
 import com.studybuddy.core.ui.components.CharacterPreview
 import com.studybuddy.core.ui.components.LoadingState
@@ -86,18 +103,20 @@ import com.studybuddy.core.ui.theme.ensureContrastWith
 fun AvatarClosetScreen(
     modifier: Modifier = Modifier,
     onNavigateBack: () -> Unit = {},
+    onNavigateToShop: () -> Unit = {},
     viewModel: AvatarClosetViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(Unit) {
         viewModel.effects.collect { effect ->
             when (effect) {
                 is AvatarClosetEffect.PurchaseSuccess -> {
-                    // Snackbar or toast can be wired here
+                    snackbarHostState.showSnackbar("Unlocked & equipped ${effect.itemName}!")
                 }
                 is AvatarClosetEffect.ShowError -> {
-                    // Error handling can be wired here
+                    snackbarHostState.showSnackbar(effect.message)
                 }
             }
         }
@@ -108,6 +127,8 @@ fun AvatarClosetScreen(
         onIntent = viewModel::onIntent,
         modifier = modifier,
         onNavigateBack = onNavigateBack,
+        onNavigateToShop = onNavigateToShop,
+        snackbarHostState = snackbarHostState,
     )
 }
 
@@ -118,9 +139,15 @@ private fun AvatarClosetContent(
     onIntent: (AvatarClosetIntent) -> Unit,
     modifier: Modifier = Modifier,
     onNavigateBack: () -> Unit = {},
+    onNavigateToShop: () -> Unit = {},
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
+    val config = state.avatarConfig ?: AvatarConfig.default()
+
     Scaffold(
         modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(CoreUiR.string.avatar_title)) },
@@ -133,9 +160,25 @@ private fun AvatarClosetContent(
                     }
                 },
                 actions = {
+                    FilledTonalButton(
+                        onClick = onNavigateToShop,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(end = 6.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Storefront,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = stringResource(CoreUiR.string.nav_shop),
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
                     PointsBadge(
                         points = state.starBalance,
-                        modifier = Modifier.padding(end = 16.dp),
+                        modifier = Modifier.padding(end = 12.dp),
                     )
                 },
             )
@@ -156,23 +199,89 @@ private fun AvatarClosetContent(
                     .padding(padding),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // Large avatar preview
-                AvatarPreviewSection(
-                    config = state.avatarConfig ?: AvatarConfig.default(),
+                // Hero Avatar Stage
+                AvatarPreviewSection(config = config)
+
+                // Category Tabs: Characters, Hats, Face, Outfits, Pets
+                ClosetCategoryTabBar(
+                    selectedTab = state.selectedTab,
+                    onSelectTab = { onIntent(AvatarClosetIntent.SelectTab(it)) },
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                // Helpful notice when a character already has a built-in helmet/hat
+                val spec = AvatarCharacterRegistry.getSpec(config.bodyId)
+                if (state.selectedTab == ClosetTab.HATS && !spec.attachmentPoints.supportsHat) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f))
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Info,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = stringResource(CoreUiR.string.avatar_hat_not_supported_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
+                    }
+                }
 
-                // Character grid fills remaining space
-                CharacterGrid(
-                    characters = RewardCatalog.characters,
-                    selectedBodyId = state.avatarConfig?.bodyId ?: "",
-                    ownedItemIds = state.ownedItemIds,
-                    onSelect = {
-                        onIntent(AvatarClosetIntent.SelectCharacter(it))
-                    },
-                    modifier = Modifier.weight(1f),
-                )
+                Spacer(modifier = Modifier.height(6.dp))
+
+                when (state.selectedTab) {
+                    ClosetTab.CHARACTERS -> CharacterGrid(
+                        characters = RewardCatalog.characters,
+                        selectedBodyId = config.bodyId,
+                        ownedItemIds = state.ownedItemIds,
+                        onSelect = { onIntent(AvatarClosetIntent.SelectCharacter(it)) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    ClosetTab.HATS -> AccessoryGrid(
+                        items = RewardCatalog.hats,
+                        selectedItemId = config.hatId,
+                        ownedItemIds = state.ownedItemIds,
+                        onSelect = {
+                            onIntent(AvatarClosetIntent.SelectAccessory(RewardCategory.HAT, it))
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    ClosetTab.FACE -> AccessoryGrid(
+                        items = RewardCatalog.faceAccessories,
+                        selectedItemId = config.faceId,
+                        ownedItemIds = state.ownedItemIds,
+                        onSelect = {
+                            onIntent(AvatarClosetIntent.SelectAccessory(RewardCategory.FACE, it))
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    ClosetTab.OUTFITS -> AccessoryGrid(
+                        items = RewardCatalog.outfits,
+                        selectedItemId = config.outfitId,
+                        ownedItemIds = state.ownedItemIds,
+                        onSelect = {
+                            onIntent(AvatarClosetIntent.SelectAccessory(RewardCategory.OUTFIT, it))
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    ClosetTab.PETS -> AccessoryGrid(
+                        items = RewardCatalog.pets,
+                        selectedItemId = config.petId,
+                        ownedItemIds = state.ownedItemIds,
+                        onSelect = {
+                            onIntent(AvatarClosetIntent.SelectAccessory(RewardCategory.PET, it))
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
     }
@@ -188,6 +297,67 @@ private fun AvatarClosetContent(
     }
 }
 
+// region Category Tabs
+
+@Composable
+private fun ClosetCategoryTabBar(
+    selectedTab: ClosetTab,
+    onSelectTab: (ClosetTab) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ScrollableTabRow(
+        selectedTabIndex = selectedTab.ordinal,
+        modifier = modifier.fillMaxWidth(),
+        edgePadding = 12.dp,
+        containerColor = MaterialTheme.colorScheme.surface,
+    ) {
+        ClosetTab.entries.forEach { tab ->
+            Tab(
+                selected = tab == selectedTab,
+                onClick = { onSelectTab(tab) },
+                text = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Image(
+                            painter = painterResource(tab.iconRes),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Text(
+                            text = stringResource(tab.labelRes),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (tab == selectedTab) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1,
+                        )
+                    }
+                },
+            )
+        }
+    }
+}
+
+private val ClosetTab.iconRes: Int
+    @DrawableRes get() = when (this) {
+        ClosetTab.CHARACTERS -> CoreUiR.drawable.ic_shop_characters
+        ClosetTab.HATS -> CoreUiR.drawable.ic_category_hats
+        ClosetTab.FACE -> CoreUiR.drawable.ic_category_glasses
+        ClosetTab.OUTFITS -> CoreUiR.drawable.ic_category_outfit
+        ClosetTab.PETS -> CoreUiR.drawable.ic_category_pets
+    }
+
+private val ClosetTab.labelRes: Int
+    get() = when (this) {
+        ClosetTab.CHARACTERS -> CoreUiR.string.avatar_tab_characters
+        ClosetTab.HATS -> CoreUiR.string.avatar_tab_hats
+        ClosetTab.FACE -> CoreUiR.string.avatar_tab_face
+        ClosetTab.OUTFITS -> CoreUiR.string.avatar_tab_outfits
+        ClosetTab.PETS -> CoreUiR.string.avatar_tab_pets
+    }
+
+// endregion
+
 // region Avatar Preview
 
 @Composable
@@ -195,9 +365,6 @@ private fun AvatarPreviewSection(
     config: AvatarConfig,
     modifier: Modifier = Modifier,
 ) {
-    // The hero size comes from the *width* class, but it spends *height*: a phone
-    // in landscape is EXPANDED and barely 400dp tall, so cap it against the screen
-    // or the grid below is pushed out of sight.
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     val heroSize = minOf(
         AdaptiveDimensDefaults.current().avatarHeroSize,
@@ -207,6 +374,16 @@ private fun AvatarPreviewSection(
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f),
+                    ),
+                ),
+            )
             .padding(vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -229,7 +406,6 @@ private fun CharacterGrid(
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Sort characters by tier ordinal then by price within each tier
     val sortedCharacters = remember(characters) {
         characters.sortedWith(
             compareBy<CharacterBody> {
@@ -266,6 +442,192 @@ private fun CharacterGrid(
 }
 
 @Composable
+private fun AccessoryGrid(
+    items: List<RewardItem>,
+    selectedItemId: String,
+    ownedItemIds: Set<String>,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(minSize = AdaptiveDimensDefaults.current().avatarCellMinSize),
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        itemsIndexed(items = items, key = { _, item -> item.id }) { index, item ->
+            val isOwned = item.id in ownedItemIds
+            val isSelected = item.id == selectedItemId
+
+            AccessoryCard(
+                item = item,
+                isOwned = isOwned,
+                isSelected = isSelected,
+                onClick = { onSelect(item.id) },
+                modifier = Modifier.animateItemAppearance(index),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AccessoryCard(
+    item: RewardItem,
+    isOwned: Boolean,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val accent = MaterialTheme.colorScheme.primary
+        .ensureContrastWith(MaterialTheme.colorScheme.surface, ACCENT_MIN_CONTRAST)
+    val isNoneItem = item.id.endsWith("_none")
+    val tierBorder = when (item.tier) {
+        AvatarTier.EPIC -> BorderStroke(
+            width = 2.dp,
+            brush = Brush.linearGradient(colors = listOf(EpicPurple, EpicPurpleLight)),
+        )
+        AvatarTier.LEGENDARY -> BorderStroke(
+            width = 2.dp,
+            brush = Brush.linearGradient(colors = listOf(LegendaryGold, LegendaryAmber, LegendaryGold)),
+        )
+        else -> null
+    }
+
+    Card(
+        modifier = modifier
+            .aspectRatio(0.85f)
+            .semantics { selected = isSelected }
+            .bounceClick(onClick),
+        shape = MaterialTheme.shapes.medium,
+        border = tierBorder,
+        colors = CardDefaults.cardColors(
+            containerColor = if (isOwned) {
+                MaterialTheme.colorScheme.surface
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+            },
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = when {
+                !isOwned -> 0.dp
+                isSelected -> 4.dp
+                else -> 1.dp
+            },
+        ),
+    ) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    if (isSelected) {
+                        Modifier
+                            .padding(SELECTION_RING_INSET)
+                            .border(SELECTION_RING_WIDTH, accent, MaterialTheme.shapes.small)
+                    } else {
+                        Modifier
+                    },
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            val labelHeight = with(LocalDensity.current) {
+                MaterialTheme.typography.labelMedium.lineHeight.toDp()
+            }
+            val artSize = (maxHeight - labelHeight - CARD_CHROME)
+                .coerceIn(0.dp, maxWidth * CHARACTER_SIZE_FRACTION)
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.padding(
+                    start = CARD_PADDING,
+                    end = CARD_PADDING,
+                    top = CARD_PADDING,
+                    bottom = CARD_PADDING + BADGE_BAND,
+                ),
+            ) {
+                if (isNoneItem) {
+                    Box(
+                        modifier = Modifier.size(artSize),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Block,
+                            contentDescription = item.name,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                            modifier = Modifier.size(artSize * 0.55f),
+                        )
+                    }
+                } else {
+                    AccessoryPreview(
+                        itemId = item.id,
+                        size = artSize,
+                    )
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = item.name,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (isSelected) accent else Color.Unspecified,
+                    fontWeight = if (isSelected) FontWeight.Bold else null,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            if (isSelected) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(6.dp)
+                        .size(SELECTION_CHIP_SIZE)
+                        .background(accent, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Check,
+                        contentDescription = stringResource(CoreUiR.string.rewards_equipped),
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+
+            if (item.tier == AvatarTier.EPIC || item.tier == AvatarTier.LEGENDARY) {
+                TierBadge(
+                    tier = item.tier,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(4.dp),
+                )
+            }
+
+            if (!isOwned && !isSelected) {
+                Icon(
+                    imageVector = Icons.Default.Lock,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(6.dp)
+                        .size(16.dp),
+                )
+            }
+
+            if (!isOwned && !isSelected && item.cost > 0) {
+                CostBadge(
+                    cost = item.cost,
+                    tier = item.tier,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(6.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun CharacterCard(
     character: CharacterBody,
     isOwned: Boolean,
@@ -275,9 +637,6 @@ private fun CharacterCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // `primary` is a vivid brand colour that differs per theme; raw, three of the
-    // six are too faint to see on a white card (Arctic's cyan is 2.3:1), and
-    // Forest's is the very green this replaced.
     val accent = MaterialTheme.colorScheme.primary
         .ensureContrastWith(MaterialTheme.colorScheme.surface, ACCENT_MIN_CONTRAST)
     val tierBorder = when (tier) {
@@ -302,12 +661,8 @@ private fun CharacterCard(
             .semantics { selected = isSelected }
             .bounceClick(onClick),
         shape = MaterialTheme.shapes.medium,
-        // The tier keeps the outer stroke; selection draws its ring just inside,
-        // so an equipped Legendary still shows it is legendary.
         border = tierBorder,
         colors = CardDefaults.cardColors(
-            // Opaque on purpose: an elevated Card with a translucent container
-            // draws its own shadow through itself, which reads as a dirty frame.
             containerColor = if (isOwned) {
                 MaterialTheme.colorScheme.surface
             } else {
@@ -315,8 +670,6 @@ private fun CharacterCard(
             },
         ),
         elevation = CardDefaults.cardElevation(
-            // Elevation follows ownership, not selection: a translucent container
-            // with a shadow under it shows that shadow through itself.
             defaultElevation = when {
                 !isOwned -> 0.dp
                 isSelected -> 4.dp
@@ -338,9 +691,6 @@ private fun CharacterCard(
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            // The art takes a share of the width, but never more height than is
-            // left once the name and the badge band have had theirs — otherwise a
-            // long name runs into the price on a phone-sized cell.
             val labelHeight = with(LocalDensity.current) {
                 MaterialTheme.typography.labelMedium.lineHeight.toDp()
             }
@@ -372,8 +722,6 @@ private fun CharacterCard(
                 )
             }
 
-            // Equipped tick, as a filled chip so it reads against the art. It sits
-            // bottom-end: the tier badge owns the top row and outgrows it there.
             if (isSelected) {
                 Box(
                     modifier = Modifier
@@ -392,7 +740,6 @@ private fun CharacterCard(
                 }
             }
 
-            // Tier badge for Epic/Legendary (top-start corner)
             if (tier == AvatarTier.EPIC || tier == AvatarTier.LEGENDARY) {
                 TierBadge(
                     tier = tier,
@@ -402,7 +749,6 @@ private fun CharacterCard(
                 )
             }
 
-            // Lock icon for unowned characters (bottom-start corner)
             if (!isOwned && !isSelected) {
                 Icon(
                     imageVector = Icons.Default.Lock,
@@ -415,7 +761,6 @@ private fun CharacterCard(
                 )
             }
 
-            // Star cost badge for unowned characters (bottom-end corner)
             if (!isOwned && !isSelected && cost > 0) {
                 CostBadge(
                     cost = cost,
@@ -450,7 +795,6 @@ private fun TierBadge(
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = textColor,
-            // At a large font scale this wraps to two lines and covers the art.
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
@@ -467,12 +811,12 @@ private fun CostBadge(
     val bgColor = when (tier) {
         AvatarTier.EPIC -> EpicPurple.copy(alpha = 0.15f)
         AvatarTier.LEGENDARY -> LegendaryGold.copy(alpha = 0.15f)
-        else -> PointsGold.copy(alpha = 0.2f)
+        else -> PointsGold.copy(alpha = 0.22f)
     }
     val textColor = when (tier) {
         AvatarTier.EPIC -> EpicPurple
         AvatarTier.LEGENDARY -> LegendaryAmber
-        else -> Color.Unspecified
+        else -> MaterialTheme.colorScheme.onSurface
     }
 
     Surface(
@@ -480,15 +824,24 @@ private fun CostBadge(
         shape = MaterialTheme.shapes.small,
         color = bgColor,
     ) {
-        Text(
-            text = "\u2B50 $cost",
-            style = MaterialTheme.typography.labelSmall,
-            color = textColor,
-            modifier = Modifier.padding(
-                horizontal = 6.dp,
-                vertical = 2.dp,
-            ),
-        )
+        Row(
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Star,
+                contentDescription = null,
+                tint = PointsGold,
+                modifier = Modifier.size(12.dp),
+            )
+            Text(
+                text = cost.toString(),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = textColor,
+            )
+        }
     }
 }
 
@@ -509,14 +862,34 @@ private fun PurchaseDialog(
             Text(text = stringResource(CoreUiR.string.avatar_get_item, item.name))
         },
         text = {
-            Column {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                when (item.category) {
+                    RewardCategory.CHARACTER -> CharacterPreview(
+                        characterId = item.id.removePrefix("char_"),
+                        size = 88.dp,
+                    )
+                    RewardCategory.HAT,
+                    RewardCategory.FACE,
+                    RewardCategory.OUTFIT,
+                    RewardCategory.PET,
+                    -> AccessoryPreview(
+                        itemId = item.id,
+                        size = 76.dp,
+                    )
+                    else -> Text(
+                        text = item.icon,
+                        style = MaterialTheme.typography.displaySmall,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "${item.icon} ${item.name}",
+                    text = item.name,
                     style = MaterialTheme.typography.headlineSmall,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = stringResource(CoreUiR.string.avatar_cost_message, item.cost),
                     style = MaterialTheme.typography.bodyMedium,
@@ -552,33 +925,16 @@ private fun PurchaseDialog(
 
 // endregion
 
-/** Share of the card width the character art takes when height allows. */
 private const val CHARACTER_SIZE_FRACTION = 0.68f
-
-/** Share of the screen height the hero avatar may take. */
-private const val HERO_MAX_SCREEN_FRACTION = 0.35f
-
-/** Accent stroke marking the equipped character. */
+private const val HERO_MAX_SCREEN_FRACTION = 0.30f
 private val SELECTION_RING_WIDTH = 2.5.dp
-
-/** Gap between the card edge (or its tier stroke) and the selection ring. */
 private val SELECTION_RING_INSET = 3.dp
-
-/** WCAG AA for body text — the accent tints the character's name too. */
 private const val ACCENT_MIN_CONTRAST = 4.5f
-
-/** Filled circle carrying the equipped tick. */
 private val SELECTION_CHIP_SIZE = 24.dp
-
 private val CARD_PADDING = 8.dp
-
-/** Bottom strip of a card reserved for the lock and price badges. */
 private val BADGE_BAND = 24.dp
-
-/** Everything in a card that is not the art or the name: padding, gap, badges. */
 private val CARD_CHROME = CARD_PADDING * 2 + 4.dp + BADGE_BAND
 
-// Tier accent colors
 private val EpicPurple = Color(0xFF9C27B0)
 private val EpicPurpleLight = Color(0xFFCE93D8)
 private val LegendaryGold = Color(0xFFFFD700)
@@ -589,7 +945,7 @@ private val LegendaryAmber = Color(0xFFFFA000)
 private fun previewState() = AvatarClosetState(
     avatarConfig = AvatarConfig(
         bodyId = "bunny",
-        hatId = "hat_none",
+        hatId = "hat_beanie",
         faceId = "face_none",
         outfitId = "outfit_none",
         petId = "pet_none",
@@ -607,11 +963,6 @@ private fun AvatarClosetScreenPreview() {
     }
 }
 
-/**
- * Tablet portrait. [LocalLayoutType] must be provided explicitly — it is a
- * static CompositionLocal set only by MainActivity, so a `widthDp` preview alone
- * still renders the compact branch.
- */
 @Preview(widthDp = 800, heightDp = 1000)
 @Composable
 private fun AvatarClosetTabletPreview() {
@@ -619,87 +970,6 @@ private fun AvatarClosetTabletPreview() {
         StudyBuddyTheme {
             AvatarClosetContent(state = previewState(), onIntent = {})
         }
-    }
-}
-
-/** The tightest case: a phone-sized cell with the largest accessibility font. */
-@Preview(showBackground = true, fontScale = 1.3f)
-@Composable
-private fun AvatarClosetLargeFontPreview() {
-    StudyBuddyTheme {
-        AvatarClosetContent(state = previewState(), onIntent = {})
-    }
-}
-
-private fun legendaryPreviewState() = previewState().copy(
-    avatarConfig = AvatarConfig.default().copy(bodyId = "mythic_pegasus"),
-    ownedItemIds = RewardCatalog.starterItemIds + "char_mythic_pegasus",
-)
-
-/** An equipped Legendary: tier stroke, tier badge, ring and tick all at once. */
-@Preview(showBackground = true)
-@Composable
-private fun AvatarClosetLegendaryEquippedPreview() {
-    StudyBuddyTheme {
-        AvatarClosetContent(state = legendaryPreviewState(), onIntent = {})
-    }
-}
-
-/** The same card at the largest accessibility font, where badges grow. */
-@Preview(showBackground = true, fontScale = 2.0f)
-@Composable
-private fun AvatarClosetLegendaryLargeFontPreview() {
-    StudyBuddyTheme {
-        AvatarClosetContent(state = legendaryPreviewState(), onIntent = {})
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun AvatarClosetLoadingPreview() {
-    StudyBuddyTheme {
-        AvatarClosetContent(
-            state = AvatarClosetState(isLoading = true),
-            onIntent = {},
-        )
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun PurchaseDialogPreview() {
-    StudyBuddyTheme {
-        PurchaseDialog(
-            item = RewardItem(
-                id = "char_unicorn",
-                category = RewardCategory.CHARACTER,
-                name = "Unicorn",
-                icon = "\uD83E\uDD84",
-                cost = 100,
-            ),
-            errorMessage = null,
-            onConfirm = {},
-            onDismiss = {},
-        )
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun PurchaseDialogErrorPreview() {
-    StudyBuddyTheme {
-        PurchaseDialog(
-            item = RewardItem(
-                id = "char_dragon",
-                category = RewardCategory.CHARACTER,
-                name = "Dragon",
-                icon = "\uD83D\uDC09",
-                cost = 120,
-            ),
-            errorMessage = "You need 30 more stars!",
-            onConfirm = {},
-            onDismiss = {},
-        )
     }
 }
 

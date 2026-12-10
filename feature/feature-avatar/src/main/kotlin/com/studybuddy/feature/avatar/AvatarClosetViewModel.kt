@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.domain.model.AvatarConfig
 import com.studybuddy.core.domain.model.RewardCatalog
+import com.studybuddy.core.domain.model.RewardCategory
 import com.studybuddy.core.domain.model.RewardItem
 import com.studybuddy.core.domain.repository.RewardsRepository
 import com.studybuddy.core.domain.usecase.avatar.GetAvatarConfigUseCase
@@ -25,9 +26,21 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
+ * Categories available in the Avatar Closet for dressing up your buddy.
+ */
+enum class ClosetTab {
+    CHARACTERS,
+    HATS,
+    FACE,
+    OUTFITS,
+    PETS,
+}
+
+/**
  * UI state for the Avatar Closet screen.
  */
 data class AvatarClosetState(
+    val selectedTab: ClosetTab = ClosetTab.CHARACTERS,
     val avatarConfig: AvatarConfig? = null,
     val ownedItemIds: Set<String> = emptySet(),
     val starBalance: Long = 0L,
@@ -40,7 +53,9 @@ data class AvatarClosetState(
  * User actions dispatched to the Avatar Closet ViewModel.
  */
 sealed interface AvatarClosetIntent {
+    data class SelectTab(val tab: ClosetTab) : AvatarClosetIntent
     data class SelectCharacter(val bodyId: String) : AvatarClosetIntent
+    data class SelectAccessory(val category: RewardCategory, val itemId: String) : AvatarClosetIntent
     data class RequestPurchase(val item: RewardItem) : AvatarClosetIntent
     data object ConfirmPurchase : AvatarClosetIntent
     data object DismissPurchaseDialog : AvatarClosetIntent
@@ -77,7 +92,11 @@ class AvatarClosetViewModel @Inject constructor(
 
     fun onIntent(intent: AvatarClosetIntent) {
         when (intent) {
+            is AvatarClosetIntent.SelectTab -> {
+                _state.update { it.copy(selectedTab = intent.tab) }
+            }
             is AvatarClosetIntent.SelectCharacter -> selectCharacter(intent.bodyId)
+            is AvatarClosetIntent.SelectAccessory -> selectAccessory(intent.category, intent.itemId)
             is AvatarClosetIntent.RequestPurchase -> {
                 _state.update {
                     it.copy(showPurchaseDialog = intent.item, purchaseError = null)
@@ -103,11 +122,10 @@ class AvatarClosetViewModel @Inject constructor(
                 rewardsRepository.getOwnedRewards(profileId),
                 getTotalPointsUseCase(profileId),
             ) { config, ownedRewards, balance ->
-                @Suppress("NAME_SHADOWING")
-                val config = config ?: AvatarConfig.default()
+                val normalized = normalizeConfig(config ?: AvatarConfig.default())
                 val ownedIds = ownedRewards.map { it.id }.toSet() +
                     RewardCatalog.starterItemIds
-                Triple(config, ownedIds, balance)
+                Triple(normalized, ownedIds, balance)
             }.collect { (config, ownedIds, balance) ->
                 _state.update {
                     it.copy(
@@ -121,13 +139,22 @@ class AvatarClosetViewModel @Inject constructor(
         }
     }
 
+    private fun normalizeConfig(config: AvatarConfig): AvatarConfig = config.copy(
+        hatId = if (config.hatId == "none" || config.hatId.isBlank()) "hat_none" else config.hatId,
+        faceId = if (config.faceId == "none" || config.faceId.isBlank()) "face_none" else config.faceId,
+        outfitId = if (config.outfitId == "none" || config.outfitId == "default" || config.outfitId.isBlank()) {
+            "outfit_none"
+        } else {
+            config.outfitId
+        },
+        petId = if (config.petId == "none" || config.petId.isBlank()) "pet_none" else config.petId,
+    )
+
     private fun selectCharacter(bodyId: String) {
         val currentConfig = _state.value.avatarConfig ?: return
         val ownedIds = _state.value.ownedItemIds
 
-        // Check if character is owned
         if (!RewardCatalog.isCharacterOwned(bodyId, ownedIds)) {
-            // Not owned — show purchase dialog
             val item = RewardCatalog.getCharacterItem(bodyId) ?: return
             _state.update {
                 it.copy(showPurchaseDialog = item, purchaseError = null)
@@ -135,12 +162,45 @@ class AvatarClosetViewModel @Inject constructor(
             return
         }
 
-        // Owned — equip the character
         val updatedConfig = currentConfig.copy(bodyId = bodyId)
         _state.update { it.copy(avatarConfig = updatedConfig) }
         viewModelScope.launch {
             updateAvatarUseCase(profileId = profileId, config = updatedConfig)
         }
+    }
+
+    private fun selectAccessory(
+        category: RewardCategory,
+        itemId: String,
+    ) {
+        val currentConfig = _state.value.avatarConfig ?: return
+        val ownedIds = _state.value.ownedItemIds
+
+        if (itemId !in ownedIds) {
+            val item = RewardCatalog.getItemById(itemId) ?: return
+            _state.update {
+                it.copy(showPurchaseDialog = item, purchaseError = null)
+            }
+            return
+        }
+
+        val updatedConfig = applyAccessory(currentConfig, category, itemId)
+        _state.update { it.copy(avatarConfig = updatedConfig) }
+        viewModelScope.launch {
+            updateAvatarUseCase(profileId = profileId, config = updatedConfig)
+        }
+    }
+
+    private fun applyAccessory(
+        config: AvatarConfig,
+        category: RewardCategory,
+        itemId: String,
+    ): AvatarConfig = when (category) {
+        RewardCategory.HAT -> config.copy(hatId = itemId)
+        RewardCategory.FACE -> config.copy(faceId = itemId)
+        RewardCategory.OUTFIT -> config.copy(outfitId = itemId)
+        RewardCategory.PET -> config.copy(petId = itemId)
+        else -> config
     }
 
     private fun confirmPurchase() {
@@ -154,16 +214,26 @@ class AvatarClosetViewModel @Inject constructor(
                             purchaseError = null,
                         )
                     }
-                    // If it's a character, auto-equip it
-                    if (item.id.startsWith("char_")) {
-                        val bodyId = item.id.removePrefix("char_")
-                        val currentConfig = _state.value.avatarConfig ?: return@launch
-                        val updatedConfig = currentConfig.copy(bodyId = bodyId)
-                        _state.update { it.copy(avatarConfig = updatedConfig) }
-                        updateAvatarUseCase(
-                            profileId = profileId,
-                            config = updatedConfig,
-                        )
+                    val currentConfig = _state.value.avatarConfig
+                    if (currentConfig != null) {
+                        val updatedConfig = when (item.category) {
+                            RewardCategory.CHARACTER -> {
+                                currentConfig.copy(bodyId = item.id.removePrefix("char_"))
+                            }
+                            RewardCategory.HAT,
+                            RewardCategory.FACE,
+                            RewardCategory.OUTFIT,
+                            RewardCategory.PET,
+                            -> applyAccessory(currentConfig, item.category, item.id)
+                            else -> null
+                        }
+                        if (updatedConfig != null) {
+                            _state.update { it.copy(avatarConfig = updatedConfig) }
+                            updateAvatarUseCase(
+                                profileId = profileId,
+                                config = updatedConfig,
+                            )
+                        }
                     }
                     _effects.emit(AvatarClosetEffect.PurchaseSuccess(item.name))
                 }

@@ -1,10 +1,16 @@
 package com.studybuddy.feature.settings
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,13 +20,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.rounded.AccessibilityNew
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -57,6 +69,7 @@ import com.studybuddy.core.ui.components.LoadingState
 import com.studybuddy.core.ui.components.StudyBuddyButton
 import com.studybuddy.core.ui.components.StudyBuddyOutlinedButton
 import com.studybuddy.core.ui.modifier.animateItemAppearance
+import com.studybuddy.core.ui.theme.ReadingOverlayTint
 import com.studybuddy.core.ui.theme.StudyBuddyTheme
 import com.studybuddy.shared.whisper.WhisperModel
 
@@ -163,6 +176,18 @@ private fun SettingsContent(
                         onToggle = { onIntent(SettingsIntent.ToggleAccentStrict) },
                         modifier = Modifier.animateItemAppearance(5),
                     )
+                }
+
+                // -- Reading & Writing Support (Dyslexia & Dysgraphia) --
+                item {
+                    Column(modifier = Modifier.animateItemAppearance(5)) {
+                        Spacer(modifier = Modifier.height(14.dp))
+                        SectionHeader(title = stringResource(CoreUiR.string.settings_accessibility_section))
+                        ReadingWritingSupportCard(
+                            state = state,
+                            onIntent = onIntent,
+                        )
+                    }
                 }
 
                 // -- Speech Recognition Section --
@@ -483,6 +508,187 @@ private fun AccentModeSettingRow(
         )
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ReadingWritingSupportCard(
+    state: SettingsState,
+    onIntent: (SettingsIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(bottom = 8.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.AccessibilityNew,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.size(22.dp),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(CoreUiR.string.settings_accessibility_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            AccessibilitySwitchRow(
+                title = stringResource(CoreUiR.string.settings_dyslexia_font),
+                description = stringResource(CoreUiR.string.settings_dyslexia_font_desc),
+                checked = state.isDyslexiaMode,
+                onToggle = { onIntent(SettingsIntent.ToggleDyslexiaMode) },
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            AccessibilitySwitchRow(
+                title = stringResource(CoreUiR.string.settings_dysgraphia_mode),
+                description = stringResource(CoreUiR.string.settings_dysgraphia_mode_desc),
+                checked = state.isDysgraphiaMode,
+                onToggle = { onIntent(SettingsIntent.ToggleDysgraphiaMode) },
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            AccessibilitySwitchRow(
+                title = stringResource(CoreUiR.string.settings_reading_ruler),
+                description = stringResource(CoreUiR.string.settings_reading_ruler_desc),
+                checked = state.isReadingRulerEnabled,
+                onToggle = { onIntent(SettingsIntent.ToggleReadingRuler) },
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            AccessibilitySwitchRow(
+                title = stringResource(CoreUiR.string.settings_syllable_colors),
+                description = stringResource(CoreUiR.string.settings_syllable_colors_desc),
+                checked = state.isSyllableHighlightEnabled,
+                onToggle = { onIntent(SettingsIntent.ToggleSyllableHighlight) },
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            AccessibilitySwitchRow(
+                title = stringResource(CoreUiR.string.settings_slow_read_aloud),
+                description = stringResource(CoreUiR.string.settings_slow_read_aloud_desc),
+                checked = state.isSlowReadAloud,
+                onToggle = { onIntent(SettingsIntent.ToggleSlowReadAloud) },
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = stringResource(CoreUiR.string.settings_page_tint),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                text = stringResource(CoreUiR.string.settings_page_tint_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                ReadingOverlayTint.entries.forEach { tint ->
+                    val selected = state.readingOverlayTint.equals(tint.id, ignoreCase = true)
+                    val swatchColor = tint.paperColor ?: MaterialTheme.colorScheme.surfaceVariant
+                    Row(
+                        modifier = Modifier
+                            .border(
+                                width = if (selected) 2.dp else 1.dp,
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.outline
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                            )
+                            .background(
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                                } else {
+                                    MaterialTheme.colorScheme.surface
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                            )
+                            .clickable { onIntent(SettingsIntent.SetReadingOverlayTint(tint.id)) }
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(18.dp)
+                                .background(swatchColor, CircleShape)
+                                .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (selected) {
+                                Icon(
+                                    imageVector = Icons.Default.Check,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(12.dp),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = tint.displayName,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccessibilitySwitchRow(
+    title: String,
+    description: String,
+    checked: Boolean,
+    onToggle: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onToggle)
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = { onToggle() },
+        )
+    }
 }
 
 @Composable
