@@ -63,6 +63,7 @@ import com.studybuddy.core.domain.model.Feedback
 import com.studybuddy.core.domain.model.MathProblem
 import com.studybuddy.core.domain.model.Operator
 import com.studybuddy.core.ui.R as CoreUiR
+import com.studybuddy.core.ui.animation.CelebrationOverlay as FullScreenCelebrationOverlay
 import com.studybuddy.core.ui.components.StreakIndicator
 import com.studybuddy.core.ui.theme.CorrectGreen
 import com.studybuddy.core.ui.theme.IncorrectRed
@@ -199,7 +200,10 @@ internal fun MathPlayContent(
             )
         }
 
-        // Celebration overlay
+        // Equipped full-screen celebration effect & sound on streak milestones
+        FullScreenCelebrationOverlay(visible = state.showCelebration)
+
+        // Streak milestone badge
         AnimatedVisibility(
             visible = state.showCelebration,
             enter = scaleIn() + fadeIn(),

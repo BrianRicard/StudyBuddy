@@ -21,6 +21,8 @@ class FakeSettingsRepository : SettingsRepository {
     private val soundEnabled = MutableStateFlow(true)
     private val dailyGoal = MutableStateFlow(5)
     private val selectedTheme = MutableStateFlow("sunset")
+    private val selectedEffect = MutableStateFlow("effect_confetti")
+    private val selectedSound = MutableStateFlow("sound_chime")
     private val onboardingComplete = MutableStateFlow(false)
     private val parentPinHash = MutableStateFlow<Int?>(null)
     private val dicteeSeeded = MutableStateFlow(false)
@@ -45,6 +47,14 @@ class FakeSettingsRepository : SettingsRepository {
     override fun getSelectedTheme(): Flow<String> = selectedTheme
     override suspend fun setSelectedTheme(themeId: String) {
         selectedTheme.value = themeId
+    }
+    override fun getSelectedEffect(): Flow<String> = selectedEffect
+    override suspend fun setSelectedEffect(effectId: String) {
+        selectedEffect.value = effectId
+    }
+    override fun getSelectedSound(): Flow<String> = selectedSound
+    override suspend fun setSelectedSound(soundId: String) {
+        selectedSound.value = soundId
     }
     override fun isOnboardingComplete(): Flow<Boolean> = onboardingComplete
     override suspend fun setOnboardingComplete(complete: Boolean) {
@@ -92,6 +102,20 @@ class SettingsRepositoryContractTest {
     @Test
     fun `theme defaults to sunset`() = runTest {
         assertEquals("sunset", repo.getSelectedTheme().first())
+    }
+
+    @Test
+    fun `effect defaults to effect_confetti and updates`() = runTest {
+        assertEquals("effect_confetti", repo.getSelectedEffect().first())
+        repo.setSelectedEffect("effect_dragon")
+        assertEquals("effect_dragon", repo.getSelectedEffect().first())
+    }
+
+    @Test
+    fun `sound defaults to sound_chime and updates`() = runTest {
+        assertEquals("sound_chime", repo.getSelectedSound().first())
+        repo.setSelectedSound("sound_fanfare")
+        assertEquals("sound_fanfare", repo.getSelectedSound().first())
     }
 
     @Test

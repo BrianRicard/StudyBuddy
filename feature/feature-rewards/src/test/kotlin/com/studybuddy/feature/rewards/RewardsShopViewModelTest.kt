@@ -1,11 +1,15 @@
 package com.studybuddy.feature.rewards
 
 import app.cash.turbine.test
+import com.studybuddy.core.domain.model.AvatarConfig
 import com.studybuddy.core.domain.model.RewardCatalog
+import com.studybuddy.core.domain.repository.AvatarRepository
 import com.studybuddy.core.domain.repository.RewardsRepository
 import com.studybuddy.core.domain.repository.SettingsRepository
+import com.studybuddy.core.domain.usecase.avatar.EvaluateTitleUnlocksUseCase
 import com.studybuddy.core.domain.usecase.avatar.PurchaseItemUseCase
 import com.studybuddy.core.domain.usecase.avatar.PurchaseResult
+import com.studybuddy.core.domain.usecase.avatar.TitleProgress
 import com.studybuddy.core.domain.usecase.points.GetTotalPointsUseCase
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -34,8 +38,10 @@ class RewardsShopViewModelTest {
 
     private val rewardsRepository: RewardsRepository = mockk()
     private val settingsRepository: SettingsRepository = mockk(relaxed = true)
+    private val avatarRepository: AvatarRepository = mockk(relaxed = true)
     private val purchaseItem: PurchaseItemUseCase = mockk()
     private val getTotalPoints: GetTotalPointsUseCase = mockk()
+    private val evaluateTitleUnlocks: EvaluateTitleUnlocksUseCase = mockk()
 
     @BeforeEach
     fun setup() {
@@ -43,6 +49,12 @@ class RewardsShopViewModelTest {
         every { rewardsRepository.getOwnedRewards(any()) } returns flowOf(emptyList())
         every { getTotalPoints(any()) } returns flowOf(300L)
         every { settingsRepository.getSelectedTheme() } returns flowOf("sunset")
+        every { settingsRepository.getSelectedEffect() } returns flowOf("effect_confetti")
+        every { settingsRepository.getSelectedSound() } returns flowOf("sound_chime")
+        every { avatarRepository.getAvatarConfig(any()) } returns flowOf(AvatarConfig.default())
+        coEvery { evaluateTitleUnlocks(any()) } returns mapOf(
+            "title_rising_star" to TitleProgress("title_rising_star", 100, 100, true),
+        )
     }
 
     @AfterEach
@@ -53,27 +65,32 @@ class RewardsShopViewModelTest {
     private fun createViewModel() = RewardsShopViewModel(
         rewardsRepository = rewardsRepository,
         settingsRepository = settingsRepository,
+        avatarRepository = avatarRepository,
         purchaseItemUseCase = purchaseItem,
         getTotalPointsUseCase = getTotalPoints,
+        evaluateTitleUnlocksUseCase = evaluateTitleUnlocks,
     )
 
     @Test
-    fun `init loads star balance and owned items`() = runTest {
+    fun `init loads star balance, owned items, and evaluated title progress`() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
         val state = viewModel.state.value
         assertEquals(300L, state.starBalance)
         assertTrue(state.ownedItemIds.containsAll(RewardCatalog.starterItemIds))
+        assertTrue("title_rising_star" in state.ownedItemIds)
         assertEquals(false, state.isLoading)
     }
 
     @Test
-    fun `init loads active theme`() = runTest {
+    fun `init loads active theme, effect, and sound`() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
         assertEquals("sunset", viewModel.state.value.activeTheme)
+        assertEquals("effect_confetti", viewModel.state.value.activeEffect)
+        assertEquals("sound_chime", viewModel.state.value.activeSound)
     }
 
     @Test
@@ -184,7 +201,41 @@ class RewardsShopViewModelTest {
     }
 
     @Test
-    fun `equip title updates state`() = runTest {
+    fun `activate effect persists selection and triggers preview`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onIntent(RewardsShopIntent.ActivateEffect("effect_fireworks"))
+        advanceUntilIdle()
+
+        coVerify { settingsRepository.setSelectedEffect("effect_fireworks") }
+        assertEquals("effect_fireworks", viewModel.state.value.activeEffect)
+        assertEquals("effect_fireworks", viewModel.state.value.previewEffectId)
+
+        viewModel.onIntent(RewardsShopIntent.DismissEffectPreview)
+        assertNull(viewModel.state.value.previewEffectId)
+    }
+
+    @Test
+    fun `activate sound persists selection and emits PlaySound effect`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.effects.test {
+            viewModel.onIntent(RewardsShopIntent.ActivateSound("sound_fanfare"))
+            advanceUntilIdle()
+
+            val effect = awaitItem()
+            assertTrue(effect is RewardsShopEffect.PlaySound)
+            assertEquals("sound_fanfare", (effect as RewardsShopEffect.PlaySound).soundId)
+        }
+
+        coVerify { settingsRepository.setSelectedSound("sound_fanfare") }
+        assertEquals("sound_fanfare", viewModel.state.value.activeSound)
+    }
+
+    @Test
+    fun `equip title persists to avatar repository and toggles off when tapped again`() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
@@ -192,6 +243,24 @@ class RewardsShopViewModelTest {
         advanceUntilIdle()
 
         assertEquals("title_rising_star", viewModel.state.value.equippedTitle)
+        coVerify {
+            avatarRepository.saveAvatarConfig(
+                profileId = any(),
+                config = match { it.equippedTitle == "title_rising_star" },
+            )
+        }
+
+        // Tapping the same equipped title unequips it
+        viewModel.onIntent(RewardsShopIntent.EquipTitle("title_rising_star"))
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.equippedTitle)
+        coVerify {
+            avatarRepository.saveAvatarConfig(
+                profileId = any(),
+                config = match { it.equippedTitle == null },
+            )
+        }
     }
 
     @Test

@@ -890,4 +890,11 @@
     <string name="reading_filter_all">Alle</string>
     <string name="reading_filter_tier">Stufe %1$d</string>
     <string name="reading_advanced_badge">Profi</string>
+
+    <!-- Avatar & Belohnungen -->
+    <string name="avatar_eyewear_not_supported_hint">Dieser Begleiter trägt schon eine Brille! Wangen-Sticker wie Stern-Sticker und Ahorn-Röte passen trotzdem perfekt.</string>
+    <string name="rewards_preview">Vorschau</string>
+    <string name="rewards_try_on_preview">Anprobe-Vorschau</string>
+    <string name="rewards_unequip">Ablegen</string>
+    <string name="rewards_title_progress">%1$d / %2$d</string>
 </resources>

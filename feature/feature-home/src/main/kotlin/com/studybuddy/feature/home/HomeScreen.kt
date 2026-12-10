@@ -60,7 +60,8 @@ import com.studybuddy.core.ui.R as CoreUiR
 import com.studybuddy.core.ui.adaptive.AdaptiveDimensDefaults
 import com.studybuddy.core.ui.adaptive.LayoutType
 import com.studybuddy.core.ui.adaptive.LocalLayoutType
-import com.studybuddy.core.ui.components.AvatarComposite
+import com.studybuddy.core.ui.components.AvatarTitleBadge
+import com.studybuddy.core.ui.components.CompactThemedAvatarPortrait
 import com.studybuddy.core.ui.components.LoadingState
 import com.studybuddy.core.ui.modifier.animateItemAppearance
 import com.studybuddy.core.ui.modifier.bounceClick
@@ -347,15 +348,11 @@ private fun AvatarScene(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f))
-                    .bounceClick { onIntent(HomeIntent.NavigateToAvatar) }
-                    .padding(6.dp),
-            ) {
-                AvatarComposite(config = state.avatarConfig, size = avatarSize)
-            }
+            CompactThemedAvatarPortrait(
+                config = state.avatarConfig,
+                avatarSize = avatarSize,
+                modifier = Modifier.bounceClick { onIntent(HomeIntent.NavigateToAvatar) },
+            )
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -373,6 +370,12 @@ private fun AvatarScene(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (!state.avatarConfig.equippedTitle.isNullOrBlank()) {
+                    AvatarTitleBadge(
+                        titleId = state.avatarConfig.equippedTitle,
+                        compact = true,
+                    )
+                }
                 Spacer(Modifier.height(4.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilledTonalButton(
