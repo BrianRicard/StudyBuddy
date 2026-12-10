@@ -37,12 +37,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.studybuddy.core.ui.R as CoreUiR
 import com.studybuddy.core.ui.adaptive.LayoutType
-import com.studybuddy.core.ui.navigation.navigateSafely
+import com.studybuddy.core.ui.navigation.navigateTopLevelRoute
 
 private val DRAWER_WIDTH = 240.dp
 
@@ -61,10 +60,10 @@ fun StudyBuddyScaffold(
     var pendingNavigation by remember { mutableStateOf<NavDestination?>(null) }
 
     val onNavigate: (NavDestination) -> Unit = { destination ->
-        if (isActiveSession && destination != activeDestination) {
+        if (isActiveSession && currentRoute != destination.route) {
             pendingNavigation = destination
         } else {
-            navigateTopLevel(navController, destination)
+            navController.navigateTopLevelRoute(destination.route)
         }
     }
 
@@ -72,7 +71,7 @@ fun StudyBuddyScaffold(
     if (pendingNavigation != null) {
         SessionExitDialog(
             onConfirm = {
-                pendingNavigation?.let { navigateTopLevel(navController, it) }
+                pendingNavigation?.let { navController.navigateTopLevelRoute(it.route) }
                 pendingNavigation = null
             },
             onDismiss = { pendingNavigation = null },
@@ -135,7 +134,10 @@ private fun PhoneBottomNav(
     activeDestination: NavDestination?,
     onNavigate: (NavDestination) -> Unit,
 ) {
-    NavigationBar {
+    NavigationBar(
+        containerColor = MaterialTheme.colorScheme.surface,
+        tonalElevation = 4.dp,
+    ) {
         PHONE_NAV_DESTINATIONS.forEach { destination ->
             val isSelected = activeDestination == destination
             NavigationBarItem(
@@ -155,6 +157,8 @@ private fun PhoneBottomNav(
                 label = {
                     Text(
                         text = stringResource(destination.labelResId),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -374,19 +378,4 @@ private fun SessionExitDialog(
             }
         },
     )
-}
-
-// ─── Shared Navigation Logic ───────────────────────────────────────────────────
-
-private fun navigateTopLevel(
-    navController: NavHostController,
-    destination: NavDestination,
-) {
-    navController.navigateSafely(destination.route) {
-        popUpTo(navController.graph.findStartDestination().id) {
-            saveState = true
-        }
-        launchSingleTop = true
-        restoreState = true
-    }
 }

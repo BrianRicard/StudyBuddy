@@ -81,6 +81,13 @@ object AvatarCharacterDrawables {
         "golden_griffin" to R.drawable.avatar_golden_griffin,
         "abyss_kraken" to R.drawable.avatar_abyss_kraken,
         "mythic_pegasus" to R.drawable.avatar_mythic_pegasus,
+        // Curated Star Squad roster (ages 8-9)
+        "tide_otter" to R.drawable.avatar_tide_otter,
+        "scholar_owl" to R.drawable.avatar_scholar_owl,
+        "snow_leopard" to R.drawable.avatar_snow_leopard,
+        "skater_fox" to R.drawable.avatar_skater_fox,
+        "cosmic_cat" to R.drawable.avatar_cosmic_cat,
+        "crystal_dragon" to R.drawable.avatar_crystal_dragon,
     )
 
     /**

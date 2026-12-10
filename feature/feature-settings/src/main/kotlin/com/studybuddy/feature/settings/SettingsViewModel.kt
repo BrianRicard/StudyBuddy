@@ -54,6 +54,13 @@ data class SettingsState(
     val downloadingModel: WhisperModel? = null,
     val modelDownloadProgress: Float = 0f,
     val totalModelStorageMb: Long = 0,
+    // Dyslexia & Dysgraphia support
+    val isDyslexiaMode: Boolean = false,
+    val readingOverlayTint: String = "none",
+    val isReadingRulerEnabled: Boolean = false,
+    val isSyllableHighlightEnabled: Boolean = false,
+    val isSlowReadAloud: Boolean = false,
+    val isDysgraphiaMode: Boolean = false,
 )
 
 /**
@@ -84,6 +91,14 @@ sealed interface SettingsIntent {
     data class DownloadModel(val model: WhisperModel) : SettingsIntent
     data class SelectModel(val model: WhisperModel) : SettingsIntent
     data class DeleteModel(val model: WhisperModel) : SettingsIntent
+
+    // Dyslexia & Dysgraphia support
+    data object ToggleDyslexiaMode : SettingsIntent
+    data class SetReadingOverlayTint(val tintId: String) : SettingsIntent
+    data object ToggleReadingRuler : SettingsIntent
+    data object ToggleSyllableHighlight : SettingsIntent
+    data object ToggleSlowReadAloud : SettingsIntent
+    data object ToggleDysgraphiaMode : SettingsIntent
 }
 
 /**
@@ -119,6 +134,7 @@ class SettingsViewModel @Inject constructor(
 
     init {
         observeSettings()
+        observeAccessibilitySettings()
         observeProfile()
         observePinHash()
         observePoints()
@@ -152,6 +168,12 @@ class SettingsViewModel @Inject constructor(
             is SettingsIntent.DownloadModel -> downloadModel(intent.model)
             is SettingsIntent.SelectModel -> selectModel(intent.model)
             is SettingsIntent.DeleteModel -> deleteModel(intent.model)
+            is SettingsIntent.ToggleDyslexiaMode -> toggleDyslexiaMode()
+            is SettingsIntent.SetReadingOverlayTint -> setReadingOverlayTint(intent.tintId)
+            is SettingsIntent.ToggleReadingRuler -> toggleReadingRuler()
+            is SettingsIntent.ToggleSyllableHighlight -> toggleSyllableHighlight()
+            is SettingsIntent.ToggleSlowReadAloud -> toggleSlowReadAloud()
+            is SettingsIntent.ToggleDysgraphiaMode -> toggleDysgraphiaMode()
         }
     }
 
@@ -188,6 +210,43 @@ class SettingsViewModel @Inject constructor(
                         isAccentStrict = data.isAccentStrict,
                         selectedTheme = data.selectedTheme,
                         isLoading = false,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun observeAccessibilitySettings() {
+        viewModelScope.launch {
+            combine(
+                combine(
+                    settingsRepository.isDyslexiaModeEnabled(),
+                    settingsRepository.getReadingOverlayTint(),
+                    settingsRepository.isReadingRulerEnabled(),
+                ) { dyslexia, tint, ruler -> Triple(dyslexia, tint, ruler) },
+                combine(
+                    settingsRepository.isSyllableHighlightEnabled(),
+                    settingsRepository.isSlowReadAloudEnabled(),
+                    settingsRepository.isDysgraphiaModeEnabled(),
+                ) { syllable, slow, dysgraphia -> Triple(syllable, slow, dysgraphia) },
+            ) { (dyslexia, tint, ruler), (syllable, slow, dysgraphia) ->
+                AccessibilitySettingsData(
+                    isDyslexiaMode = dyslexia,
+                    readingOverlayTint = tint,
+                    isReadingRulerEnabled = ruler,
+                    isSyllableHighlightEnabled = syllable,
+                    isSlowReadAloud = slow,
+                    isDysgraphiaMode = dysgraphia,
+                )
+            }.collect { a11y ->
+                _state.update {
+                    it.copy(
+                        isDyslexiaMode = a11y.isDyslexiaMode,
+                        readingOverlayTint = a11y.readingOverlayTint,
+                        isReadingRulerEnabled = a11y.isReadingRulerEnabled,
+                        isSyllableHighlightEnabled = a11y.isSyllableHighlightEnabled,
+                        isSlowReadAloud = a11y.isSlowReadAloud,
+                        isDysgraphiaMode = a11y.isDysgraphiaMode,
                     )
                 }
             }
@@ -250,6 +309,47 @@ class SettingsViewModel @Inject constructor(
     private fun toggleAccentStrict() {
         viewModelScope.launch {
             settingsRepository.setAccentStrict(!_state.value.isAccentStrict)
+        }
+    }
+
+    private fun toggleDyslexiaMode() {
+        viewModelScope.launch {
+            settingsRepository.setDyslexiaModeEnabled(!_state.value.isDyslexiaMode)
+        }
+    }
+
+    private fun setReadingOverlayTint(tintId: String) {
+        viewModelScope.launch {
+            settingsRepository.setReadingOverlayTint(tintId)
+        }
+    }
+
+    private fun toggleReadingRuler() {
+        viewModelScope.launch {
+            settingsRepository.setReadingRulerEnabled(!_state.value.isReadingRulerEnabled)
+        }
+    }
+
+    private fun toggleSyllableHighlight() {
+        viewModelScope.launch {
+            settingsRepository.setSyllableHighlightEnabled(!_state.value.isSyllableHighlightEnabled)
+        }
+    }
+
+    private fun toggleSlowReadAloud() {
+        viewModelScope.launch {
+            settingsRepository.setSlowReadAloudEnabled(!_state.value.isSlowReadAloud)
+        }
+    }
+
+    private fun toggleDysgraphiaMode() {
+        viewModelScope.launch {
+            val next = !_state.value.isDysgraphiaMode
+            settingsRepository.setDysgraphiaModeEnabled(next)
+            // When enabling dysgraphia support, also switch accents to lenient automatically
+            if (next && _state.value.isAccentStrict) {
+                settingsRepository.setAccentStrict(false)
+            }
         }
     }
 
@@ -508,4 +608,13 @@ private data class SettingsData(
     val dailyGoal: Int,
     val isAccentStrict: Boolean,
     val selectedTheme: String,
+)
+
+private data class AccessibilitySettingsData(
+    val isDyslexiaMode: Boolean,
+    val readingOverlayTint: String,
+    val isReadingRulerEnabled: Boolean,
+    val isSyllableHighlightEnabled: Boolean,
+    val isSlowReadAloud: Boolean,
+    val isDysgraphiaMode: Boolean,
 )

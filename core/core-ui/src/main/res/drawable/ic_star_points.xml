@@ -1,55 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
-    android:width="48dp"
-    android:height="48dp"
-    android:viewportWidth="48"
-    android:viewportHeight="48">
-    <!-- Shadow/depth layer -->
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
     <path
-        android:pathData="M24.5,6.5L30,19L43.5,20.5L33.5,30L36,43.5L24.5,37L13,43.5L15.5,30L5.5,20.5L19,19Z"
-        android:fillAlpha="1">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="linear"
-                android:startX="24"
-                android:startY="4"
-                android:endX="24"
-                android:endY="44">
-                <item android:offset="0" android:color="#FFF0A500"/>
-                <item android:offset="1" android:color="#FFD4880F"/>
-            </gradient>
-        </aapt:attr>
-    </path>
-    <!-- Main star -->
+        android:pathData="M12,2.6L14.8,8.3L21.1,9.2L16.5,13.6L17.6,19.9L12,16.9L6.4,19.9L7.5,13.6L2.9,9.2L9.2,8.3L12,2.6Z"
+        android:fillColor="#FFFFC107"
+        android:strokeColor="#FFD97706"
+        android:strokeWidth="1.4"
+        android:strokeLineJoin="round" />
     <path
-        android:pathData="M24,6L29.5,18.5L43,20L33,29.5L35.5,43L24,36.5L12.5,43L15,29.5L5,20L18.5,18.5Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="linear"
-                android:startX="24"
-                android:startY="4"
-                android:endX="24"
-                android:endY="44">
-                <item android:offset="0" android:color="#FFFFE066"/>
-                <item android:offset="0.5" android:color="#FFFFD700"/>
-                <item android:offset="1" android:color="#FFF0A500"/>
-            </gradient>
-        </aapt:attr>
-    </path>
-    <!-- Highlight facet right -->
-    <path
-        android:pathData="M24,6L29.5,18.5L43,20L24,24Z"
-        android:fillColor="#FFFFFF"
-        android:fillAlpha="0.25"/>
-    <!-- Highlight facet left -->
-    <path
-        android:pathData="M24,6L18.5,18.5L5,20L24,24Z"
-        android:fillColor="#FFFFFF"
-        android:fillAlpha="0.15"/>
-    <!-- Sparkle dot -->
-    <path
-        android:pathData="M20.2,17 A1.2,1.2 0 1,1 17.8,17 A1.2,1.2 0 1,1 20.2,17Z"
-        android:fillColor="#FFFFFF"
-        android:fillAlpha="0.6"/>
+        android:pathData="M12,4.4L13.9,8.3L18.1,8.9L15,11.9L15.7,16.1L12,14.1"
+        android:fillColor="#FFFFE082"
+        android:fillAlpha="0.55" />
 </vector>

@@ -15,7 +15,12 @@
         {
           "type": "MULTIPLE_CHOICE",
           "questionText": "Why did the hare laugh at the tortoise?",
-          "options": ["Because she was small", "Because she was slow", "Because she was green", "Because she was old"],
+          "options": [
+            "Because she was small",
+            "Because she was slow",
+            "Because she was green",
+            "Because she was old"
+          ],
           "correctAnswer": "1",
           "explanation": "The text says the hare \"laughed at a tortoise for being so slow.\"",
           "evidenceSentenceIndex": 0
@@ -23,7 +28,12 @@
         {
           "type": "MULTIPLE_CHOICE",
           "questionText": "What did the hare do during the race?",
-          "options": ["He ate lunch", "He talked to friends", "He stopped to take a nap", "He got lost"],
+          "options": [
+            "He ate lunch",
+            "He talked to friends",
+            "He stopped to take a nap",
+            "He got lost"
+          ],
           "correctAnswer": "2",
           "explanation": "\"He was so far ahead that he stopped to take a nap.\"",
           "evidenceSentenceIndex": 4
@@ -52,7 +62,12 @@
         {
           "type": "MULTIPLE_CHOICE",
           "questionText": "Why did the boy shout \"Wolf\"?",
-          "options": ["He saw a wolf", "He was scared", "He was bored", "He wanted to go home"],
+          "options": [
+            "He saw a wolf",
+            "He was scared",
+            "He was bored",
+            "He wanted to go home"
+          ],
           "correctAnswer": "2",
           "explanation": "\"He got bored and shouted, 'Wolf! Wolf!'\"",
           "evidenceSentenceIndex": 1
@@ -60,7 +75,12 @@
         {
           "type": "MULTIPLE_CHOICE",
           "questionText": "What happened when the real wolf came?",
-          "options": ["The villagers saved the sheep", "The boy ran away", "Nobody came to help", "The wolf ran away"],
+          "options": [
+            "The villagers saved the sheep",
+            "The boy ran away",
+            "Nobody came to help",
+            "The wolf ran away"
+          ],
           "correctAnswer": "2",
           "explanation": "\"The boy screamed for help, but nobody came. They thought he was lying again.\"",
           "evidenceSentenceIndex": 6
@@ -97,7 +117,12 @@
         {
           "type": "MULTIPLE_CHOICE",
           "questionText": "What was the contest between the Wind and the Sun?",
-          "options": ["Who could run faster", "Who could make the traveller take off his coat", "Who could make it rain", "Who was louder"],
+          "options": [
+            "Who could run faster",
+            "Who could make the traveller take off his coat",
+            "Who could make it rain",
+            "Who was louder"
+          ],
           "correctAnswer": "1",
           "explanation": "\"Whoever could make the traveller take off his coat would win.\"",
           "evidenceSentenceIndex": 3
@@ -105,7 +130,12 @@
         {
           "type": "MULTIPLE_CHOICE",
           "questionText": "What happened when the Wind blew?",
-          "options": ["The coat flew away", "The traveller took off his coat", "The traveller wrapped his coat tighter", "The traveller ran away"],
+          "options": [
+            "The coat flew away",
+            "The traveller took off his coat",
+            "The traveller wrapped his coat tighter",
+            "The traveller ran away"
+          ],
           "correctAnswer": "2",
           "explanation": "\"The traveller just wrapped his coat tighter.\"",
           "evidenceSentenceIndex": 5
@@ -142,7 +172,12 @@
         {
           "type": "MULTIPLE_CHOICE",
           "questionText": "When do Lily and her dad make pancakes?",
-          "options": ["Every Monday", "Every Saturday", "Every Sunday", "Every morning"],
+          "options": [
+            "Every Monday",
+            "Every Saturday",
+            "Every Sunday",
+            "Every morning"
+          ],
           "correctAnswer": "2",
           "explanation": "\"Every Sunday, Lily and her dad make pancakes.\"",
           "evidenceSentenceIndex": 0
@@ -150,7 +185,12 @@
         {
           "type": "MULTIPLE_CHOICE",
           "questionText": "What does Ben put on his pancakes?",
-          "options": ["Maple syrup", "Butter", "Jam", "Sugar"],
+          "options": [
+            "Maple syrup",
+            "Butter",
+            "Jam",
+            "Sugar"
+          ],
           "correctAnswer": "2",
           "explanation": "\"Her little brother Ben likes his with jam.\"",
           "evidenceSentenceIndex": 4
@@ -179,7 +219,12 @@
         {
           "type": "MULTIPLE_CHOICE",
           "questionText": "What did Sam bring to school?",
-          "options": ["A book", "A toy robot", "A drawing", "A seashell"],
+          "options": [
+            "A book",
+            "A toy robot",
+            "A drawing",
+            "A seashell"
+          ],
           "correctAnswer": "1",
           "explanation": "\"Sam brought his toy robot.\"",
           "evidenceSentenceIndex": 1
@@ -187,7 +232,12 @@
         {
           "type": "MULTIPLE_CHOICE",
           "questionText": "Who gave Mia the seashell?",
-          "options": ["Her mom", "Her teacher", "Her grandpa", "Her friend Sam"],
+          "options": [
+            "Her mom",
+            "Her teacher",
+            "Her grandpa",
+            "Her friend Sam"
+          ],
           "correctAnswer": "2",
           "explanation": "\"She said her grandpa found it.\"",
           "evidenceSentenceIndex": 5
@@ -216,7 +266,12 @@
         {
           "type": "MULTIPLE_CHOICE",
           "questionText": "Why did Ava and her mom plant flowers?",
-          "options": ["To sell them", "To win a prize", "To attract butterflies", "To give to neighbours"],
+          "options": [
+            "To sell them",
+            "To win a prize",
+            "To attract butterflies",
+            "To give to neighbours"
+          ],
           "correctAnswer": "2",
           "explanation": "They \"planted flowers in the backyard to attract butterflies.\"",
           "evidenceSentenceIndex": 0
@@ -224,7 +279,12 @@
         {
           "type": "MULTIPLE_CHOICE",
           "questionText": "What colour was the first butterfly?",
-          "options": ["Purple", "Orange", "Blue", "Yellow"],
+          "options": [
+            "Purple",
+            "Orange",
+            "Blue",
+            "Yellow"
+          ],
           "correctAnswer": "3",
           "explanation": "\"A yellow butterfly landed on one of the flowers.\"",
           "evidenceSentenceIndex": 2
@@ -261,7 +321,12 @@
         {
           "type": "MULTIPLE_CHOICE",
           "questionText": "What do bees collect from flowers?",
-          "options": ["Pollen", "Water", "Nectar", "Seeds"],
+          "options": [
+            "Pollen",
+            "Water",
+            "Nectar",
+            "Seeds"
+          ],
           "correctAnswer": "2",
           "explanation": "\"Bees visit flowers to collect a sweet liquid called nectar.\"",
           "evidenceSentenceIndex": 0
@@ -269,7 +334,12 @@
         {
           "type": "MULTIPLE_CHOICE",
           "questionText": "How do bees dry the nectar?",
-          "options": ["They leave it in the sun", "They fan their wings", "They heat it up", "They blow on it"],
+          "options": [
+            "They leave it in the sun",
+            "They fan their wings",
+            "They heat it up",
+            "They blow on it"
+          ],
           "correctAnswer": "1",
           "explanation": "\"The bees fan their wings to dry the nectar.\"",
           "evidenceSentenceIndex": 5
@@ -314,7 +384,12 @@
         {
           "type": "MULTIPLE_CHOICE",
           "questionText": "Why did Tom and Zara build a raft?",
-          "options": ["To go fishing", "To cross the stream", "To play pirates", "To win a race"],
+          "options": [
+            "To go fishing",
+            "To cross the stream",
+            "To play pirates",
+            "To win a race"
+          ],
           "correctAnswer": "1",
           "explanation": "\"Tom and Zara wanted to cross the stream behind their house.\"",
           "evidenceSentenceIndex": 0
@@ -322,7 +397,12 @@
         {
           "type": "MULTIPLE_CHOICE",
           "questionText": "What went wrong during the crossing?",
-          "options": ["The stick broke", "They forgot the rope", "Water leaked through the planks", "The raft sank"],
+          "options": [
+            "The stick broke",
+            "They forgot the rope",
+            "Water leaked through the planks",
+            "The raft sank"
+          ],
           "correctAnswer": "2",
           "explanation": "\"Halfway across, water started leaking through the planks.\"",
           "evidenceSentenceIndex": 7
@@ -352,6 +432,258 @@
           "evidenceSentenceIndex": 10
         }
       ]
+    },
+    {
+      "id": "en_t3_science_02",
+      "language": "EN",
+      "tier": 3,
+      "theme": "SCIENCE",
+      "title": "The Secret Life of Octopuses",
+      "source": "ORIGINAL",
+      "sourceAttribution": null,
+      "passage": "Deep beneath the ocean waves lives one of the cleverest animals on Earth: the octopus. Unlike fish, an octopus has no bones at all inside its soft body. Because it has no skeleton, even a giant octopus can squeeze through a hole the size of a coin. It has three beating hearts and pale blue blood that keeps it warm in freezing water. Scientists discovered that octopuses can solve puzzles, unscrew glass jars, and remember their favorite hiding spots. When a hungry shark swims nearby, the octopus uses special skin cells to change color in less than one second. It can match bumpy gray rocks, golden sand, or swaying green seaweed almost perfectly. If a predator still gets too close, the octopus shoots a dark cloud of ink into the water to escape safely. Even more amazing, if it loses one of its eight arms, a brand-new arm slowly grows back! No wonder ocean explorers call the octopus a true underwater genius.",
+      "questions": [
+        {
+          "type": "MULTIPLE_CHOICE",
+          "questionText": "Why can an octopus squeeze through a tiny hole?",
+          "options": [
+            "Its arms are very short",
+            "It has no bones inside its body",
+            "It shrinks in cold water",
+            "Its skin is slippery like soap"
+          ],
+          "correctAnswer": "1",
+          "explanation": "\"Because it has no skeleton, even a giant octopus can squeeze through a hole the size of a coin.\"",
+          "evidenceSentenceIndex": 2
+        },
+        {
+          "type": "MULTIPLE_CHOICE",
+          "questionText": "How many hearts does an octopus have?",
+          "options": [
+            "One",
+            "Two",
+            "Three",
+            "Eight"
+          ],
+          "correctAnswer": "2",
+          "explanation": "\"It has three beating hearts and pale blue blood that keeps it warm in freezing water.\"",
+          "evidenceSentenceIndex": 3
+        },
+        {
+          "type": "TRUE_FALSE",
+          "questionText": "An octopus needs several minutes to change its skin color.",
+          "options": null,
+          "correctAnswer": "false",
+          "explanation": "No, it changes color in less than one second using special skin cells.",
+          "evidenceSentenceIndex": 5
+        },
+        {
+          "type": "FIND_IN_TEXT",
+          "questionText": "Find the sentence that explains what an octopus does if a predator still gets too close.",
+          "options": null,
+          "correctAnswer": "7",
+          "explanation": "\"If a predator still gets too close, the octopus shoots a dark cloud of ink into the water to escape safely.\"",
+          "evidenceSentenceIndex": 7
+        },
+        {
+          "type": "FIND_IN_TEXT",
+          "questionText": "Find the sentence that shows octopuses are clever problem-solvers.",
+          "options": null,
+          "correctAnswer": "4",
+          "explanation": "\"Scientists discovered that octopuses can solve puzzles, unscrew glass jars, and remember their favorite hiding spots.\"",
+          "evidenceSentenceIndex": 4
+        }
+      ],
+      "wordCount": 162
+    },
+    {
+      "id": "en_t3_adventure_02",
+      "language": "EN",
+      "tier": 3,
+      "theme": "ADVENTURE",
+      "title": "The Lighthouse Mystery",
+      "source": "ORIGINAL",
+      "sourceAttribution": null,
+      "passage": "Every summer, Maya visited her aunt who cared for an old stone lighthouse on Rocky Point. One foggy evening, Maya noticed a strange rhythmic tapping coming from the spiral staircase. She grabbed her bright yellow flashlight and climbed slowly toward the glowing lantern room. With every step, the tapping sounded a little louder, almost like tiny wooden drums. Her heart pounded, yet Maya reminded herself that good detectives always look for real clues. Near the high arched window, she spotted three wet feathers resting on the stone sill. Suddenly, a small sea puffin hopped out from behind a stack of rolled-up weather maps! The bird had flown through an open window to shelter from the howling coastal wind. Its curved orange beak had been tapping against a brass bell hanging near the door. Maya gently fetched her aunt, and together they offered the puffin a dry towel and a bowl of fresh water. When the storm cleared at dawn, they opened the wide window and watched their brave guest glide back over the sparkling sea.",
+      "questions": [
+        {
+          "type": "MULTIPLE_CHOICE",
+          "questionText": "What first made Maya climb the lighthouse stairs?",
+          "options": [
+            "The light went out",
+            "She heard a rhythmic tapping sound",
+            "Her aunt called for help",
+            "She lost her flashlight"
+          ],
+          "correctAnswer": "1",
+          "explanation": "\"One foggy evening, Maya noticed a strange rhythmic tapping coming from the spiral staircase.\"",
+          "evidenceSentenceIndex": 1
+        },
+        {
+          "type": "MULTIPLE_CHOICE",
+          "questionText": "Why had the sea puffin flown inside the lighthouse?",
+          "options": [
+            "To find food",
+            "To chase another bird",
+            "To shelter from the coastal wind",
+            "To build a nest on the maps"
+          ],
+          "correctAnswer": "2",
+          "explanation": "\"The bird had flown through an open window to shelter from the howling coastal wind.\"",
+          "evidenceSentenceIndex": 7
+        },
+        {
+          "type": "TRUE_FALSE",
+          "questionText": "The tapping noise was actually caused by the puffin's beak hitting a brass bell.",
+          "options": null,
+          "correctAnswer": "true",
+          "explanation": "\"Its curved orange beak had been tapping against a brass bell hanging near the door.\"",
+          "evidenceSentenceIndex": 8
+        },
+        {
+          "type": "FIND_IN_TEXT",
+          "questionText": "Find the sentence that tells the first clue Maya saw near the window.",
+          "options": null,
+          "correctAnswer": "5",
+          "explanation": "\"Near the high arched window, she spotted three wet feathers resting on the stone sill.\"",
+          "evidenceSentenceIndex": 5
+        },
+        {
+          "type": "FIND_IN_TEXT",
+          "questionText": "Find the sentence that describes how the story ended at dawn.",
+          "options": null,
+          "correctAnswer": "10",
+          "explanation": "\"When the storm cleared at dawn, they opened the wide window and watched their brave guest glide back over the sparkling sea.\"",
+          "evidenceSentenceIndex": 10
+        }
+      ],
+      "wordCount": 175
+    },
+    {
+      "id": "en_t4_nature_01",
+      "language": "EN",
+      "tier": 4,
+      "theme": "NATURE",
+      "title": "How Trees Talk Underground",
+      "source": "ORIGINAL",
+      "sourceAttribution": null,
+      "passage": "When you walk through a quiet forest, the tall trees look completely separate from one another. However, hidden beneath the fallen leaves and dark soil, an astonishing secret network connects their roots. Thread-like fungi wrap gently around the roots of pines, oaks, and birches, stretching for miles underground. Biologists sometimes nickname this living tangle the Wood Wide Web because it works a bit like the internet. In exchange for sweet sugar made by sunlit leaves, the fungi bring water and helpful minerals back to the trees. Even more remarkably, older mother trees can send extra food through these threads to tiny shaded seedlings nearby. Without that hidden help, many young saplings would never survive under the thick forest roof. Trees also pass chemical warning signals through the soil whenever hungry beetles or plant diseases arrive. Once neighboring trees receive the message, they quickly produce bitter-tasting sap inside their leaves to protect themselves. Scientists used to believe forest trees only competed against each other for sunlight and rain. Today we know that a healthy forest acts like a caring community where neighbors share resources and keep one another safe.",
+      "questions": [
+        {
+          "type": "MULTIPLE_CHOICE",
+          "questionText": "What connects the tree roots underground?",
+          "options": [
+            "Burrowing squirrels",
+            "Thread-like fungi",
+            "Underground streams",
+            "Fallen pine cones"
+          ],
+          "correctAnswer": "1",
+          "explanation": "\"Thread-like fungi wrap gently around the roots of pines, oaks, and birches, stretching for miles underground.\"",
+          "evidenceSentenceIndex": 2
+        },
+        {
+          "type": "MULTIPLE_CHOICE",
+          "questionText": "What do neighboring trees do after receiving a chemical warning signal?",
+          "options": [
+            "Drop all their leaves",
+            "Grow taller overnight",
+            "Produce bitter-tasting sap to protect themselves",
+            "Stop drinking rainwater"
+          ],
+          "correctAnswer": "2",
+          "explanation": "\"Once neighboring trees receive the message, they quickly produce bitter-tasting sap inside their leaves to protect themselves.\"",
+          "evidenceSentenceIndex": 8
+        },
+        {
+          "type": "TRUE_FALSE",
+          "questionText": "Mother trees can share extra food with young shaded seedlings through the underground network.",
+          "options": null,
+          "correctAnswer": "true",
+          "explanation": "\"Even more remarkably, older mother trees can send extra food through these threads to tiny shaded seedlings nearby.\"",
+          "evidenceSentenceIndex": 5
+        },
+        {
+          "type": "FIND_IN_TEXT",
+          "questionText": "Find the sentence that explains what the fungi receive from the trees in return.",
+          "options": null,
+          "correctAnswer": "4",
+          "explanation": "\"In exchange for sweet sugar made by sunlit leaves, the fungi bring water and helpful minerals back to the trees.\"",
+          "evidenceSentenceIndex": 4
+        },
+        {
+          "type": "FIND_IN_TEXT",
+          "questionText": "Find the sentence that compares a healthy forest to a caring community.",
+          "options": null,
+          "correctAnswer": "10",
+          "explanation": "\"Today we know that a healthy forest acts like a caring community where neighbors share resources and keep one another safe.\"",
+          "evidenceSentenceIndex": 10
+        }
+      ],
+      "wordCount": 188
+    },
+    {
+      "id": "en_t4_science_01",
+      "language": "EN",
+      "tier": 4,
+      "theme": "SCIENCE",
+      "title": "Exploring the Red Planet",
+      "source": "ORIGINAL",
+      "sourceAttribution": null,
+      "passage": "Mars is the fourth planet from the Sun, and people have called it the Red Planet for thousands of years. Its famous rusty glow comes from iron dust covering the rocky deserts and towering volcanoes across its surface. One Martian volcano, Olympus Mons, is nearly three times taller than Mount Everest on Earth! Although Mars looks freezing and dry today, spacecraft photographs reveal winding valleys where ancient rivers once flowed. Because humans cannot easily breathe the thin Martian air, space agencies send sturdy robotic rovers ahead of astronauts. These wheeled explorers carry cameras, laser tools, and tiny science labs to test pebbles and red sand. One rover even brought along a lightweight helicopter named Ingenuity that proved powered flight works in Martian skies. Sending instructions to a rover takes patience because radio messages need several minutes to travel through deep space. Engineers carefully plan each route so the robot does not get stuck in soft dunes or bump into sharp boulders. Every rock sample studied on Mars helps scientists piece together whether tiny living organisms ever existed there long ago. Someday, young explorers growing up today might pack their spacesuits and become the very first people to leave footprints on Mars.",
+      "questions": [
+        {
+          "type": "MULTIPLE_CHOICE",
+          "questionText": "Why does Mars look red from space?",
+          "options": [
+            "Red lava covers the whole planet",
+            "Iron dust covers its deserts and volcanoes",
+            "The Sun shines red light on it",
+            "Red clouds trap the heat"
+          ],
+          "correctAnswer": "1",
+          "explanation": "\"Its famous rusty glow comes from iron dust covering the rocky deserts and towering volcanoes across its surface.\"",
+          "evidenceSentenceIndex": 1
+        },
+        {
+          "type": "MULTIPLE_CHOICE",
+          "questionText": "Why must engineers wait before seeing their instructions work on Mars?",
+          "options": [
+            "The rovers sleep during the day",
+            "Mars has no sunlight",
+            "Radio messages take several minutes to travel through space",
+            "Helicopters block the signal"
+          ],
+          "correctAnswer": "2",
+          "explanation": "\"Sending instructions to a rover takes patience because radio messages need several minutes to travel through deep space.\"",
+          "evidenceSentenceIndex": 7
+        },
+        {
+          "type": "TRUE_FALSE",
+          "questionText": "Mount Everest on Earth is taller than Olympus Mons on Mars.",
+          "options": null,
+          "correctAnswer": "false",
+          "explanation": "No, Olympus Mons is nearly three times taller than Mount Everest.",
+          "evidenceSentenceIndex": 2
+        },
+        {
+          "type": "FIND_IN_TEXT",
+          "questionText": "Find the sentence that gives evidence that liquid water once existed on Mars.",
+          "options": null,
+          "correctAnswer": "3",
+          "explanation": "\"Although Mars looks freezing and dry today, spacecraft photographs reveal winding valleys where ancient rivers once flowed.\"",
+          "evidenceSentenceIndex": 3
+        },
+        {
+          "type": "FIND_IN_TEXT",
+          "questionText": "Find the sentence that mentions the helicopter flown on Mars.",
+          "options": null,
+          "correctAnswer": "6",
+          "explanation": "\"One rover even brought along a lightweight helicopter named Ingenuity that proved powered flight works in Martian skies.\"",
+          "evidenceSentenceIndex": 6
+        }
+      ],
+      "wordCount": 201
     }
   ]
 }

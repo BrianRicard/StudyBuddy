@@ -76,6 +76,9 @@ class DicteePracticeViewModel @Inject constructor(
     /** Accent strictness setting. */
     private var isAccentStrict = false
 
+    /** Slow read-aloud preference (dyslexia support). */
+    private var isSlowReadAloud = false
+
     init {
         loadPractice()
         observeTtsState()
@@ -83,7 +86,9 @@ class DicteePracticeViewModel @Inject constructor(
 
     fun onIntent(intent: DicteePracticeIntent) {
         when (intent) {
-            is DicteePracticeIntent.PlayWord -> playCurrentWord(TtsManager.SPEED_NORMAL)
+            is DicteePracticeIntent.PlayWord -> playCurrentWord(
+                if (isSlowReadAloud) TtsManager.SPEED_SLOW else TtsManager.SPEED_NORMAL,
+            )
             is DicteePracticeIntent.PlayWordSlow -> playCurrentWord(TtsManager.SPEED_SLOW)
             is DicteePracticeIntent.UpdateInput -> {
                 _state.update {
@@ -161,11 +166,18 @@ class DicteePracticeViewModel @Inject constructor(
 
     private fun loadPractice() {
         viewModelScope.launch {
-            isAccentStrict = settingsRepository.isAccentStrict().first()
+            val dysgraphiaMode = settingsRepository.isDysgraphiaModeEnabled().first()
+            isSlowReadAloud = settingsRepository.isSlowReadAloudEnabled().first()
+            isAccentStrict = if (dysgraphiaMode) false else settingsRepository.isAccentStrict().first()
             if (isChallengeMode) {
                 loadChallengeSession()
             } else {
                 loadSingleListSession()
+            }
+            if (dysgraphiaMode && _state.value.words.isNotEmpty()) {
+                _state.update { current ->
+                    setupLetterTiles(current.copy(inputMode = InputMode.LETTER_TILES))
+                }
             }
         }
     }

@@ -34,6 +34,12 @@ class DataStoreSettingsRepository @Inject constructor(@ApplicationContext privat
         val DICTEE_SEEDED = booleanPreferencesKey("dictee_seeded")
         val WHISPER_MODEL = stringPreferencesKey("whisper_model")
         val PLAN_COMPLETION_BONUS = intPreferencesKey("plan_completion_bonus")
+        val DYSLEXIA_MODE = booleanPreferencesKey("dyslexia_mode")
+        val READING_OVERLAY_TINT = stringPreferencesKey("reading_overlay_tint")
+        val READING_RULER = booleanPreferencesKey("reading_ruler")
+        val SYLLABLE_HIGHLIGHT = booleanPreferencesKey("syllable_highlight")
+        val SLOW_READ_ALOUD = booleanPreferencesKey("slow_read_aloud")
+        val DYSGRAPHIA_MODE = booleanPreferencesKey("dysgraphia_mode")
     }
 
     override fun getAppLocale(): Flow<String> = context.dataStore.data.map { it[Keys.APP_LOCALE] ?: "en" }
@@ -105,6 +111,46 @@ class DataStoreSettingsRepository @Inject constructor(@ApplicationContext privat
 
     override suspend fun setWhisperModel(modelFileName: String) {
         context.dataStore.edit { it[Keys.WHISPER_MODEL] = modelFileName }
+    }
+
+    override fun isDyslexiaModeEnabled(): Flow<Boolean> = context.dataStore.data.map { it[Keys.DYSLEXIA_MODE] ?: false }
+
+    override suspend fun setDyslexiaModeEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.DYSLEXIA_MODE] = enabled }
+    }
+
+    override fun getReadingOverlayTint(): Flow<String> =
+        context.dataStore.data.map { it[Keys.READING_OVERLAY_TINT] ?: "none" }
+
+    override suspend fun setReadingOverlayTint(tintId: String) {
+        context.dataStore.edit { it[Keys.READING_OVERLAY_TINT] = tintId }
+    }
+
+    override fun isReadingRulerEnabled(): Flow<Boolean> = context.dataStore.data.map { it[Keys.READING_RULER] ?: false }
+
+    override suspend fun setReadingRulerEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.READING_RULER] = enabled }
+    }
+
+    override fun isSyllableHighlightEnabled(): Flow<Boolean> =
+        context.dataStore.data.map { it[Keys.SYLLABLE_HIGHLIGHT] ?: false }
+
+    override suspend fun setSyllableHighlightEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.SYLLABLE_HIGHLIGHT] = enabled }
+    }
+
+    override fun isSlowReadAloudEnabled(): Flow<Boolean> =
+        context.dataStore.data.map { it[Keys.SLOW_READ_ALOUD] ?: false }
+
+    override suspend fun setSlowReadAloudEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.SLOW_READ_ALOUD] = enabled }
+    }
+
+    override fun isDysgraphiaModeEnabled(): Flow<Boolean> =
+        context.dataStore.data.map { it[Keys.DYSGRAPHIA_MODE] ?: false }
+
+    override suspend fun setDysgraphiaModeEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.DYSGRAPHIA_MODE] = enabled }
     }
 
     override suspend fun clearAll() {

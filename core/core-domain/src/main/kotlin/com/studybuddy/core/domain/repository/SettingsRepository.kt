@@ -23,6 +23,21 @@ interface SettingsRepository {
     suspend fun setPlanCompletionBonus(points: Int)
     fun getWhisperModel(): Flow<String>
     suspend fun setWhisperModel(modelFileName: String)
+
+    // Dyslexia & Dysgraphia Accessibility Support
+    fun isDyslexiaModeEnabled(): Flow<Boolean> = kotlinx.coroutines.flow.flowOf(false)
+    suspend fun setDyslexiaModeEnabled(enabled: Boolean) {}
+    fun getReadingOverlayTint(): Flow<String> = kotlinx.coroutines.flow.flowOf("none")
+    suspend fun setReadingOverlayTint(tintId: String) {}
+    fun isReadingRulerEnabled(): Flow<Boolean> = kotlinx.coroutines.flow.flowOf(false)
+    suspend fun setReadingRulerEnabled(enabled: Boolean) {}
+    fun isSyllableHighlightEnabled(): Flow<Boolean> = kotlinx.coroutines.flow.flowOf(false)
+    suspend fun setSyllableHighlightEnabled(enabled: Boolean) {}
+    fun isSlowReadAloudEnabled(): Flow<Boolean> = kotlinx.coroutines.flow.flowOf(false)
+    suspend fun setSlowReadAloudEnabled(enabled: Boolean) {}
+    fun isDysgraphiaModeEnabled(): Flow<Boolean> = kotlinx.coroutines.flow.flowOf(false)
+    suspend fun setDysgraphiaModeEnabled(enabled: Boolean) {}
+
     suspend fun clearAll()
     suspend fun sync()
 }

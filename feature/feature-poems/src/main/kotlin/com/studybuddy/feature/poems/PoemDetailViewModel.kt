@@ -211,10 +211,12 @@ class PoemDetailViewModel @Inject constructor(
         readAloudJob?.cancel()
         readAloudJob = viewModelScope.launch {
             val locale = SupportedLocale.fromCode(poem.language).javaLocale
+            val slowAudio = settingsRepository.isSlowReadAloudEnabled().first()
+            val speed = if (slowAudio) TtsManager.SPEED_SLOW else TtsManager.SPEED_NORMAL
             for (lineIdx in poem.lines.indices) {
                 if (!isActive) break
                 _state.update { it.copy(currentReadLine = lineIdx) }
-                ttsManager.speak(poem.lines[lineIdx], locale)
+                ttsManager.speak(poem.lines[lineIdx], locale, speed = speed)
                 // Wait for TTS to finish this line
                 delay(SPEECH_SETTLE_MS)
                 ttsManager.state.first { it == TtsState.Ready || it is TtsState.Error }
@@ -412,7 +414,11 @@ class PoemDetailViewModel @Inject constructor(
         val word = _state.value.words.getOrNull(globalIndex) ?: return
         val poem = _state.value.poem ?: return
         val locale = SupportedLocale.fromCode(poem.language).javaLocale
-        ttsManager.speak(word.text, locale)
+        viewModelScope.launch {
+            val slowAudio = settingsRepository.isSlowReadAloudEnabled().first()
+            val speed = if (slowAudio) TtsManager.SPEED_SLOW else TtsManager.SPEED_NORMAL
+            ttsManager.speak(word.text, locale, speed = speed)
+        }
     }
 
     private fun dismissResultSheet() {

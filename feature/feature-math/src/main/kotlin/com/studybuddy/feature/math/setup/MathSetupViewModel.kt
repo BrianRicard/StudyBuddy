@@ -35,6 +35,7 @@ data class MathSetupState(
 
 sealed interface MathSetupIntent {
     data class ToggleOperator(val operator: Operator) : MathSetupIntent
+    data class SelectMultiplicationPreset(val min: Int, val max: Int) : MathSetupIntent
     data class SetRangeMin(val min: Int) : MathSetupIntent
     data class SetRangeMax(val max: Int) : MathSetupIntent
     data class SelectRangePreset(val min: Int, val max: Int) : MathSetupIntent
@@ -52,6 +53,14 @@ class MathSetupViewModel @Inject constructor() : ViewModel() {
     fun onIntent(intent: MathSetupIntent) {
         when (intent) {
             is MathSetupIntent.ToggleOperator -> toggleOperator(intent.operator)
+            is MathSetupIntent.SelectMultiplicationPreset -> _state.update {
+                it.copy(
+                    selectedOperators = setOf(Operator.MULTIPLY),
+                    numberRangeMin = intent.min,
+                    numberRangeMax = intent.max,
+                    isCustomRange = false,
+                )
+            }
             is MathSetupIntent.SetRangeMin -> setRangeMin(intent.min)
             is MathSetupIntent.SetRangeMax -> setRangeMax(intent.max)
             is MathSetupIntent.SelectRangePreset -> selectPreset(intent.min, intent.max)

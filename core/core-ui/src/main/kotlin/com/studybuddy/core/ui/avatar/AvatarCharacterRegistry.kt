@@ -1011,6 +1011,92 @@ object AvatarCharacterRegistry {
                 hatScale = 0.7f,
             ),
         ),
+
+        // ── Curated Star Squad roster (ages 8-9) ────────────────────────────
+
+        CharacterSpec(
+            id = "tide_otter",
+            primaryColor = Color(0xFF8D6E63),
+            secondaryColor = Color(0xFF26A69A),
+            accentColor = Color(0xFFFFCA28),
+            attachmentPoints = AvatarAttachmentPoints(
+                hatAnchor = Offset(0.50f, 0.09f),
+                faceAnchor = Offset(0.50f, 0.28f),
+                chestAnchor = Offset(0.50f, 0.58f),
+                petAnchor = Offset(0.84f, 0.82f),
+                hatScale = 0.90f,
+            ),
+        ),
+
+        CharacterSpec(
+            id = "scholar_owl",
+            primaryColor = Color(0xFF7E57C2),
+            secondaryColor = Color(0xFFFFD54F),
+            accentColor = Color(0xFF4E342E),
+            attachmentPoints = AvatarAttachmentPoints(
+                hatAnchor = Offset(0.50f, 0.08f),
+                faceAnchor = Offset(0.50f, 0.29f),
+                chestAnchor = Offset(0.50f, 0.60f),
+                petAnchor = Offset(0.85f, 0.82f),
+                hatScale = 0.92f,
+            ),
+        ),
+
+        CharacterSpec(
+            id = "snow_leopard",
+            primaryColor = Color(0xFFE0F7FA),
+            secondaryColor = Color(0xFF78909C),
+            accentColor = Color(0xFF26C6DA),
+            attachmentPoints = AvatarAttachmentPoints(
+                hatAnchor = Offset(0.50f, 0.08f),
+                faceAnchor = Offset(0.50f, 0.28f),
+                chestAnchor = Offset(0.50f, 0.58f),
+                petAnchor = Offset(0.85f, 0.82f),
+                hatScale = 0.92f,
+            ),
+        ),
+
+        CharacterSpec(
+            id = "skater_fox",
+            primaryColor = Color(0xFFFF7043),
+            secondaryColor = Color(0xFF26C6DA),
+            accentColor = Color(0xFFFFCA28),
+            attachmentPoints = AvatarAttachmentPoints(
+                hatAnchor = Offset(0.50f, 0.08f),
+                faceAnchor = Offset(0.50f, 0.28f),
+                chestAnchor = Offset(0.50f, 0.58f),
+                petAnchor = Offset(0.85f, 0.82f),
+                hatScale = 0.90f,
+            ),
+        ),
+
+        CharacterSpec(
+            id = "cosmic_cat",
+            primaryColor = Color(0xFF5E35B1),
+            secondaryColor = Color(0xFFFFD54F),
+            accentColor = Color(0xFF26C6DA),
+            attachmentPoints = AvatarAttachmentPoints(
+                hatAnchor = Offset(0.50f, 0.08f),
+                faceAnchor = Offset(0.50f, 0.29f),
+                chestAnchor = Offset(0.50f, 0.58f),
+                petAnchor = Offset(0.85f, 0.82f),
+                hatScale = 0.90f,
+            ),
+        ),
+
+        CharacterSpec(
+            id = "crystal_dragon",
+            primaryColor = Color(0xFFAB47BC),
+            secondaryColor = Color(0xFF4DD0E1),
+            accentColor = Color(0xFFFFD54F),
+            attachmentPoints = AvatarAttachmentPoints(
+                hatAnchor = Offset(0.50f, 0.09f),
+                faceAnchor = Offset(0.50f, 0.30f),
+                chestAnchor = Offset(0.50f, 0.60f),
+                petAnchor = Offset(0.85f, 0.82f),
+                hatScale = 0.88f,
+            ),
+        ),
     )
 
     private val specsById: Map<String, CharacterSpec> = allSpecs.associateBy { it.id }

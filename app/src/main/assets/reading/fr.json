@@ -6,34 +6,44 @@
       "language": "FR",
       "tier": 1,
       "theme": "ANIMALS",
-      "title": "Le Li\u00e8vre et la Tortue",
+      "title": "Le Lièvre et la Tortue",
       "source": "PUBLIC_DOMAIN",
-      "sourceAttribution": "Adapt\u00e9 de la fable d'\u00c9sope",
-      "passage": "Un jour, un li\u00e8vre s'est moqu\u00e9 d'une tortue parce qu'elle marchait tr\u00e8s lentement. La tortue lui a propos\u00e9 une course. Le li\u00e8vre a accept\u00e9 en riant. La course a commenc\u00e9. Le li\u00e8vre courait vite, alors il s'est arr\u00eat\u00e9 pour dormir. La tortue a continu\u00e9 \u00e0 avancer, pas \u00e0 pas. Quand le li\u00e8vre s'est r\u00e9veill\u00e9, la tortue avait d\u00e9j\u00e0 franchi la ligne d'arriv\u00e9e.",
+      "sourceAttribution": "Adapté de la fable d'Ésope",
+      "passage": "Un jour, un lièvre s'est moqué d'une tortue parce qu'elle marchait très lentement. La tortue lui a proposé une course. Le lièvre a accepté en riant. La course a commencé. Le lièvre courait vite, alors il s'est arrêté pour dormir. La tortue a continué à avancer, pas à pas. Quand le lièvre s'est réveillé, la tortue avait déjà franchi la ligne d'arrivée.",
       "wordCount": 65,
       "questions": [
         {
           "type": "MULTIPLE_CHOICE",
-          "questionText": "Pourquoi le li\u00e8vre s'est-il moqu\u00e9 de la tortue ?",
-          "options": ["Parce qu'elle \u00e9tait petite", "Parce qu'elle marchait lentement", "Parce qu'elle avait peur", "Parce qu'elle ne savait pas nager"],
+          "questionText": "Pourquoi le lièvre s'est-il moqué de la tortue ?",
+          "options": [
+            "Parce qu'elle était petite",
+            "Parce qu'elle marchait lentement",
+            "Parce qu'elle avait peur",
+            "Parce qu'elle ne savait pas nager"
+          ],
           "correctAnswer": "1",
-          "explanation": "Le texte dit que le li\u00e8vre s'est moqu\u00e9 de la tortue \u00ab parce qu'elle marchait tr\u00e8s lentement \u00bb.",
+          "explanation": "Le texte dit que le lièvre s'est moqué de la tortue « parce qu'elle marchait très lentement ».",
           "evidenceSentenceIndex": 0
         },
         {
           "type": "MULTIPLE_CHOICE",
-          "questionText": "Qu'a fait le li\u00e8vre pendant la course ?",
-          "options": ["Il a mang\u00e9", "Il a parl\u00e9 avec un ami", "Il s'est arr\u00eat\u00e9 pour dormir", "Il s'est perdu"],
+          "questionText": "Qu'a fait le lièvre pendant la course ?",
+          "options": [
+            "Il a mangé",
+            "Il a parlé avec un ami",
+            "Il s'est arrêté pour dormir",
+            "Il s'est perdu"
+          ],
           "correctAnswer": "2",
-          "explanation": "Le li\u00e8vre courait vite, alors \u00ab il s'est arr\u00eat\u00e9 pour dormir \u00bb.",
+          "explanation": "Le lièvre courait vite, alors « il s'est arrêté pour dormir ».",
           "evidenceSentenceIndex": 4
         },
         {
           "type": "TRUE_FALSE",
-          "questionText": "La tortue a gagn\u00e9 la course.",
+          "questionText": "La tortue a gagné la course.",
           "options": null,
           "correctAnswer": "true",
-          "explanation": "Oui, la tortue a franchi la ligne d'arriv\u00e9e avant le li\u00e8vre parce qu'elle n'a jamais arr\u00eat\u00e9 d'avancer.",
+          "explanation": "Oui, la tortue a franchi la ligne d'arrivée avant le lièvre parce qu'elle n'a jamais arrêté d'avancer.",
           "evidenceSentenceIndex": 6
         }
       ]
@@ -45,40 +55,50 @@
       "theme": "ANIMALS",
       "title": "Le Corbeau et le Renard",
       "source": "PUBLIC_DOMAIN",
-      "sourceAttribution": "Adapt\u00e9 de Jean de La Fontaine",
-      "passage": "Un corbeau \u00e9tait assis sur une branche avec un morceau de fromage dans le bec. Un renard est pass\u00e9 et a senti le fromage. Il a dit au corbeau : \u00ab Comme tu es beau ! Ta voix doit \u00eatre magnifique. Est-ce que tu peux chanter pour moi ? \u00bb Le corbeau, tr\u00e8s fier, a ouvert le bec pour chanter. Le fromage est tomb\u00e9 par terre. Le renard l'a attrap\u00e9 et s'est sauv\u00e9 en courant.",
+      "sourceAttribution": "Adapté de Jean de La Fontaine",
+      "passage": "Un corbeau était assis sur une branche avec un morceau de fromage dans le bec. Un renard est passé et a senti le fromage. Il a dit au corbeau : « Comme tu es beau ! Ta voix doit être magnifique. Est-ce que tu peux chanter pour moi ? » Le corbeau, très fier, a ouvert le bec pour chanter. Le fromage est tombé par terre. Le renard l'a attrapé et s'est sauvé en courant.",
       "wordCount": 80,
       "questions": [
         {
           "type": "MULTIPLE_CHOICE",
           "questionText": "Que tenait le corbeau dans son bec ?",
-          "options": ["Un ver", "Un morceau de fromage", "Une cerise", "Un bout de pain"],
+          "options": [
+            "Un ver",
+            "Un morceau de fromage",
+            "Une cerise",
+            "Un bout de pain"
+          ],
           "correctAnswer": "1",
-          "explanation": "Le texte dit que le corbeau avait \u00ab un morceau de fromage dans le bec \u00bb.",
+          "explanation": "Le texte dit que le corbeau avait « un morceau de fromage dans le bec ».",
           "evidenceSentenceIndex": 0
         },
         {
           "type": "MULTIPLE_CHOICE",
           "questionText": "Pourquoi le renard a-t-il fait des compliments au corbeau ?",
-          "options": ["Parce qu'il voulait \u00eatre son ami", "Parce qu'il voulait le fromage", "Parce qu'il aimait les oiseaux", "Parce qu'il avait peur"],
+          "options": [
+            "Parce qu'il voulait être son ami",
+            "Parce qu'il voulait le fromage",
+            "Parce qu'il aimait les oiseaux",
+            "Parce qu'il avait peur"
+          ],
           "correctAnswer": "1",
           "explanation": "Le renard a fait des compliments pour que le corbeau ouvre le bec et laisse tomber le fromage.",
           "evidenceSentenceIndex": 2
         },
         {
           "type": "TRUE_FALSE",
-          "questionText": "Le corbeau a gard\u00e9 son fromage.",
+          "questionText": "Le corbeau a gardé son fromage.",
           "options": null,
           "correctAnswer": "false",
-          "explanation": "Non, quand le corbeau a ouvert le bec pour chanter, le fromage est tomb\u00e9 et le renard l'a pris.",
+          "explanation": "Non, quand le corbeau a ouvert le bec pour chanter, le fromage est tombé et le renard l'a pris.",
           "evidenceSentenceIndex": 5
         },
         {
           "type": "FIND_IN_TEXT",
-          "questionText": "Trouve la phrase o\u00f9 le renard fait un compliment au corbeau.",
+          "questionText": "Trouve la phrase où le renard fait un compliment au corbeau.",
           "options": null,
           "correctAnswer": "2",
-          "explanation": "Le renard dit \u00ab Comme tu es beau ! Ta voix doit \u00eatre magnifique. \u00bb pour flatter le corbeau.",
+          "explanation": "Le renard dit « Comme tu es beau ! Ta voix doit être magnifique. » pour flatter le corbeau.",
           "evidenceSentenceIndex": 2
         }
       ]
@@ -90,40 +110,50 @@
       "theme": "ADVENTURE",
       "title": "Le Petit Chaperon Rouge",
       "source": "PUBLIC_DOMAIN",
-      "sourceAttribution": "Adapt\u00e9 de Charles Perrault",
-      "passage": "Une petite fille portait toujours un chaperon rouge. Sa maman lui a demand\u00e9 d'apporter un g\u00e2teau \u00e0 sa grand-m\u00e8re malade. En chemin, elle a rencontr\u00e9 un loup. Le loup lui a demand\u00e9 o\u00f9 elle allait. La petite fille a r\u00e9pondu qu'elle allait chez sa grand-m\u00e8re. Le loup est arriv\u00e9 en premier et s'est cach\u00e9 dans le lit de la grand-m\u00e8re. Quand la petite fille est arriv\u00e9e, un chasseur courageux a chass\u00e9 le loup et a sauv\u00e9 tout le monde.",
+      "sourceAttribution": "Adapté de Charles Perrault",
+      "passage": "Une petite fille portait toujours un chaperon rouge. Sa maman lui a demandé d'apporter un gâteau à sa grand-mère malade. En chemin, elle a rencontré un loup. Le loup lui a demandé où elle allait. La petite fille a répondu qu'elle allait chez sa grand-mère. Le loup est arrivé en premier et s'est caché dans le lit de la grand-mère. Quand la petite fille est arrivée, un chasseur courageux a chassé le loup et a sauvé tout le monde.",
       "wordCount": 90,
       "questions": [
         {
           "type": "MULTIPLE_CHOICE",
-          "questionText": "Qu'est-ce que la petite fille devait apporter \u00e0 sa grand-m\u00e8re ?",
-          "options": ["Des fleurs", "Un g\u00e2teau", "Du lait", "Une couverture"],
+          "questionText": "Qu'est-ce que la petite fille devait apporter à sa grand-mère ?",
+          "options": [
+            "Des fleurs",
+            "Un gâteau",
+            "Du lait",
+            "Une couverture"
+          ],
           "correctAnswer": "1",
-          "explanation": "Sa maman lui a demand\u00e9 \u00ab d'apporter un g\u00e2teau \u00e0 sa grand-m\u00e8re malade \u00bb.",
+          "explanation": "Sa maman lui a demandé « d'apporter un gâteau à sa grand-mère malade ».",
           "evidenceSentenceIndex": 1
         },
         {
           "type": "MULTIPLE_CHOICE",
-          "questionText": "Qui a sauv\u00e9 la petite fille et sa grand-m\u00e8re ?",
-          "options": ["Le loup", "Sa maman", "Un chasseur", "Son papa"],
+          "questionText": "Qui a sauvé la petite fille et sa grand-mère ?",
+          "options": [
+            "Le loup",
+            "Sa maman",
+            "Un chasseur",
+            "Son papa"
+          ],
           "correctAnswer": "2",
-          "explanation": "\u00ab Un chasseur courageux a chass\u00e9 le loup et a sauv\u00e9 tout le monde. \u00bb",
+          "explanation": "« Un chasseur courageux a chassé le loup et a sauvé tout le monde. »",
           "evidenceSentenceIndex": 7
         },
         {
           "type": "TRUE_FALSE",
-          "questionText": "Le loup est arriv\u00e9 chez la grand-m\u00e8re avant la petite fille.",
+          "questionText": "Le loup est arrivé chez la grand-mère avant la petite fille.",
           "options": null,
           "correctAnswer": "true",
-          "explanation": "Oui, \u00ab Le loup est arriv\u00e9 en premier et s'est cach\u00e9 dans le lit de la grand-m\u00e8re. \u00bb",
+          "explanation": "Oui, « Le loup est arrivé en premier et s'est caché dans le lit de la grand-mère. »",
           "evidenceSentenceIndex": 5
         },
         {
           "type": "FIND_IN_TEXT",
-          "questionText": "Trouve la phrase o\u00f9 le loup demande \u00e0 la petite fille o\u00f9 elle va.",
+          "questionText": "Trouve la phrase où le loup demande à la petite fille où elle va.",
           "options": null,
           "correctAnswer": "3",
-          "explanation": "\u00ab Le loup lui a demand\u00e9 o\u00f9 elle allait. \u00bb",
+          "explanation": "« Le loup lui a demandé où elle allait. »",
           "evidenceSentenceIndex": 3
         }
       ]
@@ -135,48 +165,58 @@
       "theme": "NATURE",
       "title": "La Cigale et la Fourmi",
       "source": "PUBLIC_DOMAIN",
-      "sourceAttribution": "Adapt\u00e9 de Jean de La Fontaine",
-      "passage": "Pendant tout l'\u00e9t\u00e9, la cigale a chant\u00e9 et a profit\u00e9 du soleil. Elle n'a pas travaill\u00e9 du tout. La fourmi, elle, a travaill\u00e9 tr\u00e8s dur. Elle a ramass\u00e9 de la nourriture et l'a rang\u00e9e dans sa maison pour l'hiver. Quand l'hiver est arriv\u00e9, la cigale avait tr\u00e8s faim et tr\u00e8s froid. Elle est all\u00e9e voir la fourmi pour lui demander de la nourriture. La fourmi lui a demand\u00e9 : \u00ab Qu'est-ce que tu as fait pendant l'\u00e9t\u00e9 ? \u00bb La cigale a r\u00e9pondu : \u00ab J'ai chant\u00e9. \u00bb Cette histoire nous apprend qu'il faut pr\u00e9parer l'avenir.",
+      "sourceAttribution": "Adapté de Jean de La Fontaine",
+      "passage": "Pendant tout l'été, la cigale a chanté et a profité du soleil. Elle n'a pas travaillé du tout. La fourmi, elle, a travaillé très dur. Elle a ramassé de la nourriture et l'a rangée dans sa maison pour l'hiver. Quand l'hiver est arrivé, la cigale avait très faim et très froid. Elle est allée voir la fourmi pour lui demander de la nourriture. La fourmi lui a demandé : « Qu'est-ce que tu as fait pendant l'été ? » La cigale a répondu : « J'ai chanté. » Cette histoire nous apprend qu'il faut préparer l'avenir.",
       "wordCount": 105,
       "questions": [
         {
           "type": "MULTIPLE_CHOICE",
-          "questionText": "Qu'a fait la cigale pendant l'\u00e9t\u00e9 ?",
-          "options": ["Elle a travaill\u00e9", "Elle a dormi", "Elle a chant\u00e9", "Elle a voyag\u00e9"],
+          "questionText": "Qu'a fait la cigale pendant l'été ?",
+          "options": [
+            "Elle a travaillé",
+            "Elle a dormi",
+            "Elle a chanté",
+            "Elle a voyagé"
+          ],
           "correctAnswer": "2",
-          "explanation": "\u00ab Pendant tout l'\u00e9t\u00e9, la cigale a chant\u00e9 et a profit\u00e9 du soleil. \u00bb",
+          "explanation": "« Pendant tout l'été, la cigale a chanté et a profité du soleil. »",
           "evidenceSentenceIndex": 0
         },
         {
           "type": "MULTIPLE_CHOICE",
           "questionText": "Pourquoi la fourmi avait-elle de la nourriture en hiver ?",
-          "options": ["Elle a achet\u00e9 de la nourriture", "Elle a trouv\u00e9 de la nourriture sous la neige", "Elle a travaill\u00e9 et ramass\u00e9 de la nourriture pendant l'\u00e9t\u00e9", "Un ami lui a donn\u00e9 de la nourriture"],
+          "options": [
+            "Elle a acheté de la nourriture",
+            "Elle a trouvé de la nourriture sous la neige",
+            "Elle a travaillé et ramassé de la nourriture pendant l'été",
+            "Un ami lui a donné de la nourriture"
+          ],
           "correctAnswer": "2",
-          "explanation": "\u00ab La fourmi a travaill\u00e9 tr\u00e8s dur. Elle a ramass\u00e9 de la nourriture et l'a rang\u00e9e dans sa maison pour l'hiver. \u00bb",
+          "explanation": "« La fourmi a travaillé très dur. Elle a ramassé de la nourriture et l'a rangée dans sa maison pour l'hiver. »",
           "evidenceSentenceIndex": 2
         },
         {
           "type": "TRUE_FALSE",
-          "questionText": "La cigale a aussi travaill\u00e9 pendant l'\u00e9t\u00e9.",
+          "questionText": "La cigale a aussi travaillé pendant l'été.",
           "options": null,
           "correctAnswer": "false",
-          "explanation": "\u00ab Elle n'a pas travaill\u00e9 du tout. \u00bb",
+          "explanation": "« Elle n'a pas travaillé du tout. »",
           "evidenceSentenceIndex": 1
         },
         {
           "type": "FIND_IN_TEXT",
-          "questionText": "Trouve la phrase qui explique la le\u00e7on de l'histoire.",
+          "questionText": "Trouve la phrase qui explique la leçon de l'histoire.",
           "options": null,
           "correctAnswer": "8",
-          "explanation": "\u00ab Cette histoire nous apprend qu'il faut pr\u00e9parer l'avenir. \u00bb",
+          "explanation": "« Cette histoire nous apprend qu'il faut préparer l'avenir. »",
           "evidenceSentenceIndex": 8
         },
         {
           "type": "FIND_IN_TEXT",
-          "questionText": "Trouve la phrase o\u00f9 la cigale dit ce qu'elle a fait pendant l'\u00e9t\u00e9.",
+          "questionText": "Trouve la phrase où la cigale dit ce qu'elle a fait pendant l'été.",
           "options": null,
           "correctAnswer": "7",
-          "explanation": "La cigale a r\u00e9pondu : \u00ab J'ai chant\u00e9. \u00bb",
+          "explanation": "La cigale a répondu : « J'ai chanté. »",
           "evidenceSentenceIndex": 7
         }
       ]
@@ -186,34 +226,44 @@
       "language": "FR",
       "tier": 1,
       "theme": "FAMILY",
-      "title": "Le g\u00e2teau de mamie",
+      "title": "Le gâteau de mamie",
       "source": "ORIGINAL",
       "sourceAttribution": null,
-      "passage": "Samedi, Lucas est all\u00e9 chez sa mamie. Ils ont d\u00e9cid\u00e9 de faire un g\u00e2teau au chocolat ensemble. Lucas a cass\u00e9 les \u0153ufs et mamie a m\u00e9lang\u00e9 la p\u00e2te. Le g\u00e2teau sentait tr\u00e8s bon dans le four. Apr\u00e8s, ils l'ont mang\u00e9 avec un grand verre de lait. C'\u00e9tait le meilleur g\u00e2teau du monde.",
+      "passage": "Samedi, Lucas est allé chez sa mamie. Ils ont décidé de faire un gâteau au chocolat ensemble. Lucas a cassé les œufs et mamie a mélangé la pâte. Le gâteau sentait très bon dans le four. Après, ils l'ont mangé avec un grand verre de lait. C'était le meilleur gâteau du monde.",
       "wordCount": 55,
       "questions": [
         {
           "type": "MULTIPLE_CHOICE",
-          "questionText": "Quel jour Lucas est-il all\u00e9 chez sa mamie ?",
-          "options": ["Dimanche", "Lundi", "Samedi", "Mercredi"],
+          "questionText": "Quel jour Lucas est-il allé chez sa mamie ?",
+          "options": [
+            "Dimanche",
+            "Lundi",
+            "Samedi",
+            "Mercredi"
+          ],
           "correctAnswer": "2",
-          "explanation": "\u00ab Samedi, Lucas est all\u00e9 chez sa mamie. \u00bb",
+          "explanation": "« Samedi, Lucas est allé chez sa mamie. »",
           "evidenceSentenceIndex": 0
         },
         {
           "type": "MULTIPLE_CHOICE",
-          "questionText": "Quel g\u00e2teau ont-ils fait ?",
-          "options": ["Un g\u00e2teau \u00e0 la vanille", "Un g\u00e2teau au chocolat", "Un g\u00e2teau aux fraises", "Un g\u00e2teau au citron"],
+          "questionText": "Quel gâteau ont-ils fait ?",
+          "options": [
+            "Un gâteau à la vanille",
+            "Un gâteau au chocolat",
+            "Un gâteau aux fraises",
+            "Un gâteau au citron"
+          ],
           "correctAnswer": "1",
-          "explanation": "\u00ab Ils ont d\u00e9cid\u00e9 de faire un g\u00e2teau au chocolat ensemble. \u00bb",
+          "explanation": "« Ils ont décidé de faire un gâteau au chocolat ensemble. »",
           "evidenceSentenceIndex": 1
         },
         {
           "type": "TRUE_FALSE",
-          "questionText": "Lucas a m\u00e9lang\u00e9 la p\u00e2te.",
+          "questionText": "Lucas a mélangé la pâte.",
           "options": null,
           "correctAnswer": "false",
-          "explanation": "Non, c'est mamie qui a m\u00e9lang\u00e9 la p\u00e2te. Lucas a cass\u00e9 les \u0153ufs.",
+          "explanation": "Non, c'est mamie qui a mélangé la pâte. Lucas a cassé les œufs.",
           "evidenceSentenceIndex": 2
         }
       ]
@@ -223,34 +273,44 @@
       "language": "FR",
       "tier": 1,
       "theme": "SCHOOL",
-      "title": "Le nouvel \u00e9l\u00e8ve",
+      "title": "Le nouvel élève",
       "source": "ORIGINAL",
       "sourceAttribution": null,
-      "passage": "Ce matin, un nouvel \u00e9l\u00e8ve est arriv\u00e9 dans la classe de madame Dupont. Il s'appelle Th\u00e9o et il vient d'une autre ville. Th\u00e9o \u00e9tait un peu timide. Emma lui a pr\u00eat\u00e9 ses crayons de couleur. \u00c0 la r\u00e9cr\u00e9ation, ils ont jou\u00e9 ensemble. Le soir, Th\u00e9o a dit \u00e0 sa maman qu'il aimait sa nouvelle \u00e9cole.",
+      "passage": "Ce matin, un nouvel élève est arrivé dans la classe de madame Dupont. Il s'appelle Théo et il vient d'une autre ville. Théo était un peu timide. Emma lui a prêté ses crayons de couleur. À la récréation, ils ont joué ensemble. Le soir, Théo a dit à sa maman qu'il aimait sa nouvelle école.",
       "wordCount": 53,
       "questions": [
         {
           "type": "MULTIPLE_CHOICE",
-          "questionText": "Qui est le nouvel \u00e9l\u00e8ve ?",
-          "options": ["Emma", "Madame Dupont", "Th\u00e9o", "Lucas"],
+          "questionText": "Qui est le nouvel élève ?",
+          "options": [
+            "Emma",
+            "Madame Dupont",
+            "Théo",
+            "Lucas"
+          ],
           "correctAnswer": "2",
-          "explanation": "\u00ab Il s'appelle Th\u00e9o et il vient d'une autre ville. \u00bb",
+          "explanation": "« Il s'appelle Théo et il vient d'une autre ville. »",
           "evidenceSentenceIndex": 1
         },
         {
           "type": "MULTIPLE_CHOICE",
-          "questionText": "Qu'est-ce qu'Emma a fait pour aider Th\u00e9o ?",
-          "options": ["Elle lui a donn\u00e9 son go\u00fbter", "Elle lui a pr\u00eat\u00e9 ses crayons de couleur", "Elle l'a emmen\u00e9 chez elle", "Elle lui a lu une histoire"],
+          "questionText": "Qu'est-ce qu'Emma a fait pour aider Théo ?",
+          "options": [
+            "Elle lui a donné son goûter",
+            "Elle lui a prêté ses crayons de couleur",
+            "Elle l'a emmené chez elle",
+            "Elle lui a lu une histoire"
+          ],
           "correctAnswer": "1",
-          "explanation": "\u00ab Emma lui a pr\u00eat\u00e9 ses crayons de couleur. \u00bb",
+          "explanation": "« Emma lui a prêté ses crayons de couleur. »",
           "evidenceSentenceIndex": 3
         },
         {
           "type": "TRUE_FALSE",
-          "questionText": "Th\u00e9o n'a pas aim\u00e9 sa nouvelle \u00e9cole.",
+          "questionText": "Théo n'a pas aimé sa nouvelle école.",
           "options": null,
           "correctAnswer": "false",
-          "explanation": "Au contraire, \u00ab Th\u00e9o a dit \u00e0 sa maman qu'il aimait sa nouvelle \u00e9cole. \u00bb",
+          "explanation": "Au contraire, « Théo a dit à sa maman qu'il aimait sa nouvelle école. »",
           "evidenceSentenceIndex": 5
         }
       ]
@@ -260,42 +320,52 @@
       "language": "FR",
       "tier": 2,
       "theme": "ANIMALS",
-      "title": "L'oiseau bless\u00e9",
+      "title": "L'oiseau blessé",
       "source": "ORIGINAL",
       "sourceAttribution": null,
-      "passage": "En rentrant de l'\u00e9cole, Mila a trouv\u00e9 un petit oiseau dans le jardin. Il avait une aile bless\u00e9e et ne pouvait plus voler. Mila l'a doucement mis dans une bo\u00eete avec du coton. Elle lui a donn\u00e9 de l'eau et des graines. Chaque jour, elle a pris soin de lui. Apr\u00e8s deux semaines, l'oiseau a recommenc\u00e9 \u00e0 battre des ailes. Un matin, Mila a ouvert la bo\u00eete et l'oiseau s'est envol\u00e9 dans le ciel. Elle \u00e9tait triste mais heureuse en m\u00eame temps.",
+      "passage": "En rentrant de l'école, Mila a trouvé un petit oiseau dans le jardin. Il avait une aile blessée et ne pouvait plus voler. Mila l'a doucement mis dans une boîte avec du coton. Elle lui a donné de l'eau et des graines. Chaque jour, elle a pris soin de lui. Après deux semaines, l'oiseau a recommencé à battre des ailes. Un matin, Mila a ouvert la boîte et l'oiseau s'est envolé dans le ciel. Elle était triste mais heureuse en même temps.",
       "wordCount": 85,
       "questions": [
         {
           "type": "MULTIPLE_CHOICE",
-          "questionText": "O\u00f9 Mila a-t-elle trouv\u00e9 l'oiseau ?",
-          "options": ["Sur le chemin de l'\u00e9cole", "Dans le jardin", "Sur le balcon", "Dans la for\u00eat"],
+          "questionText": "Où Mila a-t-elle trouvé l'oiseau ?",
+          "options": [
+            "Sur le chemin de l'école",
+            "Dans le jardin",
+            "Sur le balcon",
+            "Dans la forêt"
+          ],
           "correctAnswer": "1",
-          "explanation": "\u00ab Mila a trouv\u00e9 un petit oiseau dans le jardin. \u00bb",
+          "explanation": "« Mila a trouvé un petit oiseau dans le jardin. »",
           "evidenceSentenceIndex": 0
         },
         {
           "type": "MULTIPLE_CHOICE",
-          "questionText": "Combien de temps Mila a-t-elle soign\u00e9 l'oiseau ?",
-          "options": ["Trois jours", "Une semaine", "Deux semaines", "Un mois"],
+          "questionText": "Combien de temps Mila a-t-elle soigné l'oiseau ?",
+          "options": [
+            "Trois jours",
+            "Une semaine",
+            "Deux semaines",
+            "Un mois"
+          ],
           "correctAnswer": "2",
-          "explanation": "\u00ab Apr\u00e8s deux semaines, l'oiseau a recommenc\u00e9 \u00e0 battre des ailes. \u00bb",
+          "explanation": "« Après deux semaines, l'oiseau a recommencé à battre des ailes. »",
           "evidenceSentenceIndex": 5
         },
         {
           "type": "TRUE_FALSE",
-          "questionText": "L'oiseau avait une patte cass\u00e9e.",
+          "questionText": "L'oiseau avait une patte cassée.",
           "options": null,
           "correctAnswer": "false",
-          "explanation": "Non, \u00ab Il avait une aile bless\u00e9e et ne pouvait plus voler. \u00bb C'\u00e9tait l'aile, pas la patte.",
+          "explanation": "Non, « Il avait une aile blessée et ne pouvait plus voler. » C'était l'aile, pas la patte.",
           "evidenceSentenceIndex": 1
         },
         {
           "type": "FIND_IN_TEXT",
-          "questionText": "Trouve la phrase o\u00f9 l'oiseau s'envole.",
+          "questionText": "Trouve la phrase où l'oiseau s'envole.",
           "options": null,
           "correctAnswer": "6",
-          "explanation": "\u00ab Un matin, Mila a ouvert la bo\u00eete et l'oiseau s'est envol\u00e9 dans le ciel. \u00bb",
+          "explanation": "« Un matin, Mila a ouvert la boîte et l'oiseau s'est envolé dans le ciel. »",
           "evidenceSentenceIndex": 6
         }
       ]
@@ -308,31 +378,41 @@
       "title": "Comment la pluie se forme",
       "source": "ORIGINAL",
       "sourceAttribution": null,
-      "passage": "L'eau des rivi\u00e8res, des lacs et des oc\u00e9ans se r\u00e9chauffe gr\u00e2ce au soleil. Quand l'eau est chaude, elle se transforme en vapeur. Cette vapeur monte tr\u00e8s haut dans le ciel. En haut, l'air est froid. La vapeur se refroidit et forme de minuscules gouttes d'eau. Ces gouttes se rassemblent pour cr\u00e9er des nuages. Quand un nuage contient trop de gouttes, elles deviennent lourdes et tombent. C'est la pluie. La pluie retombe dans les rivi\u00e8res et les oc\u00e9ans, et le cycle recommence.",
+      "passage": "L'eau des rivières, des lacs et des océans se réchauffe grâce au soleil. Quand l'eau est chaude, elle se transforme en vapeur. Cette vapeur monte très haut dans le ciel. En haut, l'air est froid. La vapeur se refroidit et forme de minuscules gouttes d'eau. Ces gouttes se rassemblent pour créer des nuages. Quand un nuage contient trop de gouttes, elles deviennent lourdes et tombent. C'est la pluie. La pluie retombe dans les rivières et les océans, et le cycle recommence.",
       "wordCount": 88,
       "questions": [
         {
           "type": "MULTIPLE_CHOICE",
-          "questionText": "Qu'est-ce qui r\u00e9chauffe l'eau des rivi\u00e8res et des oc\u00e9ans ?",
-          "options": ["Le vent", "La lune", "Le soleil", "Les nuages"],
+          "questionText": "Qu'est-ce qui réchauffe l'eau des rivières et des océans ?",
+          "options": [
+            "Le vent",
+            "La lune",
+            "Le soleil",
+            "Les nuages"
+          ],
           "correctAnswer": "2",
-          "explanation": "\u00ab L'eau des rivi\u00e8res, des lacs et des oc\u00e9ans se r\u00e9chauffe gr\u00e2ce au soleil. \u00bb",
+          "explanation": "« L'eau des rivières, des lacs et des océans se réchauffe grâce au soleil. »",
           "evidenceSentenceIndex": 0
         },
         {
           "type": "MULTIPLE_CHOICE",
           "questionText": "Que se passe-t-il quand la vapeur monte dans le ciel ?",
-          "options": ["Elle dispara\u00eet", "Elle se refroidit et forme des gouttes d'eau", "Elle devient du vent", "Elle retombe tout de suite"],
+          "options": [
+            "Elle disparaît",
+            "Elle se refroidit et forme des gouttes d'eau",
+            "Elle devient du vent",
+            "Elle retombe tout de suite"
+          ],
           "correctAnswer": "1",
-          "explanation": "\u00ab La vapeur se refroidit et forme de minuscules gouttes d'eau. \u00bb",
+          "explanation": "« La vapeur se refroidit et forme de minuscules gouttes d'eau. »",
           "evidenceSentenceIndex": 4
         },
         {
           "type": "TRUE_FALSE",
-          "questionText": "La pluie ne retourne jamais dans les rivi\u00e8res.",
+          "questionText": "La pluie ne retourne jamais dans les rivières.",
           "options": null,
           "correctAnswer": "false",
-          "explanation": "\u00ab La pluie retombe dans les rivi\u00e8res et les oc\u00e9ans, et le cycle recommence. \u00bb",
+          "explanation": "« La pluie retombe dans les rivières et les océans, et le cycle recommence. »",
           "evidenceSentenceIndex": 8
         },
         {
@@ -340,7 +420,7 @@
           "questionText": "Trouve la phrase qui explique comment les nuages se forment.",
           "options": null,
           "correctAnswer": "5",
-          "explanation": "\u00ab Ces gouttes se rassemblent pour cr\u00e9er des nuages. \u00bb",
+          "explanation": "« Ces gouttes se rassemblent pour créer des nuages. »",
           "evidenceSentenceIndex": 5
         },
         {
@@ -348,7 +428,7 @@
           "questionText": "Trouve la phrase qui explique pourquoi il pleut.",
           "options": null,
           "correctAnswer": "6",
-          "explanation": "\u00ab Quand un nuage contient trop de gouttes, elles deviennent lourdes et tombent. \u00bb",
+          "explanation": "« Quand un nuage contient trop de gouttes, elles deviennent lourdes et tombent. »",
           "evidenceSentenceIndex": 6
         }
       ]
@@ -358,53 +438,315 @@
       "language": "FR",
       "tier": 3,
       "theme": "ADVENTURE",
-      "title": "La chasse au tr\u00e9sor",
+      "title": "La chasse au trésor",
       "source": "ORIGINAL",
       "sourceAttribution": null,
-      "passage": "Jade et son fr\u00e8re No\u00e9 ont trouv\u00e9 une vieille carte dans le grenier. La carte montrait un chemin jusqu'\u00e0 un arbre marqu\u00e9 d'une croix dans le parc. Ils ont pris une pelle et sont partis. Au parc, ils ont suivi le chemin de la carte. Ils ont compt\u00e9 dix pas depuis la fontaine et tourn\u00e9 \u00e0 gauche. Sous le grand ch\u00eane, ils ont creus\u00e9 un petit trou. \u00c0 l'int\u00e9rieur, il y avait une bo\u00eete en m\u00e9tal. Elle contenait des photos de famille anciennes et un mot de leur grand-p\u00e8re. Le vrai tr\u00e9sor, c'\u00e9taient les souvenirs.",
+      "passage": "Jade et son frère Noé ont trouvé une vieille carte dans le grenier. La carte montrait un chemin jusqu'à un arbre marqué d'une croix dans le parc. Ils ont pris une pelle et sont partis. Au parc, ils ont suivi le chemin de la carte. Ils ont compté dix pas depuis la fontaine et tourné à gauche. Sous le grand chêne, ils ont creusé un petit trou. À l'intérieur, il y avait une boîte en métal. Elle contenait des photos de famille anciennes et un mot de leur grand-père. Le vrai trésor, c'étaient les souvenirs.",
       "wordCount": 103,
       "questions": [
         {
           "type": "MULTIPLE_CHOICE",
-          "questionText": "O\u00f9 Jade et No\u00e9 ont-ils trouv\u00e9 la carte ?",
-          "options": ["Dans le jardin", "Dans le grenier", "Sous un arbre", "\u00c0 l'\u00e9cole"],
+          "questionText": "Où Jade et Noé ont-ils trouvé la carte ?",
+          "options": [
+            "Dans le jardin",
+            "Dans le grenier",
+            "Sous un arbre",
+            "À l'école"
+          ],
           "correctAnswer": "1",
-          "explanation": "\u00ab Jade et son fr\u00e8re No\u00e9 ont trouv\u00e9 une vieille carte dans le grenier. \u00bb",
+          "explanation": "« Jade et son frère Noé ont trouvé une vieille carte dans le grenier. »",
           "evidenceSentenceIndex": 0
         },
         {
           "type": "MULTIPLE_CHOICE",
-          "questionText": "Qu'y avait-il dans la bo\u00eete ?",
-          "options": ["De l'argent", "Des jouets", "Des photos de famille et un mot du grand-p\u00e8re", "Des bonbons"],
+          "questionText": "Qu'y avait-il dans la boîte ?",
+          "options": [
+            "De l'argent",
+            "Des jouets",
+            "Des photos de famille et un mot du grand-père",
+            "Des bonbons"
+          ],
           "correctAnswer": "2",
-          "explanation": "\u00ab Elle contenait des photos de famille anciennes et un mot de leur grand-p\u00e8re. \u00bb",
+          "explanation": "« Elle contenait des photos de famille anciennes et un mot de leur grand-père. »",
           "evidenceSentenceIndex": 7
         },
         {
           "type": "TRUE_FALSE",
-          "questionText": "Jade et No\u00e9 ont trouv\u00e9 de l'or dans la bo\u00eete.",
+          "questionText": "Jade et Noé ont trouvé de l'or dans la boîte.",
           "options": null,
           "correctAnswer": "false",
-          "explanation": "Non, ils ont trouv\u00e9 des photos de famille et un mot de leur grand-p\u00e8re. \u00ab Le vrai tr\u00e9sor, c'\u00e9taient les souvenirs. \u00bb",
+          "explanation": "Non, ils ont trouvé des photos de famille et un mot de leur grand-père. « Le vrai trésor, c'étaient les souvenirs. »",
           "evidenceSentenceIndex": 8
         },
         {
           "type": "FIND_IN_TEXT",
-          "questionText": "Trouve la phrase qui dit o\u00f9 ils ont creus\u00e9.",
+          "questionText": "Trouve la phrase qui dit où ils ont creusé.",
           "options": null,
           "correctAnswer": "5",
-          "explanation": "\u00ab Sous le grand ch\u00eane, ils ont creus\u00e9 un petit trou. \u00bb",
+          "explanation": "« Sous le grand chêne, ils ont creusé un petit trou. »",
           "evidenceSentenceIndex": 5
         },
         {
           "type": "FIND_IN_TEXT",
-          "questionText": "Trouve la phrase qui parle du vrai tr\u00e9sor.",
+          "questionText": "Trouve la phrase qui parle du vrai trésor.",
           "options": null,
           "correctAnswer": "8",
-          "explanation": "\u00ab Le vrai tr\u00e9sor, c'\u00e9taient les souvenirs. \u00bb",
+          "explanation": "« Le vrai trésor, c'étaient les souvenirs. »",
           "evidenceSentenceIndex": 8
         }
       ]
+    },
+    {
+      "id": "fr_t3_science_02",
+      "language": "FR",
+      "tier": 3,
+      "theme": "SCIENCE",
+      "title": "La vie secrète des pieuvres",
+      "source": "ORIGINAL",
+      "sourceAttribution": null,
+      "passage": "Au fond des vagues de l'océan vit l'un des animaux les plus malins de la Terre : la pieuvre. Contrairement aux poissons, la pieuvre n'a aucun os dans son corps tout souple. Comme elle n'a pas de squelette, même une grande pieuvre peut se glisser dans un trou gros comme une pièce. Elle possède trois cœurs qui battent et un sang bleu pâle qui l'aide à supporter l'eau glacée. Les scientifiques ont découvert que les pieuvres peuvent résoudre des énigmes, ouvrir des bocaux et retenir leurs cachettes préférées. Quand un requin affamé nage tout près, la pieuvre utilise des cellules spéciales pour changer de couleur en moins d'une seconde. Elle imite presque parfaitement les rochers gris, le sable doré ou les algues vertes qui dansent. Si un prédateur s'approche encore trop près, elle lance un nuage d'encre sombre pour s'échapper en sécurité. Plus incroyable encore, si elle perd un de ses huit bras, un nouveau bras repousse lentement ! Ce n'est pas étonnant que les explorateurs appellent la pieuvre un vrai génie sous-marin.",
+      "questions": [
+        {
+          "type": "MULTIPLE_CHOICE",
+          "questionText": "Pourquoi la pieuvre peut-elle passer par un minuscule trou ?",
+          "options": [
+            "Ses bras sont très courts",
+            "Elle n'a aucun os dans son corps",
+            "Elle rétrécit dans l'eau froide",
+            "Sa peau glisse comme du savon"
+          ],
+          "correctAnswer": "1",
+          "explanation": "« Comme elle n'a pas de squelette, même une grande pieuvre peut se glisser dans un trou gros comme une pièce. »",
+          "evidenceSentenceIndex": 2
+        },
+        {
+          "type": "MULTIPLE_CHOICE",
+          "questionText": "Combien de cœurs possède une pieuvre ?",
+          "options": [
+            "Un",
+            "Deux",
+            "Trois",
+            "Huit"
+          ],
+          "correctAnswer": "2",
+          "explanation": "« Elle possède trois cœurs qui battent et un sang bleu pâle qui l'aide à supporter l'eau glacée. »",
+          "evidenceSentenceIndex": 3
+        },
+        {
+          "type": "TRUE_FALSE",
+          "questionText": "La pieuvre met plusieurs minutes pour changer de couleur.",
+          "options": null,
+          "correctAnswer": "false",
+          "explanation": "Non, elle change de couleur en moins d'une seconde.",
+          "evidenceSentenceIndex": 5
+        },
+        {
+          "type": "FIND_IN_TEXT",
+          "questionText": "Trouve la phrase qui explique ce que fait la pieuvre si un prédateur s'approche encore trop près.",
+          "options": null,
+          "correctAnswer": "7",
+          "explanation": "« Si un prédateur s'approche encore trop près, elle lance un nuage d'encre sombre pour s'échapper en sécurité. »",
+          "evidenceSentenceIndex": 7
+        },
+        {
+          "type": "FIND_IN_TEXT",
+          "questionText": "Trouve la phrase qui montre que la pieuvre sait résoudre des problèmes.",
+          "options": null,
+          "correctAnswer": "4",
+          "explanation": "« Les scientifiques ont découvert que les pieuvres peuvent résoudre des énigmes, ouvrir des bocaux et retenir leurs cachettes préférées. »",
+          "evidenceSentenceIndex": 4
+        }
+      ],
+      "wordCount": 173
+    },
+    {
+      "id": "fr_t3_adventure_02",
+      "language": "FR",
+      "tier": 3,
+      "theme": "ADVENTURE",
+      "title": "Le mystère du phare",
+      "source": "ORIGINAL",
+      "sourceAttribution": null,
+      "passage": "Chaque été, Maya rendait visite à sa tante qui gardait un vieux phare en pierre sur la pointe rocheuse. Un soir de brouillard, Maya entendit un étrange tapotement régulier venu de l'escalier en spirale. Elle prit sa lampe torche jaune vif et monta doucement vers la salle lumineuse de la lanterne. À chaque marche, le bruit devenait plus fort, comme de petits tambours en bois. Son cœur battait vite, mais Maya se rappela que les bons détectives cherchent toujours de vrais indices. Près de la grande fenêtre en arc, elle remarqua trois plumes mouillées posées sur la pierre. Soudain, un petit macareux sauta de derrière une pile de cartes météo roulées ! L'oiseau marin était entré par une fenêtre ouverte pour s'abriter du vent violent de la côte. Son bec orange recourbé tapait contre une cloche en laiton suspendue près de la porte. Maya appela doucement sa tante, et ensemble elles offrirent à l'oiseau une serviette sèche et un bol d'eau fraîche. Quand la tempête se calma à l'aube, elles ouvrirent la grande fenêtre et regardèrent leur visiteur repartir au-dessus de la mer scintillante.",
+      "questions": [
+        {
+          "type": "MULTIPLE_CHOICE",
+          "questionText": "Qu'est-ce qui a poussé Maya à monter les escaliers du phare ?",
+          "options": [
+            "La lumière s'est éteinte",
+            "Elle a entendu un tapotement régulier",
+            "Sa tante l'a appelée",
+            "Elle a perdu sa lampe"
+          ],
+          "correctAnswer": "1",
+          "explanation": "« Un soir de brouillard, Maya entendit un étrange tapotement régulier venu de l'escalier en spirale. »",
+          "evidenceSentenceIndex": 1
+        },
+        {
+          "type": "MULTIPLE_CHOICE",
+          "questionText": "Pourquoi le macareux était-il entré dans le phare ?",
+          "options": [
+            "Pour manger",
+            "Pour chasser un autre oiseau",
+            "Pour s'abriter du vent violent",
+            "Pour faire un nid"
+          ],
+          "correctAnswer": "2",
+          "explanation": "« L'oiseau marin était entré par une fenêtre ouverte pour s'abriter du vent violent de la côte. »",
+          "evidenceSentenceIndex": 7
+        },
+        {
+          "type": "TRUE_FALSE",
+          "questionText": "Le bruit venait du bec de l'oiseau qui tapait contre une cloche en laiton.",
+          "options": null,
+          "correctAnswer": "true",
+          "explanation": "« Son bec orange recourbé tapait contre une cloche en laiton suspendue près de la porte. »",
+          "evidenceSentenceIndex": 8
+        },
+        {
+          "type": "FIND_IN_TEXT",
+          "questionText": "Trouve la phrase qui donne le premier indice trouvé près de la fenêtre.",
+          "options": null,
+          "correctAnswer": "5",
+          "explanation": "« Près de la grande fenêtre en arc, elle remarqua trois plumes mouillées posées sur la pierre. »",
+          "evidenceSentenceIndex": 5
+        },
+        {
+          "type": "FIND_IN_TEXT",
+          "questionText": "Trouve la phrase qui raconte la fin de l'histoire à l'aube.",
+          "options": null,
+          "correctAnswer": "10",
+          "explanation": "« Quand la tempête se calma à l'aube, elles ouvrirent la grande fenêtre et regardèrent leur visiteur repartir au-dessus de la mer scintillante. »",
+          "evidenceSentenceIndex": 10
+        }
+      ],
+      "wordCount": 184
+    },
+    {
+      "id": "fr_t4_nature_01",
+      "language": "FR",
+      "tier": 4,
+      "theme": "NATURE",
+      "title": "Comment les arbres se parlent sous la terre",
+      "source": "ORIGINAL",
+      "sourceAttribution": null,
+      "passage": "Quand on se promène dans une forêt calme, les grands arbres semblent complètement séparés les uns des autres. Pourtant, caché sous les feuilles mortes et la terre sombre, un incroyable réseau secret relie leurs racines. Des champignons fins comme des fils entourent doucement les racines des pins, des chênes et des bouleaux sur des kilomètres. Les biologistes surnomment parfois cet immense réseau l'Internet de la forêt. En échange du sucre fabriqué par les feuilles au soleil, les champignons apportent de l'eau et des minéraux utiles aux arbres. Plus étonnant encore, les grands arbres mères peuvent envoyer de la nourriture par ces fils aux jeunes pousses restées à l'ombre. Sans cette aide discrète, beaucoup de petits arbres ne survivraient jamais sous l'épais feuillage. Les arbres échangent aussi des signaux d'alerte chimiques dans le sol quand des insectes affamés ou des maladies arrivent. Dès que les arbres voisins reçoivent le message, ils fabriquent vite une sève amère dans leurs feuilles pour se protéger. Autrefois, les savants pensaient que les arbres de la forêt ne faisaient que se disputer la lumière et la pluie. Aujourd'hui, nous savons qu'une forêt en bonne santé ressemble à une grande famille qui partage ses ressources et veille sur ses voisins.",
+      "questions": [
+        {
+          "type": "MULTIPLE_CHOICE",
+          "questionText": "Qu'est-ce qui relie les racines des arbres sous la terre ?",
+          "options": [
+            "Des écureuils",
+            "Des champignons fins comme des fils",
+            "Des rivières souterraines",
+            "Des pommes de pin"
+          ],
+          "correctAnswer": "1",
+          "explanation": "« Des champignons fins comme des fils entourent doucement les racines des pins, des chênes et des bouleaux sur des kilomètres. »",
+          "evidenceSentenceIndex": 2
+        },
+        {
+          "type": "MULTIPLE_CHOICE",
+          "questionText": "Que font les arbres voisins quand ils reçoivent un signal d'alerte ?",
+          "options": [
+            "Ils perdent toutes leurs feuilles",
+            "Ils grandissent en une nuit",
+            "Ils fabriquent une sève amère pour se protéger",
+            "Ils arrêtent de boire la pluie"
+          ],
+          "correctAnswer": "2",
+          "explanation": "« Dès que les arbres voisins reçoivent le message, ils fabriquent vite une sève amère dans leurs feuilles pour se protéger. »",
+          "evidenceSentenceIndex": 8
+        },
+        {
+          "type": "TRUE_FALSE",
+          "questionText": "Les grands arbres mères peuvent envoyer de la nourriture aux jeunes pousses à l'ombre.",
+          "options": null,
+          "correctAnswer": "true",
+          "explanation": "« Plus étonnant encore, les grands arbres mères peuvent envoyer de la nourriture par ces fils aux jeunes pousses restées à l'ombre. »",
+          "evidenceSentenceIndex": 5
+        },
+        {
+          "type": "FIND_IN_TEXT",
+          "questionText": "Trouve la phrase qui explique ce que les champignons reçoivent des arbres en échange.",
+          "options": null,
+          "correctAnswer": "4",
+          "explanation": "« En échange du sucre fabriqué par les feuilles au soleil, les champignons apportent de l'eau et des minéraux utiles aux arbres. »",
+          "evidenceSentenceIndex": 4
+        },
+        {
+          "type": "FIND_IN_TEXT",
+          "questionText": "Trouve la phrase qui compare une forêt en bonne santé à une grande famille.",
+          "options": null,
+          "correctAnswer": "10",
+          "explanation": "« Aujourd'hui, nous savons qu'une forêt en bonne santé ressemble à une grande famille qui partage ses ressources et veille sur ses voisins. »",
+          "evidenceSentenceIndex": 10
+        }
+      ],
+      "wordCount": 203
+    },
+    {
+      "id": "fr_t4_science_01",
+      "language": "FR",
+      "tier": 4,
+      "theme": "SCIENCE",
+      "title": "L'exploration de la planète rouge",
+      "source": "ORIGINAL",
+      "sourceAttribution": null,
+      "passage": "Mars est la quatrième planète à partir du Soleil, et les humains l'appellent la planète rouge depuis des milliers d'années. Sa célèbre couleur rouille vient de la poussière de fer qui recouvre ses déserts rocheux et ses immenses volcans. Un volcan martien, Olympus Mons, est presque trois fois plus haut que le mont Everest sur Terre ! Même si Mars semble glacée et sèche aujourd'hui, les photos des sondes montrent des vallées sinueuses où d'anciennes rivières coulaient autrefois. Comme les humains ne peuvent pas respirer l'air très fin de Mars, les agences spatiales envoient d'abord de solides robots roulants. Ces explorateurs à roues transportent des caméras, des lasers et de minuscules laboratoires pour analyser les cailloux et le sable rouge. Un robot a même emporté un hélicoptère léger nommé Ingenuity qui a prouvé qu'on pouvait voler dans le ciel martien. Envoyer des ordres à un robot demande de la patience car les messages radio mettent plusieurs minutes à traverser l'espace. Les ingénieurs préparent chaque trajet avec soin pour que le robot ne reste pas coincé dans les dunes ou contre un rocher pointu. Chaque pierre étudiée sur Mars aide les savants à comprendre si de minuscules êtres vivants y ont existé il y a très longtemps. Un jour, de jeunes curieux d'aujourd'hui enfileront peut-être leur combinaison spatiale pour être les premiers à marcher sur Mars.",
+      "questions": [
+        {
+          "type": "MULTIPLE_CHOICE",
+          "questionText": "Pourquoi Mars a-t-elle une couleur rouge ?",
+          "options": [
+            "De la lave couvre toute la planète",
+            "De la poussière de fer recouvre sa surface",
+            "Le Soleil éclaire Mars en rouge",
+            "Des nuages rouges gardent la chaleur"
+          ],
+          "correctAnswer": "1",
+          "explanation": "« Sa célèbre couleur rouille vient de la poussière de fer qui recouvre ses déserts rocheux et ses immenses volcans. »",
+          "evidenceSentenceIndex": 1
+        },
+        {
+          "type": "MULTIPLE_CHOICE",
+          "questionText": "Pourquoi les ingénieurs doivent-ils être patients quand ils envoient des ordres au robot ?",
+          "options": [
+            "Le robot dort la journée",
+            "Il n'y a pas de soleil sur Mars",
+            "Les messages radio mettent plusieurs minutes à traverser l'espace",
+            "L'hélicoptère bloque le signal"
+          ],
+          "correctAnswer": "2",
+          "explanation": "« Envoyer des ordres à un robot demande de la patience car les messages radio mettent plusieurs minutes à traverser l'espace. »",
+          "evidenceSentenceIndex": 7
+        },
+        {
+          "type": "TRUE_FALSE",
+          "questionText": "Le mont Everest sur Terre est plus haut qu'Olympus Mons sur Mars.",
+          "options": null,
+          "correctAnswer": "false",
+          "explanation": "Non, Olympus Mons est presque trois fois plus haut que le mont Everest.",
+          "evidenceSentenceIndex": 2
+        },
+        {
+          "type": "FIND_IN_TEXT",
+          "questionText": "Trouve la phrase qui montre que de l'eau a autrefois coulé sur Mars.",
+          "options": null,
+          "correctAnswer": "3",
+          "explanation": "« Même si Mars semble glacée et sèche aujourd'hui, les photos des sondes montrent des vallées sinueuses où d'anciennes rivières coulaient autrefois. »",
+          "evidenceSentenceIndex": 3
+        },
+        {
+          "type": "FIND_IN_TEXT",
+          "questionText": "Trouve la phrase qui parle de l'hélicoptère qui a volé sur Mars.",
+          "options": null,
+          "correctAnswer": "6",
+          "explanation": "« Un robot a même emporté un hélicoptère léger nommé Ingenuity qui a prouvé qu'on pouvait voler dans le ciel martien. »",
+          "evidenceSentenceIndex": 6
+        }
+      ],
+      "wordCount": 225
     }
   ]
 }

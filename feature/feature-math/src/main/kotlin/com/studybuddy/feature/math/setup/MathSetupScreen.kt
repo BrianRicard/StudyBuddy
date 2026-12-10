@@ -1,7 +1,9 @@
 package com.studybuddy.feature.math.setup
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -11,12 +13,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -29,10 +34,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -47,6 +56,7 @@ import com.studybuddy.core.domain.model.Operator
 import com.studybuddy.core.ui.R as CoreUiR
 import com.studybuddy.core.ui.components.StudyBuddyButton
 import com.studybuddy.core.ui.components.StudyBuddyCard
+import com.studybuddy.core.ui.theme.LocalAccessibilityConfig
 import com.studybuddy.core.ui.theme.StudyBuddyTheme
 
 @Composable
@@ -57,6 +67,14 @@ fun MathSetupScreen(
     onNavigateToTables: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val accessibility = LocalAccessibilityConfig.current
+
+    // In Dysgraphia / relaxed writing mode, default to untimed (∞) so there is zero rush
+    LaunchedEffect(accessibility.dysgraphiaMode) {
+        if (accessibility.dysgraphiaMode && state.timerSeconds != 0) {
+            viewModel.onIntent(MathSetupIntent.SetTimer(0))
+        }
+    }
 
     MathSetupContent(
         state = state,
@@ -102,8 +120,16 @@ private fun MathSetupContent(
         ) {
             Spacer(modifier = Modifier.height(4.dp))
 
-            // Jardin des Tables entry
+            // Times Tables Garden entry
             TablesEntryCard(onClick = onNavigateToTables)
+
+            // 1-tap Multiplication Focus Presets (ages 8-9)
+            MultiplicationQuickPresetsSection(
+                state = state,
+                onSelectPreset = { min, max ->
+                    onIntent(MathSetupIntent.SelectMultiplicationPreset(min, max))
+                },
+            )
 
             // Operators
             OperatorSection(
@@ -444,6 +470,43 @@ private fun MathSetupScreenPreview() {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MultiplicationQuickPresetsSection(
+    state: MathSetupState,
+    onSelectPreset: (Int, Int) -> Unit,
+) {
+    val isMultiplyOnly = state.selectedOperators == setOf(Operator.MULTIPLY)
+    val presets = listOf(
+        Triple(stringResource(CoreUiR.string.math_mult_preset_warmup), 2, 5),
+        Triple(stringResource(CoreUiR.string.math_mult_preset_focus), 6, 9),
+        Triple(stringResource(CoreUiR.string.math_mult_preset_master), 2, 12),
+    )
+
+    SectionCard(title = stringResource(CoreUiR.string.math_mult_quick_title)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            presets.forEach { (label, min, max) ->
+                val selected = isMultiplyOnly &&
+                    !state.isCustomRange &&
+                    state.numberRangeMin == min &&
+                    state.numberRangeMax == max
+                FilterChip(
+                    selected = selected,
+                    onClick = { onSelectPreset(min, max) },
+                    label = { Text(label, fontWeight = FontWeight.SemiBold) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun TablesEntryCard(onClick: () -> Unit) {
     StudyBuddyCard(
@@ -454,22 +517,38 @@ private fun TablesEntryCard(onClick: () -> Unit) {
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = "🌱",
-                style = MaterialTheme.typography.headlineMedium,
-            )
-            Spacer(Modifier.width(16.dp))
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(CoreUiR.drawable.ic_subject_math),
+                    contentDescription = null,
+                    tint = Color.Unspecified,
+                    modifier = Modifier.size(30.dp),
+                )
+            }
+            Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     text = stringResource(CoreUiR.string.tables_entry_title),
                     style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
                 )
                 Text(
                     text = stringResource(CoreUiR.string.tables_entry_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
         }
     }
 }

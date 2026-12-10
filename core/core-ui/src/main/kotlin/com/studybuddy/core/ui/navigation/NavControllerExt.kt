@@ -22,3 +22,42 @@ fun NavController.navigateSafely(
         navigate(route, builder)
     }
 }
+
+/**
+ * Safely pops the back stack; if there is nothing to pop (e.g. after switching top-level tabs),
+ * returns cleanly to [StudyBuddyRoutes.HOME] instead of leaving the back button unresponsive.
+ */
+fun NavController.popBackStackOrHome() {
+    if (!popBackStack()) {
+        if (currentDestination?.route != StudyBuddyRoutes.HOME) {
+            navigate(StudyBuddyRoutes.HOME) {
+                popUpTo(graph.id) { inclusive = false }
+                launchSingleTop = true
+            }
+        }
+    }
+}
+
+/**
+ * Navigates to a top-level destination using [StudyBuddyRoutes.HOME] as the anchor rather than
+ * `graph.findStartDestination()`, which breaks when onboarding was the initial startDestination
+ * and was popped off the back stack. Re-tapping the active destination pops nested screens back
+ * to its root route.
+ */
+fun NavController.navigateTopLevelRoute(route: String) {
+    val currentRoute = currentDestination?.route
+    if (currentRoute == route) return
+
+    // If we are inside a nested route under this same root, pop back to it if present
+    if (popBackStack(route, inclusive = false)) {
+        return
+    }
+
+    navigate(route) {
+        popUpTo(StudyBuddyRoutes.HOME) {
+            saveState = true
+        }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
