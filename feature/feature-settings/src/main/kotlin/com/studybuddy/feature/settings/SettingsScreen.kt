@@ -27,6 +27,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.rounded.AccessibilityNew
@@ -34,14 +35,19 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -54,7 +60,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -64,11 +72,13 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studybuddy.core.common.locale.SupportedLocale
 import com.studybuddy.core.domain.model.AvatarConfig
+import com.studybuddy.core.domain.model.ParentGoal
 import com.studybuddy.core.ui.R as CoreUiR
 import com.studybuddy.core.ui.components.LoadingState
 import com.studybuddy.core.ui.components.StudyBuddyButton
 import com.studybuddy.core.ui.components.StudyBuddyOutlinedButton
 import com.studybuddy.core.ui.modifier.animateItemAppearance
+import com.studybuddy.core.ui.theme.CorrectGreen
 import com.studybuddy.core.ui.theme.ReadingOverlayTint
 import com.studybuddy.core.ui.theme.StudyBuddyTheme
 import com.studybuddy.shared.whisper.WhisperModel
@@ -257,6 +267,18 @@ private fun SettingsContent(
                         )
                     }
                     item {
+                        ParentSavingsGoalsCard(
+                            goals = state.parentGoals,
+                            starBalance = state.currentPointBalance,
+                            onAddClick = { onIntent(SettingsIntent.OpenAddGoalDialog) },
+                            onRedeem = { onIntent(SettingsIntent.RedeemParentGoal(it)) },
+                            onDelete = { onIntent(SettingsIntent.DeleteParentGoal(it)) },
+                            modifier = Modifier
+                                .padding(vertical = 8.dp)
+                                .animateItemAppearance(10),
+                        )
+                    }
+                    item {
                         DisabledSettingRow(
                             label = stringResource(CoreUiR.string.settings_cloud_sync),
                             subtitle = stringResource(CoreUiR.string.settings_coming_soon),
@@ -331,6 +353,15 @@ private fun SettingsContent(
             currentBalance = state.currentPointBalance,
             onConfirm = { amount -> onIntent(SettingsIntent.ConfirmRedeemPoints(amount)) },
             onDismiss = { onIntent(SettingsIntent.DismissRedeemPointsDialog) },
+        )
+    }
+
+    if (state.showAddGoalDialog) {
+        AddParentGoalDialog(
+            onConfirm = { title, stars, emoji ->
+                onIntent(SettingsIntent.AddParentGoal(title, stars, emoji))
+            },
+            onDismiss = { onIntent(SettingsIntent.DismissAddGoalDialog) },
         )
     }
 }
@@ -1425,6 +1456,202 @@ private fun PinDialogErrorPreview() {
             onDismiss = {},
         )
     }
+}
+
+@Composable
+private fun ParentSavingsGoalsCard(
+    goals: List<ParentGoal>,
+    starBalance: Long,
+    onAddClick: () -> Unit,
+    onRedeem: (String) -> Unit,
+    onDelete: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(CoreUiR.string.parent_goals_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = stringResource(CoreUiR.string.parent_goals_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                FilledTonalButton(onClick = onAddClick) {
+                    Text(stringResource(CoreUiR.string.parent_goals_add))
+                }
+            }
+
+            if (goals.isEmpty()) {
+                Text(
+                    text = stringResource(CoreUiR.string.parent_goals_empty),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                goals.forEach { goal ->
+                    val reachable = goal.isReachableWith(starBalance)
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(text = goal.emoji, style = MaterialTheme.typography.titleLarge)
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = goal.title,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    Text(
+                                        text = stringResource(
+                                            CoreUiR.string.parent_goals_progress_label,
+                                            starBalance.coerceAtLeast(0L).toInt(),
+                                            goal.targetStars,
+                                        ),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (reachable) {
+                                            CorrectGreen
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                    )
+                                }
+                                if (goal.isRedeemed) {
+                                    Text(
+                                        text = stringResource(CoreUiR.string.parent_goals_redeemed_badge),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = CorrectGreen,
+                                    )
+                                } else if (reachable) {
+                                    FilledTonalButton(onClick = { onRedeem(goal.id) }) {
+                                        Text(
+                                            stringResource(
+                                                CoreUiR.string.parent_goals_redeem_button,
+                                                goal.targetStars,
+                                            ),
+                                        )
+                                    }
+                                }
+                                IconButton(onClick = { onDelete(goal.id) }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Delete,
+                                        contentDescription = stringResource(CoreUiR.string.parent_goals_delete),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            if (!goal.isRedeemed) {
+                                LinearProgressIndicator(
+                                    progress = { goal.progressFor(starBalance) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(6.dp)
+                                        .clip(CircleShape),
+                                    color = if (reachable) CorrectGreen else MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AddParentGoalDialog(
+    onConfirm: (title: String, targetStars: Int, emoji: String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val emojiOptions = listOf("🎬", "🍦", "🍕", "🎮", "🏖️", "🎁")
+    var title by remember { mutableStateOf("") }
+    var targetStarsText by remember { mutableStateOf("300") }
+    var selectedEmoji by remember { mutableStateOf(emojiOptions.first()) }
+    val parsedStars = targetStarsText.trim().toIntOrNull() ?: 0
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(CoreUiR.string.parent_goals_add)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text(stringResource(CoreUiR.string.parent_goals_name_label)) },
+                    placeholder = { Text(stringResource(CoreUiR.string.parent_goals_name_hint)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = targetStarsText,
+                    onValueChange = { input -> targetStarsText = input.filter { it.isDigit() } },
+                    label = { Text(stringResource(CoreUiR.string.parent_goals_stars_label)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    text = stringResource(CoreUiR.string.parent_goals_emoji_label),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    emojiOptions.forEach { emoji ->
+                        FilterChip(
+                            selected = selectedEmoji == emoji,
+                            onClick = { selectedEmoji = emoji },
+                            label = { Text(emoji) },
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(title, parsedStars, selectedEmoji) },
+                enabled = title.isNotBlank() && parsedStars > 0,
+            ) {
+                Text(stringResource(CoreUiR.string.parent_goals_add))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(CoreUiR.string.cancel))
+            }
+        },
+    )
 }
 
 @Preview(showBackground = true)

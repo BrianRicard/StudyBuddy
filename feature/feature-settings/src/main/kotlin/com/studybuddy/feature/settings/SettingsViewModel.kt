@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.domain.model.AvatarConfig
+import com.studybuddy.core.domain.model.ParentGoal
+import com.studybuddy.core.domain.model.ParentGoalCodec
 import com.studybuddy.core.domain.model.PointSource
 import com.studybuddy.core.domain.repository.AvatarRepository
 import com.studybuddy.core.domain.repository.BackupRepository
@@ -16,6 +18,7 @@ import com.studybuddy.shared.points.AwardPointsUseCase
 import com.studybuddy.shared.whisper.ModelDownloadManager
 import com.studybuddy.shared.whisper.WhisperModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,6 +50,8 @@ data class SettingsState(
     val showGiftPointsDialog: Boolean = false,
     val showRedeemPointsDialog: Boolean = false,
     val currentPointBalance: Long = 0,
+    val parentGoals: List<ParentGoal> = emptyList(),
+    val showAddGoalDialog: Boolean = false,
     val isLoading: Boolean = true,
     // Speech model management
     val downloadedModels: Set<WhisperModel> = emptySet(),
@@ -88,6 +93,15 @@ sealed interface SettingsIntent {
     data object OpenRedeemPoints : SettingsIntent
     data class ConfirmRedeemPoints(val amount: Int) : SettingsIntent
     data object DismissRedeemPointsDialog : SettingsIntent
+    data object OpenAddGoalDialog : SettingsIntent
+    data object DismissAddGoalDialog : SettingsIntent
+    data class AddParentGoal(
+        val title: String,
+        val targetStars: Int,
+        val emoji: String,
+    ) : SettingsIntent
+    data class RedeemParentGoal(val goalId: String) : SettingsIntent
+    data class DeleteParentGoal(val goalId: String) : SettingsIntent
     data class DownloadModel(val model: WhisperModel) : SettingsIntent
     data class SelectModel(val model: WhisperModel) : SettingsIntent
     data class DeleteModel(val model: WhisperModel) : SettingsIntent
@@ -138,6 +152,7 @@ class SettingsViewModel @Inject constructor(
         observeProfile()
         observePinHash()
         observePoints()
+        observeParentGoals()
         refreshModelState()
     }
 
@@ -165,6 +180,11 @@ class SettingsViewModel @Inject constructor(
             is SettingsIntent.ConfirmRedeemPoints -> confirmRedeemPoints(intent.amount)
             is SettingsIntent.DismissRedeemPointsDialog ->
                 _state.update { it.copy(showRedeemPointsDialog = false) }
+            is SettingsIntent.OpenAddGoalDialog -> _state.update { it.copy(showAddGoalDialog = true) }
+            is SettingsIntent.DismissAddGoalDialog -> _state.update { it.copy(showAddGoalDialog = false) }
+            is SettingsIntent.AddParentGoal -> addParentGoal(intent.title, intent.targetStars, intent.emoji)
+            is SettingsIntent.RedeemParentGoal -> redeemParentGoal(intent.goalId)
+            is SettingsIntent.DeleteParentGoal -> deleteParentGoal(intent.goalId)
             is SettingsIntent.DownloadModel -> downloadModel(intent.model)
             is SettingsIntent.SelectModel -> selectModel(intent.model)
             is SettingsIntent.DeleteModel -> deleteModel(intent.model)
@@ -523,6 +543,66 @@ class SettingsViewModel @Inject constructor(
 
     private fun dismissGiftPointsDialog() {
         _state.update { it.copy(showGiftPointsDialog = false) }
+    }
+
+    private fun observeParentGoals() {
+        viewModelScope.launch {
+            settingsRepository.getParentGoalsJson().collect { json ->
+                _state.update { it.copy(parentGoals = ParentGoalCodec.decode(json)) }
+            }
+        }
+    }
+
+    private fun addParentGoal(
+        title: String,
+        targetStars: Int,
+        emoji: String,
+    ) {
+        val trimmed = title.trim()
+        if (trimmed.isBlank() || targetStars <= 0) return
+        val newGoal = ParentGoal(
+            id = UUID.randomUUID().toString(),
+            title = trimmed,
+            targetStars = targetStars.coerceAtMost(MAX_GIFT_POINTS),
+            emoji = emoji.ifBlank { "🎁" },
+            isRedeemed = false,
+        )
+        val updated = _state.value.parentGoals + newGoal
+        _state.update { it.copy(parentGoals = updated, showAddGoalDialog = false) }
+        viewModelScope.launch {
+            settingsRepository.setParentGoalsJson(ParentGoalCodec.encode(updated))
+        }
+    }
+
+    private fun redeemParentGoal(goalId: String) {
+        val current = _state.value
+        val goal = current.parentGoals.firstOrNull { it.id == goalId } ?: return
+        if (!goal.isReachableWith(current.currentPointBalance)) return
+        viewModelScope.launch {
+            val spent = redeemPointsUseCase(
+                profileId = profileId,
+                amount = goal.targetStars,
+                reason = "Redeemed goal: ${goal.title}",
+            )
+            if (spent > 0) {
+                val updated = _state.value.parentGoals.map {
+                    if (it.id == goalId) it.copy(isRedeemed = true) else it
+                }
+                _state.update { it.copy(parentGoals = updated) }
+                settingsRepository.setParentGoalsJson(ParentGoalCodec.encode(updated))
+                _effects.emit(
+                    SettingsEffect.ShowToast(com.studybuddy.core.ui.R.string.parent_goals_redeemed_toast),
+                )
+            }
+        }
+    }
+
+    private fun deleteParentGoal(goalId: String) {
+        val updated = _state.value.parentGoals.filterNot { it.id == goalId }
+        _state.update { it.copy(parentGoals = updated) }
+        viewModelScope.launch {
+            settingsRepository.setParentGoalsJson(ParentGoalCodec.encode(updated))
+        }
     }
 
     private fun refreshModelState() {

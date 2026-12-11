@@ -94,6 +94,8 @@ import com.studybuddy.core.ui.adaptive.LocalLayoutType
 import com.studybuddy.core.ui.adaptive.TwoPaneLayout
 import com.studybuddy.core.ui.animation.CelebrationOverlay
 import com.studybuddy.core.ui.animation.PointsFlyUp
+import com.studybuddy.core.ui.components.AvatarCompanionBanner
+import com.studybuddy.core.ui.components.CompanionMood
 import com.studybuddy.core.ui.components.PointsBadge
 import com.studybuddy.core.ui.components.StreakIndicator
 import com.studybuddy.core.ui.components.StudyBuddyProgressBar
@@ -240,7 +242,28 @@ private fun PracticeWordCompact(
     ) {
         ProgressSection(state = state)
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(10.dp))
+
+        val (companionMood, companionMessage) = when {
+            state.sessionState == DicteeSessionState.SCORED && state.feedback?.isCorrect == true &&
+                state.streak >= 3 ->
+                CompanionMood.STREAK_FIRE to stringResource(CoreUiR.string.companion_streak_fire, state.streak)
+            state.sessionState == DicteeSessionState.SCORED && state.feedback?.isCorrect == true ->
+                CompanionMood.CHEERING to stringResource(CoreUiR.string.companion_cheering)
+            state.sessionState == DicteeSessionState.SCORED && state.feedback != null ->
+                CompanionMood.ENCOURAGING to stringResource(CoreUiR.string.companion_encouraging)
+            state.streak >= 3 ->
+                CompanionMood.STREAK_FIRE to stringResource(CoreUiR.string.companion_streak_fire, state.streak)
+            else ->
+                CompanionMood.IDLE to stringResource(CoreUiR.string.companion_ready)
+        }
+        AvatarCompanionBanner(
+            mood = companionMood,
+            message = companionMessage,
+            compact = true,
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
 
         SpeakerButton(
             isPlaying = state.isPlaying,

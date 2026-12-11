@@ -5,9 +5,13 @@ import androidx.lifecycle.viewModelScope
 import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.domain.model.AvatarConfig
 import com.studybuddy.core.domain.model.AvatarTier
+import com.studybuddy.core.domain.model.ParentGoal
+import com.studybuddy.core.domain.model.ParentGoalCodec
 import com.studybuddy.core.domain.model.RewardCatalog
 import com.studybuddy.core.domain.model.RewardItem
+import com.studybuddy.core.domain.model.StreakAndChestEngine
 import com.studybuddy.core.domain.repository.AvatarRepository
+import com.studybuddy.core.domain.repository.PointsRepository
 import com.studybuddy.core.domain.repository.RewardsRepository
 import com.studybuddy.core.domain.repository.SettingsRepository
 import com.studybuddy.core.domain.usecase.avatar.EvaluateTitleUnlocksUseCase
@@ -45,6 +49,8 @@ data class RewardsShopState(
     val avatarConfig: AvatarConfig = AvatarConfig.default(),
     val ownedItemIds: Set<String> = emptySet(),
     val starBalance: Long = 0L,
+    val streakFreezeCount: Int = StreakAndChestEngine.STARTER_STREAK_FREEZES,
+    val activeParentGoal: ParentGoal? = null,
     val activeTheme: String = "sunset",
     val activeEffect: String = "effect_confetti",
     val activeSound: String = "sound_chime",
@@ -72,6 +78,7 @@ sealed interface RewardsShopIntent {
     data class ActivateSound(val soundId: String) : RewardsShopIntent
     data class PreviewSound(val soundId: String) : RewardsShopIntent
     data class EquipTitle(val titleId: String) : RewardsShopIntent
+    data object BuyStreakFreeze : RewardsShopIntent
 }
 
 /**
@@ -81,6 +88,7 @@ sealed interface RewardsShopEffect {
     data class PurchaseSuccess(val itemName: String) : RewardsShopEffect
     data class ThemeChanged(val themeId: String) : RewardsShopEffect
     data class PlaySound(val soundId: String) : RewardsShopEffect
+    data object FreezePurchased : RewardsShopEffect
 }
 
 @HiltViewModel
@@ -88,6 +96,7 @@ class RewardsShopViewModel @Inject constructor(
     private val rewardsRepository: RewardsRepository,
     private val settingsRepository: SettingsRepository,
     private val avatarRepository: AvatarRepository,
+    private val pointsRepository: PointsRepository,
     private val purchaseItemUseCase: PurchaseItemUseCase,
     private val getTotalPointsUseCase: GetTotalPointsUseCase,
     private val evaluateTitleUnlocksUseCase: EvaluateTitleUnlocksUseCase,
@@ -108,6 +117,8 @@ class RewardsShopViewModel @Inject constructor(
         observeSelectedEffect()
         observeSelectedSound()
         observeAvatarConfig()
+        observeStreakFreezes()
+        observeParentGoals()
         evaluateTitles()
     }
 
@@ -125,6 +136,7 @@ class RewardsShopViewModel @Inject constructor(
             is RewardsShopIntent.ActivateSound -> handleActivateSound(intent.soundId)
             is RewardsShopIntent.PreviewSound -> handlePreviewSound(intent.soundId)
             is RewardsShopIntent.EquipTitle -> handleEquipTitle(intent.titleId)
+            is RewardsShopIntent.BuyStreakFreeze -> handleBuyStreakFreeze()
         }
     }
 
@@ -179,6 +191,23 @@ class RewardsShopViewModel @Inject constructor(
                         equippedTitle = resolved.equippedTitle,
                     )
                 }
+            }
+        }
+    }
+
+    private fun observeStreakFreezes() {
+        viewModelScope.launch {
+            settingsRepository.getStreakFreezeCount().collect { count ->
+                _state.update { it.copy(streakFreezeCount = count) }
+            }
+        }
+    }
+
+    private fun observeParentGoals() {
+        viewModelScope.launch {
+            settingsRepository.getParentGoalsJson().collect { json ->
+                val activeGoal = ParentGoalCodec.decode(json).firstOrNull { !it.isRedeemed }
+                _state.update { it.copy(activeParentGoal = activeGoal) }
             }
         }
     }
@@ -275,6 +304,21 @@ class RewardsShopViewModel @Inject constructor(
         _state.update { it.copy(avatarConfig = updatedConfig, equippedTitle = nextTitle) }
         viewModelScope.launch {
             avatarRepository.saveAvatarConfig(profileId = profileId, config = updatedConfig)
+        }
+    }
+
+    private fun handleBuyStreakFreeze() {
+        val current = _state.value
+        if (current.streakFreezeCount >= StreakAndChestEngine.MAX_STREAK_FREEZES) return
+        if (current.starBalance < StreakAndChestEngine.STREAK_FREEZE_COST) return
+        viewModelScope.launch {
+            pointsRepository.deductPoints(
+                profileId = profileId,
+                amount = StreakAndChestEngine.STREAK_FREEZE_COST,
+                reason = "Purchased Streak Freeze",
+            )
+            settingsRepository.setStreakFreezeCount(current.streakFreezeCount + 1)
+            _effects.emit(RewardsShopEffect.FreezePurchased)
         }
     }
 }

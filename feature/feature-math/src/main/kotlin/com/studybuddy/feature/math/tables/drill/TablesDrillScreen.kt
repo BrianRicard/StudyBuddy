@@ -42,6 +42,8 @@ import com.studybuddy.core.domain.model.mathfacts.MathFact
 import com.studybuddy.core.domain.model.mathfacts.TablesCard
 import com.studybuddy.core.ui.R as CoreUiR
 import com.studybuddy.core.ui.animation.CelebrationOverlay
+import com.studybuddy.core.ui.components.AvatarCompanionBanner
+import com.studybuddy.core.ui.components.CompanionMood
 import com.studybuddy.core.ui.components.StudyBuddyCard
 import com.studybuddy.core.ui.components.praiseRes
 import com.studybuddy.core.ui.theme.StudyBuddyTheme
@@ -168,6 +170,22 @@ private fun DrillBody(
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        val (mood, message) = when {
+            state.feedback is TablesFeedback.Correct && state.combo >= 3 ->
+                CompanionMood.STREAK_FIRE to stringResource(CoreUiR.string.companion_streak_fire, state.combo)
+            state.feedback is TablesFeedback.Correct ->
+                CompanionMood.CHEERING to stringResource(CoreUiR.string.companion_cheering)
+            state.feedback is TablesFeedback.Nudge ||
+                state.feedback is TablesFeedback.Strategy ||
+                state.feedback is TablesFeedback.Copy ->
+                CompanionMood.ENCOURAGING to stringResource(CoreUiR.string.companion_encouraging)
+            state.combo >= 3 ->
+                CompanionMood.STREAK_FIRE to stringResource(CoreUiR.string.companion_streak_fire, state.combo)
+            else ->
+                CompanionMood.IDLE to stringResource(CoreUiR.string.companion_ready)
+        }
+        AvatarCompanionBanner(mood = mood, message = message, compact = true)
+        Spacer(Modifier.height(10.dp))
         PromptCard(card = card, state = state, onIntent = onIntent)
         Spacer(Modifier.height(12.dp))
         FeedbackArea(state = state)
@@ -318,6 +336,10 @@ private fun ResultsBody(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            AvatarCompanionBanner(
+                mood = CompanionMood.VICTORY,
+                message = stringResource(CoreUiR.string.companion_victory),
+            )
             Text(
                 text = stringResource(CoreUiR.string.tables_drill_done),
                 style = MaterialTheme.typography.headlineSmall,

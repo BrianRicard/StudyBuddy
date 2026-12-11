@@ -44,6 +44,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studybuddy.core.ui.R as CoreUiR
 import com.studybuddy.core.ui.animation.CelebrationOverlay
 import com.studybuddy.core.ui.animation.isReducedMotionEnabled
+import com.studybuddy.core.ui.components.AvatarCompanionBanner
+import com.studybuddy.core.ui.components.CompanionMood
 import com.studybuddy.core.ui.components.StudyBuddyButton
 import com.studybuddy.core.ui.components.praiseRes
 import com.studybuddy.core.ui.theme.StudyBuddyTheme
@@ -109,6 +111,25 @@ private fun BattleContent(
                     .padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                val (companionMood, companionMessage) = when {
+                    state.phase == BattlePhase.WON || state.phase == BattlePhase.GIFT ->
+                        CompanionMood.VICTORY to stringResource(CoreUiR.string.companion_victory)
+                    state.phase == BattlePhase.ENCOURAGE ->
+                        CompanionMood.ENCOURAGING to stringResource(CoreUiR.string.companion_encouraging)
+                    state.comboStreak >= 3 ->
+                        CompanionMood.STREAK_FIRE to
+                            stringResource(CoreUiR.string.companion_streak_fire, state.comboStreak)
+                    state.phase == BattlePhase.CORRECT ->
+                        CompanionMood.CHEERING to stringResource(CoreUiR.string.companion_cheering)
+                    else ->
+                        CompanionMood.IDLE to stringResource(CoreUiR.string.companion_ready)
+                }
+                AvatarCompanionBanner(
+                    mood = companionMood,
+                    message = companionMessage,
+                    compact = true,
+                )
+                Spacer(Modifier.height(10.dp))
                 FriendWithCheerMeter(state = state, friendCharacterId = stage.friendCharacterId)
                 Spacer(Modifier.height(14.dp))
 

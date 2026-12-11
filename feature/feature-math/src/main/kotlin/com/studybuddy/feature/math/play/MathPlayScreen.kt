@@ -64,6 +64,8 @@ import com.studybuddy.core.domain.model.MathProblem
 import com.studybuddy.core.domain.model.Operator
 import com.studybuddy.core.ui.R as CoreUiR
 import com.studybuddy.core.ui.animation.CelebrationOverlay as FullScreenCelebrationOverlay
+import com.studybuddy.core.ui.components.AvatarCompanionBanner
+import com.studybuddy.core.ui.components.CompanionMood
 import com.studybuddy.core.ui.components.StreakIndicator
 import com.studybuddy.core.ui.theme.CorrectGreen
 import com.studybuddy.core.ui.theme.IncorrectRed
@@ -157,6 +159,26 @@ internal fun MathPlayContent(
                 StreakIndicator(streak = state.streak)
                 Spacer(modifier = Modifier.height(8.dp))
             }
+
+            // Living avatar study buddy
+            val (companionMood, companionMsg) = when {
+                state.feedback is Feedback.Correct && state.streak >= 3 ->
+                    CompanionMood.STREAK_FIRE to stringResource(CoreUiR.string.companion_streak_fire, state.streak)
+                state.feedback is Feedback.Correct ->
+                    CompanionMood.CHEERING to stringResource(CoreUiR.string.companion_cheering)
+                state.feedback is Feedback.Incorrect || state.feedback is Feedback.TimeUp ->
+                    CompanionMood.ENCOURAGING to stringResource(CoreUiR.string.companion_encouraging)
+                state.streak >= 3 ->
+                    CompanionMood.STREAK_FIRE to stringResource(CoreUiR.string.companion_streak_fire, state.streak)
+                else ->
+                    CompanionMood.IDLE to stringResource(CoreUiR.string.companion_ready)
+            }
+            AvatarCompanionBanner(
+                mood = companionMood,
+                message = companionMsg,
+                compact = true,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
 
             Spacer(modifier = Modifier.weight(1f))
 
