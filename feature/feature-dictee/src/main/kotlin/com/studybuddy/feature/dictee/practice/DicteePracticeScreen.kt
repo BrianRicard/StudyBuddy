@@ -873,7 +873,10 @@ private fun ScoredContent(
             )
             if (accessibility.syllableHighlightEnabled) {
                 Text(
-                    text = SyllableHighlighter.formatLine(score.referenceWord),
+                    text = SyllableHighlighter.formatLineForBackground(
+                        score.referenceWord,
+                        MaterialTheme.colorScheme.surface,
+                    ),
                     style = MaterialTheme.typography.headlineMedium.copy(
                         letterSpacing = 2.sp,
                         fontWeight = FontWeight.Bold,

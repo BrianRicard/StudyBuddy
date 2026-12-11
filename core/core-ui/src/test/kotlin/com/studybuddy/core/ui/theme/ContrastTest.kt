@@ -20,6 +20,7 @@ class ContrastTest {
         "Galaxy" to GalaxyColorScheme,
         "Candy" to CandyColorScheme,
         "Arctic" to ArcticColorScheme,
+        "Maple" to MapleColorScheme,
     )
 
     @Test
@@ -74,6 +75,31 @@ class ContrastTest {
             onDark.luminanceValue() > Color(0xFF3A2A6A).luminanceValue(),
             "a dark background should push the accent lighter",
         )
+    }
+
+    @Test
+    fun `syllable highlighter inks stay WCAG AA readable across all 7 themes and paper tints`() {
+        for ((name, scheme) in themes) {
+            for (tint in ReadingOverlayTint.entries) {
+                val resolvedSurface = tint.resolvedPaperColor(scheme.surface)
+                val (inkA, inkB) = SyllableHighlighter.resolveInks(resolvedSurface)
+                val ratioA = contrastRatio(inkA, resolvedSurface)
+                val ratioB = contrastRatio(inkB, resolvedSurface)
+                val bodyRatio = contrastRatio(scheme.onSurface, resolvedSurface)
+                assertTrue(
+                    ratioA >= TEXT_RATIO,
+                    "$name/${tint.id}: syllable ink A contrast is only $ratioA",
+                )
+                assertTrue(
+                    ratioB >= TEXT_RATIO,
+                    "$name/${tint.id}: syllable ink B contrast is only $ratioB",
+                )
+                assertTrue(
+                    bodyRatio >= TEXT_RATIO,
+                    "$name/${tint.id}: onSurface text on tinted paper is only $bodyRatio",
+                )
+            }
+        }
     }
 
     private fun Color.luminanceValue() = contrastRatio(this, Color.Black)

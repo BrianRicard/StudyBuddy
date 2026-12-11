@@ -325,7 +325,10 @@ private fun RsvpFocusStage(
             ) {
                 if (syllableHighlight) {
                     Text(
-                        text = SyllableHighlighter.formatLine(token.word),
+                        text = SyllableHighlighter.formatLineForBackground(
+                            token.word,
+                            MaterialTheme.colorScheme.surface,
+                        ),
                         fontSize = fontSize,
                         letterSpacing = letterSpacing,
                         fontWeight = FontWeight.Bold,

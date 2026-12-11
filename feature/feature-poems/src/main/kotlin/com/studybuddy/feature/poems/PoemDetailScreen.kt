@@ -84,7 +84,10 @@ import com.studybuddy.core.ui.components.CompanionMood
 import com.studybuddy.core.ui.components.RsvpEngine
 import com.studybuddy.core.ui.components.RsvpReaderCard
 import com.studybuddy.core.ui.components.RsvpSpeedPreset
+import com.studybuddy.core.ui.theme.CorrectGreen
+import com.studybuddy.core.ui.theme.IncorrectRed
 import com.studybuddy.core.ui.theme.LocalAccessibilityConfig
+import com.studybuddy.core.ui.theme.PointsGold
 import com.studybuddy.core.ui.theme.StudyBuddyTheme
 import com.studybuddy.core.ui.theme.SyllableHighlighter
 import com.studybuddy.feature.poems.detail.ModelDownloadSheet
@@ -93,9 +96,6 @@ import com.studybuddy.feature.poems.detail.ResultContent
 import com.studybuddy.feature.poems.detail.WordInfo
 import com.studybuddy.feature.poems.detail.WordState
 
-private val CorrectBg = Color(0xFFC8E6C9)
-private val IncorrectBg = Color(0xFFFFCDD2)
-private val UnclearBg = Color(0xFFFFF9C4)
 private const val SKIPPED_ALPHA = 0.35f
 
 @Composable
@@ -600,7 +600,7 @@ private fun PoemLines(
                     initialWpm = if (a11y.slowReadAloud) RsvpSpeedPreset.SLOW.wpm else RsvpEngine.DEFAULT_WPM,
                     syllableHighlight = a11y.syllableHighlightEnabled,
                     dyslexiaMode = a11y.dyslexiaMode,
-                    paperColor = a11y.readingOverlayTint.paperColor,
+                    paperColor = a11y.readingOverlayTint.resolvedPaperColor(MaterialTheme.colorScheme.surface),
                     onSpeakWord = { word -> onIntent(PoemDetailIntent.SpeakWordText(word)) },
                 )
             }
@@ -623,7 +623,7 @@ private fun PoemLines(
                         isRulerHighlight = isRulerFocused,
                         isDimmed = isRulerDimmed,
                         syllableHighlight = a11y.syllableHighlightEnabled,
-                        rulerColor = a11y.readingOverlayTint.rulerHighlightColor,
+                        rulerColor = a11y.readingOverlayTint.resolvedRulerColor(MaterialTheme.colorScheme.background),
                         textStyle = poemTextStyle,
                         onClick = {
                             focusedLineIndex = index
@@ -833,8 +833,13 @@ private fun PoemLineItem(
             .alpha(if (isDimmed) 0.42f else 1f),
     ) {
         if (syllableHighlight) {
+            val effectiveBg = if (isHighlighted && !isRulerHighlight) {
+                MaterialTheme.colorScheme.primaryContainer
+            } else {
+                MaterialTheme.colorScheme.background
+            }
             Text(
-                text = SyllableHighlighter.formatLine(line),
+                text = SyllableHighlighter.formatLineForBackground(line, effectiveBg),
                 style = textStyle,
             )
         } else {
@@ -881,9 +886,9 @@ private fun PoemLineWords(
         ) {
             words.forEach { word ->
                 val wordBg = when (word.state) {
-                    WordState.CORRECT -> CorrectBg
-                    WordState.INCORRECT -> IncorrectBg
-                    WordState.UNCLEAR -> UnclearBg
+                    WordState.CORRECT -> CorrectGreen.copy(alpha = 0.24f)
+                    WordState.INCORRECT -> IncorrectRed.copy(alpha = 0.24f)
+                    WordState.UNCLEAR -> PointsGold.copy(alpha = 0.26f)
                     WordState.UNREAD, WordState.SKIPPED -> Color.Transparent
                 }
 
