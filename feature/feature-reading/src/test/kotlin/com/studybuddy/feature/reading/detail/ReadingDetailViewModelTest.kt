@@ -2,12 +2,14 @@ package com.studybuddy.feature.reading.detail
 
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
+import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.PointSource
 import com.studybuddy.core.domain.model.ReadingDictionaryEntry
 import com.studybuddy.core.domain.model.ReadingPassage
 import com.studybuddy.core.domain.model.ReadingTheme
 import com.studybuddy.core.domain.repository.ReadingRepository
 import com.studybuddy.core.domain.repository.SettingsRepository
+import com.studybuddy.core.domain.usecase.plan.RecordSessionUseCase
 import com.studybuddy.shared.points.AwardPointsUseCase
 import com.studybuddy.shared.tts.TtsManager
 import com.studybuddy.shared.tts.TtsState
@@ -48,6 +50,7 @@ class ReadingDetailViewModelTest {
     private val modelDownloadManager: ModelDownloadManager = mockk(relaxed = true)
     private val settingsRepository: SettingsRepository = mockk(relaxed = true)
     private val awardPointsUseCase: AwardPointsUseCase = mockk(relaxed = true)
+    private val recordSessionUseCase: RecordSessionUseCase = mockk(relaxed = true)
 
     private val samplePassage = ReadingPassage(
         id = "p-1",
@@ -66,6 +69,7 @@ class ReadingDetailViewModelTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         coEvery { readingRepository.getPassageById("p-1") } returns samplePassage
+        coEvery { readingRepository.saveResult(any()) } returns Unit
         coEvery { readingRepository.getDictionaryEntries("EN") } returns listOf(
             ReadingDictionaryEntry(
                 word = "berries",
@@ -95,6 +99,7 @@ class ReadingDetailViewModelTest {
         modelDownloadManager = modelDownloadManager,
         settingsRepository = settingsRepository,
         awardPointsUseCase = awardPointsUseCase,
+        recordSessionUseCase = recordSessionUseCase,
     )
 
     @Test
@@ -110,6 +115,49 @@ class ReadingDetailViewModelTest {
         assertNotNull(popup)
         assertEquals("berries", popup?.word)
         assertEquals("Small juicy fruits", popup?.entry?.definition)
+    }
+
+    @Test
+    fun `tapping any non-dictionary word still opens word helper popup`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onIntent(ReadingDetailIntent.TapWord("elephant!"))
+        val popup = viewModel.state.value.wordPopup
+        assertNotNull(popup)
+        assertEquals("elephant", popup?.word)
+        assertNull(popup?.entry)
+    }
+
+    @Test
+    fun `finishing custom scanned reading awards stars and records session once then navigates back`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.effects.test {
+            viewModel.onIntent(ReadingDetailIntent.FinishCustomReading)
+            advanceUntilIdle()
+            val snackbar = awaitItem()
+            assertTrue(snackbar is ReadingDetailEffect.ShowSnackbar)
+            assertTrue(viewModel.state.value.customReadingCompleted)
+
+            // Second tap navigates back without awarding points again
+            viewModel.onIntent(ReadingDetailIntent.FinishCustomReading)
+            val back = awaitItem()
+            assertTrue(back is ReadingDetailEffect.NavigateBack)
+        }
+
+        coVerify(exactly = 1) { readingRepository.saveResult(any()) }
+        coVerify(exactly = 1) {
+            awardPointsUseCase(
+                profileId = any(),
+                basePoints = 10,
+                streak = 0,
+                source = PointSource.READING,
+                reason = any(),
+            )
+        }
+        coVerify(exactly = 1) { recordSessionUseCase(profileId = any(), mode = LearningMode.READING) }
     }
 
     @Test

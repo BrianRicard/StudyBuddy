@@ -82,10 +82,30 @@ object SyllableHighlighter {
         'à', 'â', 'ä', 'é', 'è', 'ê', 'ë', 'î', 'ï', 'ô', 'ö', 'ù', 'û', 'ü', 'œ', 'æ',
     )
 
+    private val inseparableDigraphs = setOf(
+        "ch", "ph", "th", "sh", "gn", "qu", "ck", "wh",
+        "bl", "br", "cl", "cr", "dr", "fl", "fr", "gl", "gr", "pl", "pr", "tr", "vr",
+    )
+
     private val PrimaryChunkInk = Color(0xFF1B3A5C)
     private val AlternateChunkInk = Color(0xFF0E7C7B)
 
     fun splitWord(word: String): List<String> {
+        if (word.length <= 3) return listOf(word)
+
+        // Split hyphenated compounds cleanly into their parts (e.g. "arc-en-ciel")
+        if (word.contains('-') && word.length > 3) {
+            val parts = word.split('-')
+            if (parts.all { it.isNotEmpty() }) {
+                return parts.flatMap { part -> splitSimpleWord(part) }
+            }
+        }
+        return splitSimpleWord(word)
+    }
+
+    fun formatWithBullets(word: String): String = splitWord(word).joinToString(" \u2022 ")
+
+    private fun splitSimpleWord(word: String): List<String> {
         if (word.length <= 3) return listOf(word)
         val lower = word.lowercase()
         val chunks = mutableListOf<String>()
@@ -103,11 +123,9 @@ object SyllableHighlighter {
                     nextVowel++
                 }
                 if (nextVowel < word.length && lower[nextVowel] in vowels) {
-                    val consonantCount = nextVowel - (i + 1)
-                    val splitAt = when {
-                        consonantCount <= 1 -> i + 1
-                        else -> i + 1 + (consonantCount / 2)
-                    }
+                    val consonantStart = i + 1
+                    val consonantCount = nextVowel - consonantStart
+                    val splitAt = computeConsonantSplit(lower, consonantStart, consonantCount)
                     if (splitAt > start && splitAt < word.length) {
                         chunks.add(word.substring(start, splitAt))
                         start = splitAt
@@ -122,6 +140,28 @@ object SyllableHighlighter {
             chunks.add(word.substring(start))
         }
         return if (chunks.isEmpty()) listOf(word) else chunks
+    }
+
+    private fun computeConsonantSplit(
+        lower: String,
+        consonantStart: Int,
+        consonantCount: Int,
+    ): Int {
+        if (consonantCount <= 1) return consonantStart
+        val cluster = lower.substring(consonantStart, consonantStart + consonantCount)
+        if (consonantCount == 2 && cluster in inseparableDigraphs) {
+            return consonantStart
+        }
+        if (consonantCount == 3 && cluster == "sch") {
+            return consonantStart
+        }
+        if (consonantCount >= 3) {
+            val tailTwo = cluster.takeLast(2)
+            if (tailTwo in inseparableDigraphs) {
+                return consonantStart + consonantCount - 2
+            }
+        }
+        return consonantStart + (consonantCount / 2)
     }
 
     fun formatLine(

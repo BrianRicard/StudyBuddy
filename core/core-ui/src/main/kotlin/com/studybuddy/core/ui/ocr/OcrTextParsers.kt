@@ -182,3 +182,95 @@ object PoemOcrParser {
         )
     }
 }
+
+/**
+ * Structured reading passage parsed from raw OCR text scanned off a book page or worksheet.
+ */
+data class ParsedOcrReading(
+    val title: String,
+    val body: String,
+    val wordCount: Int,
+)
+
+/**
+ * Pure-Kotlin parser that transforms raw OCR output from a printed book page or school
+ * worksheet into a clean, unwrapped reading passage suitable for RSVP, Focus Ruler,
+ * Syllable Highlighting, and Read-Aloud TTS.
+ */
+object ReadingOcrParser {
+
+    private const val MAX_TITLE_WORDS = 9
+    private val PAGE_NUMBER_REGEX = Regex("^(?:[-–—]\\s*)?(?:page\\s*)?\\d+(?:\\s*[-–—])?$", RegexOption.IGNORE_CASE)
+    private val MULTI_SPACE = Regex("[ \\t]+")
+
+    fun extractReading(rawText: String): ParsedOcrReading {
+        if (rawText.isBlank()) {
+            return ParsedOcrReading(title = "", body = "", wordCount = 0)
+        }
+
+        val rawBlocks = rawText
+            .replace("\r\n", "\n")
+            .split(Regex("\\n\\s*\\n+"))
+            .map { block -> cleanParagraphBlock(block) }
+            .filter { it.isNotEmpty() }
+
+        if (rawBlocks.isEmpty()) {
+            return ParsedOcrReading(title = "", body = "", wordCount = 0)
+        }
+
+        val working = rawBlocks.toMutableList()
+        var title = ""
+
+        if (working.size >= 2) {
+            val firstBlock = working.first()
+            val firstWords = countWords(firstBlock)
+            val endsLikeSentence = firstBlock.endsWith(".") ||
+                firstBlock.endsWith(",") ||
+                firstBlock.endsWith(";")
+            if (firstWords in 1..MAX_TITLE_WORDS && !endsLikeSentence) {
+                title = firstBlock
+                working.removeAt(0)
+            }
+        }
+
+        val body = working.joinToString("\n\n")
+        return ParsedOcrReading(
+            title = title,
+            body = body,
+            wordCount = countWords(body),
+        )
+    }
+
+    fun countWords(text: String): Int = text.trim()
+        .split(Regex("\\s+"))
+        .count { token -> token.any { it.isLetterOrDigit() } }
+
+    private fun cleanParagraphBlock(block: String): String {
+        val lines = block.lines()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !PAGE_NUMBER_REGEX.matches(it) }
+
+        if (lines.isEmpty()) return ""
+
+        val joined = StringBuilder()
+        lines.forEachIndexed { index, line ->
+            if (index == 0) {
+                joined.append(line)
+            } else {
+                val prev = joined.toString()
+                val endsWithHyphenatedWord = prev.length >= 2 &&
+                    prev.last() == '-' &&
+                    prev[prev.lastIndex - 1].isLetter() &&
+                    line.first().isLetter()
+                if (endsWithHyphenatedWord) {
+                    joined.deleteCharAt(joined.lastIndex)
+                    joined.append(line)
+                } else {
+                    joined.append(' ')
+                    joined.append(line)
+                }
+            }
+        }
+        return joined.toString().replace(MULTI_SPACE, " ").trim()
+    }
+}

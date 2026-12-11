@@ -45,4 +45,35 @@
     <string name="reading_fluency_keep_going">Beau travail ! Appuie sur les mots difficiles pour les écouter.</string>
     <string name="reading_fluency_mic_needed">L\'accès au micro est nécessaire pour écouter ta lecture.</string>
     <string name="reading_fluency_error">Je n\'ai pas bien entendu. Essaie en parlant un peu plus près !</string>
+
+    <!-- Scanner OCR de livres / feuilles & Mes textes scannés -->
+    <string name="reading_scan_page">Scanner une page</string>
+    <string name="reading_scan_dialog_title">Scanner un livre ou une feuille</string>
+    <string name="reading_scan_subtitle">Prends en photo une page de livre ou un devoir pour la lire avec le mode RSVP, les syllabes en couleur et la lecture audio !</string>
+    <string name="reading_scan_title_label">Titre</string>
+    <string name="reading_scan_title_placeholder">Mon histoire scannée</string>
+    <string name="reading_scan_body_label">Texte à lire</string>
+    <string name="reading_scan_body_placeholder">Scanne une page ci-dessus ou écris un texte…</string>
+    <string name="reading_scan_word_count">%1$d mots</string>
+    <string name="reading_scan_append_hint">Astuce : scanne une autre photo pour ajouter la page suivante !</string>
+    <string name="reading_scan_save_and_read">Enregistrer et lire</string>
+    <string name="reading_scan_success">Page scannée ! Vérifie le texte puis appuie sur Enregistrer et lire.</string>
+    <string name="reading_filter_my_scans">Mes scans (%1$d)</string>
+    <string name="reading_scanned_badge">Scanné</string>
+    <string name="reading_scanned_empty">Aucune page scannée pour l\'instant. Appuie sur Scanner une page pour ajouter un livre ou un devoir !</string>
+    <string name="reading_delete_title">Supprimer la page scannée ?</string>
+    <string name="reading_delete_message">Retirer « %1$s » de tes textes scannés ?</string>
+    <string name="reading_delete_confirm">Supprimer</string>
+    <string name="reading_delete_action">Supprimer le texte scanné</string>
+
+    <!-- Fin de lecture scannée & Aide syllabique -->
+    <string name="reading_finish_custom">J\'ai fini de lire ! (+10 ⭐)</string>
+    <string name="reading_finish_custom_awarded">Super lecture ! +10 ⭐ gagnées !</string>
+    <string name="reading_back_to_list">Retour aux lectures</string>
+    <string name="reading_tap_any_word_hint">Appuie sur n\'importe quel mot pour l\'écouter et voir ses syllabes</string>
+    <string name="reading_syllable_count_one">1 syllabe</string>
+    <string name="reading_syllable_count_many">%1$d syllabes</string>
+    <string name="reading_listen_normal">Écouter</string>
+    <string name="reading_listen_slow">Lent</string>
+    <string name="reading_word_helper_tip">Appuie sur Lent pour bien entendre chaque son.</string>
 </resources>

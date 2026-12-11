@@ -113,6 +113,28 @@ class LocalReadingRepository @Inject constructor(
             }
         }
 
+    override suspend fun saveCustomPassage(passage: ReadingPassage) {
+        readingDao.insertPassages(
+            listOf(
+                ReadingPassageEntity(
+                    id = passage.id,
+                    language = passage.language.uppercase(),
+                    tier = passage.tier,
+                    theme = passage.theme.name,
+                    title = passage.title,
+                    passage = passage.passage,
+                    wordCount = passage.wordCount,
+                    source = ReadingPassage.SOURCE_USER_SCAN,
+                    sourceAttribution = passage.sourceAttribution,
+                ),
+            ),
+        )
+    }
+
+    override suspend fun deleteCustomPassage(passageId: String) {
+        readingDao.deleteCustomPassage(passageId)
+    }
+
     override suspend fun sync() {
         // Cloud migration hook — no-op for local-first architecture
     }

@@ -26,5 +26,9 @@ interface ReadingRepository {
 
     fun getDictionaryEntries(language: String): List<ReadingDictionaryEntry>
 
+    suspend fun saveCustomPassage(passage: ReadingPassage)
+
+    suspend fun deleteCustomPassage(passageId: String)
+
     suspend fun sync() // Cloud migration hook
 }

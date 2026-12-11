@@ -45,4 +45,35 @@
     <string name="reading_fluency_keep_going">Guter Versuch! Tippe schwierige Wörter zum Anhören an.</string>
     <string name="reading_fluency_mic_needed">Mikrofonzugriff wird benötigt, um dir beim Vorlesen zuzuhören.</string>
     <string name="reading_fluency_error">Ich konnte es nicht klar hören. Versuch es etwas näher!</string>
+
+    <!-- Offline Buch-/Arbeitsblatt-OCR-Scanner & Meine Scans -->
+    <string name="reading_scan_page">Seite scannen</string>
+    <string name="reading_scan_dialog_title">Buch oder Arbeitsblatt scannen</string>
+    <string name="reading_scan_subtitle">Fotografiere eine Buchseite oder ein Arbeitsblatt, um es mit RSVP, Silbenfarben und Vorlesefunktion zu lesen!</string>
+    <string name="reading_scan_title_label">Titel</string>
+    <string name="reading_scan_title_placeholder">Meine gescannte Geschichte</string>
+    <string name="reading_scan_body_label">Lesetext</string>
+    <string name="reading_scan_body_placeholder">Scanne oben eine Seite oder tippe einen Text ein…</string>
+    <string name="reading_scan_word_count">%1$d Wörter</string>
+    <string name="reading_scan_append_hint">Tipp: Scanne ein weiteres Foto, um die nächste Seite anzuhängen!</string>
+    <string name="reading_scan_save_and_read">Speichern &amp; lesen</string>
+    <string name="reading_scan_success">Seite gescannt! Prüfe den Text und tippe auf Speichern &amp; lesen.</string>
+    <string name="reading_filter_my_scans">Meine Scans (%1$d)</string>
+    <string name="reading_scanned_badge">Gescannt</string>
+    <string name="reading_scanned_empty">Noch keine gescannten Seiten. Tippe auf Seite scannen, um ein Buch oder Arbeitsblatt hinzuzufügen!</string>
+    <string name="reading_delete_title">Gescannte Seite löschen?</string>
+    <string name="reading_delete_message">„%1$s“ aus deinen gescannten Texten entfernen?</string>
+    <string name="reading_delete_confirm">Löschen</string>
+    <string name="reading_delete_action">Gescannten Text löschen</string>
+
+    <!-- Eigene Lektüre abschließen & Silbenhilfe -->
+    <string name="reading_finish_custom">Fertig gelesen! (+10 ⭐)</string>
+    <string name="reading_finish_custom_awarded">Toll gelesen! +10 ⭐ verdient!</string>
+    <string name="reading_back_to_list">Zurück zu den Texten</string>
+    <string name="reading_tap_any_word_hint">Tippe ein beliebiges Wort an, um es zu hören und seine Silben zu sehen</string>
+    <string name="reading_syllable_count_one">1 Silbe</string>
+    <string name="reading_syllable_count_many">%1$d Silben</string>
+    <string name="reading_listen_normal">Anhören</string>
+    <string name="reading_listen_slow">Langsam</string>
+    <string name="reading_word_helper_tip">Tippe auf Langsam, um jeden Laut deutlich zu hören.</string>
 </resources>
