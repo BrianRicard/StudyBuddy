@@ -66,6 +66,13 @@ interface SettingsRepository {
         kotlinx.coroutines.flow.flowOf(com.studybuddy.core.common.constants.AppConstants.DEFAULT_PROFILE_ID)
     suspend fun setActiveProfileId(profileId: String) {}
 
+    // French Grammar Workshop (per-profile Leitner mastery JSON)
+    fun getGrammarProgressJson(profileId: String): Flow<String> = kotlinx.coroutines.flow.flowOf("[]")
+    suspend fun setGrammarProgressJson(
+        profileId: String,
+        json: String,
+    ) {}
+
     suspend fun clearAll()
     suspend fun sync()
 }
