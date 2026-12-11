@@ -96,4 +96,44 @@ class OcrTextParsersTest {
         assertEquals("", parsed.author)
         assertEquals(3, parsed.body.lines().size)
     }
+
+    @Test
+    fun `ReadingOcrParser extracts title rejoins hyphenated wraps unwraps lines and drops page numbers`() {
+        val raw = """
+            The Great Forest Adventure
+
+            12
+            Once upon a time, a little squir-
+            rel climbed the tallest oak tree
+            in the quiet meadow.
+
+            Page 13
+            He discovered a sparkly acorn
+            hidden beneath the leaves.
+            - 14 -
+        """.trimIndent()
+
+        val parsed = ReadingOcrParser.extractReading(raw)
+
+        assertEquals("The Great Forest Adventure", parsed.title)
+        assertTrue(parsed.body.contains("squirrel climbed the tallest oak tree in the quiet meadow."))
+        assertTrue(parsed.body.contains("\n\nHe discovered a sparkly acorn hidden beneath the leaves."))
+        assertTrue(!parsed.body.contains("12"))
+        assertTrue(!parsed.body.contains("Page 13"))
+        assertEquals(25, parsed.wordCount)
+    }
+
+    @Test
+    fun `ReadingOcrParser keeps single paragraph without splitting sentence as title`() {
+        val raw = """
+            Le petit renard court vite dans
+            la forêt enchantée.
+        """.trimIndent()
+
+        val parsed = ReadingOcrParser.extractReading(raw)
+
+        assertEquals("", parsed.title)
+        assertEquals("Le petit renard court vite dans la forêt enchantée.", parsed.body)
+        assertEquals(9, parsed.wordCount)
+    }
 }

@@ -14,7 +14,14 @@ data class ReadingPassage(
     val bestScore: Int? = null,
     val bestTotal: Int? = null,
     val isLocked: Boolean = false,
-)
+) {
+    val isUserScanned: Boolean
+        get() = source == SOURCE_USER_SCAN
+
+    companion object {
+        const val SOURCE_USER_SCAN = "USER_SCAN"
+    }
+}
 
 data class ReadingQuestion(
     val id: String,

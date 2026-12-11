@@ -45,8 +45,11 @@ interface ReadingDao {
     @Query("SELECT * FROM reading_results ORDER BY completedAt DESC")
     fun getAllResults(): Flow<List<ReadingResultEntity>>
 
-    @Query("SELECT COUNT(*) FROM reading_passages WHERE language = :language")
+    @Query("SELECT COUNT(*) FROM reading_passages WHERE language = :language AND source != 'USER_SCAN'")
     suspend fun getPassageCount(language: String): Int
+
+    @Query("DELETE FROM reading_passages WHERE id = :id AND source = 'USER_SCAN'")
+    suspend fun deleteCustomPassage(id: String)
 
     @Query(
         """

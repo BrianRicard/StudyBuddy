@@ -125,6 +125,7 @@ fun ReadingDetailScreen(
             when (effect) {
                 is ReadingDetailEffect.NavigateToQuestions ->
                     onNavigateToQuestions(effect.passageId, effect.readingTimeMs)
+                is ReadingDetailEffect.NavigateBack -> onNavigateBack()
                 is ReadingDetailEffect.RequestAudioPermission ->
                     permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                 is ReadingDetailEffect.NavigateToSettings ->
@@ -294,7 +295,7 @@ private fun ReadingDetailContent(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 val attribution = passage.sourceAttribution
                 if (attribution != null) {
@@ -303,7 +304,27 @@ private fun ReadingDetailContent(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
+                }
+
+                if (!rsvpEnabled) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.reading_tap_any_word_hint),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
 
                 if (rsvpEnabled && rsvpTokens.isNotEmpty()) {
@@ -365,15 +386,28 @@ private fun ReadingDetailContent(
 
                 Spacer(modifier = Modifier.height(18.dp))
 
+                val hasQuiz = passage.questions.isNotEmpty()
                 Button(
-                    onClick = { onIntent(ReadingDetailIntent.ReadyForQuestions) },
+                    onClick = {
+                        if (hasQuiz) {
+                            onIntent(ReadingDetailIntent.ReadyForQuestions)
+                        } else {
+                            onIntent(ReadingDetailIntent.FinishCustomReading)
+                        }
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(54.dp),
                     shape = RoundedCornerShape(16.dp),
                 ) {
                     Text(
-                        text = stringResource(R.string.reading_im_ready),
+                        text = stringResource(
+                            when {
+                                hasQuiz -> R.string.reading_im_ready
+                                state.customReadingCompleted -> R.string.reading_back_to_list
+                                else -> R.string.reading_finish_custom
+                            },
+                        ),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                     )
@@ -386,7 +420,8 @@ private fun ReadingDetailContent(
                 WordPopup(
                     data = state.wordPopup,
                     onDismiss = { onIntent(ReadingDetailIntent.DismissWordPopup) },
-                    onSpeak = { onIntent(ReadingDetailIntent.SpeakWord(state.wordPopup.word, speechRate)) },
+                    onSpeakNormal = { onIntent(ReadingDetailIntent.SpeakWord(state.wordPopup.word, 1.0f)) },
+                    onSpeakSlow = { onIntent(ReadingDetailIntent.SpeakWord(state.wordPopup.word, 0.58f)) },
                 )
             }
         }
@@ -861,12 +896,21 @@ private fun PassageText(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WordPopup(
     data: WordPopupData,
     onDismiss: () -> Unit,
-    onSpeak: () -> Unit,
+    onSpeakNormal: () -> Unit,
+    onSpeakSlow: () -> Unit,
 ) {
+    val syllables = remember(data.word) { SyllableHighlighter.splitWord(data.word) }
+    val syllableLabel = if (syllables.size == 1) {
+        stringResource(R.string.reading_syllable_count_one)
+    } else {
+        stringResource(R.string.reading_syllable_count_many, syllables.size)
+    }
+
     Popup(
         alignment = Alignment.Center,
         onDismissRequest = onDismiss,
@@ -874,34 +918,118 @@ private fun WordPopup(
     ) {
         Card(
             modifier = Modifier
-                .widthIn(max = 320.dp)
+                .widthIn(max = 340.dp)
                 .padding(16.dp),
-            shape = RoundedCornerShape(18.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+            shape = RoundedCornerShape(22.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 10.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surface,
             ),
         ) {
-            Column(modifier = Modifier.padding(18.dp)) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        text = SyllableHighlighter.formatLine(data.word),
-                        style = MaterialTheme.typography.titleLarge,
+                        text = data.word,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f),
                     )
-                    IconButton(onClick = onSpeak) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                            contentDescription = stringResource(R.string.reading_speak_word),
-                            tint = MaterialTheme.colorScheme.primary,
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                    ) {
+                        Text(
+                            text = syllableLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         )
                     }
                 }
 
+                // Kid-friendly color-coded syllable pills separated by bullets
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    syllables.forEachIndexed { idx, chunk ->
+                        val isEven = idx % 2 == 0
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (isEven) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.tertiaryContainer
+                            },
+                            modifier = Modifier.clickable(onClick = onSpeakSlow),
+                        ) {
+                            Text(
+                                text = chunk,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isEven) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onTertiaryContainer
+                                },
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            )
+                        }
+                        if (idx < syllables.lastIndex) {
+                            Text(
+                                text = "\u2022",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.align(Alignment.CenterVertically),
+                            )
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilledTonalButton(
+                        onClick = onSpeakNormal,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.reading_listen_normal))
+                    }
+                    OutlinedButton(
+                        onClick = onSpeakSlow,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.SlowMotionVideo,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.reading_listen_slow))
+                    }
+                }
+
                 if (data.entry != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = data.entry.definition,
                         style = MaterialTheme.typography.bodyMedium,
@@ -909,25 +1037,26 @@ private fun WordPopup(
                     )
 
                     if (data.entry.translations.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        data.entry.translations.forEach { (lang, translation) ->
-                            Row {
-                                Text(
-                                    text = "$lang: ",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                                Text(
-                                    text = translation,
-                                    style = MaterialTheme.typography.bodySmall,
-                                )
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            data.entry.translations.forEach { (lang, translation) ->
+                                Row {
+                                    Text(
+                                        text = "$lang: ",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                    Text(
+                                        text = translation,
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
                             }
                         }
                     }
                 } else {
-                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = stringResource(R.string.reading_tap_to_hear),
+                        text = stringResource(R.string.reading_word_helper_tip),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,

@@ -45,4 +45,35 @@
     <string name="reading_fluency_keep_going">Good effort! Tap tricky words to hear them.</string>
     <string name="reading_fluency_mic_needed">Microphone access is needed to listen to your reading.</string>
     <string name="reading_fluency_error">Could not hear clearly. Try reading a bit closer!</string>
+
+    <!-- Offline Book / Worksheet OCR Scanner & My Scans -->
+    <string name="reading_scan_page">Scan Page</string>
+    <string name="reading_scan_dialog_title">Scan a Book or Worksheet</string>
+    <string name="reading_scan_subtitle">Take a photo of any book page or homework sheet to read it with RSVP, syllable colours, and read-aloud!</string>
+    <string name="reading_scan_title_label">Title</string>
+    <string name="reading_scan_title_placeholder">My Scanned Story</string>
+    <string name="reading_scan_body_label">Story Text</string>
+    <string name="reading_scan_body_placeholder">Scan a page above or paste/type any reading passage…</string>
+    <string name="reading_scan_word_count">%1$d words</string>
+    <string name="reading_scan_append_hint">Tip: Scan another photo to append the next page!</string>
+    <string name="reading_scan_save_and_read">Save &amp; Read</string>
+    <string name="reading_scan_success">Page scanned! Check the text and tap Save &amp; Read.</string>
+    <string name="reading_filter_my_scans">My Scans (%1$d)</string>
+    <string name="reading_scanned_badge">Scanned</string>
+    <string name="reading_scanned_empty">No scanned pages yet. Tap Scan Page to add a book or worksheet!</string>
+    <string name="reading_delete_title">Delete scanned page?</string>
+    <string name="reading_delete_message">Remove \"%1$s\" from your scanned readings?</string>
+    <string name="reading_delete_confirm">Delete</string>
+    <string name="reading_delete_action">Delete scanned passage</string>
+
+    <!-- Custom Scanned Reading Finish & Word Syllable Helper -->
+    <string name="reading_finish_custom">I Finished Reading! (+10 ⭐)</string>
+    <string name="reading_finish_custom_awarded">Awesome reading! +10 ⭐ earned!</string>
+    <string name="reading_back_to_list">Back to Readings</string>
+    <string name="reading_tap_any_word_hint">Tap any word to hear it &amp; see its syllables</string>
+    <string name="reading_syllable_count_one">1 syllable</string>
+    <string name="reading_syllable_count_many">%1$d syllables</string>
+    <string name="reading_listen_normal">Listen</string>
+    <string name="reading_listen_slow">Slow</string>
+    <string name="reading_word_helper_tip">Tap Slow to hear every sound clearly.</string>
 </resources>

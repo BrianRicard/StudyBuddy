@@ -4,11 +4,14 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.PointSource
 import com.studybuddy.core.domain.model.ReadingDictionaryEntry
 import com.studybuddy.core.domain.model.ReadingPassage
+import com.studybuddy.core.domain.model.ReadingResult
 import com.studybuddy.core.domain.repository.ReadingRepository
 import com.studybuddy.core.domain.repository.SettingsRepository
+import com.studybuddy.core.domain.usecase.plan.RecordSessionUseCase
 import com.studybuddy.feature.reading.R
 import com.studybuddy.shared.points.AwardPointsUseCase
 import com.studybuddy.shared.tts.TtsManager
@@ -55,6 +58,7 @@ data class ReadingDetailState(
     val hasAudioPermission: Boolean = false,
     val fluencyReport: FluencyReport? = null,
     val fluencyBonusAwarded: Boolean = false,
+    val customReadingCompleted: Boolean = false,
 )
 
 data class WordPopupData(
@@ -68,6 +72,7 @@ sealed interface ReadingDetailIntent {
     data class TapWord(val word: String) : ReadingDetailIntent
     data object DismissWordPopup : ReadingDetailIntent
     data object ReadyForQuestions : ReadingDetailIntent
+    data object FinishCustomReading : ReadingDetailIntent
     data class SpeakWord(val word: String, val speechRate: Float = 1.0f) : ReadingDetailIntent
     data object StartFluencyRecording : ReadingDetailIntent
     data object StopFluencyRecording : ReadingDetailIntent
@@ -78,6 +83,7 @@ sealed interface ReadingDetailIntent {
 sealed interface ReadingDetailEffect {
     data class NavigateToQuestions(val passageId: String, val readingTimeMs: Long) :
         ReadingDetailEffect
+    data object NavigateBack : ReadingDetailEffect
     data object RequestAudioPermission : ReadingDetailEffect
     data object NavigateToSettings : ReadingDetailEffect
     data class ShowSnackbar(@StringRes val messageResId: Int) : ReadingDetailEffect
@@ -93,6 +99,7 @@ class ReadingDetailViewModel @Inject constructor(
     private val modelDownloadManager: ModelDownloadManager,
     private val settingsRepository: SettingsRepository,
     private val awardPointsUseCase: AwardPointsUseCase,
+    private val recordSessionUseCase: RecordSessionUseCase,
     private val activeProfile: com.studybuddy.core.domain.repository.ActiveProfileProvider =
         com.studybuddy.core.domain.repository.ActiveProfileProvider.Default,
 ) : ViewModel() {
@@ -122,6 +129,7 @@ class ReadingDetailViewModel @Inject constructor(
             is ReadingDetailIntent.TapWord -> showWordPopup(intent.word)
             is ReadingDetailIntent.DismissWordPopup -> _state.update { it.copy(wordPopup = null) }
             is ReadingDetailIntent.ReadyForQuestions -> navigateToQuestions()
+            is ReadingDetailIntent.FinishCustomReading -> finishCustomReading()
             is ReadingDetailIntent.SpeakWord -> speakWord(intent.word, intent.speechRate)
             is ReadingDetailIntent.StartFluencyRecording -> startFluencyRecording()
             is ReadingDetailIntent.StopFluencyRecording -> stopFluencyRecording()
@@ -342,6 +350,49 @@ class ReadingDetailViewModel @Inject constructor(
         }
     }
 
+    private fun finishCustomReading() {
+        stopReadAloud()
+        if (_state.value.fluencyState == FluencyRecordingState.RECORDING) {
+            resetFluency()
+        }
+        val passage = _state.value.passage ?: return
+        if (_state.value.customReadingCompleted) {
+            viewModelScope.launch {
+                _effects.emit(ReadingDetailEffect.NavigateBack)
+            }
+            return
+        }
+
+        val readingTime = (System.currentTimeMillis() - _state.value.readingStartTime).coerceAtLeast(0L)
+        viewModelScope.launch {
+            val activeId = activeProfile.currentProfileId()
+            runCatching {
+                readingRepository.saveResult(
+                    ReadingResult(
+                        passageId = passage.id,
+                        score = 1,
+                        totalQuestions = 1,
+                        pointsEarned = CUSTOM_READING_STARS,
+                        readingTimeMs = readingTime,
+                        questionsTimeMs = 0L,
+                        completedAt = System.currentTimeMillis(),
+                        allCorrectFirstTry = true,
+                    ),
+                )
+                awardPointsUseCase(
+                    profileId = activeId,
+                    basePoints = CUSTOM_READING_STARS,
+                    streak = 0,
+                    source = PointSource.READING,
+                    reason = "Reading: ${passage.title}",
+                )
+                recordSessionUseCase(profileId = activeId, mode = LearningMode.READING)
+            }
+            _state.update { it.copy(customReadingCompleted = true) }
+            _effects.emit(ReadingDetailEffect.ShowSnackbar(R.string.reading_finish_custom_awarded))
+        }
+    }
+
     private fun localeForLanguage(language: String): Locale = when (language.uppercase(Locale.ROOT)) {
         "FR" -> Locale.FRENCH
         "DE" -> Locale.GERMAN
@@ -362,6 +413,7 @@ class ReadingDetailViewModel @Inject constructor(
 
     companion object {
         private const val AMPLITUDE_UPDATE_MS = 100L
+        private const val CUSTOM_READING_STARS = 10
 
         fun splitSentences(text: String): List<String> {
             return text.split(Regex("(?<=[.!?])\\s+"))

@@ -144,4 +144,61 @@ class ReadingHomeViewModelTest {
             assertEquals("p1", (effect as ReadingHomeEffect.NavigateToPassage).passageId)
         }
     }
+
+    @Test
+    fun `saving scanned passage persists as USER_SCAN and navigates immediately`() = runTest {
+        coEvery { readingRepository.saveCustomPassage(any()) } returns Unit
+        val vm = createViewModel()
+        advanceUntilIdle()
+
+        vm.effects.test {
+            vm.onIntent(
+                ReadingHomeIntent.SaveScannedPassage(
+                    title = "Book Page 7",
+                    language = "EN",
+                    body = "A curious otter swam across the stream.",
+                ),
+            )
+            val effect = awaitItem() as ReadingHomeEffect.NavigateToPassage
+            assertTrue(effect.passageId.startsWith("scan_"))
+        }
+
+        coVerify(exactly = 1) {
+            readingRepository.saveCustomPassage(
+                match {
+                    it.isUserScanned &&
+                        it.title == "Book Page 7" &&
+                        it.language == "EN" &&
+                        it.wordCount == 7
+                },
+            )
+        }
+    }
+
+    @Test
+    fun `my scans filter shows only scanned passages and scanned passages are never locked`() = runTest {
+        val scanned = testPassages[1].copy(
+            id = "scan_1",
+            tier = 4,
+            source = ReadingPassage.SOURCE_USER_SCAN,
+            title = "My Homework Sheet",
+        )
+        every { readingRepository.getPassagesByLanguage("EN") } returns flowOf(testPassages + scanned)
+
+        val vm = createViewModel()
+        advanceUntilIdle()
+
+        val loadedScanned = vm.state.value.passages.first { it.id == "scan_1" }
+        assertFalse(loadedScanned.isLocked)
+        assertEquals(1, vm.state.value.scannedCount)
+
+        vm.onIntent(ReadingHomeIntent.SelectMyScans)
+        assertEquals(1, vm.state.value.visiblePassages.size)
+        assertEquals("scan_1", vm.state.value.visiblePassages.first().id)
+
+        coEvery { readingRepository.deleteCustomPassage("scan_1") } returns Unit
+        vm.onIntent(ReadingHomeIntent.DeleteScannedPassage("scan_1"))
+        advanceUntilIdle()
+        coVerify(exactly = 1) { readingRepository.deleteCustomPassage("scan_1") }
+    }
 }
