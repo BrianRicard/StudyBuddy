@@ -13,6 +13,10 @@ interface SettingsRepository {
     suspend fun setDailyGoal(goal: Int)
     fun getSelectedTheme(): Flow<String>
     suspend fun setSelectedTheme(themeId: String)
+    fun getSelectedEffect(): Flow<String> = kotlinx.coroutines.flow.flowOf("effect_confetti")
+    suspend fun setSelectedEffect(effectId: String) {}
+    fun getSelectedSound(): Flow<String> = kotlinx.coroutines.flow.flowOf("sound_chime")
+    suspend fun setSelectedSound(soundId: String) {}
     fun isOnboardingComplete(): Flow<Boolean>
     suspend fun setOnboardingComplete(complete: Boolean)
     fun getParentPinHash(): Flow<Int?>

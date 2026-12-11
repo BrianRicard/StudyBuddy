@@ -126,4 +126,53 @@ class AvatarCharacterRegistryTest {
             "Bunny hat anchor should be lower than cat to clear ears",
         )
     }
+
+    @Test
+    fun `every non-none catalog accessory has an illustrated spec in AvatarAccessoryDrawables`() {
+        val allAccessories = RewardCatalog.avatarItems.filterNot { it.id.endsWith("_none") }
+        assertEquals(35, allAccessories.size)
+        allAccessories.forEach { item ->
+            val spec = AvatarAccessoryDrawables.getSpecOrNull(item.id)
+            assertTrue(spec != null, "Missing AvatarAccessoryDrawables spec for ${item.id}")
+            assertTrue(spec!!.baseWidthFraction > 0f, "${item.id} baseWidthFraction must be > 0")
+            assertTrue(spec.pivotX in 0f..1f, "${item.id} pivotX out of range")
+            assertTrue(spec.pivotY in 0f..1f, "${item.id} pivotY out of range")
+        }
+    }
+
+    @Test
+    fun `all 72 characters have valid positive scales and eyewear flags`() {
+        RewardCatalog.characters.forEach { character ->
+            val ap = AvatarCharacterRegistry.getSpec(character.id).attachmentPoints
+            assertTrue(ap.hatScale > 0f, "${character.id} hatScale <= 0")
+            assertTrue(ap.faceScale > 0f, "${character.id} faceScale <= 0")
+            assertTrue(ap.chestScale > 0f, "${character.id} chestScale <= 0")
+        }
+        assertTrue(!AvatarCharacterRegistry.getSpec("scientist_axolotl").attachmentPoints.supportsEyewear)
+        assertTrue(!AvatarCharacterRegistry.getSpec("gadget_octopus").attachmentPoints.supportsEyewear)
+        assertTrue(AvatarCharacterRegistry.getSpec("gadget_octopus").attachmentPoints.supportsHat)
+        assertTrue(AvatarCharacterRegistry.getSpec("hero_gecko").attachmentPoints.supportsHat)
+    }
+
+    @Test
+    fun `capes and lab coat render on BACK_OUTFIT layer while neck accessories render on NECK_OUTFIT`() {
+        assertTrue(AvatarAccessoryDrawables.isBackLayerOutfit("outfit_cape"))
+        assertTrue(AvatarAccessoryDrawables.isBackLayerOutfit("outfit_superhero"))
+        assertTrue(AvatarAccessoryDrawables.isBackLayerOutfit("outfit_lab_coat"))
+        assertTrue(!AvatarAccessoryDrawables.isBackLayerOutfit("outfit_scarf"))
+        assertTrue(!AvatarAccessoryDrawables.isBackLayerOutfit("outfit_bowtie"))
+        assertTrue(!AvatarAccessoryDrawables.isBackLayerOutfit("outfit_medal"))
+        assertTrue(!AvatarAccessoryDrawables.isBackLayerOutfit("outfit_tuxedo"))
+    }
+
+    @Test
+    fun `cheek decals are not flagged as eyewear so all characters can wear them`() {
+        assertTrue(AvatarAccessoryDrawables.isEyewear("face_shades"))
+        assertTrue(AvatarAccessoryDrawables.isEyewear("face_glasses"))
+        assertTrue(AvatarAccessoryDrawables.isEyewear("face_heart"))
+        assertTrue(AvatarAccessoryDrawables.isEyewear("face_mask"))
+        assertTrue(AvatarAccessoryDrawables.isEyewear("face_monocle"))
+        assertTrue(!AvatarAccessoryDrawables.isEyewear("face_star"))
+        assertTrue(!AvatarAccessoryDrawables.isEyewear("face_maple_blush"))
+    }
 }

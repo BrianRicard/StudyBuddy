@@ -29,6 +29,8 @@ class DataStoreSettingsRepository @Inject constructor(@ApplicationContext privat
         val SOUND_ENABLED = booleanPreferencesKey("sound_enabled")
         val DAILY_GOAL = intPreferencesKey("daily_goal")
         val SELECTED_THEME = stringPreferencesKey("selected_theme")
+        val SELECTED_EFFECT = stringPreferencesKey("selected_effect")
+        val SELECTED_SOUND = stringPreferencesKey("selected_sound")
         val ONBOARDING_COMPLETE = booleanPreferencesKey("onboarding_complete")
         val PARENT_PIN_HASH = intPreferencesKey("parent_pin_hash")
         val DICTEE_SEEDED = booleanPreferencesKey("dictee_seeded")
@@ -80,6 +82,20 @@ class DataStoreSettingsRepository @Inject constructor(@ApplicationContext privat
 
     override suspend fun setSelectedTheme(themeId: String) {
         context.dataStore.edit { it[Keys.SELECTED_THEME] = themeId }
+    }
+
+    override fun getSelectedEffect(): Flow<String> =
+        context.dataStore.data.map { it[Keys.SELECTED_EFFECT] ?: "effect_confetti" }
+
+    override suspend fun setSelectedEffect(effectId: String) {
+        context.dataStore.edit { it[Keys.SELECTED_EFFECT] = effectId }
+    }
+
+    override fun getSelectedSound(): Flow<String> =
+        context.dataStore.data.map { it[Keys.SELECTED_SOUND] ?: "sound_chime" }
+
+    override suspend fun setSelectedSound(soundId: String) {
+        context.dataStore.edit { it[Keys.SELECTED_SOUND] = soundId }
     }
 
     override fun isOnboardingComplete(): Flow<Boolean> =

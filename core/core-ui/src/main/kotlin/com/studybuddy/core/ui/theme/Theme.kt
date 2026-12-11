@@ -3,11 +3,20 @@ package com.studybuddy.core.ui.theme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+
+val LocalThemeConfig = staticCompositionLocalOf { ThemeConfig.Sunset }
+val LocalSelectedEffect = staticCompositionLocalOf { "effect_confetti" }
+val LocalSelectedSound = staticCompositionLocalOf { "sound_chime" }
+val LocalSoundEnabled = staticCompositionLocalOf { true }
 
 @Composable
 fun StudyBuddyTheme(
     themeConfig: ThemeConfig = ThemeConfig.Sunset,
     accessibilityConfig: AccessibilityConfig = AccessibilityConfig(),
+    selectedEffect: String = "effect_confetti",
+    selectedSound: String = "sound_chime",
+    soundEnabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val baseScheme = when (themeConfig) {
@@ -30,7 +39,13 @@ fun StudyBuddyTheme(
 
     val typography = studyBuddyTypography(dyslexiaFriendly = accessibilityConfig.dyslexiaMode)
 
-    CompositionLocalProvider(LocalAccessibilityConfig provides accessibilityConfig) {
+    CompositionLocalProvider(
+        LocalAccessibilityConfig provides accessibilityConfig,
+        LocalThemeConfig provides themeConfig,
+        LocalSelectedEffect provides selectedEffect,
+        LocalSelectedSound provides selectedSound,
+        LocalSoundEnabled provides soundEnabled,
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = typography,

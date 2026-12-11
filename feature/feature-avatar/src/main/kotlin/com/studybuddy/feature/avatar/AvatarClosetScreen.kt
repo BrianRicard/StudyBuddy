@@ -55,6 +55,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -81,14 +82,15 @@ import com.studybuddy.core.ui.R as CoreUiR
 import com.studybuddy.core.ui.adaptive.AdaptiveDimensDefaults
 import com.studybuddy.core.ui.adaptive.LayoutType
 import com.studybuddy.core.ui.adaptive.LocalLayoutType
+import com.studybuddy.core.ui.avatar.AvatarAccessoryDrawables
 import com.studybuddy.core.ui.avatar.AvatarCharacterRegistry
 import com.studybuddy.core.ui.components.AccessoryPreview
-import com.studybuddy.core.ui.components.AvatarComposite
 import com.studybuddy.core.ui.components.CharacterPreview
 import com.studybuddy.core.ui.components.LoadingState
 import com.studybuddy.core.ui.components.PointsBadge
 import com.studybuddy.core.ui.components.StudyBuddyButton
 import com.studybuddy.core.ui.components.StudyBuddyOutlinedButton
+import com.studybuddy.core.ui.components.ThemedAvatarStage
 import com.studybuddy.core.ui.modifier.animateItemAppearance
 import com.studybuddy.core.ui.modifier.bounceClick
 import com.studybuddy.core.ui.theme.PointsGold
@@ -208,9 +210,16 @@ private fun AvatarClosetContent(
                     onSelectTab = { onIntent(AvatarClosetIntent.SelectTab(it)) },
                 )
 
-                // Helpful notice when a character already has a built-in helmet/hat
+                // Helpful notice when a character already has built-in headgear or glasses
                 val spec = AvatarCharacterRegistry.getSpec(config.bodyId)
-                if (state.selectedTab == ClosetTab.HATS && !spec.attachmentPoints.supportsHat) {
+                val compatibilityHintRes = when {
+                    state.selectedTab == ClosetTab.HATS && !spec.attachmentPoints.supportsHat ->
+                        CoreUiR.string.avatar_hat_not_supported_hint
+                    state.selectedTab == ClosetTab.FACE && !spec.attachmentPoints.supportsEyewear ->
+                        CoreUiR.string.avatar_eyewear_not_supported_hint
+                    else -> null
+                }
+                if (compatibilityHintRes != null) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -228,7 +237,7 @@ private fun AvatarClosetContent(
                             modifier = Modifier.size(18.dp),
                         )
                         Text(
-                            text = stringResource(CoreUiR.string.avatar_hat_not_supported_hint),
+                            text = stringResource(compatibilityHintRes),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                         )
@@ -249,6 +258,7 @@ private fun AvatarClosetContent(
                         items = RewardCatalog.hats,
                         selectedItemId = config.hatId,
                         ownedItemIds = state.ownedItemIds,
+                        isIncompatible = { !it.id.endsWith("_none") && !spec.attachmentPoints.supportsHat },
                         onSelect = {
                             onIntent(AvatarClosetIntent.SelectAccessory(RewardCategory.HAT, it))
                         },
@@ -258,6 +268,9 @@ private fun AvatarClosetContent(
                         items = RewardCatalog.faceAccessories,
                         selectedItemId = config.faceId,
                         ownedItemIds = state.ownedItemIds,
+                        isIncompatible = {
+                            !spec.attachmentPoints.supportsEyewear && AvatarAccessoryDrawables.isEyewear(it.id)
+                        },
                         onSelect = {
                             onIntent(AvatarClosetIntent.SelectAccessory(RewardCategory.FACE, it))
                         },
@@ -286,10 +299,11 @@ private fun AvatarClosetContent(
         }
     }
 
-    // Purchase confirmation dialog
+    // Purchase confirmation dialog with live try-on preview
     state.showPurchaseDialog?.let { item ->
         PurchaseDialog(
             item = item,
+            currentConfig = config,
             errorMessage = state.purchaseError,
             onConfirm = { onIntent(AvatarClosetIntent.ConfirmPurchase) },
             onDismiss = { onIntent(AvatarClosetIntent.DismissPurchaseDialog) },
@@ -371,27 +385,13 @@ private fun AvatarPreviewSection(
         screenHeight * HERO_MAX_SCREEN_FRACTION,
     )
 
-    Box(
+    ThemedAvatarStage(
+        config = config,
+        avatarSize = heroSize,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f),
-                    ),
-                ),
-            )
-            .padding(vertical = 12.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        AvatarComposite(
-            config = config,
-            size = heroSize,
-        )
-    }
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+    )
 }
 
 // endregion
@@ -448,6 +448,7 @@ private fun AccessoryGrid(
     ownedItemIds: Set<String>,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
+    isIncompatible: (RewardItem) -> Boolean = { false },
 ) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = AdaptiveDimensDefaults.current().avatarCellMinSize),
@@ -464,6 +465,7 @@ private fun AccessoryGrid(
                 item = item,
                 isOwned = isOwned,
                 isSelected = isSelected,
+                isIncompatible = isIncompatible(item),
                 onClick = { onSelect(item.id) },
                 modifier = Modifier.animateItemAppearance(index),
             )
@@ -478,6 +480,7 @@ private fun AccessoryCard(
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    isIncompatible: Boolean = false,
 ) {
     val accent = MaterialTheme.colorScheme.primary
         .ensureContrastWith(MaterialTheme.colorScheme.surface, ACCENT_MIN_CONTRAST)
@@ -497,6 +500,7 @@ private fun AccessoryCard(
     Card(
         modifier = modifier
             .aspectRatio(0.85f)
+            .alpha(if (isIncompatible) INCOMPATIBLE_CARD_ALPHA else 1f)
             .semantics { selected = isSelected }
             .bounceClick(onClick),
         shape = MaterialTheme.shapes.medium,
@@ -852,10 +856,33 @@ private fun CostBadge(
 @Composable
 private fun PurchaseDialog(
     item: RewardItem,
+    currentConfig: AvatarConfig,
     errorMessage: String?,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val previewConfig = remember(currentConfig, item) {
+        when (item.category) {
+            RewardCategory.CHARACTER -> currentConfig.copy(bodyId = item.id.removePrefix("char_"))
+            RewardCategory.HAT -> currentConfig.copy(hatId = item.id)
+            RewardCategory.FACE -> currentConfig.copy(faceId = item.id)
+            RewardCategory.OUTFIT -> currentConfig.copy(outfitId = item.id)
+            RewardCategory.PET -> currentConfig.copy(petId = item.id)
+            else -> currentConfig
+        }
+    }
+
+    val currentSpec = AvatarCharacterRegistry.getSpec(currentConfig.bodyId).attachmentPoints
+    val incompatibleHintRes = when {
+        item.category == RewardCategory.HAT && !currentSpec.supportsHat ->
+            CoreUiR.string.avatar_hat_not_supported_hint
+        item.category == RewardCategory.FACE &&
+            !currentSpec.supportsEyewear &&
+            AvatarAccessoryDrawables.isEyewear(item.id) ->
+            CoreUiR.string.avatar_eyewear_not_supported_hint
+        else -> null
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -863,18 +890,26 @@ private fun PurchaseDialog(
         },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                when (item.category) {
-                    RewardCategory.CHARACTER -> CharacterPreview(
-                        characterId = item.id.removePrefix("char_"),
-                        size = 88.dp,
-                    )
-                    RewardCategory.HAT,
-                    RewardCategory.FACE,
-                    RewardCategory.OUTFIT,
-                    RewardCategory.PET,
-                    -> AccessoryPreview(
-                        itemId = item.id,
-                        size = 76.dp,
+                when {
+                    incompatibleHintRes != null -> {
+                        AccessoryPreview(itemId = item.id, size = 88.dp)
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = stringResource(incompatibleHintRes),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                    item.category == RewardCategory.CHARACTER ||
+                        item.category == RewardCategory.HAT ||
+                        item.category == RewardCategory.FACE ||
+                        item.category == RewardCategory.OUTFIT ||
+                        item.category == RewardCategory.PET -> ThemedAvatarStage(
+                        config = previewConfig,
+                        avatarSize = 118.dp,
+                        showTitleBadge = false,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                     else -> Text(
                         text = item.icon,
@@ -927,6 +962,7 @@ private fun PurchaseDialog(
 
 private const val CHARACTER_SIZE_FRACTION = 0.68f
 private const val HERO_MAX_SCREEN_FRACTION = 0.30f
+private const val INCOMPATIBLE_CARD_ALPHA = 0.55f
 private val SELECTION_RING_WIDTH = 2.5.dp
 private val SELECTION_RING_INSET = 3.dp
 private const val ACCENT_MIN_CONTRAST = 4.5f

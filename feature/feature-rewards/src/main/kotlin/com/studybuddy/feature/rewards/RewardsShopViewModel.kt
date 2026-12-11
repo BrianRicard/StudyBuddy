@@ -3,13 +3,17 @@ package com.studybuddy.feature.rewards
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.studybuddy.core.common.constants.AppConstants
+import com.studybuddy.core.domain.model.AvatarConfig
 import com.studybuddy.core.domain.model.AvatarTier
 import com.studybuddy.core.domain.model.RewardCatalog
 import com.studybuddy.core.domain.model.RewardItem
+import com.studybuddy.core.domain.repository.AvatarRepository
 import com.studybuddy.core.domain.repository.RewardsRepository
 import com.studybuddy.core.domain.repository.SettingsRepository
+import com.studybuddy.core.domain.usecase.avatar.EvaluateTitleUnlocksUseCase
 import com.studybuddy.core.domain.usecase.avatar.PurchaseItemUseCase
 import com.studybuddy.core.domain.usecase.avatar.PurchaseResult
+import com.studybuddy.core.domain.usecase.avatar.TitleProgress
 import com.studybuddy.core.domain.usecase.points.GetTotalPointsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -38,10 +42,15 @@ enum class RewardsTab {
 data class RewardsShopState(
     val selectedTab: RewardsTab = RewardsTab.AVATAR,
     val selectedTier: AvatarTier? = null,
+    val avatarConfig: AvatarConfig = AvatarConfig.default(),
     val ownedItemIds: Set<String> = emptySet(),
     val starBalance: Long = 0L,
     val activeTheme: String = "sunset",
+    val activeEffect: String = "effect_confetti",
+    val activeSound: String = "sound_chime",
     val equippedTitle: String? = null,
+    val titleProgress: Map<String, TitleProgress> = emptyMap(),
+    val previewEffectId: String? = null,
     val showPurchaseDialog: RewardItem? = null,
     val purchaseError: String? = null,
     val isLoading: Boolean = true,
@@ -57,6 +66,11 @@ sealed interface RewardsShopIntent {
     data object ConfirmPurchase : RewardsShopIntent
     data object DismissDialog : RewardsShopIntent
     data class ActivateTheme(val themeId: String) : RewardsShopIntent
+    data class ActivateEffect(val effectId: String) : RewardsShopIntent
+    data class PreviewEffect(val effectId: String) : RewardsShopIntent
+    data object DismissEffectPreview : RewardsShopIntent
+    data class ActivateSound(val soundId: String) : RewardsShopIntent
+    data class PreviewSound(val soundId: String) : RewardsShopIntent
     data class EquipTitle(val titleId: String) : RewardsShopIntent
 }
 
@@ -66,14 +80,17 @@ sealed interface RewardsShopIntent {
 sealed interface RewardsShopEffect {
     data class PurchaseSuccess(val itemName: String) : RewardsShopEffect
     data class ThemeChanged(val themeId: String) : RewardsShopEffect
+    data class PlaySound(val soundId: String) : RewardsShopEffect
 }
 
 @HiltViewModel
 class RewardsShopViewModel @Inject constructor(
     private val rewardsRepository: RewardsRepository,
     private val settingsRepository: SettingsRepository,
+    private val avatarRepository: AvatarRepository,
     private val purchaseItemUseCase: PurchaseItemUseCase,
     private val getTotalPointsUseCase: GetTotalPointsUseCase,
+    private val evaluateTitleUnlocksUseCase: EvaluateTitleUnlocksUseCase,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(RewardsShopState())
@@ -88,6 +105,10 @@ class RewardsShopViewModel @Inject constructor(
         observeOwnedRewards()
         observeStarBalance()
         observeSelectedTheme()
+        observeSelectedEffect()
+        observeSelectedSound()
+        observeAvatarConfig()
+        evaluateTitles()
     }
 
     fun onIntent(intent: RewardsShopIntent) {
@@ -98,6 +119,11 @@ class RewardsShopViewModel @Inject constructor(
             is RewardsShopIntent.ConfirmPurchase -> handleConfirmPurchase()
             is RewardsShopIntent.DismissDialog -> handleDismissDialog()
             is RewardsShopIntent.ActivateTheme -> handleActivateTheme(intent.themeId)
+            is RewardsShopIntent.ActivateEffect -> handleActivateEffect(intent.effectId)
+            is RewardsShopIntent.PreviewEffect -> handlePreviewEffect(intent.effectId)
+            is RewardsShopIntent.DismissEffectPreview -> _state.update { it.copy(previewEffectId = null) }
+            is RewardsShopIntent.ActivateSound -> handleActivateSound(intent.soundId)
+            is RewardsShopIntent.PreviewSound -> handlePreviewSound(intent.soundId)
             is RewardsShopIntent.EquipTitle -> handleEquipTitle(intent.titleId)
         }
     }
@@ -123,6 +149,52 @@ class RewardsShopViewModel @Inject constructor(
         viewModelScope.launch {
             settingsRepository.getSelectedTheme().collect { themeId ->
                 _state.update { it.copy(activeTheme = themeId) }
+            }
+        }
+    }
+
+    private fun observeSelectedEffect() {
+        viewModelScope.launch {
+            settingsRepository.getSelectedEffect().collect { effectId ->
+                _state.update { it.copy(activeEffect = effectId) }
+            }
+        }
+    }
+
+    private fun observeSelectedSound() {
+        viewModelScope.launch {
+            settingsRepository.getSelectedSound().collect { soundId ->
+                _state.update { it.copy(activeSound = soundId) }
+            }
+        }
+    }
+
+    private fun observeAvatarConfig() {
+        viewModelScope.launch {
+            avatarRepository.getAvatarConfig(profileId).collect { config ->
+                val resolved = config ?: AvatarConfig.default()
+                _state.update {
+                    it.copy(
+                        avatarConfig = resolved,
+                        equippedTitle = resolved.equippedTitle,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun evaluateTitles() {
+        viewModelScope.launch {
+            val progress = evaluateTitleUnlocksUseCase(profileId)
+            val unlockedTitleIds = progress.values
+                .filter { it.isUnlocked }
+                .map { it.titleId }
+                .toSet()
+            _state.update { current ->
+                current.copy(
+                    titleProgress = progress,
+                    ownedItemIds = current.ownedItemIds + unlockedTitleIds,
+                )
             }
         }
     }
@@ -171,7 +243,38 @@ class RewardsShopViewModel @Inject constructor(
         }
     }
 
+    private fun handleActivateEffect(effectId: String) {
+        viewModelScope.launch {
+            settingsRepository.setSelectedEffect(effectId)
+            _state.update { it.copy(activeEffect = effectId, previewEffectId = effectId) }
+        }
+    }
+
+    private fun handlePreviewEffect(effectId: String) {
+        _state.update { it.copy(previewEffectId = effectId) }
+    }
+
+    private fun handleActivateSound(soundId: String) {
+        viewModelScope.launch {
+            settingsRepository.setSelectedSound(soundId)
+            _state.update { it.copy(activeSound = soundId) }
+            _effects.emit(RewardsShopEffect.PlaySound(soundId))
+        }
+    }
+
+    private fun handlePreviewSound(soundId: String) {
+        viewModelScope.launch {
+            _effects.emit(RewardsShopEffect.PlaySound(soundId))
+        }
+    }
+
     private fun handleEquipTitle(titleId: String) {
-        _state.update { it.copy(equippedTitle = titleId) }
+        val currentConfig = _state.value.avatarConfig
+        val nextTitle = if (_state.value.equippedTitle == titleId) null else titleId
+        val updatedConfig = currentConfig.copy(equippedTitle = nextTitle)
+        _state.update { it.copy(avatarConfig = updatedConfig, equippedTitle = nextTitle) }
+        viewModelScope.launch {
+            avatarRepository.saveAvatarConfig(profileId = profileId, config = updatedConfig)
+        }
     }
 }

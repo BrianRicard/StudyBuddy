@@ -48,6 +48,12 @@ class MainActivity : AppCompatActivity() {
 
             val themeId by settingsRepository.getSelectedTheme()
                 .collectAsState(initial = "sunset")
+            val selectedEffect by settingsRepository.getSelectedEffect()
+                .collectAsState(initial = "effect_confetti")
+            val selectedSound by settingsRepository.getSelectedSound()
+                .collectAsState(initial = "sound_chime")
+            val soundEnabled by settingsRepository.isSoundEnabled()
+                .collectAsState(initial = true)
             val isOnboardingComplete by settingsRepository.isOnboardingComplete()
                 .collectAsState(initial = null)
             val locale by settingsRepository.getAppLocale()
@@ -94,6 +100,9 @@ class MainActivity : AppCompatActivity() {
                 StudyBuddyTheme(
                     themeConfig = themeConfig,
                     accessibilityConfig = accessibilityConfig,
+                    selectedEffect = selectedEffect,
+                    selectedSound = selectedSound,
+                    soundEnabled = soundEnabled,
                 ) {
                     // Wait for DataStore to load before deciding start destination
                     if (isOnboardingComplete == null) {

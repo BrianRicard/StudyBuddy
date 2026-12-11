@@ -1,5 +1,6 @@
 package com.studybuddy.feature.home
 
+import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
 import com.studybuddy.core.domain.model.AvatarConfig
 import com.studybuddy.core.domain.model.LearningMode
@@ -28,12 +29,14 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.Clock
@@ -49,6 +52,7 @@ import org.junit.jupiter.api.Test
 class HomeViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
+    private val createdViewModels = mutableListOf<HomeViewModel>()
 
     private val profileRepository: ProfileRepository = mockk()
     private val avatarRepository: AvatarRepository = mockk()
@@ -75,7 +79,23 @@ class HomeViewModelTest {
 
     @AfterEach
     fun tearDown() {
+        createdViewModels.forEach { it.viewModelScope.cancel() }
+        createdViewModels.clear()
         Dispatchers.resetMain()
+    }
+
+    /**
+     * Runs a test block and cancels every created [HomeViewModel.viewModelScope] before
+     * [runTest] tears down its scheduler, so `dayTicker`'s infinite midnight-rollover
+     * delay loop does not spin virtual time until OOM.
+     */
+    private fun runHomeTest(block: suspend TestScope.() -> Unit) = runTest {
+        try {
+            block()
+        } finally {
+            createdViewModels.forEach { it.viewModelScope.cancel() }
+            createdViewModels.clear()
+        }
     }
 
     private fun setupDefaultMocks(
@@ -115,7 +135,7 @@ class HomeViewModelTest {
         getTablesGarden = GetTablesGardenUseCase(mathFactsReviewRepository),
         getTodayPlan = GetTodayPlanUseCase(planRepository, pointsRepository),
         awardPlanBonus = AwardPlanBonusUseCase(pointsRepository),
-    )
+    ).also { createdViewModels.add(it) }
 
     @Test
     fun `initial state is loading`() {
@@ -125,10 +145,10 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `loads profile data from repositories`() = runTest {
+    fun `loads profile data from repositories`() = runHomeTest {
         setupDefaultMocks(totalPoints = 250L)
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
         val state = viewModel.state.value
         assertEquals("Test Kid", state.profileName)
@@ -137,10 +157,10 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `loads settings from repository`() = runTest {
+    fun `loads settings from repository`() = runHomeTest {
         setupDefaultMocks(locale = "fr", dailyGoal = 10)
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
         val state = viewModel.state.value
         assertEquals("fr", state.locale)
@@ -148,10 +168,10 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `daily progress is calculated correctly`() = runTest {
+    fun `daily progress is calculated correctly`() = runHomeTest {
         setupDefaultMocks(sessionsToday = 3, dailyGoal = 5)
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
         val state = viewModel.state.value
         assertEquals(3, state.sessionsToday)
@@ -160,19 +180,19 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `daily goal reached when sessions meet target`() = runTest {
+    fun `daily goal reached when sessions meet target`() = runHomeTest {
         setupDefaultMocks(sessionsToday = 5, dailyGoal = 5)
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
         assertTrue(viewModel.state.value.isDailyGoalReached)
     }
 
     @Test
-    fun `navigate intent emits correct effect`() = runTest {
+    fun `navigate intent emits correct effect`() = runHomeTest {
         setupDefaultMocks()
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
         viewModel.effects.test {
             viewModel.onIntent(HomeIntent.NavigateToDictee)
@@ -181,10 +201,10 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `navigate to math emits OpenMath effect`() = runTest {
+    fun `navigate to math emits OpenMath effect`() = runHomeTest {
         setupDefaultMocks()
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
         viewModel.effects.test {
             viewModel.onIntent(HomeIntent.NavigateToMath)
@@ -193,10 +213,10 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `navigate to poems emits OpenPoems effect`() = runTest {
+    fun `navigate to poems emits OpenPoems effect`() = runHomeTest {
         setupDefaultMocks()
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
         viewModel.effects.test {
             viewModel.onIntent(HomeIntent.NavigateToPoems)
@@ -205,10 +225,10 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `navigate to avatar emits OpenAvatar effect`() = runTest {
+    fun `navigate to avatar emits OpenAvatar effect`() = runHomeTest {
         setupDefaultMocks()
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
         viewModel.effects.test {
             viewModel.onIntent(HomeIntent.NavigateToAvatar)
@@ -217,7 +237,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `buildGreetingResId returns a valid greeting resource ID`() = runTest {
+    fun `buildGreetingResId returns a valid greeting resource ID`() = runHomeTest {
         setupDefaultMocks()
         val viewModel = createViewModel()
 
@@ -233,7 +253,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `calculateDayStreak returns 0 for empty events`() = runTest {
+    fun `calculateDayStreak returns 0 for empty events`() = runHomeTest {
         setupDefaultMocks()
         val viewModel = createViewModel()
 
@@ -245,7 +265,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `recent activities limited to 5 items`() = runTest {
+    fun `recent activities limited to 5 items`() = runHomeTest {
         val now = Clock.System.now()
         val events = PointSource.entries.flatMapIndexed { index, source ->
             (1..3).map { i ->
@@ -254,13 +274,13 @@ class HomeViewModelTest {
         }
         setupDefaultMocks(pointEvents = events)
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
         assertTrue(viewModel.state.value.recentActivities.size <= 5)
     }
 
     @Test
-    fun `one drill session cannot fill the list`() = runTest {
+    fun `one drill session cannot fill the list`() = runHomeTest {
         // Several drills award per card, so ten conjugation events are one session.
         // Without de-duplication they would hide every other mode.
         val now = Clock.System.now()
@@ -270,21 +290,21 @@ class HomeViewModelTest {
 
         setupDefaultMocks(pointEvents = events)
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
         val sources = viewModel.state.value.recentActivities.map { it.source }
         assertEquals(listOf(PointSource.CONJUGATION, PointSource.DICTEE), sources)
     }
 
     @Test
-    fun `every points source is named, never left as a bare Activity`() = runTest {
+    fun `every points source is named, never left as a bare Activity`() = runHomeTest {
         val now = Clock.System.now()
         val events = PointSource.entries.mapIndexed { index, source ->
             pointEvent(source, points = 10, minutesAgo = index + 1, now = now)
         }
         setupDefaultMocks(pointEvents = events)
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
         val named = viewModel.state.value.recentActivities
         assertTrue(named.isNotEmpty())
@@ -309,7 +329,7 @@ class HomeViewModelTest {
     )
 
     @Test
-    fun `sessionsToday uses session count not points sum`() = runTest {
+    fun `sessionsToday uses session count not points sum`() = runHomeTest {
         // Regression: sessionsToday must reflect the number of sessions (getSessionsToday),
         // not the total points earned today (getPointsToday).
         // After 1 session worth 300 points, sessionsToday should be 1, not 300.
@@ -341,7 +361,7 @@ class HomeViewModelTest {
         every { mathFactsReviewRepository.getReviews(profile.id) } returns flowOf(emptyList())
 
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
         val state = viewModel.state.value
         // sessionsToday should be 1 (session count), NOT 300 (points sum)
@@ -351,7 +371,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `counts distinct atelier verbs to water for the home nudge`() = runTest {
+    fun `counts distinct atelier verbs to water for the home nudge`() = runHomeTest {
         setupDefaultMocks(
             atelierReviews = listOf(
                 atelierReview("etre", ConjugationPerson.JE),
@@ -360,22 +380,22 @@ class HomeViewModelTest {
             ),
         )
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
         assertEquals(2, viewModel.state.value.atelierDueVerbs)
     }
 
     @Test
-    fun `no due atelier cards means no nudge`() = runTest {
+    fun `no due atelier cards means no nudge`() = runHomeTest {
         setupDefaultMocks()
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
         assertEquals(0, viewModel.state.value.atelierDueVerbs)
     }
 
     @Test
-    fun `counts distinct due tables for the speed math nudge`() = runTest {
+    fun `counts distinct due tables for the speed math nudge`() = runHomeTest {
         setupDefaultMocks(
             mathFactReviews = listOf(
                 mathFactReview(2, 3),
@@ -384,22 +404,22 @@ class HomeViewModelTest {
             ),
         )
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
         assertEquals(2, viewModel.state.value.tablesDue)
     }
 
     @Test
-    fun `no due tables means the plain speed math subtitle`() = runTest {
+    fun `no due tables means the plain speed math subtitle`() = runHomeTest {
         setupDefaultMocks()
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
         assertEquals(0, viewModel.state.value.tablesDue)
     }
 
     @Test
-    fun `a garden emission must not revert settings written elsewhere`() = runTest {
+    fun `a garden emission must not revert settings written elsewhere`() = runHomeTest {
         // The garden is collected separately: folding it into observeProfile
         // replayed a cached state snapshot and clobbered the daily goal.
         val goal = MutableStateFlow(5)
@@ -409,25 +429,25 @@ class HomeViewModelTest {
         every { mathFactsReviewRepository.getReviews(testProfile.id) } returns facts
 
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
         goal.value = 9
-        advanceUntilIdle()
+        runCurrent()
         // A drill finishing re-emits the garden — the goal must survive it.
         facts.value = listOf(mathFactReview(2, 3))
-        advanceUntilIdle()
+        runCurrent()
 
         assertEquals(9, viewModel.state.value.dailyGoal)
         assertEquals(1, viewModel.state.value.tablesDue)
     }
 
     @Test
-    fun `home finishes loading even if the tables garden never emits`() = runTest {
+    fun `home finishes loading even if the tables garden never emits`() = runHomeTest {
         setupDefaultMocks()
         every { mathFactsReviewRepository.getReviews(testProfile.id) } returns emptyFlow()
 
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
         assertFalse(viewModel.state.value.isLoading)
         assertEquals(0, viewModel.state.value.tablesDue)

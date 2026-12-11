@@ -1,8 +1,8 @@
 package com.studybuddy.feature.rewards
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -28,10 +28,11 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Checkroom
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -40,6 +41,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -48,6 +50,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,7 +60,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -70,30 +72,33 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.studybuddy.core.domain.model.AvatarConfig
 import com.studybuddy.core.domain.model.AvatarTier
 import com.studybuddy.core.domain.model.RewardCatalog
 import com.studybuddy.core.domain.model.RewardCategory
 import com.studybuddy.core.domain.model.RewardItem
+import com.studybuddy.core.domain.usecase.avatar.TitleProgress
 import com.studybuddy.core.ui.R as CoreUiR
 import com.studybuddy.core.ui.adaptive.AdaptiveDimensDefaults
+import com.studybuddy.core.ui.animation.CelebrationOverlay
+import com.studybuddy.core.ui.avatar.AvatarAccessoryDrawables
+import com.studybuddy.core.ui.avatar.AvatarCharacterRegistry
 import com.studybuddy.core.ui.components.AccessoryPreview
+import com.studybuddy.core.ui.components.AvatarTitleBadge
 import com.studybuddy.core.ui.components.CharacterPreview
 import com.studybuddy.core.ui.components.LoadingState
 import com.studybuddy.core.ui.components.PointsBadge
 import com.studybuddy.core.ui.components.StudyBuddyButton
 import com.studybuddy.core.ui.components.StudyBuddyOutlinedButton
+import com.studybuddy.core.ui.components.ThemeScenicBanner
+import com.studybuddy.core.ui.components.ThemedAvatarStage
 import com.studybuddy.core.ui.modifier.animateItemAppearance
 import com.studybuddy.core.ui.modifier.bounceClick
-import com.studybuddy.core.ui.theme.ArcticColorScheme
-import com.studybuddy.core.ui.theme.CandyColorScheme
+import com.studybuddy.core.ui.sound.SoundEffectPlayer
 import com.studybuddy.core.ui.theme.CorrectGreen
-import com.studybuddy.core.ui.theme.ForestColorScheme
-import com.studybuddy.core.ui.theme.GalaxyColorScheme
-import com.studybuddy.core.ui.theme.MapleColorScheme
-import com.studybuddy.core.ui.theme.OceanColorScheme
 import com.studybuddy.core.ui.theme.PointsGold
 import com.studybuddy.core.ui.theme.StudyBuddyTheme
-import com.studybuddy.core.ui.theme.SunsetColorScheme
+import com.studybuddy.core.ui.theme.ThemeConfig
 import kotlinx.coroutines.launch
 
 @Composable
@@ -112,7 +117,10 @@ fun RewardsShopScreen(
                     snackbarHostState.showSnackbar("Unlocked ${effect.itemName}!")
                 }
                 is RewardsShopEffect.ThemeChanged -> {
-                    // Theme change handled globally
+                    // Theme change handled globally via StudyBuddyTheme
+                }
+                is RewardsShopEffect.PlaySound -> {
+                    SoundEffectPlayer.play(effect.soundId)
                 }
             }
         }
@@ -156,106 +164,126 @@ private fun RewardsShopContent(
         }
     }
 
-    Scaffold(
-        modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(CoreUiR.string.rewards_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(CoreUiR.string.navigate_back),
-                        )
-                    }
-                },
-                actions = {
-                    FilledTonalButton(
-                        onClick = onNavigateToAvatar,
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                        modifier = Modifier.padding(end = 6.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Checkroom,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = stringResource(CoreUiR.string.rewards_closet_shortcut),
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    }
-                    PointsBadge(
-                        points = state.starBalance,
-                        modifier = Modifier.padding(end = 12.dp),
-                    )
-                },
-            )
-        },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-    ) { padding ->
-        if (state.isLoading) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-            ) {
-                LoadingState()
-            }
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-            ) {
-                RewardsTabBar(
-                    selectedTab = state.selectedTab,
-                    onTabSelected = { tab ->
-                        onIntent(RewardsShopIntent.SelectTab(tab))
-                        coroutineScope.launch {
-                            pagerState.animateScrollToPage(tab.ordinal)
+    Box(modifier = modifier.fillMaxSize()) {
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = {
+                TopAppBar(
+                    title = { Text(stringResource(CoreUiR.string.rewards_title)) },
+                    navigationIcon = {
+                        IconButton(onClick = onNavigateBack) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(CoreUiR.string.navigate_back),
+                            )
                         }
                     },
+                    actions = {
+                        FilledTonalButton(
+                            onClick = onNavigateToAvatar,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(end = 6.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Checkroom,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = stringResource(CoreUiR.string.rewards_closet_shortcut),
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
+                        PointsBadge(
+                            points = state.starBalance,
+                            modifier = Modifier.padding(end = 12.dp),
+                        )
+                    },
                 )
+            },
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        ) { padding ->
+            if (state.isLoading) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding),
+                ) {
+                    LoadingState()
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding),
+                ) {
+                    RewardsTabBar(
+                        selectedTab = state.selectedTab,
+                        onTabSelected = { tab ->
+                            onIntent(RewardsShopIntent.SelectTab(tab))
+                            coroutineScope.launch {
+                                pagerState.animateScrollToPage(tab.ordinal)
+                            }
+                        },
+                    )
 
-                HorizontalPager(
-                    state = pagerState,
-                    modifier = Modifier.weight(1f),
-                ) { page ->
-                    when (RewardsTab.entries[page]) {
-                        RewardsTab.AVATAR -> AvatarTabContent(
-                            ownedItemIds = state.ownedItemIds,
-                            selectedTier = state.selectedTier,
-                            onSelectTier = { onIntent(RewardsShopIntent.SelectTier(it)) },
-                            onPurchase = { onIntent(RewardsShopIntent.RequestPurchase(it)) },
-                        )
-                        RewardsTab.THEMES -> ThemesTabContent(
-                            ownedItemIds = state.ownedItemIds,
-                            activeTheme = state.activeTheme,
-                            onActivate = { onIntent(RewardsShopIntent.ActivateTheme(it)) },
-                            onPurchase = { onIntent(RewardsShopIntent.RequestPurchase(it)) },
-                        )
-                        RewardsTab.EFFECTS -> EffectsTabContent(
-                            ownedItemIds = state.ownedItemIds,
-                            onPurchase = { onIntent(RewardsShopIntent.RequestPurchase(it)) },
-                        )
-                        RewardsTab.TITLES -> TitlesTabContent(
-                            ownedItemIds = state.ownedItemIds,
-                            equippedTitle = state.equippedTitle,
-                            onEquip = { onIntent(RewardsShopIntent.EquipTitle(it)) },
-                        )
+                    HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier.weight(1f),
+                    ) { page ->
+                        when (RewardsTab.entries[page]) {
+                            RewardsTab.AVATAR -> AvatarTabContent(
+                                ownedItemIds = state.ownedItemIds,
+                                selectedTier = state.selectedTier,
+                                onSelectTier = { onIntent(RewardsShopIntent.SelectTier(it)) },
+                                onPurchase = { onIntent(RewardsShopIntent.RequestPurchase(it)) },
+                            )
+                            RewardsTab.THEMES -> ThemesTabContent(
+                                avatarConfig = state.avatarConfig,
+                                ownedItemIds = state.ownedItemIds,
+                                activeTheme = state.activeTheme,
+                                onActivate = { onIntent(RewardsShopIntent.ActivateTheme(it)) },
+                                onPurchase = { onIntent(RewardsShopIntent.RequestPurchase(it)) },
+                            )
+                            RewardsTab.EFFECTS -> EffectsTabContent(
+                                ownedItemIds = state.ownedItemIds,
+                                activeEffect = state.activeEffect,
+                                activeSound = state.activeSound,
+                                onActivateEffect = { onIntent(RewardsShopIntent.ActivateEffect(it)) },
+                                onPreviewEffect = { onIntent(RewardsShopIntent.PreviewEffect(it)) },
+                                onActivateSound = { onIntent(RewardsShopIntent.ActivateSound(it)) },
+                                onPreviewSound = { onIntent(RewardsShopIntent.PreviewSound(it)) },
+                                onPurchase = { onIntent(RewardsShopIntent.RequestPurchase(it)) },
+                            )
+                            RewardsTab.TITLES -> TitlesTabContent(
+                                avatarConfig = state.avatarConfig,
+                                ownedItemIds = state.ownedItemIds,
+                                equippedTitle = state.equippedTitle,
+                                titleProgress = state.titleProgress,
+                                onEquip = { onIntent(RewardsShopIntent.EquipTitle(it)) },
+                            )
+                        }
                     }
                 }
             }
         }
+
+        // Full-screen live celebration effect preview
+        CelebrationOverlay(
+            visible = state.previewEffectId != null,
+            effectId = state.previewEffectId ?: state.activeEffect,
+            playSound = false,
+            onDismiss = { onIntent(RewardsShopIntent.DismissEffectPreview) },
+        )
     }
 
     state.showPurchaseDialog?.let { item ->
         PurchaseConfirmDialog(
             item = item,
+            avatarConfig = state.avatarConfig,
             errorMessage = state.purchaseError,
+            onPreviewSound = { onIntent(RewardsShopIntent.PreviewSound(it)) },
             onConfirm = { onIntent(RewardsShopIntent.ConfirmPurchase) },
             onDismiss = { onIntent(RewardsShopIntent.DismissDialog) },
         )
@@ -429,7 +457,6 @@ private fun AvatarItemCard(
     onPurchase: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val tierColor = tierColor(item.tier)
     Card(
         modifier = modifier
             .aspectRatio(0.85f)
@@ -536,7 +563,7 @@ private fun FilterChipItem(
         modifier = modifier.bounceClick(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         color = if (selected) color.copy(alpha = 0.2f) else Color.Transparent,
-        border = androidx.compose.foundation.BorderStroke(
+        border = BorderStroke(
             width = 1.dp,
             color = if (selected) color else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
         ),
@@ -585,6 +612,7 @@ private fun tierColor(tier: AvatarTier): Color = when (tier) {
 
 @Composable
 private fun ThemesTabContent(
+    avatarConfig: AvatarConfig,
     ownedItemIds: Set<String>,
     activeTheme: String,
     onActivate: (String) -> Unit,
@@ -600,11 +628,11 @@ private fun ThemesTabContent(
             val themeId = theme.id.removePrefix("theme_")
             val isOwned = theme.id in ownedItemIds
             val isActive = themeId.equals(activeTheme, ignoreCase = true)
-            val gradientColors = getThemePreviewColors(themeId)
 
             ThemeCard(
                 theme = theme,
-                gradientColors = gradientColors,
+                themeConfig = ThemeConfig.fromId(themeId),
+                avatarConfig = avatarConfig,
                 isOwned = isOwned,
                 isActive = isActive,
                 onActivate = { onActivate(themeId) },
@@ -618,7 +646,8 @@ private fun ThemesTabContent(
 @Composable
 private fun ThemeCard(
     theme: RewardItem,
-    gradientColors: List<Color>,
+    themeConfig: ThemeConfig,
+    avatarConfig: AvatarConfig,
     isOwned: Boolean,
     isActive: Boolean,
     onActivate: () -> Unit,
@@ -630,7 +659,7 @@ private fun ThemeCard(
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(
             containerColor = if (isActive) {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
             } else {
                 MaterialTheme.colorScheme.surface
             },
@@ -640,14 +669,10 @@ private fun ThemeCard(
         ),
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(
-                        brush = Brush.horizontalGradient(gradientColors),
-                    ),
+            ThemeScenicBanner(
+                themeConfig = themeConfig,
+                avatarConfig = avatarConfig,
+                height = 96.dp,
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -723,49 +748,6 @@ private fun ActiveBadge(modifier: Modifier = Modifier) {
     }
 }
 
-private fun getThemePreviewColors(themeId: String): List<Color> = when (themeId.lowercase()) {
-    "sunset" -> listOf(
-        SunsetColorScheme.primary,
-        SunsetColorScheme.secondary,
-        SunsetColorScheme.tertiary,
-    )
-    "ocean" -> listOf(
-        OceanColorScheme.primary,
-        OceanColorScheme.secondary,
-        OceanColorScheme.tertiary,
-    )
-    "forest" -> listOf(
-        ForestColorScheme.primary,
-        ForestColorScheme.secondary,
-        ForestColorScheme.tertiary,
-    )
-    "galaxy" -> listOf(
-        GalaxyColorScheme.primary,
-        GalaxyColorScheme.secondary,
-        GalaxyColorScheme.tertiary,
-    )
-    "candy" -> listOf(
-        CandyColorScheme.primary,
-        CandyColorScheme.secondary,
-        CandyColorScheme.tertiary,
-    )
-    "arctic" -> listOf(
-        ArcticColorScheme.primary,
-        ArcticColorScheme.secondary,
-        ArcticColorScheme.tertiary,
-    )
-    "maple" -> listOf(
-        MapleColorScheme.primary,
-        MapleColorScheme.secondary,
-        MapleColorScheme.tertiary,
-    )
-    else -> listOf(
-        SunsetColorScheme.primary,
-        SunsetColorScheme.secondary,
-        SunsetColorScheme.tertiary,
-    )
-}
-
 // endregion
 
 // region Effects Tab
@@ -773,13 +755,19 @@ private fun getThemePreviewColors(themeId: String): List<Color> = when (themeId.
 @Composable
 private fun EffectsTabContent(
     ownedItemIds: Set<String>,
+    activeEffect: String,
+    activeSound: String,
+    onActivateEffect: (String) -> Unit,
+    onPreviewEffect: (String) -> Unit,
+    onActivateSound: (String) -> Unit,
+    onPreviewSound: (String) -> Unit,
     onPurchase: (RewardItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(all = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
             Text(
@@ -790,25 +778,27 @@ private fun EffectsTabContent(
             )
         }
 
-        // Celebrations grid rendered as pairs of rows inside the LazyColumn
-        val celebrationItems = RewardCatalog.effects
-        val chunkedCelebrations = celebrationItems.chunked(2)
+        val chunkedCelebrations = RewardCatalog.effects.chunked(2)
         itemsIndexed(items = chunkedCelebrations) { index, rowItems ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .animateItemAppearance(index),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 rowItems.forEach { effect ->
+                    val isOwned = effect.id in ownedItemIds
+                    val isActive = effect.id == activeEffect
                     EffectCard(
                         item = effect,
-                        isOwned = effect.id in ownedItemIds,
+                        isOwned = isOwned,
+                        isActive = isActive,
+                        onActivate = { onActivateEffect(effect.id) },
+                        onPreview = { onPreviewEffect(effect.id) },
                         onPurchase = { onPurchase(effect) },
                         modifier = Modifier.weight(1f),
                     )
                 }
-                // Fill remaining space if odd number of items
                 if (rowItems.size < 2) {
                     Spacer(modifier = Modifier.weight(1f))
                 }
@@ -829,6 +819,9 @@ private fun EffectsTabContent(
             SoundCard(
                 item = sound,
                 isOwned = sound.id in ownedItemIds,
+                isActive = sound.id == activeSound,
+                onActivate = { onActivateSound(sound.id) },
+                onPreview = { onPreviewSound(sound.id) },
                 onPurchase = { onPurchase(sound) },
                 modifier = Modifier.animateItemAppearance(index),
             )
@@ -840,24 +833,36 @@ private fun EffectsTabContent(
 private fun EffectCard(
     item: RewardItem,
     isOwned: Boolean,
+    isActive: Boolean,
+    onActivate: () -> Unit,
+    onPreview: () -> Unit,
     onPurchase: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Card(
-        onClick = { if (!isOwned && item.cost > 0) onPurchase() },
+        onClick = {
+            when {
+                isActive -> onPreview()
+                isOwned -> onActivate()
+                item.cost > 0 -> onPurchase()
+            }
+        },
         modifier = modifier,
         shape = MaterialTheme.shapes.medium,
+        border = if (isActive) BorderStroke(1.5.dp, CorrectGreen) else null,
         colors = CardDefaults.cardColors(
-            containerColor = if (isOwned) {
-                CorrectGreen.copy(alpha = 0.08f)
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            containerColor = when {
+                isActive -> CorrectGreen.copy(alpha = 0.12f)
+                isOwned -> MaterialTheme.colorScheme.surface
+                else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
             },
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isActive) 4.dp else 2.dp),
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
@@ -868,7 +873,7 @@ private fun EffectCard(
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = item.name,
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
@@ -884,15 +889,50 @@ private fun EffectCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Spacer(modifier = Modifier.height(4.dp))
-            if (isOwned) {
-                OwnedBadge()
-            } else {
-                if (item.tier != AvatarTier.STARTER) {
-                    TierBadge(tier = item.tier)
-                    Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(
+                    modifier = Modifier.bounceClick(onClick = onPreview),
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.PlayArrow,
+                            contentDescription = stringResource(CoreUiR.string.rewards_preview),
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Text(
+                            text = stringResource(CoreUiR.string.rewards_preview),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
+                    }
                 }
-                CostChip(cost = item.cost)
+                when {
+                    isActive -> ActiveBadge()
+                    isOwned -> Surface(
+                        modifier = Modifier.bounceClick(onClick = onActivate),
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                    ) {
+                        Text(
+                            text = stringResource(CoreUiR.string.rewards_equip),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
+                    }
+                    else -> CostChip(cost = item.cost)
+                }
             }
         }
     }
@@ -902,33 +942,43 @@ private fun EffectCard(
 private fun SoundCard(
     item: RewardItem,
     isOwned: Boolean,
+    isActive: Boolean,
+    onActivate: () -> Unit,
+    onPreview: () -> Unit,
     onPurchase: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Card(
-        onClick = { if (!isOwned && item.cost > 0) onPurchase() },
+        onClick = {
+            when {
+                isActive -> onPreview()
+                isOwned -> onActivate()
+                item.cost > 0 -> onPurchase()
+            }
+        },
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
+        border = if (isActive) BorderStroke(1.5.dp, CorrectGreen) else null,
         colors = CardDefaults.cardColors(
-            containerColor = if (isOwned) {
-                CorrectGreen.copy(alpha = 0.08f)
-            } else {
-                MaterialTheme.colorScheme.surface
+            containerColor = when {
+                isActive -> CorrectGreen.copy(alpha = 0.12f)
+                isOwned -> MaterialTheme.colorScheme.surface
+                else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
             },
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isActive) 4.dp else 2.dp),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = item.icon,
-                fontSize = 28.sp,
+                fontSize = 26.sp,
             )
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = item.name,
@@ -943,11 +993,21 @@ private fun SoundCard(
                     )
                 }
             }
-            Spacer(modifier = Modifier.width(8.dp))
-            if (isOwned) {
-                OwnedBadge()
-            } else {
-                CostChip(cost = item.cost)
+            IconButton(onClick = onPreview) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                    contentDescription = stringResource(CoreUiR.string.rewards_preview),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+            Spacer(modifier = Modifier.width(4.dp))
+            when {
+                isActive -> ActiveBadge()
+                isOwned -> StudyBuddyOutlinedButton(
+                    text = stringResource(CoreUiR.string.rewards_equip),
+                    onClick = onActivate,
+                )
+                else -> CostChip(cost = item.cost)
             }
         }
     }
@@ -959,8 +1019,10 @@ private fun SoundCard(
 
 @Composable
 private fun TitlesTabContent(
+    avatarConfig: AvatarConfig,
     ownedItemIds: Set<String>,
     equippedTitle: String?,
+    titleProgress: Map<String, TitleProgress>,
     onEquip: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -969,12 +1031,21 @@ private fun TitlesTabContent(
         contentPadding = PaddingValues(all = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        item {
+            ThemedAvatarStage(
+                config = avatarConfig.copy(equippedTitle = equippedTitle),
+                avatarSize = 112.dp,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         itemsIndexed(items = RewardCatalog.titles, key = { _, it -> it.id }) { index, title ->
-            val isUnlocked = title.id in ownedItemIds
+            val progress = titleProgress[title.id]
+            val isUnlocked = title.id in ownedItemIds || progress?.isUnlocked == true
             val isEquipped = title.id == equippedTitle
 
             TitleCard(
                 title = title,
+                progress = progress,
                 isUnlocked = isUnlocked,
                 isEquipped = isEquipped,
                 onEquip = { onEquip(title.id) },
@@ -987,6 +1058,7 @@ private fun TitlesTabContent(
 @Composable
 private fun TitleCard(
     title: RewardItem,
+    progress: TitleProgress?,
     isUnlocked: Boolean,
     isEquipped: Boolean,
     onEquip: () -> Unit,
@@ -995,85 +1067,117 @@ private fun TitleCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
+        border = if (isEquipped) BorderStroke(1.5.dp, CorrectGreen) else null,
         colors = CardDefaults.cardColors(
             containerColor = when {
-                isEquipped -> CorrectGreen.copy(alpha = 0.1f)
+                isEquipped -> CorrectGreen.copy(alpha = 0.10f)
                 isUnlocked -> MaterialTheme.colorScheme.surface
-                else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
             },
         ),
         elevation = CardDefaults.cardElevation(
             defaultElevation = if (isEquipped) 4.dp else 2.dp,
         ),
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = title.icon,
-                fontSize = 28.sp,
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
-                    text = title.name,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isUnlocked) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else {
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                    },
+                    text = title.icon,
+                    fontSize = 28.sp,
                 )
-                title.description?.let { desc ->
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = desc,
-                        style = MaterialTheme.typography.bodySmall,
+                        text = title.name,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isUnlocked) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+                        },
+                    )
+                    title.description?.let { desc ->
+                        Text(
+                            text = desc,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                when {
+                    isEquipped -> {
+                        Surface(
+                            modifier = Modifier.bounceClick(onClick = onEquip),
+                            shape = MaterialTheme.shapes.small,
+                            color = CorrectGreen.copy(alpha = 0.15f),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Check,
+                                    contentDescription = stringResource(CoreUiR.string.rewards_unequip),
+                                    tint = CorrectGreen,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = stringResource(CoreUiR.string.rewards_equipped),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = CorrectGreen,
+                                )
+                            }
+                        }
+                    }
+                    isUnlocked -> {
+                        StudyBuddyOutlinedButton(
+                            text = stringResource(CoreUiR.string.rewards_equip),
+                            onClick = onEquip,
+                        )
+                    }
+                    else -> {
+                        LockedBadge()
+                    }
+                }
+            }
+
+            if (!isUnlocked && progress != null && progress.target > 0) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    LinearProgressIndicator(
+                        progress = { progress.progressFraction },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(50)),
+                    )
+                    Text(
+                        text = stringResource(
+                            CoreUiR.string.rewards_title_progress,
+                            progress.current,
+                            progress.target,
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            when {
-                isEquipped -> {
-                    Surface(
-                        shape = MaterialTheme.shapes.small,
-                        color = CorrectGreen.copy(alpha = 0.15f),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(
-                                horizontal = 12.dp,
-                                vertical = 6.dp,
-                            ),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Check,
-                                contentDescription = null,
-                                tint = CorrectGreen,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = stringResource(CoreUiR.string.rewards_equipped),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = CorrectGreen,
-                            )
-                        }
-                    }
-                }
-                isUnlocked -> {
-                    StudyBuddyOutlinedButton(
-                        text = stringResource(CoreUiR.string.rewards_equip),
-                        onClick = onEquip,
-                    )
-                }
-                else -> {
-                    LockedBadge()
-                }
+            } else if (isUnlocked) {
+                Spacer(modifier = Modifier.height(6.dp))
+                AvatarTitleBadge(titleId = title.id, compact = true)
             }
         }
     }
@@ -1169,15 +1273,39 @@ private fun CostChip(
 
 // endregion
 
-// region Purchase Dialog
+// region Purchase Dialog with Live Try-On Preview
 
 @Composable
 private fun PurchaseConfirmDialog(
     item: RewardItem,
+    avatarConfig: AvatarConfig,
     errorMessage: String?,
+    onPreviewSound: (String) -> Unit,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val previewConfig = remember(avatarConfig, item) {
+        when (item.category) {
+            RewardCategory.CHARACTER -> avatarConfig.copy(bodyId = item.id.removePrefix("char_"))
+            RewardCategory.HAT -> avatarConfig.copy(hatId = item.id)
+            RewardCategory.FACE -> avatarConfig.copy(faceId = item.id)
+            RewardCategory.OUTFIT -> avatarConfig.copy(outfitId = item.id)
+            RewardCategory.PET -> avatarConfig.copy(petId = item.id)
+            else -> avatarConfig
+        }
+    }
+
+    val currentSpec = AvatarCharacterRegistry.getSpec(avatarConfig.bodyId).attachmentPoints
+    val incompatibleHintRes = when {
+        item.category == RewardCategory.HAT && !currentSpec.supportsHat ->
+            CoreUiR.string.avatar_hat_not_supported_hint
+        item.category == RewardCategory.FACE &&
+            !currentSpec.supportsEyewear &&
+            AvatarAccessoryDrawables.isEyewear(item.id) ->
+            CoreUiR.string.avatar_eyewear_not_supported_hint
+        else -> null
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -1185,25 +1313,63 @@ private fun PurchaseConfirmDialog(
         },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                when (item.category) {
-                    RewardCategory.CHARACTER -> CharacterPreview(
-                        characterId = item.id.removePrefix("char_"),
-                        size = 88.dp,
-                    )
-                    RewardCategory.HAT,
-                    RewardCategory.FACE,
-                    RewardCategory.OUTFIT,
-                    RewardCategory.PET,
-                    -> AccessoryPreview(
-                        itemId = item.id,
-                        size = 76.dp,
-                    )
-                    else -> Icon(
-                        imageVector = Icons.Rounded.AutoAwesome,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(48.dp),
-                    )
+                when {
+                    incompatibleHintRes != null -> {
+                        AccessoryPreview(itemId = item.id, size = 88.dp)
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = stringResource(incompatibleHintRes),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                    item.category == RewardCategory.CHARACTER ||
+                        item.category == RewardCategory.HAT ||
+                        item.category == RewardCategory.FACE ||
+                        item.category == RewardCategory.OUTFIT ||
+                        item.category == RewardCategory.PET -> {
+                        ThemedAvatarStage(
+                            config = previewConfig,
+                            avatarSize = 118.dp,
+                            showTitleBadge = false,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    item.category == RewardCategory.THEME -> {
+                        ThemedAvatarStage(
+                            config = avatarConfig,
+                            avatarSize = 118.dp,
+                            themeConfig = ThemeConfig.fromId(item.id),
+                            showTitleBadge = false,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    item.category == RewardCategory.EFFECT -> {
+                        ThemedAvatarStage(
+                            config = avatarConfig,
+                            avatarSize = 118.dp,
+                            effectId = item.id,
+                            showTitleBadge = false,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    item.category == RewardCategory.SOUND -> {
+                        Text(text = item.icon, fontSize = 48.sp)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        TextButton(onClick = { onPreviewSound(item.id) }) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(text = stringResource(CoreUiR.string.rewards_preview))
+                        }
+                    }
+                    else -> {
+                        Text(text = item.icon, fontSize = 48.sp)
+                    }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
@@ -1301,6 +1467,8 @@ private fun RewardsShopEffectsTabPreview() {
                 ),
                 starBalance = 200L,
                 activeTheme = "sunset",
+                activeEffect = "effect_fireworks",
+                activeSound = "sound_fanfare",
                 isLoading = false,
             ),
             onIntent = {},
@@ -1319,19 +1487,12 @@ private fun RewardsShopTitlesTabPreview() {
                 starBalance = 150L,
                 activeTheme = "sunset",
                 equippedTitle = "title_rising_star",
+                titleProgress = mapOf(
+                    "title_rising_star" to TitleProgress("title_rising_star", 100, 100, true),
+                    "title_word_wizard" to TitleProgress("title_word_wizard", 12, 25, false),
+                ),
                 isLoading = false,
             ),
-            onIntent = {},
-        )
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun RewardsShopLoadingPreview() {
-    StudyBuddyTheme {
-        RewardsShopContent(
-            state = RewardsShopState(isLoading = true),
             onIntent = {},
         )
     }
@@ -1347,30 +1508,12 @@ private fun PurchaseDialogPreview() {
                 category = RewardCategory.THEME,
                 name = "Galaxy",
                 icon = "\uD83C\uDF0C",
-                cost = 150,
+                cost = 350,
                 description = "Dark purple cosmos",
             ),
+            avatarConfig = AvatarConfig.default(),
             errorMessage = null,
-            onConfirm = {},
-            onDismiss = {},
-        )
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun PurchaseDialogErrorPreview() {
-    StudyBuddyTheme {
-        PurchaseConfirmDialog(
-            item = RewardItem(
-                id = "effect_dragon",
-                category = RewardCategory.EFFECT,
-                name = "Dragon Fire",
-                icon = "\uD83D\uDD25",
-                cost = 150,
-                description = "Breathe fire",
-            ),
-            errorMessage = "You need 75 more stars!",
+            onPreviewSound = {},
             onConfirm = {},
             onDismiss = {},
         )
