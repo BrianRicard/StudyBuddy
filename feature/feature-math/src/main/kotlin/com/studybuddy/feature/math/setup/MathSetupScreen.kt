@@ -12,11 +12,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -26,12 +29,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -40,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studybuddy.core.domain.model.MathProblem
@@ -54,6 +60,9 @@ import com.studybuddy.core.ui.theme.StudyBuddyTheme
 fun MathSetupScreen(
     viewModel: MathSetupViewModel = hiltViewModel(),
     onStartGame: (MathSetupState) -> Unit,
+    onOpenFractionsLab: () -> Unit = {},
+    onOpenClockLab: () -> Unit = {},
+    onOpenMoneyLab: () -> Unit = {},
     onNavigateBack: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -70,6 +79,9 @@ fun MathSetupScreen(
         state = state,
         onIntent = viewModel::onIntent,
         onStartGame = { onStartGame(state) },
+        onOpenFractionsLab = onOpenFractionsLab,
+        onOpenClockLab = onOpenClockLab,
+        onOpenMoneyLab = onOpenMoneyLab,
         onNavigateBack = onNavigateBack,
     )
 }
@@ -80,6 +92,9 @@ private fun MathSetupContent(
     state: MathSetupState,
     onIntent: (MathSetupIntent) -> Unit,
     onStartGame: () -> Unit,
+    onOpenFractionsLab: () -> Unit = {},
+    onOpenClockLab: () -> Unit = {},
+    onOpenMoneyLab: () -> Unit = {},
     onNavigateBack: () -> Unit = {},
 ) {
     Scaffold(
@@ -107,6 +122,13 @@ private fun MathSetupContent(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Spacer(modifier = Modifier.height(4.dp))
+
+            // Hands-on visual Grade 2-4 Math Discovery Labs
+            MathDiscoveryLabsSection(
+                onOpenFractionsLab = onOpenFractionsLab,
+                onOpenClockLab = onOpenClockLab,
+                onOpenMoneyLab = onOpenMoneyLab,
+            )
 
             // 1-tap Multiplication Focus Presets (ages 8-9)
             MultiplicationQuickPresetsSection(
@@ -488,6 +510,85 @@ private fun MultiplicationQuickPresetsSection(
                     ),
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun MathDiscoveryLabsSection(
+    onOpenFractionsLab: () -> Unit,
+    onOpenClockLab: () -> Unit,
+    onOpenMoneyLab: () -> Unit,
+) {
+    SectionCard(title = stringResource(CoreUiR.string.math_labs_section_title)) {
+        Text(
+            text = stringResource(CoreUiR.string.math_labs_section_subtitle),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MathLabLauncherRow(
+                emoji = "🍕",
+                title = stringResource(CoreUiR.string.math_lab_fractions_title),
+                subtitle = stringResource(CoreUiR.string.math_lab_fractions_subtitle),
+                onClick = onOpenFractionsLab,
+            )
+            MathLabLauncherRow(
+                emoji = "🕐",
+                title = stringResource(CoreUiR.string.math_lab_clock_title),
+                subtitle = stringResource(CoreUiR.string.math_lab_clock_subtitle),
+                onClick = onOpenClockLab,
+            )
+            MathLabLauncherRow(
+                emoji = "🪙",
+                title = stringResource(CoreUiR.string.math_lab_money_title),
+                subtitle = stringResource(CoreUiR.string.math_lab_money_subtitle),
+                onClick = onOpenMoneyLab,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MathLabLauncherRow(
+    emoji: String,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(text = emoji, fontSize = 26.sp)
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

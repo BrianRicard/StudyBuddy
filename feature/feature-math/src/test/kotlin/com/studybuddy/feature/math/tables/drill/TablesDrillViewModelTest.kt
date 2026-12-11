@@ -83,11 +83,13 @@ class TablesDrillViewModelTest {
     private fun createViewModel(
         mode: String = "TABLE",
         table: String? = "7",
+        style: String? = null,
     ) = TablesDrillViewModel(
         savedStateHandle = SavedStateHandle(
             buildMap {
                 put("mode", mode)
                 if (table != null) put("table", table)
+                if (style != null) put("style", style)
             },
         ),
         buildSession = BuildTablesSessionUseCase(repository),
@@ -545,6 +547,46 @@ class TablesDrillViewModelTest {
         viewModel.onIntent(TablesDrillIntent.Backspace)
 
         assertEquals(resolvedInput, viewModel.state.value.input)
+    }
+
+    @Test
+    fun `division drill style prompts inverse division and grades against multiplicand`() = runTest {
+        val viewModel = createViewModel(style = "DIVISION")
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        val fact = state.currentCard!!.fact
+        assertTrue(state.isCurrentDivision)
+        assertEquals(fact.divisionPrompt, state.currentPrompt)
+
+        // Attempt 1 -> Nudge, Attempt 2 -> DivisionStrategy ("Think: 7 × ? = product")
+        repeat(2) {
+            viewModel.type(99)
+            viewModel.onIntent(TablesDrillIntent.Submit)
+        }
+        val strategy = assertInstanceOf(
+            TablesFeedback.DivisionStrategy::class.java,
+            viewModel.state.value.feedback,
+        )
+        assertEquals(fact.table, strategy.table)
+        assertEquals(fact.product, strategy.product)
+
+        // Entering the multiplicand resolves the division card cleanly.
+        viewModel.type(fact.multiplicand)
+        viewModel.onIntent(TablesDrillIntent.Submit)
+        advanceUntilIdle()
+        assertInstanceOf(TablesFeedback.Correct::class.java, viewModel.state.value.feedback)
+    }
+
+    @Test
+    fun `fact families style mixes multiplication and division cards`() = runTest {
+        val viewModel = createViewModel(style = "FACT_FAMILIES")
+        advanceUntilIdle()
+
+        val flags = viewModel.state.value.cardIsDivision
+        assertEquals(10, flags.size)
+        assertTrue(flags.any { it })
+        assertTrue(flags.any { !it })
     }
 
     private companion object {

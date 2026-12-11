@@ -1027,4 +1027,51 @@
     <string name="parent_goals_redeemed_toast">Goal redeemed! Enjoy the reward!</string>
     <string name="parent_goals_delete">Delete goal</string>
     <string name="parent_goals_saving_toward">Saving toward</string>
+
+    <!-- Math Garden: Division & Fact Families -->
+    <string name="tables_style_multiply">× Multiply</string>
+    <string name="tables_style_divide">÷ Divide</string>
+    <string name="tables_style_families">×/÷ Families</string>
+    <string name="tables_division_strategy_hint">Think: %1$d × ? = %2$d</string>
+
+    <!-- Grade 2-4 Math Discovery Labs -->
+    <string name="math_labs_section_title">Math Discovery Labs</string>
+    <string name="math_labs_section_subtitle">Hands-on visual math for Grades 2–4</string>
+    <string name="math_lab_fractions_title">Fractions Lab</string>
+    <string name="math_lab_fractions_subtitle">Pies, bars &amp; equivalents</string>
+    <string name="math_lab_clock_title">Clock Lab</string>
+    <string name="math_lab_clock_subtitle">Read &amp; set analog clocks</string>
+    <string name="math_lab_money_title">Canadian Money</string>
+    <string name="math_lab_money_subtitle">Count coins &amp; make change</string>
+    <string name="math_lab_progress">Round %1$d / %2$d</string>
+    <string name="math_lab_check">Check Answer</string>
+    <string name="math_lab_next">Next</string>
+    <string name="math_lab_play_again">Play Again</string>
+    <string name="math_lab_done_title">Lab Complete!</string>
+    <string name="math_lab_score_summary">%1$d / %2$d correct • +%3$d ⭐</string>
+
+    <!-- Fractions Lab -->
+    <string name="fractions_prompt_identify">Which fraction is shaded?</string>
+    <string name="fractions_prompt_shade">Tap slices to shade %1$s</string>
+    <string name="fractions_prompt_compare">Compare the two fractions</string>
+    <string name="fractions_shaded_count">Shaded: %1$d / %2$d</string>
+    <string name="fractions_correct_answer">Answer: %1$s</string>
+
+    <!-- Clock Lab -->
+    <string name="clock_prompt_read">What time does the clock show?</string>
+    <string name="clock_prompt_set">Set the clock to %1$s</string>
+    <string name="clock_current_hands">Clock hands: %1$s</string>
+    <string name="clock_diff_half">Half hours</string>
+    <string name="clock_diff_quarter">Quarters</string>
+    <string name="clock_diff_five">5 min</string>
+    <string name="clock_diff_exact">1 min</string>
+
+    <!-- Canadian Money Lab -->
+    <string name="money_prompt_count">How much money is in the tray?</string>
+    <string name="money_prompt_build">Make %1$s using Canadian coins</string>
+    <string name="money_prompt_change">Item costs %1$s • Paid %2$s • Give change!</string>
+    <string name="money_tray_total">Your tray: %1$s</string>
+    <string name="money_tap_to_remove">Tap a coin on the tray to remove it</string>
+    <string name="money_clear_tray">Clear</string>
+    <string name="money_coin_bank">Tap coins to add</string>
 </resources>

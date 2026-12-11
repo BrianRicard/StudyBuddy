@@ -28,7 +28,10 @@ object StudyBuddyRoutes {
     const val POEM_CREATE = "poems/create"
     const val MATH_CHALLENGE = "math/challenge"
     const val MATH_TABLES = "math/tables"
-    const val MATH_TABLES_DRILL = "math/tables/drill/{mode}?table={table}"
+    const val MATH_TABLES_DRILL = "math/tables/drill/{mode}?table={table}&style={style}"
+    const val MATH_FRACTIONS_LAB = "math/lab/fractions"
+    const val MATH_CLOCK_LAB = "math/lab/clock"
+    const val MATH_MONEY_LAB = "math/lab/money"
     const val DICTEE_ADD = "dictee/add"
     const val DICTEE_EDIT = "dictee/edit/{setId}"
     const val READING = "reading"
@@ -62,9 +65,14 @@ object StudyBuddyRoutes {
     fun tablesDrill(
         mode: String,
         table: Int? = null,
+        style: String? = null,
     ) = buildString {
         append("math/tables/drill/$mode")
-        if (table != null) append("?table=$table")
+        val params = listOfNotNull(
+            table?.let { "table=$it" },
+            style?.let { "style=$it" },
+        )
+        if (params.isNotEmpty()) append("?${params.joinToString("&")}")
     }
 
     fun conjugationDrill(

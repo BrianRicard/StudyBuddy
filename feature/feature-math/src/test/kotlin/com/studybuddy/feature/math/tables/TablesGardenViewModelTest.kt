@@ -171,6 +171,22 @@ class TablesGardenViewModelTest {
                 TablesGardenEffect.NavigateToDrill(TablesMode.TABLE, table = 7),
                 awaitItem(),
             )
+
+            // Switching drill style to Division forwards DIVISION to the drill effect.
+            viewModel.onIntent(
+                TablesGardenIntent.SelectStyle(
+                    com.studybuddy.core.domain.model.mathfacts.FactDrillStyle.DIVISION,
+                ),
+            )
+            viewModel.onIntent(TablesGardenIntent.OpenTable(8))
+            assertEquals(
+                TablesGardenEffect.NavigateToDrill(
+                    TablesMode.TABLE,
+                    table = 8,
+                    style = com.studybuddy.core.domain.model.mathfacts.FactDrillStyle.DIVISION,
+                ),
+                awaitItem(),
+            )
         }
     }
 
