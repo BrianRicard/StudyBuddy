@@ -49,6 +49,7 @@ fun AvatarComposite(
     modifier: Modifier = Modifier,
     size: Dp = DEFAULT_AVATAR_SIZE,
     showGroundShadow: Boolean = true,
+    showCalibrationGrid: Boolean = false,
 ) {
     val character = RewardCatalog.characters.firstOrNull { it.id == config.bodyId }
         ?: RewardCatalog.characters.first()
@@ -182,8 +183,79 @@ fun AvatarComposite(
                 targetWidth = size * petSpec.baseWidthFraction,
             )
         }
+
+        // ── 7. Optional 10x10 normalized attachment-point grid overlay ────
+        if (showCalibrationGrid) {
+            CalibrationGridOverlay(
+                size = size,
+                ap = ap,
+            )
+        }
     }
 }
+
+@Composable
+private fun CalibrationGridOverlay(
+    size: Dp,
+    ap: com.studybuddy.core.ui.avatar.AvatarAttachmentPoints,
+) {
+    Canvas(modifier = Modifier.size(size)) {
+        val bx = this.size.width * BODY_LEFT_FRACTION
+        val by = this.size.height * BODY_TOP_FRACTION
+        val bw = this.size.width * BODY_SCALE
+        val bh = this.size.height * BODY_SCALE
+
+        for (step in 0..GRID_DIVISIONS) {
+            val frac = step / GRID_DIVISIONS.toFloat()
+            val alpha = if (step == GRID_DIVISIONS / 2 || step == 0 || step == GRID_DIVISIONS) 0.45f else 0.22f
+            val lineColor = Color(0xFF334155).copy(alpha = alpha)
+            drawLine(
+                color = lineColor,
+                start = Offset(bx + bw * frac, by),
+                end = Offset(bx + bw * frac, by + bh),
+                strokeWidth = 1f,
+            )
+            drawLine(
+                color = lineColor,
+                start = Offset(bx, by + bh * frac),
+                end = Offset(bx + bw, by + bh * frac),
+                strokeWidth = 1f,
+            )
+        }
+
+        val dotRadius = (this.size.minDimension * 0.022f).coerceAtLeast(3f)
+
+        // Hat anchor (red) + hat width bar
+        if (ap.supportsHat) {
+            val hx = bx + bw * ap.hatAnchor.x
+            val hy = by + bh * ap.hatAnchor.y
+            val hw = bw * 0.46f * ap.hatScale / 2f
+            drawLine(Color(0xFFEF4444), Offset(hx - hw, hy), Offset(hx + hw, hy), strokeWidth = 2.5f)
+            drawCircle(Color(0xFFEF4444), radius = dotRadius, center = Offset(hx, hy))
+        }
+
+        // Face/Eye anchor (cyan) + eyewear width bar
+        if (ap.supportsEyewear) {
+            val fx = bx + bw * ap.faceAnchor.x
+            val fy = by + bh * ap.faceAnchor.y
+            val fw = bw * 0.54f * ap.faceScale / 2f
+            drawLine(Color(0xFF06B6D4), Offset(fx - fw, fy), Offset(fx + fw, fy), strokeWidth = 2.5f)
+            drawCircle(Color(0xFF06B6D4), radius = dotRadius, center = Offset(fx, fy))
+        }
+
+        // Chest/Neck anchor (green)
+        val cx = bx + bw * ap.chestAnchor.x
+        val cy = by + bh * ap.chestAnchor.y
+        drawCircle(Color(0xFF22C55E), radius = dotRadius, center = Offset(cx, cy))
+
+        // Pet anchor (amber)
+        val px = this.size.width * ap.petAnchor.x
+        val py = this.size.height * ap.petAnchor.y
+        drawCircle(Color(0xFFF59E0B), radius = dotRadius, center = Offset(px, py))
+    }
+}
+
+private const val GRID_DIVISIONS = 10
 
 @Composable
 private fun PlacedAccessorySprite(
