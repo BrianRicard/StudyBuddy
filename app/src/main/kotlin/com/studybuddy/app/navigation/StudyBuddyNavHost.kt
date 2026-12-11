@@ -31,6 +31,7 @@ import com.studybuddy.feature.dictee.add.AddDicteeScreen
 import com.studybuddy.feature.dictee.list.DicteeListScreen
 import com.studybuddy.feature.dictee.practice.DicteePracticeScreen
 import com.studybuddy.feature.home.HomeScreen
+import com.studybuddy.feature.home.dailymix.DailyMixScreen
 import com.studybuddy.feature.math.challenge.MathChallengeScreen
 import com.studybuddy.feature.math.labs.ClockLabScreen
 import com.studybuddy.feature.math.labs.FractionsLabScreen
@@ -55,6 +56,7 @@ import com.studybuddy.feature.rewards.RewardsShopScreen
 import com.studybuddy.feature.settings.SettingsScreen
 import com.studybuddy.feature.settings.plan.ParentPlanScreen
 import com.studybuddy.feature.stats.StatsScreen
+import com.studybuddy.feature.stats.trophies.TrophyRoomScreen
 
 private const val TRANSITION_DURATION = 300
 
@@ -167,6 +169,16 @@ fun StudyBuddyNavHost(
                 },
                 onNavigateToGrammar = {
                     navController.navigateSafely(StudyBuddyRoutes.GRAMMAR_WORKSHOP) {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToDailyMix = {
+                    navController.navigateSafely(StudyBuddyRoutes.DAILY_MIX) {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToTrophies = {
+                    navController.navigateSafely(StudyBuddyRoutes.TROPHY_ROOM) {
                         launchSingleTop = true
                     }
                 },
@@ -433,10 +445,27 @@ fun StudyBuddyNavHost(
             )
         }
 
-        // Stats
+        // Stats & Trophy Room
         composable(route = StudyBuddyRoutes.STATS) {
             StatsScreen(
                 onNavigateBack = { navController.popBackStackOrHome() },
+                onOpenTrophyRoom = {
+                    navController.navigateSafely(StudyBuddyRoutes.TROPHY_ROOM) {
+                        launchSingleTop = true
+                    }
+                },
+            )
+        }
+
+        composable(route = StudyBuddyRoutes.TROPHY_ROOM) {
+            TrophyRoomScreen(
+                onNavigateBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(route = StudyBuddyRoutes.DAILY_MIX) {
+            DailyMixScreen(
+                onNavigateBack = { navController.popBackStack() },
             )
         }
 

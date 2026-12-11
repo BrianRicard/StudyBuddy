@@ -1153,4 +1153,67 @@
     <string name="geometry_yes_symmetrical">Yes, symmetric!</string>
     <string name="geometry_no_symmetrical">No, doesn\'t match</string>
     <string name="geometry_prompt_metric">Convert the Canadian metric measurement:</string>
+
+    <!-- 1-Tap Daily Mix Guided Session -->
+    <string name="daily_mix_title">Daily Mix</string>
+    <string name="daily_mix_cta_title">Daily Mix • 5-Min Quest</string>
+    <string name="daily_mix_cta_subtitle">Math, Grammar, Verbs &amp; Spelling in one quick warm-up (+30 ⭐ bonus!)</string>
+    <string name="daily_mix_subject_math">Math Garden</string>
+    <string name="daily_mix_subject_grammar">French Grammar</string>
+    <string name="daily_mix_subject_verbs">French Verbs</string>
+    <string name="daily_mix_subject_spelling">Word Garden</string>
+    <string name="daily_mix_complete_title">Daily Mix Complete!</string>
+    <string name="daily_mix_complete_summary">%1$d / %2$d right • +%3$d ⭐</string>
+    <string name="daily_mix_combo_bonus">Includes +%1$d ⭐ Daily Mix Combo Bonus!</string>
+
+    <!-- Trophy Room / Achievement Sticker Book (16 Stickers) -->
+    <string name="trophy_room_title">Trophy Room</string>
+    <string name="trophy_room_sticker_book">Sticker Book</string>
+    <string name="trophy_room_subtitle">Collect all 16 stickers by growing your gardens, keeping streaks alive, and reading stories!</string>
+    <string name="trophy_room_open_cta">Open Sticker Book</string>
+    <string name="badge_first_star_name">First Star</string>
+    <string name="badge_first_star_desc">Earn your very first star</string>
+    <string name="badge_stars_250_name">Star Collector</string>
+    <string name="badge_stars_250_desc">Collect 250 total stars</string>
+    <string name="badge_stars_1000_name">Star Legend</string>
+    <string name="badge_stars_1000_desc">Collect 1,000 total stars</string>
+    <string name="badge_streak_3_name">3-Day Spark</string>
+    <string name="badge_streak_3_desc">Study 3 days in a row</string>
+    <string name="badge_streak_7_name">7-Day Blaze</string>
+    <string name="badge_streak_7_desc">Keep a 7-day study streak</string>
+    <string name="badge_streak_14_name">14-Day Champion</string>
+    <string name="badge_streak_14_desc">Keep a 14-day study streak</string>
+    <string name="badge_sessions_10_name">Active Learner</string>
+    <string name="badge_sessions_10_desc">Finish 10 practice sessions</string>
+    <string name="badge_sessions_50_name">Super Scholar</string>
+    <string name="badge_sessions_50_desc">Finish 50 practice sessions</string>
+    <string name="badge_tables_3_name">Times Sprout</string>
+    <string name="badge_tables_3_desc">Bloom 3 times tables</string>
+    <string name="badge_tables_8_name">Math Master</string>
+    <string name="badge_tables_8_desc">Bloom 8 times tables</string>
+    <string name="badge_dictee_3_name">Spelling Bee</string>
+    <string name="badge_dictee_3_desc">Master words in 3 dictée lists</string>
+    <string name="badge_words_10_name">Word Gardener</string>
+    <string name="badge_words_10_desc">Bloom 10 words in Word Garden</string>
+    <string name="badge_verbs_3_name">Verb Explorer</string>
+    <string name="badge_verbs_3_desc">Finish 3 Verb Quest stages</string>
+    <string name="badge_atelier_10_name">Conjugation Hero</string>
+    <string name="badge_atelier_10_desc">Bloom 10 French verbs</string>
+    <string name="badge_grammar_10_name">Grammar Detective</string>
+    <string name="badge_grammar_10_desc">Bloom 10 French grammar rules</string>
+    <string name="badge_reading_3_name">Bookworm</string>
+    <string name="badge_reading_3_desc">Complete 3 reading passages</string>
+
+    <!-- Gentle Daily Study Reminder & Home-Screen Widget -->
+    <string name="settings_daily_reminder_title">Daily Study Reminder</string>
+    <string name="settings_daily_reminder_subtitle">A gentle offline nudge for a 5-minute quest</string>
+    <string name="settings_daily_reminder_time">Reminder time</string>
+    <string name="reminder_channel_name">Daily Study Reminder</string>
+    <string name="reminder_channel_desc">Gentle daily reminder to complete a quick StudyBuddy quest</string>
+    <string name="reminder_notif_title">StudyBuddy Quest Time! ⭐</string>
+    <string name="reminder_notif_body_named">Ready for a quick 5-minute quest, %1$s? Your buddy is cheering for you!</string>
+    <string name="reminder_notif_body_generic">Ready for a quick 5-minute quest? Your buddy is cheering for you!</string>
+    <string name="widget_description">Shows your active StudyBuddy streak, stars, and due garden cards.</string>
+    <string name="widget_due_cards">🌱 %1$d garden cards ready</string>
+    <string name="widget_all_caught_up">✨ All gardens watered!</string>
 </resources>

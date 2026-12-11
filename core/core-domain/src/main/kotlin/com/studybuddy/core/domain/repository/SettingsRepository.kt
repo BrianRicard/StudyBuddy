@@ -73,6 +73,14 @@ interface SettingsRepository {
         json: String,
     ) {}
 
+    // Gentle Daily Study Reminder (parent-configurable local notification)
+    fun isDailyReminderEnabled(): Flow<Boolean> = kotlinx.coroutines.flow.flowOf(false)
+    suspend fun setDailyReminderEnabled(enabled: Boolean) {}
+    fun getDailyReminderHour(): Flow<Int> = kotlinx.coroutines.flow.flowOf(17)
+    suspend fun setDailyReminderHour(hour: Int) {}
+    fun getDailyReminderMinute(): Flow<Int> = kotlinx.coroutines.flow.flowOf(0)
+    suspend fun setDailyReminderMinute(minute: Int) {}
+
     suspend fun clearAll()
     suspend fun sync()
 }

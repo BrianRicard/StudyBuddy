@@ -6,6 +6,8 @@ package com.studybuddy.core.ui.navigation
  */
 object StudyBuddyRoutes {
     const val HOME = "home"
+    const val DAILY_MIX = "home/daily-mix"
+    const val TROPHY_ROOM = "stats/trophies"
     const val DICTEE_LISTS = "dictee/lists"
     const val DICTEE_PRACTICE = "dictee/practice/{listId}"
 

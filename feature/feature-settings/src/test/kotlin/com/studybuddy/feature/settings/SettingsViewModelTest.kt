@@ -8,6 +8,7 @@ import com.studybuddy.core.domain.repository.BackupRepository
 import com.studybuddy.core.domain.repository.PointsRepository
 import com.studybuddy.core.domain.repository.ProfileRepository
 import com.studybuddy.core.domain.repository.SettingsRepository
+import com.studybuddy.core.domain.repository.StudyReminderScheduler
 import com.studybuddy.core.domain.usecase.points.RedeemPointsUseCase
 import com.studybuddy.shared.points.AwardPointsUseCase
 import com.studybuddy.shared.whisper.ModelDownloadManager
@@ -15,6 +16,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -43,6 +45,7 @@ class SettingsViewModelTest {
     private val awardPointsUseCase: AwardPointsUseCase = mockk(relaxed = true)
     private val pointsRepository: PointsRepository = mockk()
     private val modelDownloadManager: ModelDownloadManager = mockk(relaxed = true)
+    private val studyReminderScheduler: StudyReminderScheduler = mockk(relaxed = true)
 
     private val testProfile = Profile(
         id = "default",
@@ -68,6 +71,9 @@ class SettingsViewModelTest {
         every { settingsRepository.getParentPinHash() } returns flowOf(null)
         every { settingsRepository.getWhisperModel() } returns flowOf("")
         every { settingsRepository.getActiveProfileId() } returns flowOf("default")
+        every { settingsRepository.isDailyReminderEnabled() } returns flowOf(false)
+        every { settingsRepository.getDailyReminderHour() } returns flowOf(17)
+        every { settingsRepository.getDailyReminderMinute() } returns flowOf(0)
         every { pointsRepository.getTotalPoints(any()) } returns flowOf(500L)
     }
 
@@ -91,6 +97,7 @@ class SettingsViewModelTest {
             rewardsRepository = mockk(relaxed = true),
             settingsRepository = settingsRepository,
         ),
+        studyReminderScheduler = studyReminderScheduler,
     )
 
     @Test
@@ -330,5 +337,21 @@ class SettingsViewModelTest {
         advanceUntilIdle()
 
         assertTrue(viewModel.state.value.parentGoals.isEmpty())
+    }
+
+    @Test
+    fun `toggling daily reminder schedules and cancels via StudyReminderScheduler`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onIntent(SettingsIntent.SetDailyReminderEnabled(true))
+        advanceUntilIdle()
+        coVerify { settingsRepository.setDailyReminderEnabled(true) }
+        verify { studyReminderScheduler.scheduleDailyReminder(17, 0) }
+
+        viewModel.onIntent(SettingsIntent.SetDailyReminderEnabled(false))
+        advanceUntilIdle()
+        coVerify { settingsRepository.setDailyReminderEnabled(false) }
+        verify { studyReminderScheduler.cancelDailyReminder() }
     }
 }

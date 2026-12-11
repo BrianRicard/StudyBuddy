@@ -1152,4 +1152,67 @@
     <string name="geometry_yes_symmetrical">Ja, symmetrisch!</string>
     <string name="geometry_no_symmetrical">Nein, passt nicht</string>
     <string name="geometry_prompt_metric">Rechne die metrische Einheit um:</string>
+
+    <!-- Tages-Mix (5-Minuten-Quest) -->
+    <string name="daily_mix_title">Tages-Mix</string>
+    <string name="daily_mix_cta_title">Tages-Mix • 5-Min.-Quest</string>
+    <string name="daily_mix_cta_subtitle">Mathe, Grammatik, Verben &amp; Rechtschreibung mit +30 ⭐ Bonus!</string>
+    <string name="daily_mix_subject_math">Einmaleins-Garten</string>
+    <string name="daily_mix_subject_grammar">Grammatik</string>
+    <string name="daily_mix_subject_verbs">Verben</string>
+    <string name="daily_mix_subject_spelling">Wörtergarten</string>
+    <string name="daily_mix_complete_title">Tages-Mix geschafft!</string>
+    <string name="daily_mix_complete_summary">%1$d / %2$d richtig • +%3$d ⭐</string>
+    <string name="daily_mix_combo_bonus">Inklusive +%1$d ⭐ Tages-Mix-Kombo-Bonus!</string>
+
+    <!-- Trophäenraum / Stickerbuch (16 Abzeichen) -->
+    <string name="trophy_room_title">Trophäenraum</string>
+    <string name="trophy_room_sticker_book">Stickerbuch</string>
+    <string name="trophy_room_subtitle">Sammle alle 16 Sticker, indem du deine Gärten pflegst, Serien hältst und liest!</string>
+    <string name="trophy_room_open_cta">Stickerbuch öffnen</string>
+    <string name="badge_first_star_name">Erster Stern</string>
+    <string name="badge_first_star_desc">Verdiene deinen allerersten Stern</string>
+    <string name="badge_stars_250_name">Sternensammler</string>
+    <string name="badge_stars_250_desc">Sammle 250 Sterne insgesamt</string>
+    <string name="badge_stars_1000_name">Sternenlegende</string>
+    <string name="badge_stars_1000_desc">Sammle 1.000 Sterne insgesamt</string>
+    <string name="badge_streak_3_name">3-Tage-Funke</string>
+    <string name="badge_streak_3_desc">Lerne 3 Tage hintereinander</string>
+    <string name="badge_streak_7_name">7-Tage-Flamme</string>
+    <string name="badge_streak_7_desc">Halte eine 7-Tage-Serie</string>
+    <string name="badge_streak_14_name">14-Tage-Champion</string>
+    <string name="badge_streak_14_desc">Halte eine 14-Tage-Serie</string>
+    <string name="badge_sessions_10_name">Fleißiger Lerner</string>
+    <string name="badge_sessions_10_desc">Schließe 10 Übungen ab</string>
+    <string name="badge_sessions_50_name">Super-Gelehrter</string>
+    <string name="badge_sessions_50_desc">Schließe 50 Übungen ab</string>
+    <string name="badge_tables_3_name">Einmaleins-Spross</string>
+    <string name="badge_tables_3_desc">Bringe 3 Reihen zum Blühen</string>
+    <string name="badge_tables_8_name">Mathe-Meister</string>
+    <string name="badge_tables_8_desc">Bringe 8 Reihen zum Blühen</string>
+    <string name="badge_dictee_3_name">Diktat-Profi</string>
+    <string name="badge_dictee_3_desc">Meistere Wörter in 3 Listen</string>
+    <string name="badge_words_10_name">Wörtergärtner</string>
+    <string name="badge_words_10_desc">Bringe 10 Wörter zum Blühen</string>
+    <string name="badge_verbs_3_name">Verben-Entdecker</string>
+    <string name="badge_verbs_3_desc">Schaffe 3 Verben-Etappen</string>
+    <string name="badge_atelier_10_name">Konjugations-Held</string>
+    <string name="badge_atelier_10_desc">Bringe 10 Verben zum Blühen</string>
+    <string name="badge_grammar_10_name">Grammatik-Detektiv</string>
+    <string name="badge_grammar_10_desc">Meistere 10 Grammatikregeln</string>
+    <string name="badge_reading_3_name">Bücherwurm</string>
+    <string name="badge_reading_3_desc">Schließe 3 Lesetexte ab</string>
+
+    <!-- Sanfte tägliche Lernerinnerung & Startbildschirm-Widget -->
+    <string name="settings_daily_reminder_title">Tägliche Lernerinnerung</string>
+    <string name="settings_daily_reminder_subtitle">Ein sanfter Offline-Hinweis für eine 5-Minuten-Quest</string>
+    <string name="settings_daily_reminder_time">Uhrzeit</string>
+    <string name="reminder_channel_name">Tägliche Lernerinnerung</string>
+    <string name="reminder_channel_desc">Sanfte tägliche Erinnerung für eine kurze StudyBuddy-Quest</string>
+    <string name="reminder_notif_title">Zeit für deine StudyBuddy-Quest! ⭐</string>
+    <string name="reminder_notif_body_named">Bereit für 5 Minuten Lernen, %1$s? Dein Freund feuert dich an!</string>
+    <string name="reminder_notif_body_generic">Bereit für 5 Minuten Lernen? Dein Freund feuert dich an!</string>
+    <string name="widget_description">Zeigt deine StudyBuddy-Serie, Sterne und fälligen Gartenkarten.</string>
+    <string name="widget_due_cards">🌱 %1$d Karten bereit</string>
+    <string name="widget_all_caught_up">✨ Alle Gärten gegossen!</string>
 </resources>

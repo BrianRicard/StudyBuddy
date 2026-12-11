@@ -255,6 +255,27 @@ class DataStoreSettingsRepository @Inject constructor(@ApplicationContext privat
         context.dataStore.edit { it[key] = json }
     }
 
+    override fun isDailyReminderEnabled(): Flow<Boolean> =
+        context.dataStore.data.map { it[booleanPreferencesKey("daily_reminder_enabled")] ?: false }
+
+    override suspend fun setDailyReminderEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[booleanPreferencesKey("daily_reminder_enabled")] = enabled }
+    }
+
+    override fun getDailyReminderHour(): Flow<Int> =
+        context.dataStore.data.map { it[intPreferencesKey("daily_reminder_hour")] ?: 17 }
+
+    override suspend fun setDailyReminderHour(hour: Int) {
+        context.dataStore.edit { it[intPreferencesKey("daily_reminder_hour")] = hour.coerceIn(6, 22) }
+    }
+
+    override fun getDailyReminderMinute(): Flow<Int> =
+        context.dataStore.data.map { it[intPreferencesKey("daily_reminder_minute")] ?: 0 }
+
+    override suspend fun setDailyReminderMinute(minute: Int) {
+        context.dataStore.edit { it[intPreferencesKey("daily_reminder_minute")] = minute.coerceIn(0, 59) }
+    }
+
     override suspend fun clearAll() {
         context.dataStore.edit { it.clear() }
     }

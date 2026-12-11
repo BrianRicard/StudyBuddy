@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Checkroom
+import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.SwitchAccount
 import androidx.compose.material3.Button
@@ -106,6 +107,8 @@ fun HomeScreen(
     onNavigateToConjugation: () -> Unit = {},
     onNavigateToAtelier: () -> Unit = {},
     onNavigateToGrammar: () -> Unit = {},
+    onNavigateToDailyMix: () -> Unit = {},
+    onNavigateToTrophies: () -> Unit = {},
     onNavigateToAvatar: () -> Unit = {},
     onNavigateToStats: () -> Unit = {},
     onNavigateToRewards: () -> Unit = {},
@@ -127,6 +130,8 @@ fun HomeScreen(
                 HomeEffect.OpenConjugation -> onNavigateToConjugation()
                 HomeEffect.OpenAtelier -> onNavigateToAtelier()
                 HomeEffect.OpenGrammar -> onNavigateToGrammar()
+                HomeEffect.OpenDailyMix -> onNavigateToDailyMix()
+                HomeEffect.OpenTrophies -> onNavigateToTrophies()
                 HomeEffect.OpenAvatar -> onNavigateToAvatar()
                 HomeEffect.OpenStats -> onNavigateToStats()
                 HomeEffect.OpenRewards -> onNavigateToRewards()
@@ -182,6 +187,11 @@ private fun HomeContent(
                         item { HeaderChips(state, onIntent) }
                         item { AvatarScene(state, onIntent) }
                         item { QuestCard(quest, onIntent) }
+                        item {
+                            DailyMixBannerCard(
+                                onClick = { onIntent(HomeIntent.NavigateToDailyMix) },
+                            )
+                        }
                         state.weeklyChest?.let { chest ->
                             item { WeeklyChestCard(chest = chest, onClaim = { onIntent(HomeIntent.ClaimWeeklyChest) }) }
                         }
@@ -223,6 +233,11 @@ private fun HomeContent(
                     item { HeaderChips(state, onIntent) }
                     item { AvatarScene(state, onIntent) }
                     item { QuestCard(quest, onIntent) }
+                    item {
+                        DailyMixBannerCard(
+                            onClick = { onIntent(HomeIntent.NavigateToDailyMix) },
+                        )
+                    }
                     state.weeklyChest?.let { chest ->
                         item { WeeklyChestCard(chest = chest, onClaim = { onIntent(HomeIntent.ClaimWeeklyChest) }) }
                     }
@@ -420,6 +435,14 @@ private fun HeaderChips(
             onClick = { onIntent(HomeIntent.NavigateToRewards) },
         )
         Spacer(Modifier.weight(1f))
+        IconButton(onClick = { onIntent(HomeIntent.NavigateToTrophies) }) {
+            Icon(
+                imageVector = Icons.Rounded.EmojiEvents,
+                contentDescription = stringResource(CoreUiR.string.trophy_room_title),
+                tint = PointsGold,
+                modifier = Modifier.size(24.dp),
+            )
+        }
         IconButton(onClick = { onIntent(HomeIntent.OpenProfileSwitcher) }) {
             Icon(
                 imageVector = Icons.Rounded.SwitchAccount,
@@ -1370,6 +1393,65 @@ private fun WeeklyChestCard(
                         fontWeight = FontWeight.Bold,
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DailyMixBannerCard(onClick: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .bounceClick(onClick),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.horizontalGradient(
+                        colors = listOf(
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                            MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f),
+                        ),
+                    ),
+                )
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = "🚀",
+                style = MaterialTheme.typography.headlineMedium,
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(CoreUiR.string.daily_mix_cta_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+                Text(
+                    text = stringResource(CoreUiR.string.daily_mix_cta_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                )
+            }
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primary,
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                    contentDescription = stringResource(CoreUiR.string.daily_mix_title),
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier
+                        .padding(10.dp)
+                        .size(18.dp),
+                )
             }
         }
     }

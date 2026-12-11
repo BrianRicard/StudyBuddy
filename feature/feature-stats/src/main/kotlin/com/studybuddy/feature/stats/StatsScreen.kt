@@ -75,6 +75,7 @@ import kotlinx.datetime.toLocalDateTime
 @Composable
 fun StatsScreen(
     onNavigateBack: () -> Unit = {},
+    onOpenTrophyRoom: () -> Unit = {},
     viewModel: StatsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -82,6 +83,7 @@ fun StatsScreen(
     StatsContent(
         state = state,
         onAddWeakSpotToPlan = viewModel::addWeakSpotToTodayPlan,
+        onOpenTrophyRoom = onOpenTrophyRoom,
         onNavigateBack = onNavigateBack,
     )
 }
@@ -92,6 +94,7 @@ internal fun StatsContent(
     state: StatsState,
     modifier: Modifier = Modifier,
     onAddWeakSpotToPlan: (com.studybuddy.core.domain.model.LearningMode) -> Unit = {},
+    onOpenTrophyRoom: () -> Unit = {},
     onNavigateBack: () -> Unit = {},
 ) {
     Scaffold(
@@ -141,6 +144,42 @@ internal fun StatsContent(
                         state = state,
                         modifier = Modifier.animateItemAppearance(0),
                     )
+                }
+
+                // 1a. Trophy Room / Achievement Sticker Book entry
+                item {
+                    StudyBuddyCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .animateItemAppearance(1),
+                        onClick = onOpenTrophyRoom,
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.EmojiEvents,
+                                contentDescription = null,
+                                tint = PointsGold,
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(CoreUiR.string.trophy_room_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Text(
+                                    text = stringResource(CoreUiR.string.trophy_room_open_cta),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                    }
                 }
 
                 // 1b. Actionable Weak-Spot Insights (Parent Digest)
