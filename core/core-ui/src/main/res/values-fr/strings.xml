@@ -904,4 +904,24 @@
         <item quantity="one">%d verbe prêt à arroser aujourd\'hui</item>
         <item quantity="other">%d verbes prêts à arroser aujourd\'hui</item>
     </plurals>
+
+    <!-- Lecture concentrée mot par mot (RSVP) -->
+    <string name="reading_aid_rsvp">Mot par mot</string>
+    <string name="rsvp_title">Lecture concentrée</string>
+    <string name="rsvp_word_progress">Mot %1$d sur %2$d</string>
+    <string name="rsvp_wpm_label">%1$d MPM</string>
+    <string name="rsvp_time_left">~%1$ds restantes</string>
+    <string name="rsvp_finished">Lecture terminée !</string>
+    <string name="rsvp_play">Lire</string>
+    <string name="rsvp_pause">Pause</string>
+    <string name="rsvp_restart">Recommencer</string>
+    <string name="rsvp_rewind">Reculer de 5 mots</string>
+    <string name="rsvp_prev_word">Mot précédent</string>
+    <string name="rsvp_next_word">Mot suivant</string>
+    <string name="rsvp_hear_word">Écouter le mot</string>
+    <string name="rsvp_tap_hint">Appuie sur le mot pour lire ou mettre en pause</string>
+    <string name="rsvp_preset_slow">Doux</string>
+    <string name="rsvp_preset_steady">Calme</string>
+    <string name="rsvp_preset_fast">Rapide</string>
+    <string name="rsvp_preset_turbo">Turbo</string>
 </resources>

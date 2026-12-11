@@ -27,4 +27,22 @@
     <string name="reading_go_home">Retour \u00e0 l\'accueil</string>
     <string name="mode_reading">Lecture</string>
     <string name="label_reading_comprehension">Compr\u00e9hension</string>
+
+    <!-- Coach de lecture à voix haute hors ligne -->
+    <string name="reading_fluency_title">Coach lecture à voix haute</string>
+    <string name="reading_fluency_start">Lire le texte à voix haute</string>
+    <string name="reading_fluency_setup_hint">Télécharge un modèle vocal hors ligne dans les Paramètres</string>
+    <string name="reading_fluency_listening">J\'écoute… appuie sur Arrêter quand tu as fini</string>
+    <string name="reading_fluency_stop">Arrêter</string>
+    <string name="reading_fluency_checking">Analyse de ta lecture…</string>
+    <string name="reading_fluency_accuracy">%1$d%% clair</string>
+    <string name="reading_fluency_wpm">%1$d MPM</string>
+    <string name="reading_fluency_bonus">+%1$d ⭐</string>
+    <string name="reading_fluency_words_to_practice">Appuie sur un mot pour le pratiquer :</string>
+    <string name="reading_fluency_try_again">Réessayer</string>
+    <string name="reading_fluency_great">Lecture super fluide !</string>
+    <string name="reading_fluency_good">Belle lecture régulière !</string>
+    <string name="reading_fluency_keep_going">Beau travail ! Appuie sur les mots difficiles pour les écouter.</string>
+    <string name="reading_fluency_mic_needed">L\'accès au micro est nécessaire pour écouter ta lecture.</string>
+    <string name="reading_fluency_error">Je n\'ai pas bien entendu. Essaie en parlant un peu plus près !</string>
 </resources>

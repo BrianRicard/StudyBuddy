@@ -35,10 +35,12 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -53,7 +55,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,6 +79,9 @@ import com.studybuddy.core.ui.adaptive.ContentConstraint
 import com.studybuddy.core.ui.adaptive.LayoutType
 import com.studybuddy.core.ui.adaptive.LocalLayoutType
 import com.studybuddy.core.ui.adaptive.TwoPaneLayout
+import com.studybuddy.core.ui.components.RsvpEngine
+import com.studybuddy.core.ui.components.RsvpReaderCard
+import com.studybuddy.core.ui.components.RsvpSpeedPreset
 import com.studybuddy.core.ui.theme.LocalAccessibilityConfig
 import com.studybuddy.core.ui.theme.StudyBuddyTheme
 import com.studybuddy.core.ui.theme.SyllableHighlighter
@@ -521,8 +528,18 @@ private fun PoemLines(
 ) {
     val wordsByLine = state.words.groupBy { it.lineIndex }
     val hasScoring = state.recordingState == RecordingState.SCORED
+    val isRecording = state.recordingState == RecordingState.RECORDING
     val a11y = LocalAccessibilityConfig.current
     var focusedLineIndex by remember { mutableIntStateOf(0) }
+    var rsvpEnabled by rememberSaveable(poem.id) { mutableStateOf(false) }
+
+    LaunchedEffect(isRecording) {
+        if (isRecording && rsvpEnabled) {
+            rsvpEnabled = false
+        }
+    }
+
+    val rsvpTokens = remember(poem.lines) { RsvpEngine.tokenizeLines(poem.lines) }
 
     LazyColumn(
         modifier = modifier,
@@ -530,40 +547,79 @@ private fun PoemLines(
     ) {
         item {
             Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = poem.author,
-                style = MaterialTheme.typography.titleSmall,
-                fontStyle = if (a11y.dyslexiaMode) FontStyle.Normal else FontStyle.Italic,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-        }
-
-        itemsIndexed(poem.lines) { index, _ ->
-            val lineWords = wordsByLine[index] ?: emptyList()
-            val isRulerFocused = a11y.readingRulerEnabled && !state.isReadingAloud && index == focusedLineIndex
-            val isRulerDimmed = a11y.readingRulerEnabled && !state.isReadingAloud && index != focusedLineIndex
-            if (hasScoring) {
-                PoemLineWords(
-                    words = lineWords,
-                    isHighlighted = state.isReadingAloud && index == state.currentReadLine,
-                    textStyle = poemTextStyle,
-                    onTapWord = { globalIdx -> onIntent(PoemDetailIntent.TapWord(globalIdx)) },
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = poem.author,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontStyle = if (a11y.dyslexiaMode) FontStyle.Normal else FontStyle.Italic,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
                 )
-            } else {
-                PoemLineItem(
-                    line = lineWords.joinToString(" ") { it.text },
-                    isHighlighted = (state.isReadingAloud && index == state.currentReadLine) || isRulerFocused,
-                    isRulerHighlight = isRulerFocused,
-                    isDimmed = isRulerDimmed,
-                    syllableHighlight = a11y.syllableHighlightEnabled,
-                    rulerColor = a11y.readingOverlayTint.rulerHighlightColor,
-                    textStyle = poemTextStyle,
+                FilterChip(
+                    selected = rsvpEnabled,
                     onClick = {
-                        focusedLineIndex = index
-                        lineWords.firstOrNull()?.let { onIntent(PoemDetailIntent.TapWord(it.globalIndex)) }
+                        val next = !rsvpEnabled
+                        rsvpEnabled = next
+                        if (next && state.isReadingAloud) {
+                            onIntent(PoemDetailIntent.StopReadAloud)
+                        }
+                    },
+                    enabled = !isRecording && !isProcessing && rsvpTokens.isNotEmpty(),
+                    label = { Text(stringResource(CoreUiR.string.reading_aid_rsvp)) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Rounded.Bolt,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
                     },
                 )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+        }
+
+        if (rsvpEnabled && !isRecording && !isProcessing && rsvpTokens.isNotEmpty()) {
+            item {
+                RsvpReaderCard(
+                    tokens = rsvpTokens,
+                    initialWpm = if (a11y.slowReadAloud) RsvpSpeedPreset.SLOW.wpm else RsvpEngine.DEFAULT_WPM,
+                    syllableHighlight = a11y.syllableHighlightEnabled,
+                    dyslexiaMode = a11y.dyslexiaMode,
+                    paperColor = a11y.readingOverlayTint.paperColor,
+                    onSpeakWord = { word -> onIntent(PoemDetailIntent.SpeakWordText(word)) },
+                )
+            }
+        } else {
+            itemsIndexed(poem.lines) { index, _ ->
+                val lineWords = wordsByLine[index] ?: emptyList()
+                val isRulerFocused = a11y.readingRulerEnabled && !state.isReadingAloud && index == focusedLineIndex
+                val isRulerDimmed = a11y.readingRulerEnabled && !state.isReadingAloud && index != focusedLineIndex
+                if (hasScoring) {
+                    PoemLineWords(
+                        words = lineWords,
+                        isHighlighted = state.isReadingAloud && index == state.currentReadLine,
+                        textStyle = poemTextStyle,
+                        onTapWord = { globalIdx -> onIntent(PoemDetailIntent.TapWord(globalIdx)) },
+                    )
+                } else {
+                    PoemLineItem(
+                        line = lineWords.joinToString(" ") { it.text },
+                        isHighlighted = (state.isReadingAloud && index == state.currentReadLine) || isRulerFocused,
+                        isRulerHighlight = isRulerFocused,
+                        isDimmed = isRulerDimmed,
+                        syllableHighlight = a11y.syllableHighlightEnabled,
+                        rulerColor = a11y.readingOverlayTint.rulerHighlightColor,
+                        textStyle = poemTextStyle,
+                        onClick = {
+                            focusedLineIndex = index
+                            lineWords.firstOrNull()?.let { onIntent(PoemDetailIntent.TapWord(it.globalIndex)) }
+                        },
+                    )
+                }
             }
         }
 

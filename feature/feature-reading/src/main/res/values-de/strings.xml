@@ -27,4 +27,22 @@
     <string name="reading_go_home">Zur\u00fcck zur Startseite</string>
     <string name="mode_reading">Lesen</string>
     <string name="label_reading_comprehension">Leseverst\u00e4ndnis</string>
+
+    <!-- Offline Vorlese-Coach -->
+    <string name="reading_fluency_title">Vorlese-Coach</string>
+    <string name="reading_fluency_start">Laut vorlesen üben</string>
+    <string name="reading_fluency_setup_hint">Lade zuerst ein Offline-Sprachmodell in den Einstellungen</string>
+    <string name="reading_fluency_listening">Ich höre zu… tippe auf Stopp, wenn du fertig bist</string>
+    <string name="reading_fluency_stop">Stopp</string>
+    <string name="reading_fluency_checking">Ich prüfe dein Vorlesen…</string>
+    <string name="reading_fluency_accuracy">%1$d%% klar</string>
+    <string name="reading_fluency_wpm">%1$d WPM</string>
+    <string name="reading_fluency_bonus">+%1$d ⭐</string>
+    <string name="reading_fluency_words_to_practice">Tippe ein Wort zum Üben an:</string>
+    <string name="reading_fluency_try_again">Nochmal üben</string>
+    <string name="reading_fluency_great">Großartiger Lesefluss!</string>
+    <string name="reading_fluency_good">Schön flüssig vorgelesen!</string>
+    <string name="reading_fluency_keep_going">Guter Versuch! Tippe schwierige Wörter zum Anhören an.</string>
+    <string name="reading_fluency_mic_needed">Mikrofonzugriff wird benötigt, um dir beim Vorlesen zuzuhören.</string>
+    <string name="reading_fluency_error">Ich konnte es nicht klar hören. Versuch es etwas näher!</string>
 </resources>

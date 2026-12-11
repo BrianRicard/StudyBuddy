@@ -904,4 +904,24 @@
         <item quantity="one">%d Verb heute zum Gießen bereit</item>
         <item quantity="other">%d Verben heute zum Gießen bereit</item>
     </plurals>
+
+    <!-- Fokus-Lesen Wort für Wort (RSVP) -->
+    <string name="reading_aid_rsvp">Wort für Wort</string>
+    <string name="rsvp_title">Fokus-Lesen</string>
+    <string name="rsvp_word_progress">Wort %1$d von %2$d</string>
+    <string name="rsvp_wpm_label">%1$d WPM</string>
+    <string name="rsvp_time_left">~%1$ds übrig</string>
+    <string name="rsvp_finished">Fertig gelesen!</string>
+    <string name="rsvp_play">Start</string>
+    <string name="rsvp_pause">Pause</string>
+    <string name="rsvp_restart">Neu starten</string>
+    <string name="rsvp_rewind">5 Wörter zurück</string>
+    <string name="rsvp_prev_word">Vorheriges Wort</string>
+    <string name="rsvp_next_word">Nächstes Wort</string>
+    <string name="rsvp_hear_word">Wort anhören</string>
+    <string name="rsvp_tap_hint">Tippe auf das Wort für Start oder Pause</string>
+    <string name="rsvp_preset_slow">Langsam</string>
+    <string name="rsvp_preset_steady">Ruhig</string>
+    <string name="rsvp_preset_fast">Schnell</string>
+    <string name="rsvp_preset_turbo">Turbo</string>
 </resources>
