@@ -1026,4 +1026,51 @@
     <string name="parent_goals_redeemed_toast">Ziel eingelöst! Viel Spaß mit der Belohnung!</string>
     <string name="parent_goals_delete">Ziel löschen</string>
     <string name="parent_goals_saving_toward">Spart auf</string>
+
+    <!-- Math Garden: Division & Fact Families -->
+    <string name="tables_style_multiply">× Malnehmen</string>
+    <string name="tables_style_divide">÷ Teilen</string>
+    <string name="tables_style_families">×/÷ Familien</string>
+    <string name="tables_division_strategy_hint">Denke an: %1$d × ? = %2$d</string>
+
+    <!-- Grade 2-4 Math Discovery Labs -->
+    <string name="math_labs_section_title">Mathe-Entdeckerlabore</string>
+    <string name="math_labs_section_subtitle">Anschauliche Mathematik für Klasse 2–4</string>
+    <string name="math_lab_fractions_title">Bruch-Labor</string>
+    <string name="math_lab_fractions_subtitle">Kreise, Balken &amp; Gleichwertigkeit</string>
+    <string name="math_lab_clock_title">Uhrzeit-Labor</string>
+    <string name="math_lab_clock_subtitle">Analoge Uhren lesen &amp; stellen</string>
+    <string name="math_lab_money_title">Kanadische Münzen</string>
+    <string name="math_lab_money_subtitle">Münzen zählen &amp; Wechselgeld geben</string>
+    <string name="math_lab_progress">Runde %1$d / %2$d</string>
+    <string name="math_lab_check">Prüfen</string>
+    <string name="math_lab_next">Weiter</string>
+    <string name="math_lab_play_again">Nochmal spielen</string>
+    <string name="math_lab_done_title">Labor geschafft!</string>
+    <string name="math_lab_score_summary">%1$d / %2$d richtig • +%3$d ⭐</string>
+
+    <!-- Fractions Lab -->
+    <string name="fractions_prompt_identify">Welcher Bruch ist gefärbt?</string>
+    <string name="fractions_prompt_shade">Tippe Stücke an für %1$s</string>
+    <string name="fractions_prompt_compare">Vergleiche beide Brüche</string>
+    <string name="fractions_shaded_count">Gefärbt: %1$d / %2$d</string>
+    <string name="fractions_correct_answer">Antwort: %1$s</string>
+
+    <!-- Clock Lab -->
+    <string name="clock_prompt_read">Wie spät ist es auf der Uhr?</string>
+    <string name="clock_prompt_set">Stelle die Uhr auf %1$s</string>
+    <string name="clock_current_hands">Zeigerzeit: %1$s</string>
+    <string name="clock_diff_half">Halbe Std.</string>
+    <string name="clock_diff_quarter">Viertel</string>
+    <string name="clock_diff_five">5 Min.</string>
+    <string name="clock_diff_exact">1 Min.</string>
+
+    <!-- Canadian Money Lab -->
+    <string name="money_prompt_count">Wie viel Geld liegt auf dem Tablett?</string>
+    <string name="money_prompt_build">Lege %1$s mit kanadischen Münzen</string>
+    <string name="money_prompt_change">Preis: %1$s • Bezahlt: %2$s • Wechselgeld!</string>
+    <string name="money_tray_total">Dein Tablett: %1$s</string>
+    <string name="money_tap_to_remove">Tippe eine Münze auf dem Tablett zum Entfernen</string>
+    <string name="money_clear_tray">Leeren</string>
+    <string name="money_coin_bank">Münzen antippen</string>
 </resources>

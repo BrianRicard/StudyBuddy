@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.common.constants.PointValues
 import com.studybuddy.core.domain.model.PointSource
+import com.studybuddy.core.domain.model.mathfacts.FactDrillStyle
 import com.studybuddy.core.domain.model.mathfacts.MathFact
 import com.studybuddy.core.domain.model.mathfacts.TablesCard
 import com.studybuddy.core.domain.repository.MathFactsReviewRepository
@@ -46,7 +47,16 @@ sealed interface TablesFeedback {
         val neighborProduct: Int,
     ) : TablesFeedback
 
-    /** Attempt 3: reveal the product and let the child type it once. */
+    /**
+     * Attempt 2 for inverse division facts: connects division back to its
+     * multiplication family ("Think: 7 × ? = 56").
+     */
+    data class DivisionStrategy(
+        val table: Int,
+        val product: Int,
+    ) : TablesFeedback
+
+    /** Attempt 3: reveal the answer and let the child type it once. */
     data class Copy(val answer: Int) : TablesFeedback
 
     data class Correct(
@@ -64,7 +74,10 @@ data class TablesGrowth(
 
 data class TablesDrillState(
     val phase: TablesDrillPhase = TablesDrillPhase.LOADING,
+    val style: FactDrillStyle = FactDrillStyle.MULTIPLICATION,
     val cards: List<TablesCard> = emptyList(),
+    /** Parallel flag list indicating whether card `i` asks the inverse division fact. */
+    val cardIsDivision: List<Boolean> = emptyList(),
     /**
      * How many cards the session promised at the start. Requeued facts are
      * appended beyond this, so the progress counter never moves further away
@@ -83,6 +96,12 @@ data class TablesDrillState(
     val growths: List<TablesGrowth> = emptyList(),
 ) {
     val currentCard: TablesCard? get() = cards.getOrNull(index)
+    val isCurrentDivision: Boolean get() = cardIsDivision.getOrElse(index) { false }
+    val currentPrompt: String
+        get() {
+            val fact = currentCard?.fact ?: return ""
+            return if (isCurrentDivision) fact.divisionPrompt else fact.prompt
+        }
     val total: Int get() = cards.size
     val isCopyMode: Boolean get() = feedback is TablesFeedback.Copy
     val isResolved: Boolean get() = feedback is TablesFeedback.Correct
@@ -120,8 +139,12 @@ class TablesDrillViewModel @Inject constructor(
     private val mode: TablesMode? =
         savedStateHandle.get<String>("mode")?.let { raw -> TablesMode.entries.firstOrNull { it.name == raw } }
     private val table: Int? = savedStateHandle.get<String>("table")?.toIntOrNull()
+    private val drillStyle: FactDrillStyle =
+        savedStateHandle.get<String>("style")
+            ?.let { raw -> FactDrillStyle.entries.firstOrNull { it.name == raw } }
+            ?: FactDrillStyle.MULTIPLICATION
 
-    private val _state = MutableStateFlow(TablesDrillState())
+    private val _state = MutableStateFlow(TablesDrillState(style = drillStyle))
     val state: StateFlow<TablesDrillState> = _state.asStateFlow()
 
     /** Facts already requeued once, so a card never loops the session twice. */
@@ -143,7 +166,7 @@ class TablesDrillViewModel @Inject constructor(
             TablesDrillIntent.Next -> next()
             TablesDrillIntent.PlayAgain -> {
                 requeuedFacts.clear()
-                _state.value = TablesDrillState()
+                _state.value = TablesDrillState(style = drillStyle)
                 loadSession()
             }
         }
@@ -151,7 +174,7 @@ class TablesDrillViewModel @Inject constructor(
 
     private fun appendDigit(digit: Int) {
         _state.update {
-            // Products top out at 90, so three digits is already generous.
+            // Products top out at 144, so three digits is already generous.
             if (it.isResolved || it.input.length >= MAX_INPUT_LENGTH) it else it.copy(input = it.input + digit)
         }
     }
@@ -177,10 +200,18 @@ class TablesDrillViewModel @Inject constructor(
                 _state.update { it.copy(phase = TablesDrillPhase.ERROR) }
                 return@launch
             }
+            val divisionFlags = cards.indices.map { idx ->
+                when (drillStyle) {
+                    FactDrillStyle.MULTIPLICATION -> false
+                    FactDrillStyle.DIVISION -> true
+                    FactDrillStyle.FACT_FAMILIES -> idx % 2 == 1
+                }
+            }
             _state.update {
                 it.copy(
                     phase = TablesDrillPhase.DRILLING,
                     cards = cards,
+                    cardIsDivision = divisionFlags,
                     plannedTotal = cards.size,
                 )
             }
@@ -193,27 +224,45 @@ class TablesDrillViewModel @Inject constructor(
         val card = current.currentCard ?: return
         if (current.isResolved || current.input.isBlank()) return
 
-        val result = checkAnswer(current.input, card.fact)
-        when (result.verdict) {
-            TablesVerdict.CORRECT -> resolve(card)
-            TablesVerdict.WRONG ->
-                if (current.isCopyMode) {
-                    // Still copying: keep the answer on screen, never penalise again.
-                    _state.update { it.copy(input = "", feedback = TablesFeedback.Copy(result.expected)) }
-                } else {
-                    climbLadder(card.fact, result.expected)
-                }
+        val isDivision = current.isCurrentDivision
+        if (isDivision) {
+            val expected = card.fact.multiplicand
+            val answered = current.input.trim().toIntOrNull()
+            if (answered == expected) {
+                resolve(card, isDivision = true)
+            } else if (current.isCopyMode) {
+                _state.update { it.copy(input = "", feedback = TablesFeedback.Copy(expected)) }
+            } else {
+                climbLadder(card.fact, expected, isDivision = true)
+            }
+        } else {
+            val result = checkAnswer(current.input, card.fact)
+            when (result.verdict) {
+                TablesVerdict.CORRECT -> resolve(card, isDivision = false)
+                TablesVerdict.WRONG ->
+                    if (current.isCopyMode) {
+                        // Still copying: keep the answer on screen, never penalise again.
+                        _state.update { it.copy(input = "", feedback = TablesFeedback.Copy(result.expected)) }
+                    } else {
+                        climbLadder(card.fact, result.expected, isDivision = false)
+                    }
+            }
         }
     }
 
     private fun climbLadder(
         fact: MathFact,
         expected: Int,
+        isDivision: Boolean,
     ) {
         val attempts = _state.value.wrongAttempts + 1
         val neighbor = fact.hintNeighbor
         val feedback = when {
             attempts == 1 -> TablesFeedback.Nudge
+            attempts == 2 && isDivision -> {
+                speakDivisionStrategy(fact)
+                TablesFeedback.DivisionStrategy(table = fact.table, product = fact.product)
+            }
             // ×1 facts have no smaller neighbour, so they skip straight to the reveal.
             attempts == 2 && neighbor != null -> {
                 speakStrategy(neighbor, fact)
@@ -232,7 +281,10 @@ class TablesDrillViewModel @Inject constructor(
         }
     }
 
-    private fun resolve(card: TablesCard) {
+    private fun resolve(
+        card: TablesCard,
+        isDivision: Boolean,
+    ) {
         val current = _state.value
         val firstTry = current.wrongAttempts == 0
         val viaCopy = current.isCopyMode
@@ -244,12 +296,13 @@ class TablesDrillViewModel @Inject constructor(
             viaCopy -> PointValues.MATH_FACTS_COPY
             else -> PointValues.MATH_FACTS_RETRY
         }
+        val expectedAnswer = if (isDivision) card.fact.multiplicand else card.fact.product
 
-        speakAnswer(card.fact)
+        speakAnswer(card.fact, isDivision)
         _state.update {
             it.copy(
                 feedback = TablesFeedback.Correct(pointsEarned = points, praiseSeed = it.resolvedCount),
-                input = card.fact.product.toString(),
+                input = expectedAnswer.toString(),
                 sessionPoints = it.sessionPoints + points,
                 firstTryCount = it.firstTryCount + if (firstTry && !bonusLap) 1 else 0,
                 resolvedCount = it.resolvedCount + 1,
@@ -266,7 +319,12 @@ class TablesDrillViewModel @Inject constructor(
         // A stumbled fact quietly returns near the end, so the last thing the
         // child does with it is answer it unaided.
         if (!firstTry && requeuedFacts.add(card.fact)) {
-            _state.update { it.copy(cards = it.cards + card) }
+            _state.update {
+                it.copy(
+                    cards = it.cards + card,
+                    cardIsDivision = it.cardIsDivision + isDivision,
+                )
+            }
         }
 
         viewModelScope.launch {
@@ -289,12 +347,13 @@ class TablesDrillViewModel @Inject constructor(
                     )
                 }
             }
+            val promptLabel = if (isDivision) card.fact.divisionPrompt else card.fact.prompt
             awardPointsUseCase(
                 profileId = AppConstants.DEFAULT_PROFILE_ID,
                 basePoints = points,
                 streak = 0,
                 source = PointSource.MATH,
-                reason = "Tables drill: ${card.fact.prompt}",
+                reason = "Tables drill: $promptLabel",
             )
         }
     }
@@ -344,18 +403,33 @@ class TablesDrillViewModel @Inject constructor(
      * the child who needs it is exactly the one who needs to hear it twice.
      */
     private fun replay() {
-        val fact = _state.value.currentCard?.fact ?: return
-        when (val feedback = _state.value.feedback) {
+        val current = _state.value
+        val fact = current.currentCard?.fact ?: return
+        when (val feedback = current.feedback) {
             is TablesFeedback.Strategy -> speakStrategy(feedback.neighbor, fact)
-            is TablesFeedback.Copy -> speakAnswer(fact)
+            is TablesFeedback.DivisionStrategy -> speakDivisionStrategy(fact)
+            is TablesFeedback.Copy -> speakAnswer(fact, current.isCurrentDivision)
             else -> speakCurrent()
         }
     }
 
-    /** « sept fois huit ? » — tables are recited aloud at school. */
     private fun speakCurrent() {
-        val fact = _state.value.currentCard?.fact ?: return
-        ttsManager.speak("${fact.spokenPrompt} ?", Locale.FRENCH)
+        val current = _state.value
+        val fact = current.currentCard?.fact ?: return
+        val text = if (current.isCurrentDivision) {
+            "${fact.divisionSpokenPrompt} ?"
+        } else {
+            "${fact.spokenPrompt} ?"
+        }
+        ttsManager.speak(text, Locale.FRENCH)
+    }
+
+    private fun speakDivisionStrategy(fact: MathFact) {
+        ttsManager.speak(
+            "${fact.table} fois combien égale ${fact.product} ?",
+            Locale.FRENCH,
+            speed = SLOW_SPEECH_RATE,
+        )
     }
 
     /** « sept fois sept, quarante-neuf… alors sept fois huit ? » */
@@ -370,8 +444,16 @@ class TablesDrillViewModel @Inject constructor(
         )
     }
 
-    private fun speakAnswer(fact: MathFact) {
-        ttsManager.speak("${fact.spokenPrompt}, ${fact.product}", Locale.FRENCH)
+    private fun speakAnswer(
+        fact: MathFact,
+        isDivision: Boolean,
+    ) {
+        val text = if (isDivision) {
+            "${fact.divisionSpokenPrompt}, ${fact.multiplicand}"
+        } else {
+            "${fact.spokenPrompt}, ${fact.product}"
+        }
+        ttsManager.speak(text, Locale.FRENCH)
     }
 
     override fun onCleared() {

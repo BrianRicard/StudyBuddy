@@ -3,6 +3,7 @@ package com.studybuddy.feature.math.tables
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.studybuddy.core.common.constants.AppConstants
+import com.studybuddy.core.domain.model.mathfacts.FactDrillStyle
 import com.studybuddy.core.domain.model.mathfacts.TableGarden
 import com.studybuddy.core.domain.usecase.mathfacts.GetTablesGardenUseCase
 import com.studybuddy.core.domain.usecase.mathfacts.TablesMode
@@ -22,10 +23,12 @@ data class TablesGardenState(
     val dueTableCount: Int = 0,
     val newCardCount: Int = 0,
     val tables: List<TableGarden> = emptyList(),
+    val selectedStyle: FactDrillStyle = FactDrillStyle.MULTIPLICATION,
     val isLoading: Boolean = true,
 )
 
 sealed interface TablesGardenIntent {
+    data class SelectStyle(val style: FactDrillStyle) : TablesGardenIntent
     data object StartRevision : TablesGardenIntent
     data object StartSurprise : TablesGardenIntent
     data class OpenTable(val table: Int) : TablesGardenIntent
@@ -35,6 +38,7 @@ sealed interface TablesGardenEffect {
     data class NavigateToDrill(
         val mode: TablesMode,
         val table: Int? = null,
+        val style: FactDrillStyle = FactDrillStyle.MULTIPLICATION,
     ) : TablesGardenEffect
 }
 
@@ -66,11 +70,19 @@ class TablesGardenViewModel @Inject constructor(
     }
 
     fun onIntent(intent: TablesGardenIntent) {
+        if (intent is TablesGardenIntent.SelectStyle) {
+            _state.update { it.copy(selectedStyle = intent.style) }
+            return
+        }
+        val style = _state.value.selectedStyle
         val effect = when (intent) {
-            TablesGardenIntent.StartRevision -> TablesGardenEffect.NavigateToDrill(TablesMode.REVISION)
-            TablesGardenIntent.StartSurprise -> TablesGardenEffect.NavigateToDrill(TablesMode.SURPRISE)
+            TablesGardenIntent.StartRevision ->
+                TablesGardenEffect.NavigateToDrill(mode = TablesMode.REVISION, style = style)
+            TablesGardenIntent.StartSurprise ->
+                TablesGardenEffect.NavigateToDrill(mode = TablesMode.SURPRISE, style = style)
             is TablesGardenIntent.OpenTable ->
-                TablesGardenEffect.NavigateToDrill(mode = TablesMode.TABLE, table = intent.table)
+                TablesGardenEffect.NavigateToDrill(mode = TablesMode.TABLE, table = intent.table, style = style)
+            is TablesGardenIntent.SelectStyle -> return
         }
         viewModelScope.launch { _effects.emit(effect) }
     }

@@ -31,6 +31,9 @@ import com.studybuddy.feature.dictee.list.DicteeListScreen
 import com.studybuddy.feature.dictee.practice.DicteePracticeScreen
 import com.studybuddy.feature.home.HomeScreen
 import com.studybuddy.feature.math.challenge.MathChallengeScreen
+import com.studybuddy.feature.math.labs.ClockLabScreen
+import com.studybuddy.feature.math.labs.FractionsLabScreen
+import com.studybuddy.feature.math.labs.MoneyLabScreen
 import com.studybuddy.feature.math.play.MathPlayScreen
 import com.studybuddy.feature.math.results.MathResultsScreen
 import com.studybuddy.feature.math.setup.MathSetupScreen
@@ -224,6 +227,15 @@ fun StudyBuddyNavHost(
         composable(route = StudyBuddyRoutes.MATH_SETUP) {
             MathSetupScreen(
                 onNavigateBack = { navController.popBackStack() },
+                onOpenFractionsLab = {
+                    navController.navigateSafely(StudyBuddyRoutes.MATH_FRACTIONS_LAB)
+                },
+                onOpenClockLab = {
+                    navController.navigateSafely(StudyBuddyRoutes.MATH_CLOCK_LAB)
+                },
+                onOpenMoneyLab = {
+                    navController.navigateSafely(StudyBuddyRoutes.MATH_MONEY_LAB)
+                },
                 onStartGame = { setupState ->
                     val operatorsStr = setupState.selectedOperators
                         .joinToString(",") { it.name }
@@ -240,11 +252,25 @@ fun StudyBuddyNavHost(
             )
         }
 
+        composable(route = StudyBuddyRoutes.MATH_FRACTIONS_LAB) {
+            FractionsLabScreen(onNavigateBack = { navController.popBackStack() })
+        }
+
+        composable(route = StudyBuddyRoutes.MATH_CLOCK_LAB) {
+            ClockLabScreen(onNavigateBack = { navController.popBackStack() })
+        }
+
+        composable(route = StudyBuddyRoutes.MATH_MONEY_LAB) {
+            MoneyLabScreen(onNavigateBack = { navController.popBackStack() })
+        }
+
         composable(route = StudyBuddyRoutes.MATH_TABLES) {
             TablesGardenScreen(
                 onNavigateBack = { navController.popBackStack() },
-                onNavigateToDrill = { mode, table ->
-                    navController.navigateSafely(StudyBuddyRoutes.tablesDrill(mode = mode, table = table))
+                onNavigateToDrill = { mode, table, style ->
+                    navController.navigateSafely(
+                        StudyBuddyRoutes.tablesDrill(mode = mode, table = table, style = style),
+                    )
                 },
             )
         }
@@ -254,6 +280,10 @@ fun StudyBuddyNavHost(
             arguments = listOf(
                 navArgument("mode") { type = NavType.StringType },
                 navArgument("table") {
+                    type = NavType.StringType
+                    nullable = true
+                },
+                navArgument("style") {
                     type = NavType.StringType
                     nullable = true
                 },

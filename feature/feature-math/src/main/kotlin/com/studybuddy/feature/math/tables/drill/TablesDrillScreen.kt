@@ -177,6 +177,7 @@ private fun DrillBody(
                 CompanionMood.CHEERING to stringResource(CoreUiR.string.companion_cheering)
             state.feedback is TablesFeedback.Nudge ||
                 state.feedback is TablesFeedback.Strategy ||
+                state.feedback is TablesFeedback.DivisionStrategy ||
                 state.feedback is TablesFeedback.Copy ->
                 CompanionMood.ENCOURAGING to stringResource(CoreUiR.string.companion_encouraging)
             state.combo >= 3 ->
@@ -235,11 +236,18 @@ private fun PromptCard(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "${card.fact.prompt} =",
+                    text = "${state.currentPrompt} =",
                     style = MaterialTheme.typography.displaySmall,
                 )
                 Spacer(Modifier.size(12.dp))
                 AnswerSlot(input = state.input, isResolved = state.isResolved)
+            }
+            if (state.isResolved && state.isCurrentDivision) {
+                Text(
+                    text = card.fact.factFamilySummary,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             IconButton(
                 onClick = { onIntent(TablesDrillIntent.Replay) },
@@ -288,6 +296,15 @@ private fun FeedbackArea(state: TablesDrillState) {
                 feedback.neighbor.prompt,
                 feedback.neighborProduct,
                 state.currentCard?.fact?.prompt.orEmpty(),
+            ),
+            color = MaterialTheme.colorScheme.secondary,
+        )
+
+        is TablesFeedback.DivisionStrategy -> FeedbackText(
+            text = stringResource(
+                CoreUiR.string.tables_division_strategy_hint,
+                feedback.table,
+                feedback.product,
             ),
             color = MaterialTheme.colorScheme.secondary,
         )
