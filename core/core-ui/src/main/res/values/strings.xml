@@ -1126,4 +1126,31 @@
     <string name="grammar_wrong_feedback">The right word is \"%1$s\" — check the trick below!</string>
     <string name="grammar_home_due_subtitle">%1$d grammar cards ready to review</string>
     <string name="grammar_home_mastered_subtitle">%1$d / %2$d French grammar rules blooming</string>
+
+    <!-- Math Discovery Labs Hub, Word Problems Lab & Geometry Lab -->
+    <string name="math_labs_hub_subtitle">Hands-on visual math games designed for Grades 2–4: story bar models, geometry, fractions, clocks &amp; Canadian coins!</string>
+    <string name="math_lab_new_badge">NEW</string>
+    <string name="home_math_labs_title">Math Labs</string>
+    <string name="home_math_labs_subtitle">Stories, shapes, clocks &amp; coins</string>
+    <string name="math_lab_word_problems_title">Word Problems Lab</string>
+    <string name="math_lab_word_problems_subtitle">1-step &amp; 2-step stories with visual bar models</string>
+    <string name="math_lab_geometry_title">Geometry &amp; Measurement</string>
+    <string name="math_lab_geometry_subtitle">Area, perimeter, angles, symmetry &amp; metric units</string>
+    <string name="word_problems_show_bar_model">Show Bar Model Hint</string>
+    <string name="word_problems_bar_model_title">Visual Bar Model</string>
+    <string name="word_problems_kind_add">Addition Story</string>
+    <string name="word_problems_kind_sub">Subtraction Story</string>
+    <string name="word_problems_kind_mul">Equal Groups</string>
+    <string name="word_problems_kind_div">Fair Sharing</string>
+    <string name="word_problems_kind_two_step">2-Step Challenge</string>
+    <string name="geometry_prompt_area">What is the AREA of this %1$d × %2$d rectangle?</string>
+    <string name="geometry_prompt_perimeter">What is the PERIMETER around this %1$d × %2$d rectangle?</string>
+    <string name="geometry_prompt_angle">What kind of angle is shown?</string>
+    <string name="geometry_angle_acute">Acute (&lt;90°)</string>
+    <string name="geometry_angle_right">Right (90°)</string>
+    <string name="geometry_angle_obtuse">Obtuse (&gt;90°)</string>
+    <string name="geometry_prompt_symmetry">Is the dashed line a true line of symmetry?</string>
+    <string name="geometry_yes_symmetrical">Yes, symmetric!</string>
+    <string name="geometry_no_symmetrical">No, doesn\'t match</string>
+    <string name="geometry_prompt_metric">Convert the Canadian metric measurement:</string>
 </resources>

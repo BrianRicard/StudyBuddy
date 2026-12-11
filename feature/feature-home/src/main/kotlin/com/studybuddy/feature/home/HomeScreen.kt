@@ -99,6 +99,7 @@ fun HomeScreen(
     onNavigateToWordGarden: () -> Unit = {},
     onNavigateToMath: () -> Unit = {},
     onNavigateToTables: () -> Unit = {},
+    onNavigateToMathLabs: () -> Unit = {},
     onNavigateToMathChallenge: () -> Unit = {},
     onNavigateToPoems: () -> Unit = {},
     onNavigateToReading: () -> Unit = {},
@@ -119,6 +120,7 @@ fun HomeScreen(
                 HomeEffect.OpenWordGarden -> onNavigateToWordGarden()
                 HomeEffect.OpenMath -> onNavigateToMath()
                 HomeEffect.OpenTables -> onNavigateToTables()
+                HomeEffect.OpenMathLabs -> onNavigateToMathLabs()
                 HomeEffect.OpenMathChallenge -> onNavigateToMathChallenge()
                 HomeEffect.OpenPoems -> onNavigateToPoems()
                 HomeEffect.OpenReading -> onNavigateToReading()
@@ -941,16 +943,28 @@ private fun GameGrid(
                     .height(cardHeight),
             )
         }
-        GameCard(
-            title = stringResource(CoreUiR.string.mode_math_challenge),
-            subtitle = stringResource(CoreUiR.string.label_falling_equations),
-            iconRes = CoreUiR.drawable.ic_subject_arcade,
-            hue = SubjectArcade,
-            onClick = { onIntent(HomeIntent.NavigateToMathChallenge) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(cardHeight),
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(GAME_GAP)) {
+            GameCard(
+                title = stringResource(CoreUiR.string.mode_math_challenge),
+                subtitle = stringResource(CoreUiR.string.label_falling_equations),
+                iconRes = CoreUiR.drawable.ic_subject_arcade,
+                hue = SubjectArcade,
+                onClick = { onIntent(HomeIntent.NavigateToMathChallenge) },
+                modifier = Modifier
+                    .weight(1f)
+                    .height(cardHeight),
+            )
+            GameCard(
+                title = stringResource(CoreUiR.string.home_math_labs_title),
+                subtitle = stringResource(CoreUiR.string.home_math_labs_subtitle),
+                iconRes = CoreUiR.drawable.ic_subject_math,
+                hue = SubjectMath,
+                onClick = { onIntent(HomeIntent.NavigateToMathLabs) },
+                modifier = Modifier
+                    .weight(1f)
+                    .height(cardHeight),
+            )
+        }
     }
 }
 

@@ -1125,4 +1125,31 @@
     <string name="grammar_wrong_feedback">La bonne réponse est « %1$s » — lis l\'astuce ci-dessous !</string>
     <string name="grammar_home_due_subtitle">%1$d cartes de grammaire à arroser</string>
     <string name="grammar_home_mastered_subtitle">%1$d / %2$d règles de grammaire en fleurs</string>
+
+    <!-- Labos Maths, Problèmes en histoires & Géométrie -->
+    <string name="math_labs_hub_subtitle">Jeux visuels de maths pour la 2e à la 4e année : problèmes à barres, géométrie, fractions, horloge et monnaie canadienne !</string>
+    <string name="math_lab_new_badge">NOUVEAU</string>
+    <string name="home_math_labs_title">Labos Maths</string>
+    <string name="home_math_labs_subtitle">Problèmes, formes, heure et monnaie</string>
+    <string name="math_lab_word_problems_title">Problèmes en histoires</string>
+    <string name="math_lab_word_problems_subtitle">Problèmes à 1 ou 2 étapes avec schémas en barres</string>
+    <string name="math_lab_geometry_title">Géométrie et Mesure</string>
+    <string name="math_lab_geometry_subtitle">Aire, périmètre, angles, symétrie et unités métriques</string>
+    <string name="word_problems_show_bar_model">Voir le schéma en barres</string>
+    <string name="word_problems_bar_model_title">Modèle en barres</string>
+    <string name="word_problems_kind_add">Addition</string>
+    <string name="word_problems_kind_sub">Soustraction</string>
+    <string name="word_problems_kind_mul">Groupes égaux</string>
+    <string name="word_problems_kind_div">Partage égal</string>
+    <string name="word_problems_kind_two_step">Défi 2 étapes</string>
+    <string name="geometry_prompt_area">Quelle est l\'AIRE de ce rectangle %1$d × %2$d ?</string>
+    <string name="geometry_prompt_perimeter">Quel est le PÉRIMÈTRE autour de ce rectangle %1$d × %2$d ?</string>
+    <string name="geometry_prompt_angle">Quel type d\'angle vois-tu ?</string>
+    <string name="geometry_angle_acute">Aigu (&lt;90°)</string>
+    <string name="geometry_angle_right">Droit (90°)</string>
+    <string name="geometry_angle_obtuse">Obtus (&gt;90°)</string>
+    <string name="geometry_prompt_symmetry">La ligne pointillée est-elle un vrai axe de symétrie ?</string>
+    <string name="geometry_yes_symmetrical">Oui, symétrique !</string>
+    <string name="geometry_no_symmetrical">Non, pas pareil</string>
+    <string name="geometry_prompt_metric">Convertis cette mesure métrique :</string>
 </resources>

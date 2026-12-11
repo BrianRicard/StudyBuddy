@@ -126,6 +126,7 @@ sealed interface HomeIntent {
     data object NavigateToWordGarden : HomeIntent
     data object NavigateToMath : HomeIntent
     data object NavigateToTables : HomeIntent
+    data object NavigateToMathLabs : HomeIntent
     data object NavigateToMathChallenge : HomeIntent
     data object NavigateToPoems : HomeIntent
     data object NavigateToReading : HomeIntent
@@ -155,6 +156,7 @@ sealed interface HomeEffect {
     data object OpenWordGarden : HomeEffect
     data object OpenMath : HomeEffect
     data object OpenTables : HomeEffect
+    data object OpenMathLabs : HomeEffect
     data object OpenMathChallenge : HomeEffect
     data object OpenPoems : HomeEffect
     data object OpenReading : HomeEffect
@@ -214,6 +216,7 @@ class HomeViewModel @Inject constructor(
                 }
                 HomeIntent.NavigateToMath -> _effects.emit(HomeEffect.OpenMath)
                 HomeIntent.NavigateToTables -> _effects.emit(HomeEffect.OpenTables)
+                HomeIntent.NavigateToMathLabs -> _effects.emit(HomeEffect.OpenMathLabs)
                 HomeIntent.NavigateToMathChallenge -> _effects.emit(HomeEffect.OpenMathChallenge)
                 HomeIntent.NavigateToPoems -> _effects.emit(HomeEffect.OpenPoems)
                 HomeIntent.NavigateToReading -> _effects.emit(HomeEffect.OpenReading)
