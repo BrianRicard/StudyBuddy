@@ -22,6 +22,7 @@ import com.studybuddy.feature.conjugation.atelier.AtelierScreen
 import com.studybuddy.feature.conjugation.battle.BattleScreen
 import com.studybuddy.feature.conjugation.boss.BossScreen
 import com.studybuddy.feature.conjugation.drill.DrillScreen
+import com.studybuddy.feature.conjugation.grammar.GrammarWorkshopScreen
 import com.studybuddy.feature.conjugation.learn.LearnScreen
 import com.studybuddy.feature.conjugation.path.ConjugationPathScreen
 import com.studybuddy.feature.conjugation.speak.SpeakScreen
@@ -153,6 +154,11 @@ fun StudyBuddyNavHost(
                 },
                 onNavigateToAtelier = {
                     navController.navigateSafely(StudyBuddyRoutes.CONJUGATION_ATELIER) {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToGrammar = {
+                    navController.navigateSafely(StudyBuddyRoutes.GRAMMAR_WORKSHOP) {
                         launchSingleTop = true
                     }
                 },
@@ -546,6 +552,12 @@ fun StudyBuddyNavHost(
                         StudyBuddyRoutes.conjugationDrill(mode = mode, verbId = verbId, tense = tense),
                     )
                 },
+            )
+        }
+
+        composable(route = StudyBuddyRoutes.GRAMMAR_WORKSHOP) {
+            GrammarWorkshopScreen(
+                onNavigateBack = { navController.popBackStack() },
             )
         }
 

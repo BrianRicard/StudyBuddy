@@ -43,6 +43,7 @@ object StudyBuddyRoutes {
     const val CONJUGATION_BOSS = "conjugation/boss/{stageId}"
     const val CONJUGATION_ATELIER = "conjugation/atelier"
     const val CONJUGATION_DRILL = "conjugation/drill/{mode}?verbId={verbId}&tense={tense}"
+    const val GRAMMAR_WORKSHOP = "conjugation/grammar"
     const val READING_DETAIL = "reading/detail/{passageId}"
     const val READING_QUESTIONS =
         "reading/questions/{passageId}/{readingTimeMs}"

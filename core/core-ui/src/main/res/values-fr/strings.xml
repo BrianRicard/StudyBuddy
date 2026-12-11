@@ -1097,4 +1097,32 @@
     <string name="weak_spots_cat_verbs">Verbes français à pratiquer</string>
     <string name="weak_spots_add_to_plan">+ Plan du jour</string>
     <string name="weak_spots_in_plan">Au plan du jour ✓</string>
+
+    <!-- Atelier Grammaire & Homophones -->
+    <string name="grammar_workshop_title">Atelier Grammaire</string>
+    <string name="grammar_workshop_subtitle">Homophones (a/à, et/est), articles et accords</string>
+    <string name="grammar_workshop_hero_subtitle">Maîtrise les homophones, les genres, les pluriels et les accords grâce à des astuces simples !</string>
+    <string name="grammar_due_badge">%1$d à réviser</string>
+    <string name="grammar_mastered_summary">%1$d / %2$d maîtrisées</string>
+    <string name="grammar_cat_all_title">Défi Grammaire Mixte</string>
+    <string name="grammar_cat_all_desc">Mélange intelligent de révisions et nouveaux défis</string>
+    <string name="grammar_cat_homophones_title">Homophones</string>
+    <string name="grammar_cat_homophones_desc">a/à • et/est • son/sont • on/ont • ou/où • ce/se • ces/ses</string>
+    <string name="grammar_cat_articles_title">Genres et Articles</string>
+    <string name="grammar_cat_articles_desc">le / la / l\' / les • un / une / des • du / de la</string>
+    <string name="grammar_cat_plurals_title">Pluriels et Accords</string>
+    <string name="grammar_cat_plurals_desc">Pluriels -s / -x / -aux et accords des adjectifs</string>
+    <string name="grammar_show_trick">Voir l\'astuce</string>
+    <string name="grammar_listen_sentence">Écouter la phrase en français</string>
+    <string name="grammar_prompt_fill_blank">Choisis le bon mot pour compléter la phrase :</string>
+    <string name="grammar_next_question">Suivant</string>
+    <string name="grammar_finish_session">Voir les résultats</string>
+    <string name="grammar_done_title">As de la grammaire !</string>
+    <string name="grammar_done_summary">%1$d / %2$d justes • +%3$d ⭐</string>
+    <string name="grammar_play_again">Rejouer</string>
+    <string name="grammar_back_to_topics">Choisir un thème</string>
+    <string name="grammar_correct_feedback">Bravo ! Quel œil de lynx !</string>
+    <string name="grammar_wrong_feedback">La bonne réponse est « %1$s » — lis l\'astuce ci-dessous !</string>
+    <string name="grammar_home_due_subtitle">%1$d cartes de grammaire à arroser</string>
+    <string name="grammar_home_mastered_subtitle">%1$d / %2$d règles de grammaire en fleurs</string>
 </resources>

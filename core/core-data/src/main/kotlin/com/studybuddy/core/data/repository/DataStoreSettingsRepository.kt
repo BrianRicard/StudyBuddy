@@ -242,6 +242,19 @@ class DataStoreSettingsRepository @Inject constructor(@ApplicationContext privat
         context.dataStore.edit { it[Keys.ACTIVE_PROFILE_ID] = profileId }
     }
 
+    override fun getGrammarProgressJson(profileId: String): Flow<String> {
+        val key = stringPreferencesKey("grammar_progress_$profileId")
+        return context.dataStore.data.map { it[key] ?: "[]" }
+    }
+
+    override suspend fun setGrammarProgressJson(
+        profileId: String,
+        json: String,
+    ) {
+        val key = stringPreferencesKey("grammar_progress_$profileId")
+        context.dataStore.edit { it[key] = json }
+    }
+
     override suspend fun clearAll() {
         context.dataStore.edit { it.clear() }
     }

@@ -99,6 +99,9 @@ data class HomeState(
     val tablesDue: Int = 0,
     val wordGardenDue: Int = 0,
     val wordGardenTracked: Int = 0,
+    val grammarDue: Int = 0,
+    val grammarMastered: Int = 0,
+    val grammarTotal: Int = com.studybuddy.core.domain.model.grammar.FrenchGrammarEngine.allQuestions.size,
     /** Null until the plan has been read; distinct from "the parent set nothing today". */
     val todayPlan: TodayPlan? = null,
     val planBonusPoints: Int = PointValues.DEFAULT_PLAN_COMPLETION_BONUS,
@@ -128,6 +131,7 @@ sealed interface HomeIntent {
     data object NavigateToReading : HomeIntent
     data object NavigateToConjugation : HomeIntent
     data object NavigateToAtelier : HomeIntent
+    data object NavigateToGrammar : HomeIntent
     data object NavigateToAvatar : HomeIntent
     data object NavigateToStats : HomeIntent
     data object NavigateToRewards : HomeIntent
@@ -156,6 +160,7 @@ sealed interface HomeEffect {
     data object OpenReading : HomeEffect
     data object OpenConjugation : HomeEffect
     data object OpenAtelier : HomeEffect
+    data object OpenGrammar : HomeEffect
     data object OpenAvatar : HomeEffect
     data object OpenStats : HomeEffect
     data object OpenRewards : HomeEffect
@@ -192,6 +197,7 @@ class HomeViewModel @Inject constructor(
         observeEngagement()
         observeTablesGarden()
         observeWordGarden()
+        observeGrammarWorkshop()
         observeTodayPlan()
     }
 
@@ -213,6 +219,7 @@ class HomeViewModel @Inject constructor(
                 HomeIntent.NavigateToReading -> _effects.emit(HomeEffect.OpenReading)
                 HomeIntent.NavigateToConjugation -> _effects.emit(HomeEffect.OpenConjugation)
                 HomeIntent.NavigateToAtelier -> _effects.emit(HomeEffect.OpenAtelier)
+                HomeIntent.NavigateToGrammar -> _effects.emit(HomeEffect.OpenGrammar)
                 HomeIntent.NavigateToAvatar -> _effects.emit(HomeEffect.OpenAvatar)
                 HomeIntent.NavigateToStats -> _effects.emit(HomeEffect.OpenStats)
                 HomeIntent.NavigateToRewards -> _effects.emit(HomeEffect.OpenRewards)
@@ -389,6 +396,27 @@ class HomeViewModel @Inject constructor(
                         it.copy(
                             wordGardenDue = summary.dueCount,
                             wordGardenTracked = summary.trackedCount,
+                        )
+                    }
+                }
+        }
+    }
+
+    @Suppress("OPT_IN_USAGE")
+    private fun observeGrammarWorkshop() {
+        viewModelScope.launch {
+            profileRepository.getActiveProfile()
+                .filterNotNull()
+                .flatMapLatest { profile -> settingsRepository.getGrammarProgressJson(profile.id) }
+                .collect { rawJson ->
+                    val map = com.studybuddy.core.domain.model.grammar.GrammarMasteryCodec.decode(rawJson)
+                    val todayEpochDay = System.currentTimeMillis() / 86_400_000L
+                    _state.update {
+                        it.copy(
+                            grammarDue = com.studybuddy.core.domain.model.grammar.FrenchGrammarEngine
+                                .countDueCards(map, todayEpochDay),
+                            grammarMastered = com.studybuddy.core.domain.model.grammar.FrenchGrammarEngine
+                                .countMastered(map),
                         )
                     }
                 }

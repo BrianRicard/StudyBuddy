@@ -104,6 +104,7 @@ fun HomeScreen(
     onNavigateToReading: () -> Unit = {},
     onNavigateToConjugation: () -> Unit = {},
     onNavigateToAtelier: () -> Unit = {},
+    onNavigateToGrammar: () -> Unit = {},
     onNavigateToAvatar: () -> Unit = {},
     onNavigateToStats: () -> Unit = {},
     onNavigateToRewards: () -> Unit = {},
@@ -123,6 +124,7 @@ fun HomeScreen(
                 HomeEffect.OpenReading -> onNavigateToReading()
                 HomeEffect.OpenConjugation -> onNavigateToConjugation()
                 HomeEffect.OpenAtelier -> onNavigateToAtelier()
+                HomeEffect.OpenGrammar -> onNavigateToGrammar()
                 HomeEffect.OpenAvatar -> onNavigateToAvatar()
                 HomeEffect.OpenStats -> onNavigateToStats()
                 HomeEffect.OpenRewards -> onNavigateToRewards()
@@ -310,6 +312,27 @@ private fun LazyListScope.gardens(
             hue = SubjectDictee,
             dueBadge = state.wordGardenDue,
             onClick = { onIntent(HomeIntent.NavigateToWordGarden) },
+        )
+    }
+    item {
+        GardenSpotlightCard(
+            title = stringResource(CoreUiR.string.grammar_workshop_title),
+            subtitle = when {
+                state.grammarDue > 0 -> stringResource(
+                    CoreUiR.string.grammar_home_due_subtitle,
+                    state.grammarDue,
+                )
+                state.grammarMastered > 0 -> stringResource(
+                    CoreUiR.string.grammar_home_mastered_subtitle,
+                    state.grammarMastered,
+                    state.grammarTotal,
+                )
+                else -> stringResource(CoreUiR.string.grammar_workshop_subtitle)
+            },
+            iconRes = CoreUiR.drawable.ic_subject_poems,
+            hue = SubjectPoems,
+            dueBadge = state.grammarDue,
+            onClick = { onIntent(HomeIntent.NavigateToGrammar) },
         )
     }
 }

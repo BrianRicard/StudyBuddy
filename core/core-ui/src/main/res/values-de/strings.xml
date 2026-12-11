@@ -1097,4 +1097,32 @@
     <string name="weak_spots_cat_verbs">Französische Verben üben</string>
     <string name="weak_spots_add_to_plan">+ Tagesplan</string>
     <string name="weak_spots_in_plan">Im Tagesplan ✓</string>
+
+    <!-- Französische Grammatik-Werkstatt -->
+    <string name="grammar_workshop_title">Grammatik-Werkstatt</string>
+    <string name="grammar_workshop_subtitle">Homophone (a/à, et/est), Artikel &amp; Angleichungen</string>
+    <string name="grammar_workshop_hero_subtitle">Meistere knifflige französische Homophone, Artikel, Plurale &amp; Adjektive mit klaren Merktricks!</string>
+    <string name="grammar_due_badge">%1$d fällig</string>
+    <string name="grammar_mastered_summary">%1$d / %2$d gemeistert</string>
+    <string name="grammar_cat_all_title">Gemischte Grammatik-Quest</string>
+    <string name="grammar_cat_all_desc">Clevere Mischung aus Wiederholungen &amp; neuen Aufgaben</string>
+    <string name="grammar_cat_homophones_title">Homophone</string>
+    <string name="grammar_cat_homophones_desc">a/à • et/est • son/sont • on/ont • ou/où • ce/se • ces/ses</string>
+    <string name="grammar_cat_articles_title">Geschlecht &amp; Artikel</string>
+    <string name="grammar_cat_articles_desc">le / la / l\' / les • un / une / des • du / de la</string>
+    <string name="grammar_cat_plurals_title">Plural &amp; Angleichung</string>
+    <string name="grammar_cat_plurals_desc">-s / -x / -aux Plurale &amp; Adjektiv-Endungen</string>
+    <string name="grammar_show_trick">Trick zeigen</string>
+    <string name="grammar_listen_sentence">Satz auf Französisch anhören</string>
+    <string name="grammar_prompt_fill_blank">Wähle das richtige Wort für die Lücke:</string>
+    <string name="grammar_next_question">Weiter</string>
+    <string name="grammar_finish_session">Ergebnisse ansehen</string>
+    <string name="grammar_done_title">Grammatik-Star!</string>
+    <string name="grammar_done_summary">%1$d / %2$d richtig • +%3$d ⭐</string>
+    <string name="grammar_play_again">Nochmal üben</string>
+    <string name="grammar_back_to_topics">Thema wählen</string>
+    <string name="grammar_correct_feedback">Volltreffer! Super Grammatik-Auge!</string>
+    <string name="grammar_wrong_feedback">Richtig ist „%1$s“ — lies den Trick unten!</string>
+    <string name="grammar_home_due_subtitle">%1$d Grammatikkarten bereit zum Üben</string>
+    <string name="grammar_home_mastered_subtitle">%1$d / %2$d französische Grammatikregeln blühen</string>
 </resources>
