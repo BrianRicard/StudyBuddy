@@ -1,6 +1,7 @@
 package com.studybuddy.feature.home
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,11 +24,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Checkroom
 import androidx.compose.material.icons.rounded.Storefront
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -46,6 +50,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -55,11 +61,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.studybuddy.core.domain.model.ParentGoal
 import com.studybuddy.core.domain.model.PointSource
+import com.studybuddy.core.domain.model.StreakAndChestEngine
+import com.studybuddy.core.domain.model.WeeklyChestStatus
 import com.studybuddy.core.ui.R as CoreUiR
 import com.studybuddy.core.ui.adaptive.AdaptiveDimensDefaults
 import com.studybuddy.core.ui.adaptive.LayoutType
 import com.studybuddy.core.ui.adaptive.LocalLayoutType
+import com.studybuddy.core.ui.animation.CelebrationOverlay
 import com.studybuddy.core.ui.components.AvatarTitleBadge
 import com.studybuddy.core.ui.components.CompactThemedAvatarPortrait
 import com.studybuddy.core.ui.components.LoadingState
@@ -145,62 +155,93 @@ private fun HomeContent(
     )
     val isWide = LocalLayoutType.current != LayoutType.COMPACT
 
-    Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
-        if (isWide) {
-            // On a tablet the avatar scene would leave the right half of the screen
-            // empty, so the scene and the quest take one column and the games take
-            // the other, each scrolling on its own.
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(horizontal = dimens.screenPadding),
-                horizontalArrangement = Arrangement.spacedBy(20.dp),
-            ) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
+            if (isWide) {
+                // On a tablet the avatar scene would leave the right half of the screen
+                // empty, so the scene and the quest take one column and the games take
+                // the other, each scrolling on its own.
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                        .padding(horizontal = dimens.screenPadding),
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                ) {
+                    LazyColumn(
+                        modifier = Modifier
+                            .weight(SCENE_PANE_WEIGHT)
+                            .fillMaxHeight(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        item { HeaderChips(state, onIntent) }
+                        item { AvatarScene(state, onIntent) }
+                        item { QuestCard(quest, onIntent) }
+                        state.weeklyChest?.let { chest ->
+                            item { WeeklyChestCard(chest = chest, onClaim = { onIntent(HomeIntent.ClaimWeeklyChest) }) }
+                        }
+                        state.activeParentGoal?.let { goal ->
+                            item {
+                                PinnedSavingsGoalCard(
+                                    goal = goal,
+                                    starBalance = state.totalStars,
+                                    onClick = { onIntent(HomeIntent.NavigateToRewards) },
+                                )
+                            }
+                        }
+                        // Latest lives here on a tablet rather than under the games:
+                        // it fills a column that would otherwise be half empty, and
+                        // keeps the game grid to one screenful.
+                        latest(state)
+                        item { Spacer(Modifier.height(16.dp)) }
+                    }
+                    LazyColumn(
+                        modifier = Modifier
+                            .weight(1f - SCENE_PANE_WEIGHT)
+                            .fillMaxHeight(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        item { Spacer(Modifier.height(4.dp)) }
+                        gardens(state, onIntent)
+                        games(state, onIntent)
+                        item { Spacer(Modifier.height(16.dp)) }
+                    }
+                }
+            } else {
                 LazyColumn(
                     modifier = Modifier
-                        .weight(SCENE_PANE_WEIGHT)
-                        .fillMaxHeight(),
+                        .fillMaxSize()
+                        .padding(padding)
+                        .padding(horizontal = dimens.screenPadding),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     item { HeaderChips(state, onIntent) }
                     item { AvatarScene(state, onIntent) }
                     item { QuestCard(quest, onIntent) }
-                    // Latest lives here on a tablet rather than under the games:
-                    // it fills a column that would otherwise be half empty, and
-                    // keeps the game grid to one screenful.
+                    state.weeklyChest?.let { chest ->
+                        item { WeeklyChestCard(chest = chest, onClaim = { onIntent(HomeIntent.ClaimWeeklyChest) }) }
+                    }
+                    state.activeParentGoal?.let { goal ->
+                        item {
+                            PinnedSavingsGoalCard(
+                                goal = goal,
+                                starBalance = state.totalStars,
+                                onClick = { onIntent(HomeIntent.NavigateToRewards) },
+                            )
+                        }
+                    }
+                    gardens(state, onIntent)
+                    games(state, onIntent)
                     latest(state)
                     item { Spacer(Modifier.height(16.dp)) }
                 }
-                LazyColumn(
-                    modifier = Modifier
-                        .weight(1f - SCENE_PANE_WEIGHT)
-                        .fillMaxHeight(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    item { Spacer(Modifier.height(4.dp)) }
-                    gardens(state, onIntent)
-                    games(state, onIntent)
-                    item { Spacer(Modifier.height(16.dp)) }
-                }
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(horizontal = dimens.screenPadding),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                item { HeaderChips(state, onIntent) }
-                item { AvatarScene(state, onIntent) }
-                item { QuestCard(quest, onIntent) }
-                gardens(state, onIntent)
-                games(state, onIntent)
-                latest(state)
-                item { Spacer(Modifier.height(16.dp)) }
             }
         }
+
+        CelebrationOverlay(
+            visible = state.showChestCelebration,
+            onDismiss = { onIntent(HomeIntent.DismissChestCelebration) },
+        )
     }
 }
 
@@ -303,6 +344,35 @@ private fun HeaderChips(
                     state.dayStreak,
                 ),
             )
+        }
+        if (state.streakFreezeCount > 0) {
+            val freezeDesc = stringResource(
+                CoreUiR.string.streak_freeze_badge_cd,
+                state.streakFreezeCount,
+            )
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                modifier = Modifier
+                    .heightIn(min = MIN_TOUCH_TARGET)
+                    .clip(CircleShape)
+                    .bounceClick { onIntent(HomeIntent.NavigateToRewards) }
+                    .semantics { contentDescription = freezeDesc },
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(text = "❄️", style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        text = state.streakFreezeCount.toString(),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                }
+            }
         }
         CountChip(
             iconRes = CoreUiR.drawable.ic_star_points,
@@ -1145,6 +1215,190 @@ private fun previewState() = HomeState(
     ),
     isLoading = false,
 )
+
+// region Weekly Chest & Pinned Savings Goal
+
+@Composable
+private fun WeeklyChestCard(
+    chest: WeeklyChestStatus,
+    onClaim: () -> Unit,
+) {
+    val highlightGold = chest.isReadyToClaim
+    val containerColor = when {
+        highlightGold -> PointsGold.copy(alpha = 0.16f)
+        chest.isClaimed -> CorrectGreen.copy(alpha = 0.12f)
+        else -> MaterialTheme.colorScheme.surface
+    }
+    val borderColor = when {
+        highlightGold -> PointsGold
+        chest.isClaimed -> CorrectGreen.copy(alpha = 0.5f)
+        else -> MaterialTheme.colorScheme.outlineVariant
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        border = BorderStroke(1.dp, borderColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (highlightGold) 3.dp else 1.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = if (chest.isClaimed) "✨" else "🎁",
+                style = MaterialTheme.typography.headlineMedium,
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = stringResource(CoreUiR.string.weekly_chest_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = when {
+                        chest.isClaimed -> stringResource(
+                            CoreUiR.string.weekly_chest_claimed,
+                            StreakAndChestEngine.WEEKLY_CHEST_REWARD_STARS,
+                        )
+                        chest.isReadyToClaim -> stringResource(
+                            CoreUiR.string.weekly_chest_ready,
+                            StreakAndChestEngine.WEEKLY_CHEST_REWARD_STARS,
+                        )
+                        else -> stringResource(
+                            CoreUiR.string.weekly_chest_progress,
+                            chest.clampedDays,
+                            chest.requiredDays,
+                            StreakAndChestEngine.WEEKLY_CHEST_REWARD_STARS,
+                        )
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    repeat(chest.requiredDays) { index ->
+                        val filled = index < chest.clampedDays
+                        Box(
+                            modifier = Modifier
+                                .size(12.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (filled) {
+                                        PointsGold
+                                    } else {
+                                        MaterialTheme.colorScheme.outlineVariant
+                                    },
+                                ),
+                        )
+                    }
+                }
+            }
+            if (chest.isReadyToClaim) {
+                Button(
+                    onClick = onClaim,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = PointsGold,
+                        contentColor = Color(0xFF3E2723),
+                    ),
+                ) {
+                    Text(
+                        text = stringResource(CoreUiR.string.weekly_chest_open),
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PinnedSavingsGoalCard(
+    goal: ParentGoal,
+    starBalance: Long,
+    onClick: () -> Unit,
+) {
+    val reached = goal.isReachableWith(starBalance)
+    val progress = goal.progressFor(starBalance)
+    val accent = if (reached) CorrectGreen else MaterialTheme.colorScheme.primary
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .bounceClick(onClick),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (reached) {
+                CorrectGreen.copy(alpha = 0.12f)
+            } else {
+                MaterialTheme.colorScheme.surface
+            },
+        ),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(text = goal.emoji, style = MaterialTheme.typography.headlineSmall)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(CoreUiR.string.parent_goals_saving_toward),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = goal.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Text(
+                    text = stringResource(
+                        CoreUiR.string.parent_goals_progress_label,
+                        starBalance.coerceAtLeast(0L).toInt(),
+                        goal.targetStars,
+                    ),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = accent,
+                )
+            }
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(CircleShape),
+                color = accent,
+            )
+            if (reached) {
+                Text(
+                    text = stringResource(CoreUiR.string.parent_goals_reached_banner),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = CorrectGreen,
+                )
+            }
+        }
+    }
+}
+
+// endregion
 
 @Preview(showBackground = true)
 @Composable

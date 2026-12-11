@@ -11,6 +11,7 @@ import com.studybuddy.core.domain.repository.SettingsRepository
 import com.studybuddy.core.domain.usecase.points.RedeemPointsUseCase
 import com.studybuddy.shared.points.AwardPointsUseCase
 import com.studybuddy.shared.whisper.ModelDownloadManager
+import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -289,5 +290,37 @@ class SettingsViewModelTest {
         advanceUntilIdle()
 
         assertEquals(500L, viewModel.state.value.currentPointBalance)
+    }
+
+    @Test
+    fun `add, redeem, and delete parent savings goals persist to settingsRepository`() = runTest {
+        every { settingsRepository.getParentGoalsJson() } returns flowOf("[]")
+        coEvery { pointsRepository.addPointEvent(any()) } returns Unit
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onIntent(SettingsIntent.AddParentGoal("Pick Friday movie", 300, "🎬"))
+        advanceUntilIdle()
+
+        val added = viewModel.state.value.parentGoals
+        assertEquals(1, added.size)
+        assertEquals("Pick Friday movie", added.first().title)
+        assertEquals(300, added.first().targetStars)
+        assertFalse(added.first().isRedeemed)
+        coVerify { settingsRepository.setParentGoalsJson(match { it.contains("Pick Friday movie") }) }
+
+        // Child has 500 stars >= 300 -> redeeming succeeds and marks goal redeemed.
+        val goalId = added.first().id
+        viewModel.onIntent(SettingsIntent.RedeemParentGoal(goalId))
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.parentGoals.first().isRedeemed)
+        coVerify { pointsRepository.addPointEvent(match { it.points == -300 && it.source == PointSource.REDEMPTION }) }
+
+        // Deleting removes the goal cleanly.
+        viewModel.onIntent(SettingsIntent.DeleteParentGoal(goalId))
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.parentGoals.isEmpty())
     }
 }

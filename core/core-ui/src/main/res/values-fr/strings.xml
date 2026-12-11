@@ -986,4 +986,44 @@
     <string name="conjugation_boss_phase_rap">Phase 2 / 2 • Reconstruis le rap du boss</string>
     <string name="conjugation_boss_shield_prompt">Choisis la bonne forme pour fissurer le bouclier !</string>
     <string name="conjugation_boss_shield_cracked">Bouclier brisé ! Reconstruis maintenant les phrases du boss !</string>
+
+    <!-- Living Avatar Companion -->
+    <string name="companion_ready">Prêt à briller ! Tu vas assurer !</string>
+    <string name="companion_cheering">Super travail ! Continue comme ça !</string>
+    <string name="companion_streak_fire">En feu ! %1$d d\'affilée !</string>
+    <string name="companion_encouraging">Presque ! Essaie encore une fois !</string>
+    <string name="companion_victory">Youpi ! Quelle fin de champion !</string>
+    <string name="companion_poem_listening">Je t\'écoute attentivement — lis bien clairement !</string>
+
+    <!-- Streak Freeze & Weekly Treasure Chest -->
+    <string name="streak_freeze_badge_cd">%1$d gels de série en réserve</string>
+    <string name="streak_freeze_protected">Un gel a sauvé ta série !</string>
+    <string name="streak_freeze_shop_title">Gel de série</string>
+    <string name="streak_freeze_shop_desc">Protège ta série si tu manques un jour (max %1$d)</string>
+    <string name="streak_freeze_owned_count">En réserve : %1$d / %2$d</string>
+    <string name="streak_freeze_buy_action">Acheter (%1$d ⭐)</string>
+    <string name="streak_freeze_full">Complet (%1$d / %2$d)</string>
+    <string name="streak_freeze_purchased">Gel de série ajouté ! ❄️</string>
+    <string name="weekly_chest_title">Coffre au trésor hebdo</string>
+    <string name="weekly_chest_progress">Étudie %1$d sur %2$d jours cette semaine pour +%3$d ⭐</string>
+    <string name="weekly_chest_ready">Coffre débloqué ! Touche pour gagner +%1$d ⭐</string>
+    <string name="weekly_chest_open">Ouvrir le coffre</string>
+    <string name="weekly_chest_claimed">Ouvert cette semaine ! +%1$d ⭐ gagnées</string>
+
+    <!-- Real-World Parent Savings Goals -->
+    <string name="parent_goals_title">Objectifs de récompenses réelles</string>
+    <string name="parent_goals_subtitle">Permets à votre enfant d\'économiser ses étoiles pour une vraie récompense</string>
+    <string name="parent_goals_add">Ajouter un objectif</string>
+    <string name="parent_goals_empty">Aucun objectif encore. Ajoutez un film du vendredi ou une sortie !</string>
+    <string name="parent_goals_name_label">Nom de la récompense</string>
+    <string name="parent_goals_name_hint">ex. Choisir le film du vendredi</string>
+    <string name="parent_goals_stars_label">Objectif d\'étoiles</string>
+    <string name="parent_goals_emoji_label">Choisis une icône</string>
+    <string name="parent_goals_progress_label">%1$d / %2$d ⭐</string>
+    <string name="parent_goals_reached_banner">Objectif atteint ! Demande à un parent de le valider 🎉</string>
+    <string name="parent_goals_redeem_button">Échanger (%1$d ⭐)</string>
+    <string name="parent_goals_redeemed_badge">Échangé ✓</string>
+    <string name="parent_goals_redeemed_toast">Objectif échangé ! Profitez bien de la récompense !</string>
+    <string name="parent_goals_delete">Supprimer l\'objectif</string>
+    <string name="parent_goals_saving_toward">Économie pour</string>
 </resources>

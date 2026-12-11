@@ -5,9 +5,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.studybuddy.core.common.constants.PointValues
 import com.studybuddy.core.domain.model.AvatarConfig
+import com.studybuddy.core.domain.model.ParentGoal
+import com.studybuddy.core.domain.model.ParentGoalCodec
 import com.studybuddy.core.domain.model.PointEvent
 import com.studybuddy.core.domain.model.PointSource
+import com.studybuddy.core.domain.model.StreakAndChestEngine
 import com.studybuddy.core.domain.model.TodayPlan
+import com.studybuddy.core.domain.model.WeeklyChestStatus
 import com.studybuddy.core.domain.repository.AvatarRepository
 import com.studybuddy.core.domain.repository.PointsRepository
 import com.studybuddy.core.domain.repository.ProfileRepository
@@ -19,6 +23,7 @@ import com.studybuddy.core.domain.usecase.plan.AwardPlanBonusUseCase
 import com.studybuddy.core.domain.usecase.plan.GetTodayPlanUseCase
 import com.studybuddy.core.ui.R as CoreUiR
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +33,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -77,6 +83,11 @@ data class HomeState(
     val locale: String = "fr",
     @StringRes val greetingResId: Int = CoreUiR.string.greeting_morning,
     val dayStreak: Int = 0,
+    val streakFreezeCount: Int = StreakAndChestEngine.STARTER_STREAK_FREEZES,
+    val streakProtectedByFreeze: Boolean = false,
+    val weeklyChest: WeeklyChestStatus? = null,
+    val showChestCelebration: Boolean = false,
+    val activeParentGoal: ParentGoal? = null,
     val sessionsToday: Int = 0,
     val dailyGoal: Int = 5,
     val recentActivities: List<RecentActivity> = emptyList(),
@@ -117,6 +128,8 @@ sealed interface HomeIntent {
     data object NavigateToStats : HomeIntent
     data object NavigateToRewards : HomeIntent
     data object NavigateToSettings : HomeIntent
+    data object ClaimWeeklyChest : HomeIntent
+    data object DismissChestCelebration : HomeIntent
 }
 
 /**
@@ -157,9 +170,13 @@ class HomeViewModel @Inject constructor(
     private val _effects = MutableSharedFlow<HomeEffect>()
     val effects: SharedFlow<HomeEffect> = _effects.asSharedFlow()
 
+    /** Guard so an auto-consumed freeze token is only written once per missed date. */
+    private var lastAutoFrozenDate: String? = null
+
     init {
         observeProfile()
         observeSettings()
+        observeEngagement()
         observeTablesGarden()
         observeWordGarden()
         observeTodayPlan()
@@ -187,7 +204,32 @@ class HomeViewModel @Inject constructor(
                 HomeIntent.NavigateToStats -> _effects.emit(HomeEffect.OpenStats)
                 HomeIntent.NavigateToRewards -> _effects.emit(HomeEffect.OpenRewards)
                 HomeIntent.NavigateToSettings -> _effects.emit(HomeEffect.OpenSettings)
+                HomeIntent.ClaimWeeklyChest -> claimWeeklyChest()
+                HomeIntent.DismissChestCelebration -> _state.update { it.copy(showChestCelebration = false) }
             }
+        }
+    }
+
+    private suspend fun claimWeeklyChest() {
+        val chest = _state.value.weeklyChest ?: return
+        if (!chest.isReadyToClaim) return
+        val profile = profileRepository.getActiveProfile().firstOrNull() ?: return
+        settingsRepository.setWeeklyChestClaimedWeek(chest.weekKey)
+        pointsRepository.addPointEvent(
+            PointEvent(
+                id = UUID.randomUUID().toString(),
+                profileId = profile.id,
+                source = PointSource.GIFT,
+                points = StreakAndChestEngine.WEEKLY_CHEST_REWARD_STARS,
+                reason = "Weekly Treasure Chest (${chest.weekKey})",
+                timestamp = Clock.System.now(),
+            ),
+        )
+        _state.update {
+            it.copy(
+                weeklyChest = chest.copy(isClaimed = true),
+                showChestCelebration = true,
+            )
         }
     }
 
@@ -212,7 +254,7 @@ class HomeViewModel @Inject constructor(
                             profileName = profile.name,
                             avatarConfig = avatarConfig ?: AvatarConfig.default(),
                             totalStars = totalPoints,
-                            dayStreak = streak,
+                            dayStreak = maxOf(streak, _state.value.dayStreak),
                             sessionsToday = sessionsToday,
                             recentActivities = recentActivities,
                             atelierDueVerbs = atelierGarden.dueVerbCount,
@@ -221,6 +263,71 @@ class HomeViewModel @Inject constructor(
                     }
                 }
                 .collect { newState -> _state.value = newState }
+        }
+    }
+
+    @Suppress("OPT_IN_USAGE")
+    private fun observeEngagement() {
+        viewModelScope.launch {
+            profileRepository.getActiveProfile()
+                .filterNotNull()
+                .flatMapLatest { profile ->
+                    combine(
+                        pointsRepository.getPointsForProfile(profile.id),
+                        settingsRepository.getStreakFreezeCount(),
+                        settingsRepository.getLastFreezeUsedDate(),
+                        settingsRepository.getWeeklyChestClaimedWeek(),
+                        settingsRepository.getParentGoalsJson(),
+                    ) { events, freezeCount, lastFreezeDate, claimedWeek, goalsJson ->
+                        EngagementSnapshot(
+                            events = events,
+                            freezeCount = freezeCount,
+                            lastFreezeDate = lastFreezeDate,
+                            claimedWeek = claimedWeek,
+                            goalsJson = goalsJson,
+                        )
+                    }
+                }
+                .collect { snap ->
+                    val timeZone = TimeZone.currentSystemDefault()
+                    val today = Clock.System.now().toLocalDateTime(timeZone).date
+                    val eventDates = snap.events
+                        .map { it.timestamp.toLocalDateTime(timeZone).date }
+                        .toSet()
+
+                    val streakOutcome = StreakAndChestEngine.calculateStreakWithFreeze(
+                        eventDates = eventDates,
+                        today = today,
+                        freezeCount = snap.freezeCount,
+                        lastFreezeUsedDate = snap.lastFreezeDate,
+                    )
+                    val consumeDate = streakOutcome.newlyConsumedFreezeDate
+                    var effectiveFreezes = snap.freezeCount
+                    if (consumeDate != null && lastAutoFrozenDate != consumeDate) {
+                        lastAutoFrozenDate = consumeDate
+                        effectiveFreezes = (snap.freezeCount - 1).coerceAtLeast(0)
+                        settingsRepository.setLastFreezeUsedDate(consumeDate)
+                        settingsRepository.setStreakFreezeCount(effectiveFreezes)
+                    }
+
+                    val chest = StreakAndChestEngine.calculateWeeklyChest(
+                        eventDates = eventDates,
+                        today = today,
+                        claimedWeekKey = snap.claimedWeek,
+                    )
+                    val activeGoal = ParentGoalCodec.decode(snap.goalsJson)
+                        .firstOrNull { !it.isRedeemed }
+
+                    _state.update {
+                        it.copy(
+                            dayStreak = streakOutcome.streakDays,
+                            streakFreezeCount = effectiveFreezes,
+                            streakProtectedByFreeze = streakOutcome.protectedByFreeze,
+                            weeklyChest = chest,
+                            activeParentGoal = activeGoal,
+                        )
+                    }
+                }
         }
     }
 
@@ -409,3 +516,11 @@ class HomeViewModel @Inject constructor(
         private const val HOURS_IN_DAY = 24
     }
 }
+
+private data class EngagementSnapshot(
+    val events: List<PointEvent>,
+    val freezeCount: Int,
+    val lastFreezeDate: String?,
+    val claimedWeek: String?,
+    val goalsJson: String,
+)

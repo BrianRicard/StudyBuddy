@@ -3,12 +3,15 @@ package com.studybuddy.core.ui.theme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.studybuddy.core.domain.model.AvatarConfig
 
 val LocalThemeConfig = staticCompositionLocalOf { ThemeConfig.Sunset }
 val LocalSelectedEffect = staticCompositionLocalOf { "effect_confetti" }
 val LocalSelectedSound = staticCompositionLocalOf { "sound_chime" }
 val LocalSoundEnabled = staticCompositionLocalOf { true }
+val LocalAvatarConfig = compositionLocalOf { AvatarConfig.default() }
 
 @Composable
 fun StudyBuddyTheme(
@@ -17,6 +20,7 @@ fun StudyBuddyTheme(
     selectedEffect: String = "effect_confetti",
     selectedSound: String = "sound_chime",
     soundEnabled: Boolean = true,
+    avatarConfig: AvatarConfig = AvatarConfig.default(),
     content: @Composable () -> Unit,
 ) {
     val baseScheme = when (themeConfig) {
@@ -45,6 +49,7 @@ fun StudyBuddyTheme(
         LocalSelectedEffect provides selectedEffect,
         LocalSelectedSound provides selectedSound,
         LocalSoundEnabled provides soundEnabled,
+        LocalAvatarConfig provides avatarConfig,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

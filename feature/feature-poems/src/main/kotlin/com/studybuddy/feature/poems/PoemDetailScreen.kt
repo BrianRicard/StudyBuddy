@@ -79,6 +79,8 @@ import com.studybuddy.core.ui.adaptive.ContentConstraint
 import com.studybuddy.core.ui.adaptive.LayoutType
 import com.studybuddy.core.ui.adaptive.LocalLayoutType
 import com.studybuddy.core.ui.adaptive.TwoPaneLayout
+import com.studybuddy.core.ui.components.AvatarCompanionBanner
+import com.studybuddy.core.ui.components.CompanionMood
 import com.studybuddy.core.ui.components.RsvpEngine
 import com.studybuddy.core.ui.components.RsvpReaderCard
 import com.studybuddy.core.ui.components.RsvpSpeedPreset
@@ -579,7 +581,16 @@ private fun PoemLines(
                     },
                 )
             }
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
+            val (poemMood, poemMsg) = when {
+                isRecording -> CompanionMood.CHEERING to stringResource(CoreUiR.string.companion_poem_listening)
+                hasScoring && (state.score?.starRating ?: 0) >= 3 ->
+                    CompanionMood.VICTORY to stringResource(CoreUiR.string.companion_victory)
+                hasScoring -> CompanionMood.ENCOURAGING to stringResource(CoreUiR.string.companion_encouraging)
+                else -> CompanionMood.IDLE to stringResource(CoreUiR.string.companion_ready)
+            }
+            AvatarCompanionBanner(mood = poemMood, message = poemMsg, compact = true)
+            Spacer(modifier = Modifier.height(10.dp))
         }
 
         if (rsvpEnabled && !isRecording && !isProcessing && rsvpTokens.isNotEmpty()) {

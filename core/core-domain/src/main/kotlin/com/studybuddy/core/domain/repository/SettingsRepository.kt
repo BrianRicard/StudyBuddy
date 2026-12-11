@@ -50,6 +50,17 @@ interface SettingsRepository {
     fun getAutoBackupFrequency(): Flow<String> = kotlinx.coroutines.flow.flowOf("WEEKLY")
     suspend fun setAutoBackupFrequency(frequency: String) {}
 
+    // Streak Freeze, Weekly Treasure Chest & Real-World Parent Savings Goals
+    fun getStreakFreezeCount(): Flow<Int> =
+        kotlinx.coroutines.flow.flowOf(com.studybuddy.core.domain.model.StreakAndChestEngine.STARTER_STREAK_FREEZES)
+    suspend fun setStreakFreezeCount(count: Int) {}
+    fun getLastFreezeUsedDate(): Flow<String?> = kotlinx.coroutines.flow.flowOf(null)
+    suspend fun setLastFreezeUsedDate(date: String?) {}
+    fun getWeeklyChestClaimedWeek(): Flow<String?> = kotlinx.coroutines.flow.flowOf(null)
+    suspend fun setWeeklyChestClaimedWeek(weekKey: String) {}
+    fun getParentGoalsJson(): Flow<String> = kotlinx.coroutines.flow.flowOf("[]")
+    suspend fun setParentGoalsJson(json: String) {}
+
     suspend fun clearAll()
     suspend fun sync()
 }

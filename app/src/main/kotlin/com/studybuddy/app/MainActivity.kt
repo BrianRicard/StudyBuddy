@@ -12,10 +12,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.core.os.LocaleListCompat
 import androidx.navigation.compose.rememberNavController
 import com.studybuddy.app.navigation.StudyBuddyNavHost
 import com.studybuddy.app.navigation.StudyBuddyScaffold
+import com.studybuddy.core.domain.model.AvatarConfig
+import com.studybuddy.core.domain.repository.AvatarRepository
+import com.studybuddy.core.domain.repository.ProfileRepository
 import com.studybuddy.core.domain.repository.SettingsRepository
 import com.studybuddy.core.ui.adaptive.LayoutType
 import com.studybuddy.core.ui.adaptive.LocalLayoutType
@@ -26,6 +30,10 @@ import com.studybuddy.core.ui.theme.StudyBuddyTheme
 import com.studybuddy.core.ui.theme.ThemeConfig
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
@@ -33,7 +41,13 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var settingsRepository: SettingsRepository
 
-    @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
+    @Inject
+    lateinit var profileRepository: ProfileRepository
+
+    @Inject
+    lateinit var avatarRepository: AvatarRepository
+
+    @OptIn(ExperimentalMaterial3WindowSizeClassApi::class, ExperimentalCoroutinesApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -70,6 +84,16 @@ class MainActivity : AppCompatActivity() {
                 .collectAsState(initial = false)
             val dysgraphiaMode by settingsRepository.isDysgraphiaModeEnabled()
                 .collectAsState(initial = false)
+            val activeAvatarFlow = remember {
+                profileRepository.getActiveProfile().flatMapLatest { profile ->
+                    if (profile != null) {
+                        avatarRepository.getAvatarConfig(profile.id).map { it ?: AvatarConfig.default() }
+                    } else {
+                        flowOf(AvatarConfig.default())
+                    }
+                }
+            }
+            val activeAvatarConfig by activeAvatarFlow.collectAsState(initial = AvatarConfig.default())
 
             LaunchedEffect(locale) {
                 val targetLocale = locale ?: return@LaunchedEffect
@@ -103,6 +127,7 @@ class MainActivity : AppCompatActivity() {
                     selectedEffect = selectedEffect,
                     selectedSound = selectedSound,
                     soundEnabled = soundEnabled,
+                    avatarConfig = activeAvatarConfig,
                 ) {
                     // Wait for DataStore to load before deciding start destination
                     if (isOnboardingComplete == null) {

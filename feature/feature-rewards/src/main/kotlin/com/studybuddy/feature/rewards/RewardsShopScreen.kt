@@ -61,6 +61,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -74,9 +75,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studybuddy.core.domain.model.AvatarConfig
 import com.studybuddy.core.domain.model.AvatarTier
+import com.studybuddy.core.domain.model.ParentGoal
 import com.studybuddy.core.domain.model.RewardCatalog
 import com.studybuddy.core.domain.model.RewardCategory
 import com.studybuddy.core.domain.model.RewardItem
+import com.studybuddy.core.domain.model.StreakAndChestEngine
 import com.studybuddy.core.domain.usecase.avatar.TitleProgress
 import com.studybuddy.core.ui.R as CoreUiR
 import com.studybuddy.core.ui.adaptive.AdaptiveDimensDefaults
@@ -109,6 +112,7 @@ fun RewardsShopScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
 
     LaunchedEffect(Unit) {
         viewModel.effects.collect { effect ->
@@ -121,6 +125,11 @@ fun RewardsShopScreen(
                 }
                 is RewardsShopEffect.PlaySound -> {
                     SoundEffectPlayer.play(effect.soundId)
+                }
+                is RewardsShopEffect.FreezePurchased -> {
+                    snackbarHostState.showSnackbar(
+                        context.getString(CoreUiR.string.streak_freeze_purchased),
+                    )
                 }
             }
         }
@@ -236,8 +245,12 @@ private fun RewardsShopContent(
                             RewardsTab.AVATAR -> AvatarTabContent(
                                 ownedItemIds = state.ownedItemIds,
                                 selectedTier = state.selectedTier,
+                                starBalance = state.starBalance,
+                                streakFreezeCount = state.streakFreezeCount,
+                                activeParentGoal = state.activeParentGoal,
                                 onSelectTier = { onIntent(RewardsShopIntent.SelectTier(it)) },
                                 onPurchase = { onIntent(RewardsShopIntent.RequestPurchase(it)) },
+                                onBuyStreakFreeze = { onIntent(RewardsShopIntent.BuyStreakFreeze) },
                             )
                             RewardsTab.THEMES -> ThemesTabContent(
                                 avatarConfig = state.avatarConfig,
@@ -349,8 +362,12 @@ private val RewardsTab.tabIconRes: Int
 private fun AvatarTabContent(
     ownedItemIds: Set<String>,
     selectedTier: AvatarTier?,
+    starBalance: Long,
+    streakFreezeCount: Int,
+    activeParentGoal: ParentGoal?,
     onSelectTier: (AvatarTier?) -> Unit,
     onPurchase: (RewardItem) -> Unit,
+    onBuyStreakFreeze: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     fun filterByTier(items: List<RewardItem>): List<RewardItem> =
@@ -408,6 +425,18 @@ private fun AvatarTabContent(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (activeParentGoal != null) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                ShopSavingsGoalBanner(goal = activeParentGoal, starBalance = starBalance)
+            }
+        }
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            StreakFreezeShopCard(
+                freezeCount = streakFreezeCount,
+                starBalance = starBalance,
+                onBuy = onBuyStreakFreeze,
+            )
+        }
         item(span = { GridItemSpan(maxLineSpan) }) {
             TierFilterRow(
                 selectedTier = selectedTier,
@@ -429,6 +458,152 @@ private fun AvatarTabContent(
                     isOwned = item.id in ownedItemIds,
                     onPurchase = { onPurchase(item) },
                     modifier = Modifier.animateItemAppearance(index),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StreakFreezeShopCard(
+    freezeCount: Int,
+    starBalance: Long,
+    onBuy: () -> Unit,
+) {
+    val isFull = freezeCount >= StreakAndChestEngine.MAX_STREAK_FREEZES
+    val canAfford = starBalance >= StreakAndChestEngine.STREAK_FREEZE_COST
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f)),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(text = "❄️", fontSize = 30.sp)
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = stringResource(CoreUiR.string.streak_freeze_shop_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = stringResource(
+                        CoreUiR.string.streak_freeze_shop_desc,
+                        StreakAndChestEngine.MAX_STREAK_FREEZES,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = stringResource(
+                        CoreUiR.string.streak_freeze_owned_count,
+                        freezeCount,
+                        StreakAndChestEngine.MAX_STREAK_FREEZES,
+                    ),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.secondary,
+                )
+            }
+            FilledTonalButton(
+                onClick = onBuy,
+                enabled = !isFull && canAfford,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            ) {
+                Text(
+                    text = if (isFull) {
+                        stringResource(
+                            CoreUiR.string.streak_freeze_full,
+                            freezeCount,
+                            StreakAndChestEngine.MAX_STREAK_FREEZES,
+                        )
+                    } else {
+                        stringResource(
+                            CoreUiR.string.streak_freeze_buy_action,
+                            StreakAndChestEngine.STREAK_FREEZE_COST,
+                        )
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShopSavingsGoalBanner(
+    goal: ParentGoal,
+    starBalance: Long,
+) {
+    val reached = goal.isReachableWith(starBalance)
+    val accent = if (reached) CorrectGreen else MaterialTheme.colorScheme.primary
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (reached) {
+                CorrectGreen.copy(alpha = 0.12f)
+            } else {
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+            },
+        ),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(text = goal.emoji, fontSize = 24.sp)
+                Text(
+                    text = "${stringResource(CoreUiR.string.parent_goals_saving_toward)}: ${goal.title}",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = stringResource(
+                        CoreUiR.string.parent_goals_progress_label,
+                        starBalance.coerceAtLeast(0L).toInt(),
+                        goal.targetStars,
+                    ),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = accent,
+                )
+            }
+            LinearProgressIndicator(
+                progress = { goal.progressFor(starBalance) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(7.dp)
+                    .clip(RoundedCornerShape(4.dp)),
+                color = accent,
+            )
+            if (reached) {
+                Text(
+                    text = stringResource(CoreUiR.string.parent_goals_reached_banner),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = CorrectGreen,
                 )
             }
         }

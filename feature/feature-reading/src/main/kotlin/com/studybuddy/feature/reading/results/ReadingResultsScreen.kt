@@ -31,6 +31,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.studybuddy.core.ui.R as CoreUiR
+import com.studybuddy.core.ui.components.AvatarCompanionBanner
+import com.studybuddy.core.ui.components.CompanionMood
 import com.studybuddy.core.ui.theme.StudyBuddyTheme
 import com.studybuddy.feature.reading.R
 
@@ -86,6 +89,23 @@ private fun ReadingResultsContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
+            AvatarCompanionBanner(
+                mood = if (state.score == state.totalQuestions && state.totalQuestions > 0) {
+                    CompanionMood.VICTORY
+                } else {
+                    CompanionMood.CHEERING
+                },
+                message = stringResource(
+                    if (state.score == state.totalQuestions && state.totalQuestions > 0) {
+                        CoreUiR.string.companion_victory
+                    } else {
+                        CoreUiR.string.companion_cheering
+                    },
+                ),
+            )
+
+            Spacer(modifier = Modifier.height(20.dp))
+
             Text(
                 text = stringResource(R.string.reading_results_title),
                 style = MaterialTheme.typography.headlineSmall,

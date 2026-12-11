@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.studybuddy.core.domain.model.AvatarConfig
 import com.studybuddy.core.domain.model.RewardCatalog
 import com.studybuddy.core.domain.repository.AvatarRepository
+import com.studybuddy.core.domain.repository.PointsRepository
 import com.studybuddy.core.domain.repository.RewardsRepository
 import com.studybuddy.core.domain.repository.SettingsRepository
 import com.studybuddy.core.domain.usecase.avatar.EvaluateTitleUnlocksUseCase
@@ -39,6 +40,7 @@ class RewardsShopViewModelTest {
     private val rewardsRepository: RewardsRepository = mockk()
     private val settingsRepository: SettingsRepository = mockk(relaxed = true)
     private val avatarRepository: AvatarRepository = mockk(relaxed = true)
+    private val pointsRepository: PointsRepository = mockk(relaxed = true)
     private val purchaseItem: PurchaseItemUseCase = mockk()
     private val getTotalPoints: GetTotalPointsUseCase = mockk()
     private val evaluateTitleUnlocks: EvaluateTitleUnlocksUseCase = mockk()
@@ -51,6 +53,8 @@ class RewardsShopViewModelTest {
         every { settingsRepository.getSelectedTheme() } returns flowOf("sunset")
         every { settingsRepository.getSelectedEffect() } returns flowOf("effect_confetti")
         every { settingsRepository.getSelectedSound() } returns flowOf("sound_chime")
+        every { settingsRepository.getStreakFreezeCount() } returns flowOf(1)
+        every { settingsRepository.getParentGoalsJson() } returns flowOf("[]")
         every { avatarRepository.getAvatarConfig(any()) } returns flowOf(AvatarConfig.default())
         coEvery { evaluateTitleUnlocks(any()) } returns mapOf(
             "title_rising_star" to TitleProgress("title_rising_star", 100, 100, true),
@@ -66,6 +70,7 @@ class RewardsShopViewModelTest {
         rewardsRepository = rewardsRepository,
         settingsRepository = settingsRepository,
         avatarRepository = avatarRepository,
+        pointsRepository = pointsRepository,
         purchaseItemUseCase = purchaseItem,
         getTotalPointsUseCase = getTotalPoints,
         evaluateTitleUnlocksUseCase = evaluateTitleUnlocks,
@@ -269,5 +274,34 @@ class RewardsShopViewModelTest {
         advanceUntilIdle()
 
         assertEquals(RewardsTab.AVATAR, viewModel.state.value.selectedTab)
+    }
+
+    @Test
+    fun `buy streak freeze deducts stars, increments count, and emits effect`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.effects.test {
+            viewModel.onIntent(RewardsShopIntent.BuyStreakFreeze)
+            advanceUntilIdle()
+
+            assertEquals(RewardsShopEffect.FreezePurchased, awaitItem())
+        }
+
+        coVerify { pointsRepository.deductPoints("default", 75, any()) }
+        coVerify { settingsRepository.setStreakFreezeCount(2) }
+    }
+
+    @Test
+    fun `buy streak freeze does nothing when already at max capacity`() = runTest {
+        every { settingsRepository.getStreakFreezeCount() } returns flowOf(3)
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onIntent(RewardsShopIntent.BuyStreakFreeze)
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { pointsRepository.deductPoints(any(), any(), any()) }
+        coVerify(exactly = 0) { settingsRepository.setStreakFreezeCount(any()) }
     }
 }

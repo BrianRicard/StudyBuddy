@@ -45,6 +45,10 @@ class DataStoreSettingsRepository @Inject constructor(@ApplicationContext privat
         val LAST_BACKUP_TIMESTAMP = stringPreferencesKey("last_backup_timestamp")
         val AUTO_BACKUP_ENABLED = booleanPreferencesKey("auto_backup_enabled")
         val AUTO_BACKUP_FREQUENCY = stringPreferencesKey("auto_backup_frequency")
+        val STREAK_FREEZE_COUNT = intPreferencesKey("streak_freeze_count")
+        val LAST_FREEZE_USED_DATE = stringPreferencesKey("last_freeze_used_date")
+        val WEEKLY_CHEST_CLAIMED_WEEK = stringPreferencesKey("weekly_chest_claimed_week")
+        val PARENT_GOALS_JSON = stringPreferencesKey("parent_goals_json")
     }
 
     override fun getAppLocale(): Flow<String> = context.dataStore.data.map { it[Keys.APP_LOCALE] ?: "en" }
@@ -190,6 +194,44 @@ class DataStoreSettingsRepository @Inject constructor(@ApplicationContext privat
 
     override suspend fun setAutoBackupFrequency(frequency: String) {
         context.dataStore.edit { it[Keys.AUTO_BACKUP_FREQUENCY] = frequency }
+    }
+
+    override fun getStreakFreezeCount(): Flow<Int> = context.dataStore.data.map {
+        it[Keys.STREAK_FREEZE_COUNT]
+            ?: com.studybuddy.core.domain.model.StreakAndChestEngine.STARTER_STREAK_FREEZES
+    }
+
+    override suspend fun setStreakFreezeCount(count: Int) {
+        val clamped = count.coerceIn(
+            0,
+            com.studybuddy.core.domain.model.StreakAndChestEngine.MAX_STREAK_FREEZES,
+        )
+        context.dataStore.edit { it[Keys.STREAK_FREEZE_COUNT] = clamped }
+    }
+
+    override fun getLastFreezeUsedDate(): Flow<String?> = context.dataStore.data.map { it[Keys.LAST_FREEZE_USED_DATE] }
+
+    override suspend fun setLastFreezeUsedDate(date: String?) {
+        context.dataStore.edit {
+            if (date != null) {
+                it[Keys.LAST_FREEZE_USED_DATE] = date
+            } else {
+                it.remove(Keys.LAST_FREEZE_USED_DATE)
+            }
+        }
+    }
+
+    override fun getWeeklyChestClaimedWeek(): Flow<String?> =
+        context.dataStore.data.map { it[Keys.WEEKLY_CHEST_CLAIMED_WEEK] }
+
+    override suspend fun setWeeklyChestClaimedWeek(weekKey: String) {
+        context.dataStore.edit { it[Keys.WEEKLY_CHEST_CLAIMED_WEEK] = weekKey }
+    }
+
+    override fun getParentGoalsJson(): Flow<String> = context.dataStore.data.map { it[Keys.PARENT_GOALS_JSON] ?: "[]" }
+
+    override suspend fun setParentGoalsJson(json: String) {
+        context.dataStore.edit { it[Keys.PARENT_GOALS_JSON] = json }
     }
 
     override suspend fun clearAll() {

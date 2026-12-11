@@ -123,6 +123,10 @@ class HomeViewModelTest {
         every { settingsRepository.getAppLocale() } returns flowOf(locale)
         every { settingsRepository.getDailyGoal() } returns flowOf(dailyGoal)
         every { settingsRepository.getPlanCompletionBonus() } returns flowOf(planBonus)
+        every { settingsRepository.getStreakFreezeCount() } returns flowOf(1)
+        every { settingsRepository.getLastFreezeUsedDate() } returns flowOf(null)
+        every { settingsRepository.getWeeklyChestClaimedWeek() } returns flowOf(null)
+        every { settingsRepository.getParentGoalsJson() } returns flowOf("[]")
         every { planRepository.getPlanForDay(profile.id, any()) } returns flowOf(planTasks)
         every { planRepository.getSessionCounts(profile.id, any(), any()) } returns flowOf(sessionCounts)
         every { atelierReviewRepository.getReviews(profile.id) } returns flowOf(atelierReviews)
@@ -372,10 +376,15 @@ class HomeViewModelTest {
         every { settingsRepository.getAppLocale() } returns flowOf("en")
         every { settingsRepository.getDailyGoal() } returns flowOf(5)
         every { settingsRepository.getPlanCompletionBonus() } returns flowOf(40)
+        every { settingsRepository.getStreakFreezeCount() } returns flowOf(1)
+        every { settingsRepository.getLastFreezeUsedDate() } returns flowOf(null)
+        every { settingsRepository.getWeeklyChestClaimedWeek() } returns flowOf(null)
+        every { settingsRepository.getParentGoalsJson() } returns flowOf("[]")
         every { planRepository.getPlanForDay(profile.id, any()) } returns flowOf(emptyList())
         every { planRepository.getSessionCounts(profile.id, any(), any()) } returns flowOf(emptyMap())
         every { atelierReviewRepository.getReviews(profile.id) } returns flowOf(emptyList())
         every { mathFactsReviewRepository.getReviews(profile.id) } returns flowOf(emptyList())
+        every { dicteeRepository.getListsForProfile(profile.id) } returns flowOf(emptyList())
 
         val viewModel = createViewModel()
         runCurrent()
@@ -468,6 +477,24 @@ class HomeViewModelTest {
 
         assertFalse(viewModel.state.value.isLoading)
         assertEquals(0, viewModel.state.value.tablesDue)
+    }
+
+    @Test
+    fun `exposes the first unredeemed parent savings goal on home`() = runHomeTest {
+        setupDefaultMocks()
+        val goalsJson = com.studybuddy.core.domain.model.ParentGoalCodec.encode(
+            listOf(
+                com.studybuddy.core.domain.model.ParentGoal("g1", "Done", 50, "🎁", isRedeemed = true),
+                com.studybuddy.core.domain.model.ParentGoal("g2", "Movie Night", 300, "🎬", isRedeemed = false),
+            ),
+        )
+        every { settingsRepository.getParentGoalsJson() } returns flowOf(goalsJson)
+
+        val viewModel = createViewModel()
+        runCurrent()
+
+        assertEquals("Movie Night", viewModel.state.value.activeParentGoal?.title)
+        assertEquals(300, viewModel.state.value.activeParentGoal?.targetStars)
     }
 
     private fun mathFactReview(
