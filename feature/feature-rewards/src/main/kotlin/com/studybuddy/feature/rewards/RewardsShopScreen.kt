@@ -1,22 +1,19 @@
 package com.studybuddy.feature.rewards
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -29,11 +26,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Checkroom
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.Face
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -47,8 +46,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -60,10 +57,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -88,6 +83,16 @@ import com.studybuddy.core.ui.avatar.AvatarAccessoryDrawables
 import com.studybuddy.core.ui.avatar.AvatarCharacterRegistry
 import com.studybuddy.core.ui.components.AccessoryPreview
 import com.studybuddy.core.ui.components.AvatarTitleBadge
+import com.studybuddy.core.ui.components.BoutiqueFilterChipBar
+import com.studybuddy.core.ui.components.BoutiqueFilterOption
+import com.studybuddy.core.ui.components.BoutiqueItemTile
+import com.studybuddy.core.ui.components.BoutiquePillTabBar
+import com.studybuddy.core.ui.components.BoutiquePricePill
+import com.studybuddy.core.ui.components.BoutiqueSectionHeader
+import com.studybuddy.core.ui.components.BoutiqueStatusPill
+import com.studybuddy.core.ui.components.BoutiqueTabItem
+import com.studybuddy.core.ui.components.BoutiqueTierPill
+import com.studybuddy.core.ui.components.BoutiqueTokens
 import com.studybuddy.core.ui.components.CharacterPreview
 import com.studybuddy.core.ui.components.LoadingState
 import com.studybuddy.core.ui.components.PointsBadge
@@ -99,7 +104,6 @@ import com.studybuddy.core.ui.modifier.animateItemAppearance
 import com.studybuddy.core.ui.modifier.bounceClick
 import com.studybuddy.core.ui.sound.SoundEffectPlayer
 import com.studybuddy.core.ui.theme.CorrectGreen
-import com.studybuddy.core.ui.theme.PointsGold
 import com.studybuddy.core.ui.theme.StudyBuddyTheme
 import com.studybuddy.core.ui.theme.ThemeConfig
 import kotlinx.coroutines.launch
@@ -178,7 +182,12 @@ private fun RewardsShopContent(
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
                 TopAppBar(
-                    title = { Text(stringResource(CoreUiR.string.rewards_title)) },
+                    title = {
+                        Text(
+                            text = stringResource(CoreUiR.string.rewards_title),
+                            fontWeight = FontWeight.Bold,
+                        )
+                    },
                     navigationIcon = {
                         IconButton(onClick = onNavigateBack) {
                             Icon(
@@ -190,7 +199,8 @@ private fun RewardsShopContent(
                     actions = {
                         FilledTonalButton(
                             onClick = onNavigateToAvatar,
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            shape = BoutiqueTokens.PillShape,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                             modifier = Modifier.padding(end = 6.dp),
                         ) {
                             Icon(
@@ -202,6 +212,7 @@ private fun RewardsShopContent(
                             Text(
                                 text = stringResource(CoreUiR.string.rewards_closet_shortcut),
                                 style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
                             )
                         }
                         PointsBadge(
@@ -222,60 +233,78 @@ private fun RewardsShopContent(
                     LoadingState()
                 }
             } else {
-                Column(
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(padding),
+                    contentAlignment = Alignment.TopCenter,
                 ) {
-                    RewardsTabBar(
-                        selectedTab = state.selectedTab,
-                        onTabSelected = { tab ->
-                            onIntent(RewardsShopIntent.SelectTab(tab))
-                            coroutineScope.launch {
-                                pagerState.animateScrollToPage(tab.ordinal)
-                            }
-                        },
-                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .widthIn(max = BoutiqueTokens.MaxContentWidth),
+                    ) {
+                        val tabs = RewardsTab.entries.map { tab ->
+                            BoutiqueTabItem(
+                                label = stringResource(tab.labelRes),
+                                icon = tab.tabIcon,
+                            )
+                        }
+                        BoutiquePillTabBar(
+                            tabs = tabs,
+                            selectedIndex = state.selectedTab.ordinal,
+                            onSelect = { index ->
+                                val tab = RewardsTab.entries[index]
+                                onIntent(RewardsShopIntent.SelectTab(tab))
+                                coroutineScope.launch {
+                                    pagerState.animateScrollToPage(index)
+                                }
+                            },
+                        )
 
-                    HorizontalPager(
-                        state = pagerState,
-                        modifier = Modifier.weight(1f),
-                    ) { page ->
-                        when (RewardsTab.entries[page]) {
-                            RewardsTab.AVATAR -> AvatarTabContent(
-                                ownedItemIds = state.ownedItemIds,
-                                selectedTier = state.selectedTier,
-                                starBalance = state.starBalance,
-                                streakFreezeCount = state.streakFreezeCount,
-                                activeParentGoal = state.activeParentGoal,
-                                onSelectTier = { onIntent(RewardsShopIntent.SelectTier(it)) },
-                                onPurchase = { onIntent(RewardsShopIntent.RequestPurchase(it)) },
-                                onBuyStreakFreeze = { onIntent(RewardsShopIntent.BuyStreakFreeze) },
-                            )
-                            RewardsTab.THEMES -> ThemesTabContent(
-                                avatarConfig = state.avatarConfig,
-                                ownedItemIds = state.ownedItemIds,
-                                activeTheme = state.activeTheme,
-                                onActivate = { onIntent(RewardsShopIntent.ActivateTheme(it)) },
-                                onPurchase = { onIntent(RewardsShopIntent.RequestPurchase(it)) },
-                            )
-                            RewardsTab.EFFECTS -> EffectsTabContent(
-                                ownedItemIds = state.ownedItemIds,
-                                activeEffect = state.activeEffect,
-                                activeSound = state.activeSound,
-                                onActivateEffect = { onIntent(RewardsShopIntent.ActivateEffect(it)) },
-                                onPreviewEffect = { onIntent(RewardsShopIntent.PreviewEffect(it)) },
-                                onActivateSound = { onIntent(RewardsShopIntent.ActivateSound(it)) },
-                                onPreviewSound = { onIntent(RewardsShopIntent.PreviewSound(it)) },
-                                onPurchase = { onIntent(RewardsShopIntent.RequestPurchase(it)) },
-                            )
-                            RewardsTab.TITLES -> TitlesTabContent(
-                                avatarConfig = state.avatarConfig,
-                                ownedItemIds = state.ownedItemIds,
-                                equippedTitle = state.equippedTitle,
-                                titleProgress = state.titleProgress,
-                                onEquip = { onIntent(RewardsShopIntent.EquipTitle(it)) },
-                            )
+                        HorizontalPager(
+                            state = pagerState,
+                            modifier = Modifier.weight(1f),
+                        ) { page ->
+                            when (RewardsTab.entries[page]) {
+                                RewardsTab.AVATAR -> AvatarTabContent(
+                                    avatarConfig = state.avatarConfig,
+                                    ownedItemIds = state.ownedItemIds,
+                                    selectedTier = state.selectedTier,
+                                    starBalance = state.starBalance,
+                                    streakFreezeCount = state.streakFreezeCount,
+                                    activeParentGoal = state.activeParentGoal,
+                                    onSelectTier = { onIntent(RewardsShopIntent.SelectTier(it)) },
+                                    onPurchase = { onIntent(RewardsShopIntent.RequestPurchase(it)) },
+                                    onBuyStreakFreeze = { onIntent(RewardsShopIntent.BuyStreakFreeze) },
+                                )
+                                RewardsTab.THEMES -> ThemesTabContent(
+                                    avatarConfig = state.avatarConfig,
+                                    ownedItemIds = state.ownedItemIds,
+                                    activeTheme = state.activeTheme,
+                                    starBalance = state.starBalance,
+                                    onActivate = { onIntent(RewardsShopIntent.ActivateTheme(it)) },
+                                    onPurchase = { onIntent(RewardsShopIntent.RequestPurchase(it)) },
+                                )
+                                RewardsTab.EFFECTS -> EffectsTabContent(
+                                    ownedItemIds = state.ownedItemIds,
+                                    activeEffect = state.activeEffect,
+                                    activeSound = state.activeSound,
+                                    starBalance = state.starBalance,
+                                    onActivateEffect = { onIntent(RewardsShopIntent.ActivateEffect(it)) },
+                                    onPreviewEffect = { onIntent(RewardsShopIntent.PreviewEffect(it)) },
+                                    onActivateSound = { onIntent(RewardsShopIntent.ActivateSound(it)) },
+                                    onPreviewSound = { onIntent(RewardsShopIntent.PreviewSound(it)) },
+                                    onPurchase = { onIntent(RewardsShopIntent.RequestPurchase(it)) },
+                                )
+                                RewardsTab.TITLES -> TitlesTabContent(
+                                    avatarConfig = state.avatarConfig,
+                                    ownedItemIds = state.ownedItemIds,
+                                    equippedTitle = state.equippedTitle,
+                                    titleProgress = state.titleProgress,
+                                    onEquip = { onIntent(RewardsShopIntent.EquipTitle(it)) },
+                                )
+                            }
                         }
                     }
                 }
@@ -303,63 +332,27 @@ private fun RewardsShopContent(
     }
 }
 
-// region Tab Bar
-
-@Composable
-private fun RewardsTabBar(
-    selectedTab: RewardsTab,
-    onTabSelected: (RewardsTab) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    TabRow(
-        selectedTabIndex = selectedTab.ordinal,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        RewardsTab.entries.forEach { tab ->
-            Tab(
-                selected = tab == selectedTab,
-                onClick = { onTabSelected(tab) },
-                text = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Image(
-                            painter = painterResource(tab.tabIconRes),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Text(
-                            text = when (tab) {
-                                RewardsTab.AVATAR -> stringResource(CoreUiR.string.rewards_tab_avatar)
-                                RewardsTab.THEMES -> stringResource(CoreUiR.string.rewards_tab_themes)
-                                RewardsTab.EFFECTS -> stringResource(CoreUiR.string.rewards_tab_effects)
-                                RewardsTab.TITLES -> stringResource(CoreUiR.string.rewards_tab_titles)
-                            },
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                },
-            )
-        }
-    }
-}
-
-private val RewardsTab.tabIconRes: Int
-    @DrawableRes get() = when (this) {
-        RewardsTab.AVATAR -> CoreUiR.drawable.ic_shop_characters
-        RewardsTab.THEMES -> CoreUiR.drawable.ic_shop_themes
-        RewardsTab.EFFECTS -> CoreUiR.drawable.ic_shop_effects
-        RewardsTab.TITLES -> CoreUiR.drawable.ic_trophy
+private val RewardsTab.tabIcon: ImageVector
+    get() = when (this) {
+        RewardsTab.AVATAR -> Icons.Rounded.Face
+        RewardsTab.THEMES -> Icons.Rounded.Palette
+        RewardsTab.EFFECTS -> Icons.Rounded.AutoAwesome
+        RewardsTab.TITLES -> Icons.Rounded.EmojiEvents
     }
 
-// endregion
+private val RewardsTab.labelRes: Int
+    get() = when (this) {
+        RewardsTab.AVATAR -> CoreUiR.string.rewards_tab_avatar
+        RewardsTab.THEMES -> CoreUiR.string.rewards_tab_themes
+        RewardsTab.EFFECTS -> CoreUiR.string.rewards_tab_effects
+        RewardsTab.TITLES -> CoreUiR.string.rewards_tab_titles
+    }
 
 // region Avatar Tab
 
 @Composable
 private fun AvatarTabContent(
+    avatarConfig: AvatarConfig,
     ownedItemIds: Set<String>,
     selectedTier: AvatarTier?,
     starBalance: Long,
@@ -370,6 +363,9 @@ private fun AvatarTabContent(
     onBuyStreakFreeze: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val equippedLabel = stringResource(CoreUiR.string.rewards_equipped)
+    val ownedLabel = stringResource(CoreUiR.string.rewards_owned)
+
     fun filterByTier(items: List<RewardItem>): List<RewardItem> =
         if (selectedTier == null) items else items.filter { it.tier == selectedTier }
 
@@ -418,12 +414,23 @@ private fun AvatarTabContent(
         ),
     ).filter { it.items.isNotEmpty() }
 
+    val filterOptions = remember {
+        listOf(BoutiqueFilterOption<AvatarTier?>(value = null, label = "All")) +
+            AvatarTier.entries.map { tier ->
+                BoutiqueFilterOption<AvatarTier?>(
+                    value = tier,
+                    label = tier.label,
+                    accentColor = BoutiqueTokens.tierAccentColor(tier),
+                )
+            }
+    }
+
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = AdaptiveDimensDefaults.current().avatarCellMinSize),
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(all = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (activeParentGoal != null) {
             item(span = { GridItemSpan(maxLineSpan) }) {
@@ -438,27 +445,54 @@ private fun AvatarTabContent(
             )
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
-            TierFilterRow(
-                selectedTier = selectedTier,
-                onSelectTier = onSelectTier,
+            BoutiqueFilterChipBar(
+                options = filterOptions,
+                selected = selectedTier,
+                onSelect = onSelectTier,
             )
         }
         sections.forEach { section ->
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Text(
-                    text = section.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+                BoutiqueSectionHeader(
+                    title = section.title,
+                    count = section.items.size,
                 )
             }
             itemsIndexed(items = section.items, key = { _, it -> it.id }) { index, item ->
-                AvatarItemCard(
-                    item = item,
-                    isOwned = item.id in ownedItemIds,
-                    onPurchase = { onPurchase(item) },
+                val isOwned = item.cost == 0 || item.id in ownedItemIds
+                val isEquipped = when (item.category) {
+                    RewardCategory.CHARACTER -> item.id.removePrefix("char_") == avatarConfig.bodyId
+                    RewardCategory.HAT -> item.id == avatarConfig.hatId
+                    RewardCategory.FACE -> item.id == avatarConfig.faceId
+                    RewardCategory.OUTFIT -> item.id == avatarConfig.outfitId
+                    RewardCategory.PET -> item.id == avatarConfig.petId
+                    else -> false
+                }
+                BoutiqueItemTile(
+                    name = item.name,
+                    isEquipped = isEquipped,
+                    isOwned = isOwned,
+                    cost = item.cost,
+                    canAfford = starBalance >= item.cost,
+                    equippedLabel = equippedLabel,
+                    ownedLabel = ownedLabel,
+                    tier = item.tier,
+                    tierLabel = item.tier.label,
+                    onClick = { if (!isOwned && item.cost > 0) onPurchase(item) },
                     modifier = Modifier.animateItemAppearance(index),
-                )
+                ) {
+                    if (item.category == RewardCategory.CHARACTER) {
+                        CharacterPreview(
+                            characterId = item.id.removePrefix("char_"),
+                            size = 64.dp,
+                        )
+                    } else {
+                        AccessoryPreview(
+                            itemId = item.id,
+                            size = 58.dp,
+                        )
+                    }
+                }
             }
         }
     }
@@ -475,11 +509,11 @@ private fun StreakFreezeShopCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = BoutiqueTokens.CardShape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.50f),
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.28f)),
     ) {
         Row(
             modifier = Modifier
@@ -517,7 +551,8 @@ private fun StreakFreezeShopCard(
             FilledTonalButton(
                 onClick = onBuy,
                 enabled = !isFull && canAfford,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                shape = BoutiqueTokens.PillShape,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
             ) {
                 Text(
                     text = if (isFull) {
@@ -550,12 +585,12 @@ private fun ShopSavingsGoalBanner(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = BoutiqueTokens.CardShape,
         colors = CardDefaults.cardColors(
             containerColor = if (reached) {
                 CorrectGreen.copy(alpha = 0.12f)
             } else {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
             },
         ),
         border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
@@ -563,7 +598,7 @@ private fun ShopSavingsGoalBanner(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(
@@ -595,7 +630,7 @@ private fun ShopSavingsGoalBanner(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(7.dp)
-                    .clip(RoundedCornerShape(4.dp)),
+                    .clip(BoutiqueTokens.PillShape),
                 color = accent,
             )
             if (reached) {
@@ -612,175 +647,6 @@ private fun ShopSavingsGoalBanner(
 
 private data class AvatarSection(val title: String, val items: List<RewardItem>)
 
-/**
- * Share of the card width the item art takes when height allows. Shop cards
- * carry a name, a tier badge and a price under the art, so they give it less
- * room than the closet.
- */
-private const val ITEM_ART_FRACTION = 0.40f
-
-/** Name, tier badge and price — the three text rows under the art. */
-private const val ITEM_TEXT_LINES = 3
-
-/** Card padding, the gaps between those rows, and their own insets. */
-private val ITEM_CARD_CHROME = 32.dp
-
-@Composable
-private fun AvatarItemCard(
-    item: RewardItem,
-    isOwned: Boolean,
-    onPurchase: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Card(
-        modifier = modifier
-            .aspectRatio(0.85f)
-            .bounceClick { if (!isOwned && item.cost > 0) onPurchase() },
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(
-            containerColor = if (isOwned) {
-                CorrectGreen.copy(alpha = 0.08f)
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-            },
-        ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = if (isOwned) 2.dp else 0.dp,
-        ),
-    ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            // Name, tier badge and price sit under the art and grow with the
-            // user's font scale, so the art yields height to them rather than
-            // pushing the price off the bottom of the card.
-            val textHeight = with(LocalDensity.current) {
-                MaterialTheme.typography.labelSmall.lineHeight.toDp() * ITEM_TEXT_LINES
-            }
-            val artSize = (maxHeight - textHeight - ITEM_CARD_CHROME)
-                .coerceIn(0.dp, maxWidth * ITEM_ART_FRACTION)
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                if (item.category == RewardCategory.CHARACTER) {
-                    CharacterPreview(
-                        characterId = item.id.removePrefix("char_"),
-                        size = artSize * 1.25f,
-                    )
-                } else {
-                    AccessoryPreview(
-                        itemId = item.id,
-                        size = artSize * 1.15f,
-                    )
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = item.name,
-                    style = MaterialTheme.typography.labelSmall,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                if (item.tier != AvatarTier.STARTER && !isOwned) {
-                    TierBadge(tier = item.tier)
-                    Spacer(modifier = Modifier.height(2.dp))
-                }
-                if (isOwned) {
-                    OwnedBadge()
-                } else if (item.cost > 0) {
-                    CostChip(cost = item.cost)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TierFilterRow(
-    selectedTier: AvatarTier?,
-    onSelectTier: (AvatarTier?) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        FilterChipItem(
-            label = "All",
-            selected = selectedTier == null,
-            onClick = { onSelectTier(null) },
-        )
-        AvatarTier.entries.forEach { tier ->
-            FilterChipItem(
-                label = tier.label,
-                selected = selectedTier == tier,
-                color = tierColor(tier),
-                onClick = { onSelectTier(tier) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun FilterChipItem(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.primary,
-) {
-    Surface(
-        modifier = modifier.bounceClick(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        color = if (selected) color.copy(alpha = 0.2f) else Color.Transparent,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (selected) color else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
-        ),
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = if (selected) color else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-        )
-    }
-}
-
-@Composable
-private fun TierBadge(
-    tier: AvatarTier,
-    modifier: Modifier = Modifier,
-) {
-    val color = tierColor(tier)
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(4.dp),
-        color = color.copy(alpha = 0.15f),
-    ) {
-        Text(
-            text = tier.label,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-            color = color,
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
-        )
-    }
-}
-
-@Composable
-private fun tierColor(tier: AvatarTier): Color = when (tier) {
-    AvatarTier.STARTER -> CorrectGreen
-    AvatarTier.COMMON -> Color(0xFF5B8DEF)
-    AvatarTier.RARE -> Color(0xFF9B59B6)
-    AvatarTier.EPIC -> Color(0xFFE67E22)
-    AvatarTier.LEGENDARY -> Color(0xFFE74C3C)
-}
-
 // endregion
 
 // region Themes Tab
@@ -790,6 +656,7 @@ private fun ThemesTabContent(
     avatarConfig: AvatarConfig,
     ownedItemIds: Set<String>,
     activeTheme: String,
+    starBalance: Long,
     onActivate: (String) -> Unit,
     onPurchase: (RewardItem) -> Unit,
     modifier: Modifier = Modifier,
@@ -810,6 +677,7 @@ private fun ThemesTabContent(
                 avatarConfig = avatarConfig,
                 isOwned = isOwned,
                 isActive = isActive,
+                canAfford = starBalance >= theme.cost,
                 onActivate = { onActivate(themeId) },
                 onPurchase = { onPurchase(theme) },
                 modifier = Modifier.animateItemAppearance(index),
@@ -825,30 +693,45 @@ private fun ThemeCard(
     avatarConfig: AvatarConfig,
     isOwned: Boolean,
     isActive: Boolean,
+    canAfford: Boolean,
     onActivate: () -> Unit,
     onPurchase: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val activeBorder = if (isActive) {
+        BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+    } else {
+        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
+    }
+
     Card(
+        onClick = {
+            when {
+                isActive -> Unit
+                isOwned -> onActivate()
+                else -> onPurchase()
+            }
+        },
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
+        shape = BoutiqueTokens.CardShape,
+        border = activeBorder,
         colors = CardDefaults.cardColors(
             containerColor = if (isActive) {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.30f)
             } else {
                 MaterialTheme.colorScheme.surface
             },
         ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = if (isActive) 4.dp else 2.dp,
-        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isActive) 3.dp else 1.dp),
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            ThemeScenicBanner(
-                themeConfig = themeConfig,
-                avatarConfig = avatarConfig,
-                height = 96.dp,
-            )
+            Box(modifier = Modifier.clip(RoundedCornerShape(14.dp))) {
+                ThemeScenicBanner(
+                    themeConfig = themeConfig,
+                    avatarConfig = avatarConfig,
+                    height = 96.dp,
+                )
+            }
 
             Spacer(modifier = Modifier.height(12.dp))
 
@@ -858,11 +741,19 @@ private fun ThemeCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "${theme.icon} ${theme.name}",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = "${theme.icon} ${theme.name}",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        if (theme.tier != AvatarTier.STARTER && !isOwned) {
+                            BoutiqueTierPill(tier = theme.tier, label = theme.tier.label)
+                        }
+                    }
                     theme.description?.let { desc ->
                         Text(
                             text = desc,
@@ -875,50 +766,20 @@ private fun ThemeCard(
                 Spacer(modifier = Modifier.width(8.dp))
 
                 when {
-                    isActive -> ActiveBadge()
+                    isActive -> BoutiqueStatusPill(
+                        label = stringResource(CoreUiR.string.rewards_active),
+                        isActive = true,
+                    )
                     isOwned -> StudyBuddyOutlinedButton(
                         text = stringResource(CoreUiR.string.rewards_activate),
                         onClick = onActivate,
                     )
-                    else -> Column(
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        TierBadge(tier = theme.tier)
-                        StudyBuddyButton(
-                            text = "\u2B50 ${theme.cost}",
-                            onClick = onPurchase,
-                        )
-                    }
+                    else -> BoutiquePricePill(
+                        cost = theme.cost,
+                        canAfford = canAfford,
+                    )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun ActiveBadge(modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.small,
-        color = CorrectGreen.copy(alpha = 0.15f),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = Icons.Default.Check,
-                contentDescription = null,
-                tint = CorrectGreen,
-                modifier = Modifier.size(16.dp),
-            )
-            Spacer(modifier = Modifier.width(4.dp))
-            Text(
-                text = stringResource(CoreUiR.string.rewards_active),
-                style = MaterialTheme.typography.labelMedium,
-                color = CorrectGreen,
-            )
         }
     }
 }
@@ -932,6 +793,7 @@ private fun EffectsTabContent(
     ownedItemIds: Set<String>,
     activeEffect: String,
     activeSound: String,
+    starBalance: Long,
     onActivateEffect: (String) -> Unit,
     onPreviewEffect: (String) -> Unit,
     onActivateSound: (String) -> Unit,
@@ -942,14 +804,12 @@ private fun EffectsTabContent(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(all = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Text(
-                text = stringResource(CoreUiR.string.rewards_celebrations),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(bottom = 4.dp),
+            BoutiqueSectionHeader(
+                title = stringResource(CoreUiR.string.rewards_celebrations),
+                count = RewardCatalog.effects.size,
             )
         }
 
@@ -959,7 +819,7 @@ private fun EffectsTabContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .animateItemAppearance(index),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 rowItems.forEach { effect ->
                     val isOwned = effect.id in ownedItemIds
@@ -968,6 +828,7 @@ private fun EffectsTabContent(
                         item = effect,
                         isOwned = isOwned,
                         isActive = isActive,
+                        canAfford = starBalance >= effect.cost,
                         onActivate = { onActivateEffect(effect.id) },
                         onPreview = { onPreviewEffect(effect.id) },
                         onPurchase = { onPurchase(effect) },
@@ -981,12 +842,9 @@ private fun EffectsTabContent(
         }
 
         item {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = stringResource(CoreUiR.string.rewards_sounds),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(bottom = 4.dp),
+            BoutiqueSectionHeader(
+                title = stringResource(CoreUiR.string.rewards_sounds),
+                count = RewardCatalog.sounds.size,
             )
         }
 
@@ -995,6 +853,7 @@ private fun EffectsTabContent(
                 item = sound,
                 isOwned = sound.id in ownedItemIds,
                 isActive = sound.id == activeSound,
+                canAfford = starBalance >= sound.cost,
                 onActivate = { onActivateSound(sound.id) },
                 onPreview = { onPreviewSound(sound.id) },
                 onPurchase = { onPurchase(sound) },
@@ -1009,6 +868,7 @@ private fun EffectCard(
     item: RewardItem,
     isOwned: Boolean,
     isActive: Boolean,
+    canAfford: Boolean,
     onActivate: () -> Unit,
     onPreview: () -> Unit,
     onPurchase: () -> Unit,
@@ -1023,16 +883,20 @@ private fun EffectCard(
             }
         },
         modifier = modifier,
-        shape = MaterialTheme.shapes.medium,
-        border = if (isActive) BorderStroke(1.5.dp, CorrectGreen) else null,
+        shape = BoutiqueTokens.CardShape,
+        border = if (isActive) {
+            BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+        } else {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
+        },
         colors = CardDefaults.cardColors(
             containerColor = when {
-                isActive -> CorrectGreen.copy(alpha = 0.12f)
+                isActive -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.30f)
                 isOwned -> MaterialTheme.colorScheme.surface
                 else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
             },
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isActive) 4.dp else 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isActive) 3.dp else 1.dp),
     ) {
         Column(
             modifier = Modifier
@@ -1045,7 +909,7 @@ private fun EffectCard(
                 fontSize = 32.sp,
                 textAlign = TextAlign.Center,
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = item.name,
                 style = MaterialTheme.typography.labelLarge,
@@ -1064,14 +928,14 @@ private fun EffectCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Surface(
                     modifier = Modifier.bounceClick(onClick = onPreview),
-                    shape = RoundedCornerShape(50),
+                    shape = BoutiqueTokens.PillShape,
                     color = MaterialTheme.colorScheme.secondaryContainer,
                 ) {
                     Row(
@@ -1087,26 +951,25 @@ private fun EffectCard(
                         Text(
                             text = stringResource(CoreUiR.string.rewards_preview),
                             style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                         )
                     }
                 }
                 when {
-                    isActive -> ActiveBadge()
-                    isOwned -> Surface(
+                    isActive -> BoutiqueStatusPill(
+                        label = stringResource(CoreUiR.string.rewards_active),
+                        isActive = true,
+                    )
+                    isOwned -> BoutiqueStatusPill(
+                        label = stringResource(CoreUiR.string.rewards_equip),
+                        isActive = false,
                         modifier = Modifier.bounceClick(onClick = onActivate),
-                        shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                    ) {
-                        Text(
-                            text = stringResource(CoreUiR.string.rewards_equip),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        )
-                    }
-                    else -> CostChip(cost = item.cost)
+                    )
+                    else -> BoutiquePricePill(
+                        cost = item.cost,
+                        canAfford = canAfford,
+                    )
                 }
             }
         }
@@ -1118,6 +981,7 @@ private fun SoundCard(
     item: RewardItem,
     isOwned: Boolean,
     isActive: Boolean,
+    canAfford: Boolean,
     onActivate: () -> Unit,
     onPreview: () -> Unit,
     onPurchase: () -> Unit,
@@ -1132,28 +996,32 @@ private fun SoundCard(
             }
         },
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        border = if (isActive) BorderStroke(1.5.dp, CorrectGreen) else null,
+        shape = BoutiqueTokens.CardShape,
+        border = if (isActive) {
+            BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+        } else {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
+        },
         colors = CardDefaults.cardColors(
             containerColor = when {
-                isActive -> CorrectGreen.copy(alpha = 0.12f)
+                isActive -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.30f)
                 isOwned -> MaterialTheme.colorScheme.surface
                 else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
             },
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isActive) 4.dp else 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isActive) 3.dp else 1.dp),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = item.icon,
                 fontSize = 26.sp,
             )
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = item.name,
@@ -1177,12 +1045,18 @@ private fun SoundCard(
             }
             Spacer(modifier = Modifier.width(4.dp))
             when {
-                isActive -> ActiveBadge()
+                isActive -> BoutiqueStatusPill(
+                    label = stringResource(CoreUiR.string.rewards_active),
+                    isActive = true,
+                )
                 isOwned -> StudyBuddyOutlinedButton(
                     text = stringResource(CoreUiR.string.rewards_equip),
                     onClick = onActivate,
                 )
-                else -> CostChip(cost = item.cost)
+                else -> BoutiquePricePill(
+                    cost = item.cost,
+                    canAfford = canAfford,
+                )
             }
         }
     }
@@ -1241,18 +1115,20 @@ private fun TitleCard(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        border = if (isEquipped) BorderStroke(1.5.dp, CorrectGreen) else null,
+        shape = BoutiqueTokens.CardShape,
+        border = if (isEquipped) {
+            BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+        } else {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
+        },
         colors = CardDefaults.cardColors(
             containerColor = when {
-                isEquipped -> CorrectGreen.copy(alpha = 0.10f)
+                isEquipped -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.30f)
                 isUnlocked -> MaterialTheme.colorScheme.surface
                 else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
             },
         ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = if (isEquipped) 4.dp else 2.dp,
-        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isEquipped) 3.dp else 1.dp),
     ) {
         Column(
             modifier = Modifier
@@ -1289,40 +1165,16 @@ private fun TitleCard(
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 when {
-                    isEquipped -> {
-                        Surface(
-                            modifier = Modifier.bounceClick(onClick = onEquip),
-                            shape = MaterialTheme.shapes.small,
-                            color = CorrectGreen.copy(alpha = 0.15f),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = stringResource(CoreUiR.string.rewards_unequip),
-                                    tint = CorrectGreen,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = stringResource(CoreUiR.string.rewards_equipped),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = CorrectGreen,
-                                )
-                            }
-                        }
-                    }
-                    isUnlocked -> {
-                        StudyBuddyOutlinedButton(
-                            text = stringResource(CoreUiR.string.rewards_equip),
-                            onClick = onEquip,
-                        )
-                    }
-                    else -> {
-                        LockedBadge()
-                    }
+                    isEquipped -> BoutiqueStatusPill(
+                        label = stringResource(CoreUiR.string.rewards_equipped),
+                        isActive = true,
+                        modifier = Modifier.bounceClick(onClick = onEquip),
+                    )
+                    isUnlocked -> StudyBuddyOutlinedButton(
+                        text = stringResource(CoreUiR.string.rewards_equip),
+                        onClick = onEquip,
+                    )
+                    else -> LockedBadge()
                 }
             }
 
@@ -1338,7 +1190,7 @@ private fun TitleCard(
                         modifier = Modifier
                             .weight(1f)
                             .height(6.dp)
-                            .clip(RoundedCornerShape(50)),
+                            .clip(BoutiqueTokens.PillShape),
                     )
                     Text(
                         text = stringResource(
@@ -1362,85 +1214,25 @@ private fun TitleCard(
 private fun LockedBadge(modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
-        shape = MaterialTheme.shapes.small,
+        shape = BoutiqueTokens.PillShape,
         color = MaterialTheme.colorScheme.surfaceVariant,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 imageVector = Icons.Default.Lock,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(14.dp),
+                modifier = Modifier.size(13.dp),
             )
             Spacer(modifier = Modifier.width(4.dp))
             Text(
                 text = stringResource(CoreUiR.string.locked),
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-// endregion
-
-// region Shared Badges
-
-@Composable
-private fun OwnedBadge(modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.small,
-        color = CorrectGreen.copy(alpha = 0.15f),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = Icons.Default.Check,
-                contentDescription = null,
-                tint = CorrectGreen,
-                modifier = Modifier.size(12.dp),
-            )
-            Spacer(modifier = Modifier.width(3.dp))
-            Text(
-                text = stringResource(CoreUiR.string.rewards_owned),
-                style = MaterialTheme.typography.labelSmall,
-                color = CorrectGreen,
-            )
-        }
-    }
-}
-
-@Composable
-private fun CostChip(
-    cost: Int,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.small,
-        color = PointsGold.copy(alpha = 0.22f),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Star,
-                contentDescription = null,
-                tint = PointsGold,
-                modifier = Modifier.size(12.dp),
-            )
-            Text(
-                text = cost.toString(),
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
             )
         }
     }
@@ -1483,8 +1275,12 @@ private fun PurchaseConfirmDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = BoutiqueTokens.HeroShape,
         title = {
-            Text(text = stringResource(CoreUiR.string.rewards_get_item, item.name))
+            Text(
+                text = stringResource(CoreUiR.string.rewards_get_item, item.name),
+                fontWeight = FontWeight.Bold,
+            )
         },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1549,23 +1345,25 @@ private fun PurchaseConfirmDialog(
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = item.name,
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (item.tier != AvatarTier.STARTER) {
                     Spacer(modifier = Modifier.height(4.dp))
-                    TierBadge(tier = item.tier)
+                    BoutiqueTierPill(tier = item.tier, label = item.tier.label)
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = stringResource(CoreUiR.string.rewards_cost_message, item.cost),
                     style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (errorMessage != null) {
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     Text(
                         text = errorMessage,
                         style = MaterialTheme.typography.bodySmall,
