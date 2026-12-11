@@ -85,6 +85,7 @@ import com.studybuddy.core.ui.theme.subjectPalette
 fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
     onNavigateToDictee: () -> Unit = {},
+    onNavigateToWordGarden: () -> Unit = {},
     onNavigateToMath: () -> Unit = {},
     onNavigateToTables: () -> Unit = {},
     onNavigateToMathChallenge: () -> Unit = {},
@@ -103,6 +104,7 @@ fun HomeScreen(
         viewModel.effects.collect { effect ->
             when (effect) {
                 HomeEffect.OpenDictee -> onNavigateToDictee()
+                HomeEffect.OpenWordGarden -> onNavigateToWordGarden()
                 HomeEffect.OpenMath -> onNavigateToMath()
                 HomeEffect.OpenTables -> onNavigateToTables()
                 HomeEffect.OpenMathChallenge -> onNavigateToMathChallenge()
@@ -139,6 +141,7 @@ private fun HomeContent(
         tablesDue = state.tablesDue,
         atelierDueVerbs = state.atelierDueVerbs,
         planBonusPoints = state.planBonusPoints,
+        wordGardenDue = state.wordGardenDue,
     )
     val isWide = LocalLayoutType.current != LayoutType.COMPACT
 
@@ -236,6 +239,24 @@ private fun LazyListScope.gardens(
             hue = SubjectVerbs,
             dueBadge = state.atelierDueVerbs,
             onClick = { onIntent(HomeIntent.NavigateToAtelier) },
+        )
+    }
+    item {
+        GardenSpotlightCard(
+            title = stringResource(CoreUiR.string.word_garden_title),
+            subtitle = when {
+                state.wordGardenDue > 0 -> pluralStringResource(
+                    CoreUiR.plurals.word_garden_due_subtitle,
+                    state.wordGardenDue,
+                    state.wordGardenDue,
+                )
+                state.wordGardenTracked > 0 -> stringResource(CoreUiR.string.word_garden_all_blooming)
+                else -> stringResource(CoreUiR.string.word_garden_empty_hint)
+            },
+            iconRes = CoreUiR.drawable.ic_subject_dictee,
+            hue = SubjectDictee,
+            dueBadge = state.wordGardenDue,
+            onClick = { onIntent(HomeIntent.NavigateToWordGarden) },
         )
     }
 }

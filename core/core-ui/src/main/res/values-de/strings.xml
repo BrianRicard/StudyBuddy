@@ -924,4 +924,28 @@
     <string name="rsvp_preset_steady">Ruhig</string>
     <string name="rsvp_preset_fast">Schnell</string>
     <string name="rsvp_preset_turbo">Turbo</string>
+
+    <!-- Offline OCR-Scanner (Diktat & Gedichte) -->
+    <string name="ocr_scan_sheet_section">Vom Papier scannen (offline)</string>
+    <string name="ocr_take_photo">Kamera</string>
+    <string name="ocr_pick_photo">Foto</string>
+    <string name="ocr_scanning">Text wird offline gelesen…</string>
+    <string name="ocr_no_words_found">Keine Wörter auf dem Foto erkannt. Versuch es bei besserem Licht oder näher dran.</string>
+    <string name="ocr_no_text_found">Kein Text auf dem Foto erkannt. Versuch es bei besserem Licht oder näher dran.</string>
+    <string name="ocr_scan_failed">Foto konnte nicht gescannt werden. Bitte erneut versuchen.</string>
+    <string name="ocr_review_title">Erkannte Wörter</string>
+    <string name="ocr_review_subtitle">Tippe ein Wort an, um es vor dem Hinzufügen abzuwählen:</string>
+    <string name="ocr_add_selected">%1$d Wörter hinzufügen</string>
+    <string name="ocr_poem_scanned">Gedicht gescannt! Prüfe den Text und tippe auf Speichern.</string>
+
+    <!-- Wortgarten (Diktat SRS) -->
+    <string name="word_garden_title">Wortgarten</string>
+    <string name="word_garden_water_cta">Wörter gießen</string>
+    <string name="word_garden_all_blooming">Alle geübten Wörter blühen schon!</string>
+    <string name="word_garden_empty_hint">Übe eine Diktatliste, um Wörter in deinem Garten zu pflanzen.</string>
+    <string name="word_garden_blooming_count">%1$d blühend</string>
+    <plurals name="word_garden_due_subtitle">
+        <item quantity="one">%d Wort heute zum Gießen bereit</item>
+        <item quantity="other">%d Wörter heute zum Gießen bereit</item>
+    </plurals>
 </resources>

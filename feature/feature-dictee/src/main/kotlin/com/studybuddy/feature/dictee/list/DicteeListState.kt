@@ -17,6 +17,10 @@ data class DicteeListState(
     // Multi-select / challenge mode
     val isSelectMode: Boolean = false,
     val selectedListIds: Set<String> = emptySet(),
+    // Leitner Word Garden SRS summary
+    val wordGardenDueCount: Int = 0,
+    val wordGardenTrackedCount: Int = 0,
+    val wordGardenBloomingCount: Int = 0,
 ) {
     val canStartChallenge: Boolean get() = selectedListIds.size >= 2
 
@@ -34,6 +38,7 @@ data class DicteeListState(
 sealed interface DicteeListIntent {
     data object LoadLists : DicteeListIntent
     data class OpenList(val listId: String) : DicteeListIntent
+    data object OpenWordGarden : DicteeListIntent
     data class EditList(val listId: String) : DicteeListIntent
     data class DeleteList(val listId: String) : DicteeListIntent
     data class UndoDelete(val list: DicteeList) : DicteeListIntent

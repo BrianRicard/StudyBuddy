@@ -59,6 +59,27 @@ class HomeQuestTest {
     }
 
     @Test
+    fun `suggested SRS quests include Word Garden when spelling words are due`() {
+        val quest = buildHomeQuest(
+            plan = null,
+            tablesDue = 1,
+            atelierDueVerbs = 2,
+            planBonusPoints = 40,
+            wordGardenDue = 3,
+        )
+
+        val ready = assertInstanceOf(HomeQuest.Ready::class.java, quest)
+        assertEquals(
+            listOf(
+                HomeIntent.NavigateToTables,
+                HomeIntent.NavigateToAtelier,
+                HomeIntent.NavigateToWordGarden,
+            ),
+            ready.tasks.map { it.intent },
+        )
+    }
+
+    @Test
     fun `a plan not yet read falls back rather than flashing an empty card`() {
         val quest = buildHomeQuest(plan = null, tablesDue = 2, atelierDueVerbs = 0, planBonusPoints = 40)
 

@@ -69,6 +69,7 @@ class AddDicteeViewModel @Inject constructor(
             is AddDicteeIntent.RemoveWord -> removeWord(intent.id)
             is AddDicteeIntent.Save -> save()
             is AddDicteeIntent.ImportFile -> importFile(intent.content, intent.mimeType)
+            is AddDicteeIntent.AddScannedWords -> addScannedWords(intent.words)
             is AddDicteeIntent.DeleteList -> deleteList()
         }
     }
@@ -189,6 +190,32 @@ class AddDicteeViewModel @Inject constructor(
                         AddDicteeEffect.ShowSnackbar(CoreUiR.string.dictee_import_error),
                     )
                 },
+            )
+        }
+    }
+
+    private fun addScannedWords(words: List<String>) {
+        if (words.isEmpty()) return
+        val existingKeys = _state.value.words
+            .map { it.word.trim().lowercase() }
+            .toMutableSet()
+        val newDrafts = words.mapNotNull { raw ->
+            val trimmed = raw.trim()
+            val key = trimmed.lowercase()
+            if (trimmed.isEmpty() || !existingKeys.add(key)) {
+                null
+            } else {
+                DicteeWordDraft(id = UUID.randomUUID().toString(), word = trimmed)
+            }
+        }
+        if (newDrafts.isEmpty()) return
+        _state.update { it.copy(words = it.words + newDrafts) }
+        viewModelScope.launch {
+            _effects.emit(
+                AddDicteeEffect.ShowSnackbar(
+                    CoreUiR.string.dictee_imported_count,
+                    newDrafts.size,
+                ),
             )
         }
     }

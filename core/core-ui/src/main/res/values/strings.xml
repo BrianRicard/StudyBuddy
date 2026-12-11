@@ -925,4 +925,28 @@
     <string name="rsvp_preset_steady">Steady</string>
     <string name="rsvp_preset_fast">Fast</string>
     <string name="rsvp_preset_turbo">Turbo</string>
+
+    <!-- Offline OCR Scanner (Dictée & Poems) -->
+    <string name="ocr_scan_sheet_section">Scan from paper (offline)</string>
+    <string name="ocr_take_photo">Scan Camera</string>
+    <string name="ocr_pick_photo">From Photo</string>
+    <string name="ocr_scanning">Reading text offline…</string>
+    <string name="ocr_no_words_found">No words found in that photo. Try brighter lighting or closer framing.</string>
+    <string name="ocr_no_text_found">No text found in that photo. Try brighter lighting or closer framing.</string>
+    <string name="ocr_scan_failed">Could not scan that photo. Please try again.</string>
+    <string name="ocr_review_title">Detected Words</string>
+    <string name="ocr_review_subtitle">Tap any word to unselect before adding:</string>
+    <string name="ocr_add_selected">Add %1$d words</string>
+    <string name="ocr_poem_scanned">Poem scanned! Review and tap Save.</string>
+
+    <!-- Dictée Word Garden (SRS) -->
+    <string name="word_garden_title">Word Garden</string>
+    <string name="word_garden_water_cta">Water Words</string>
+    <string name="word_garden_all_blooming">All your practiced words are blooming!</string>
+    <string name="word_garden_empty_hint">Practice any spelling list to plant words in your garden.</string>
+    <string name="word_garden_blooming_count">%1$d blooming</string>
+    <plurals name="word_garden_due_subtitle">
+        <item quantity="one">%d word ready to water today</item>
+        <item quantity="other">%d words ready to water today</item>
+    </plurals>
 </resources>

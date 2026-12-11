@@ -15,4 +15,5 @@ dependencies {
     api(libs.compose.material3)
     api(libs.compose.material3.window.size)
     implementation(libs.bundles.lifecycle)
+    implementation(libs.mlkit.text.recognition)
 }

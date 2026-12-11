@@ -28,6 +28,7 @@ sealed interface AddDicteeIntent {
     data class RemoveWord(val id: String) : AddDicteeIntent
     data object Save : AddDicteeIntent
     data class ImportFile(val content: String, val mimeType: String) : AddDicteeIntent
+    data class AddScannedWords(val words: List<String>) : AddDicteeIntent
     data object DeleteList : AddDicteeIntent
 }
 

@@ -7,7 +7,9 @@ import com.studybuddy.core.domain.model.DicteeList
 import com.studybuddy.core.domain.repository.DicteeRepository
 import com.studybuddy.core.domain.repository.SettingsRepository
 import com.studybuddy.core.domain.usecase.dictee.GetDicteeListsUseCase
+import com.studybuddy.core.domain.usecase.dictee.GetDicteeWordGardenUseCase
 import com.studybuddy.core.ui.R as CoreUiR
+import com.studybuddy.core.ui.navigation.StudyBuddyRoutes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -23,6 +25,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class DicteeListViewModel @Inject constructor(
     private val getDicteeListsUseCase: GetDicteeListsUseCase,
+    private val getDicteeWordGardenUseCase: GetDicteeWordGardenUseCase,
     private val dicteeRepository: DicteeRepository,
     private val settingsRepository: SettingsRepository,
 ) : ViewModel() {
@@ -37,6 +40,7 @@ class DicteeListViewModel @Inject constructor(
 
     init {
         onIntent(DicteeListIntent.LoadLists)
+        observeWordGarden()
     }
 
     fun onIntent(intent: DicteeListIntent) {
@@ -49,6 +53,7 @@ class DicteeListViewModel @Inject constructor(
                     openList(intent.listId)
                 }
             }
+            is DicteeListIntent.OpenWordGarden -> openWordGarden()
             is DicteeListIntent.EditList -> {
                 viewModelScope.launch {
                     _effects.emit(DicteeListEffect.NavigateToEdit(intent.listId))
@@ -78,6 +83,32 @@ class DicteeListViewModel @Inject constructor(
                 }
             }
             is DicteeListIntent.StartChallenge -> startChallenge()
+        }
+    }
+
+    private fun observeWordGarden() {
+        viewModelScope.launch {
+            getDicteeWordGardenUseCase(profileId).collect { summary ->
+                _state.update {
+                    it.copy(
+                        wordGardenDueCount = summary.dueCount,
+                        wordGardenTrackedCount = summary.trackedCount,
+                        wordGardenBloomingCount = summary.bloomingCount,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun openWordGarden() {
+        viewModelScope.launch {
+            if (_state.value.wordGardenTrackedCount == 0) {
+                _effects.emit(DicteeListEffect.ShowToast(CoreUiR.string.word_garden_empty_hint))
+            } else {
+                _effects.emit(
+                    DicteeListEffect.NavigateToPractice(StudyBuddyRoutes.DICTEE_WORD_GARDEN_ID),
+                )
+            }
         }
     }
 

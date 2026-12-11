@@ -27,9 +27,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.rounded.LocalFlorist
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,6 +42,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -207,6 +210,15 @@ private fun DicteeListContent(
                                     modifier = Modifier.padding(bottom = 4.dp),
                                 )
                             }
+
+                            item(key = "word_garden") {
+                                WordGardenBannerCard(
+                                    dueCount = state.wordGardenDueCount,
+                                    trackedCount = state.wordGardenTrackedCount,
+                                    bloomingCount = state.wordGardenBloomingCount,
+                                    onClick = { onIntent(DicteeListIntent.OpenWordGarden) },
+                                )
+                            }
                         }
 
                         itemsIndexed(
@@ -242,6 +254,85 @@ private fun DicteeListContent(
                     selectedCount = state.selectedListIds.size,
                     onStart = { onIntent(DicteeListIntent.StartChallenge) },
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WordGardenBannerCard(
+    dueCount: Int,
+    trackedCount: Int,
+    bloomingCount: Int,
+    onClick: () -> Unit,
+) {
+    val subtitle = when {
+        dueCount > 0 -> pluralStringResource(
+            CoreUiR.plurals.word_garden_due_subtitle,
+            dueCount,
+            dueCount,
+        )
+        trackedCount > 0 -> stringResource(CoreUiR.string.word_garden_all_blooming)
+        else -> stringResource(CoreUiR.string.word_garden_empty_hint)
+    }
+
+    StudyBuddyCard(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 4.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.tertiaryContainer,
+                modifier = Modifier.size(44.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Rounded.LocalFlorist,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = stringResource(CoreUiR.string.word_garden_title),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    if (bloomingCount > 0) {
+                        Text(
+                            text = stringResource(
+                                CoreUiR.string.word_garden_blooming_count,
+                                bloomingCount,
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (trackedCount > 0) {
+                FilledTonalButton(onClick = onClick) {
+                    Text(stringResource(CoreUiR.string.word_garden_water_cta))
+                }
             }
         }
     }
