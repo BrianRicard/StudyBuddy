@@ -49,13 +49,13 @@ class CsvImporter @Inject constructor(private val database: StudyBuddyDatabase) 
         val rows = lines.drop(1).map { parseCsvLine(it) }
         val now = Clock.System.now().toEpochMilliseconds()
 
-        // Group words by (list title, language)
-        val listsMap = mutableMapOf<Pair<String, String>, MutableList<ParsedWord>>()
+        // Group words by case-insensitive (list title, language) so casing differences merge cleanly
+        val listsMap = linkedMapOf<Pair<String, String>, ListBucket>()
         for (row in rows) {
             if (row.size < 3) continue
-            val listTitle = row[0]
-            val language = row[1]
-            val word = row[2]
+            val listTitle = row[0].trim()
+            val language = row[1].trim()
+            val word = row[2].trim()
             if (listTitle.isBlank() || word.isBlank()) continue
             if (word.length > AppConstants.MAX_WORD_LENGTH) continue
 
@@ -63,30 +63,53 @@ class CsvImporter @Inject constructor(private val database: StudyBuddyDatabase) 
             val attempts = row.getOrNull(4)?.toIntOrNull() ?: 0
             val correctCount = row.getOrNull(5)?.toIntOrNull() ?: 0
 
-            val key = Pair(listTitle, language)
-            listsMap.getOrPut(key) { mutableListOf() }
-                .add(ParsedWord(word, mastered, attempts, correctCount))
+            val normalizedKey = Pair(listTitle.lowercase(), language.lowercase())
+            listsMap.getOrPut(normalizedKey) {
+                ListBucket(displayTitle = listTitle, displayLanguage = language)
+            }.words.add(ParsedWord(word, mastered, attempts, correctCount))
         }
+
+        val dao = database.dicteeDao()
+        val existingListsByKey = dao.getAllLists()
+            .filter { it.profileId == profileId }
+            .associateBy {
+                Pair(it.title.trim().lowercase(), it.language.trim().lowercase())
+            }
+        val existingWordsByListId = dao.getAllWords()
+            .groupBy { it.listId }
+            .mapValues { (_, listWords) ->
+                listWords.map { it.word.trim().lowercase() }.toMutableSet()
+            }
 
         var importedCount = 0
 
-        for ((key, words) in listsMap) {
-            val (title, language) = key
-            val listId = UUID.randomUUID().toString()
+        for ((normalizedKey, bucket) in listsMap) {
+            val existingList = existingListsByKey[normalizedKey]
 
-            database.dicteeDao().insertList(
-                DicteeListEntity(
-                    id = listId,
-                    profileId = profileId,
-                    title = title,
-                    language = language,
-                    createdAt = now,
-                    updatedAt = now,
-                ),
-            )
+            val listId = if (existingList != null) {
+                dao.updateList(existingList.copy(updatedAt = now))
+                existingList.id
+            } else {
+                val newId = UUID.randomUUID().toString()
+                dao.insertList(
+                    DicteeListEntity(
+                        id = newId,
+                        profileId = profileId,
+                        title = bucket.displayTitle,
+                        language = bucket.displayLanguage,
+                        createdAt = now,
+                        updatedAt = now,
+                    ),
+                )
+                newId
+            }
 
-            for (parsedWord in words) {
-                database.dicteeDao().insertWord(
+            val seenWords = existingWordsByListId[listId] ?: mutableSetOf()
+            for (parsedWord in bucket.words) {
+                val normalizedWord = parsedWord.word.lowercase()
+                if (normalizedWord in seenWords) continue
+                seenWords.add(normalizedWord)
+                dao.insertWord(
                     DicteeWordEntity(
                         id = UUID.randomUUID().toString(),
                         listId = listId,
@@ -103,6 +126,12 @@ class CsvImporter @Inject constructor(private val database: StudyBuddyDatabase) 
         return importedCount
     }
 }
+
+private data class ListBucket(
+    val displayTitle: String,
+    val displayLanguage: String,
+    val words: MutableList<ParsedWord> = mutableListOf(),
+)
 
 private data class ParsedWord(
     val word: String,

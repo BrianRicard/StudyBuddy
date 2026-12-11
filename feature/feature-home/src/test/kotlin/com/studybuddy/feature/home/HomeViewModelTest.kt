@@ -237,6 +237,18 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `navigate to atelier emits OpenAtelier effect`() = runHomeTest {
+        setupDefaultMocks()
+        val viewModel = createViewModel()
+        runCurrent()
+
+        viewModel.effects.test {
+            viewModel.onIntent(HomeIntent.NavigateToAtelier)
+            assertEquals(HomeEffect.OpenAtelier, awaitItem())
+        }
+    }
+
+    @Test
     fun `buildGreetingResId returns a valid greeting resource ID`() = runHomeTest {
         setupDefaultMocks()
         val viewModel = createViewModel()

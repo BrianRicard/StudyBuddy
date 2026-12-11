@@ -42,6 +42,14 @@ interface SettingsRepository {
     fun isDysgraphiaModeEnabled(): Flow<Boolean> = kotlinx.coroutines.flow.flowOf(false)
     suspend fun setDysgraphiaModeEnabled(enabled: Boolean) {}
 
+    // Backup metadata & preferences (Issue #112)
+    fun getLastBackupTimestamp(): Flow<String?> = kotlinx.coroutines.flow.flowOf(null)
+    suspend fun setLastBackupTimestamp(timestamp: String) {}
+    fun isAutoBackupEnabled(): Flow<Boolean> = kotlinx.coroutines.flow.flowOf(false)
+    suspend fun setAutoBackupEnabled(enabled: Boolean) {}
+    fun getAutoBackupFrequency(): Flow<String> = kotlinx.coroutines.flow.flowOf("WEEKLY")
+    suspend fun setAutoBackupFrequency(frequency: String) {}
+
     suspend fun clearAll()
     suspend fun sync()
 }

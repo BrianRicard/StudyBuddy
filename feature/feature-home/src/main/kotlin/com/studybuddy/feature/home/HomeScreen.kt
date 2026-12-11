@@ -91,6 +91,7 @@ fun HomeScreen(
     onNavigateToPoems: () -> Unit = {},
     onNavigateToReading: () -> Unit = {},
     onNavigateToConjugation: () -> Unit = {},
+    onNavigateToAtelier: () -> Unit = {},
     onNavigateToAvatar: () -> Unit = {},
     onNavigateToStats: () -> Unit = {},
     onNavigateToRewards: () -> Unit = {},
@@ -108,6 +109,7 @@ fun HomeScreen(
                 HomeEffect.OpenPoems -> onNavigateToPoems()
                 HomeEffect.OpenReading -> onNavigateToReading()
                 HomeEffect.OpenConjugation -> onNavigateToConjugation()
+                HomeEffect.OpenAtelier -> onNavigateToAtelier()
                 HomeEffect.OpenAvatar -> onNavigateToAvatar()
                 HomeEffect.OpenStats -> onNavigateToStats()
                 HomeEffect.OpenRewards -> onNavigateToRewards()
@@ -174,12 +176,7 @@ private fun HomeContent(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     item { Spacer(Modifier.height(4.dp)) }
-                    item {
-                        TimesTablesSpotlightCard(
-                            tablesDue = state.tablesDue,
-                            onClick = { onIntent(HomeIntent.NavigateToTables) },
-                        )
-                    }
+                    gardens(state, onIntent)
                     games(state, onIntent)
                     item { Spacer(Modifier.height(16.dp)) }
                 }
@@ -194,18 +191,52 @@ private fun HomeContent(
             ) {
                 item { HeaderChips(state, onIntent) }
                 item { AvatarScene(state, onIntent) }
-                item {
-                    TimesTablesSpotlightCard(
-                        tablesDue = state.tablesDue,
-                        onClick = { onIntent(HomeIntent.NavigateToTables) },
-                    )
-                }
                 item { QuestCard(quest, onIntent) }
+                gardens(state, onIntent)
                 games(state, onIntent)
                 latest(state)
                 item { Spacer(Modifier.height(16.dp)) }
             }
         }
+    }
+}
+
+private fun LazyListScope.gardens(
+    state: HomeState,
+    onIntent: (HomeIntent) -> Unit,
+) {
+    item { SectionTitle(stringResource(CoreUiR.string.home_gardens_section)) }
+    item {
+        GardenSpotlightCard(
+            title = stringResource(CoreUiR.string.home_multiplication_spotlight_title),
+            subtitle = if (state.tablesDue > 0) {
+                pluralStringResource(CoreUiR.plurals.home_tables_due_subtitle, state.tablesDue, state.tablesDue)
+            } else {
+                stringResource(CoreUiR.string.home_multiplication_spotlight_subtitle)
+            },
+            iconRes = CoreUiR.drawable.ic_subject_math,
+            hue = SubjectMath,
+            dueBadge = state.tablesDue,
+            onClick = { onIntent(HomeIntent.NavigateToTables) },
+        )
+    }
+    item {
+        GardenSpotlightCard(
+            title = stringResource(CoreUiR.string.atelier_entry_title),
+            subtitle = if (state.atelierDueVerbs > 0) {
+                pluralStringResource(
+                    CoreUiR.plurals.home_atelier_due_subtitle,
+                    state.atelierDueVerbs,
+                    state.atelierDueVerbs,
+                )
+            } else {
+                stringResource(CoreUiR.string.atelier_entry_subtitle)
+            },
+            iconRes = CoreUiR.drawable.ic_subject_verbs,
+            hue = SubjectVerbs,
+            dueBadge = state.atelierDueVerbs,
+            onClick = { onIntent(HomeIntent.NavigateToAtelier) },
+        )
     }
 }
 
@@ -425,11 +456,15 @@ private fun AvatarScene(
 }
 
 @Composable
-private fun TimesTablesSpotlightCard(
-    tablesDue: Int,
+private fun GardenSpotlightCard(
+    title: String,
+    subtitle: String,
+    @DrawableRes iconRes: Int,
+    hue: Color,
+    dueBadge: Int,
     onClick: () -> Unit,
 ) {
-    val palette = subjectPalette(SubjectMath)
+    val palette = subjectPalette(hue)
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -446,9 +481,9 @@ private fun TimesTablesSpotlightCard(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             IconTile(
-                iconRes = CoreUiR.drawable.ic_subject_math,
+                iconRes = iconRes,
                 palette = SubjectPalette(
-                    accent = SubjectMath,
+                    accent = hue,
                     container = MaterialTheme.colorScheme.surface,
                     onContainer = palette.onContainer,
                 ),
@@ -458,20 +493,30 @@ private fun TimesTablesSpotlightCard(
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(CoreUiR.string.home_multiplication_spotlight_title),
+                    text = title,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = palette.onContainer,
                 )
                 Text(
-                    text = if (tablesDue > 0) {
-                        pluralStringResource(CoreUiR.plurals.home_tables_due_subtitle, tablesDue, tablesDue)
-                    } else {
-                        stringResource(CoreUiR.string.home_multiplication_spotlight_subtitle)
-                    },
+                    text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = palette.onContainer.copy(alpha = 0.8f),
                 )
+            }
+            if (dueBadge > 0) {
+                Surface(
+                    shape = CircleShape,
+                    color = palette.accent,
+                ) {
+                    Text(
+                        text = dueBadge.toString(),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                    )
+                }
             }
             Surface(
                 shape = CircleShape,
@@ -727,7 +772,6 @@ private fun GameGrid(
                     subtitle = stringResource(CoreUiR.string.label_mental_math),
                     iconRes = CoreUiR.drawable.ic_subject_math,
                     hue = SubjectMath,
-                    badge = state.tablesDue,
                     onClick = { onIntent(HomeIntent.NavigateToMath) },
                     modifier = Modifier.height(cardHeight),
                 )
@@ -757,7 +801,6 @@ private fun GameGrid(
                 subtitle = stringResource(CoreUiR.string.label_conjugation),
                 iconRes = CoreUiR.drawable.ic_subject_verbs,
                 hue = SubjectVerbs,
-                badge = state.atelierDueVerbs,
                 onClick = { onIntent(HomeIntent.NavigateToConjugation) },
                 modifier = Modifier
                     .weight(1f)

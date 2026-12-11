@@ -42,6 +42,9 @@ class DataStoreSettingsRepository @Inject constructor(@ApplicationContext privat
         val SYLLABLE_HIGHLIGHT = booleanPreferencesKey("syllable_highlight")
         val SLOW_READ_ALOUD = booleanPreferencesKey("slow_read_aloud")
         val DYSGRAPHIA_MODE = booleanPreferencesKey("dysgraphia_mode")
+        val LAST_BACKUP_TIMESTAMP = stringPreferencesKey("last_backup_timestamp")
+        val AUTO_BACKUP_ENABLED = booleanPreferencesKey("auto_backup_enabled")
+        val AUTO_BACKUP_FREQUENCY = stringPreferencesKey("auto_backup_frequency")
     }
 
     override fun getAppLocale(): Flow<String> = context.dataStore.data.map { it[Keys.APP_LOCALE] ?: "en" }
@@ -167,6 +170,26 @@ class DataStoreSettingsRepository @Inject constructor(@ApplicationContext privat
 
     override suspend fun setDysgraphiaModeEnabled(enabled: Boolean) {
         context.dataStore.edit { it[Keys.DYSGRAPHIA_MODE] = enabled }
+    }
+
+    override fun getLastBackupTimestamp(): Flow<String?> = context.dataStore.data.map { it[Keys.LAST_BACKUP_TIMESTAMP] }
+
+    override suspend fun setLastBackupTimestamp(timestamp: String) {
+        context.dataStore.edit { it[Keys.LAST_BACKUP_TIMESTAMP] = timestamp }
+    }
+
+    override fun isAutoBackupEnabled(): Flow<Boolean> =
+        context.dataStore.data.map { it[Keys.AUTO_BACKUP_ENABLED] ?: false }
+
+    override suspend fun setAutoBackupEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.AUTO_BACKUP_ENABLED] = enabled }
+    }
+
+    override fun getAutoBackupFrequency(): Flow<String> =
+        context.dataStore.data.map { it[Keys.AUTO_BACKUP_FREQUENCY] ?: "WEEKLY" }
+
+    override suspend fun setAutoBackupFrequency(frequency: String) {
+        context.dataStore.edit { it[Keys.AUTO_BACKUP_FREQUENCY] = frequency }
     }
 
     override suspend fun clearAll() {

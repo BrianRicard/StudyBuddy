@@ -86,7 +86,7 @@ private fun buildSuggestedQuest(
                     count = tablesDue,
                     iconRes = CoreUiR.drawable.ic_subject_math,
                     hue = SubjectMath,
-                    intent = HomeIntent.NavigateToMath,
+                    intent = HomeIntent.NavigateToTables,
                 ),
             )
         }
@@ -97,7 +97,7 @@ private fun buildSuggestedQuest(
                     count = atelierDueVerbs,
                     iconRes = CoreUiR.drawable.ic_subject_verbs,
                     hue = SubjectVerbs,
-                    intent = HomeIntent.NavigateToConjugation,
+                    intent = HomeIntent.NavigateToAtelier,
                 ),
             )
         }

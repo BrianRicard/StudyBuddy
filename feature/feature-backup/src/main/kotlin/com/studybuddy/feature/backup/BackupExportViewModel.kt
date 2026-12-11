@@ -9,6 +9,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.studybuddy.core.common.constants.AppConstants
+import com.studybuddy.core.domain.repository.SettingsRepository
 import com.studybuddy.core.domain.usecase.backup.CreateBackupUseCase
 import com.studybuddy.core.domain.usecase.backup.ExportProgressReportUseCase
 import com.studybuddy.core.domain.usecase.backup.RestoreBackupUseCase
@@ -105,6 +106,7 @@ class BackupExportViewModel @Inject constructor(
     private val restoreBackupUseCase: RestoreBackupUseCase,
     private val exportProgressReportUseCase: ExportProgressReportUseCase,
     private val importWordListUseCase: ImportWordListUseCase,
+    private val settingsRepository: SettingsRepository,
     private val workManager: WorkManager,
 ) : ViewModel() {
 
@@ -122,6 +124,30 @@ class BackupExportViewModel @Inject constructor(
     internal var ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 
     private var pendingExportData: ByteArray? = null
+
+    init {
+        observeBackupPreferences()
+    }
+
+    private fun observeBackupPreferences() {
+        viewModelScope.launch {
+            settingsRepository.getLastBackupTimestamp().collect { timestamp ->
+                _state.update { it.copy(lastBackupDate = timestamp) }
+            }
+        }
+        viewModelScope.launch {
+            settingsRepository.isAutoBackupEnabled().collect { enabled ->
+                _state.update { it.copy(autoBackupEnabled = enabled) }
+            }
+        }
+        viewModelScope.launch {
+            settingsRepository.getAutoBackupFrequency().collect { freqName ->
+                val freq = runCatching { AutoBackupFrequency.valueOf(freqName) }
+                    .getOrDefault(AutoBackupFrequency.WEEKLY)
+                _state.update { it.copy(autoBackupFrequency = freq) }
+            }
+        }
+    }
 
     fun onIntent(intent: BackupExportIntent) {
         when (intent) {
@@ -359,6 +385,7 @@ class BackupExportViewModel @Inject constructor(
 
                 if (isBackup) {
                     val now = LocalDateTime.now().format(dateTimeFormatter)
+                    settingsRepository.setLastBackupTimestamp(now)
                     _state.update {
                         it.copy(
                             lastBackupDate = now,
@@ -422,6 +449,9 @@ class BackupExportViewModel @Inject constructor(
 
     private fun handleSetAutoBackupEnabled(enabled: Boolean) {
         _state.update { it.copy(autoBackupEnabled = enabled) }
+        viewModelScope.launch {
+            settingsRepository.setAutoBackupEnabled(enabled)
+        }
         if (enabled) {
             scheduleAutoBackup(_state.value.autoBackupFrequency)
         } else {
@@ -431,6 +461,9 @@ class BackupExportViewModel @Inject constructor(
 
     private fun handleSetAutoBackupFrequency(frequency: AutoBackupFrequency) {
         _state.update { it.copy(autoBackupFrequency = frequency) }
+        viewModelScope.launch {
+            settingsRepository.setAutoBackupFrequency(frequency.name)
+        }
         if (_state.value.autoBackupEnabled) {
             scheduleAutoBackup(frequency)
         }

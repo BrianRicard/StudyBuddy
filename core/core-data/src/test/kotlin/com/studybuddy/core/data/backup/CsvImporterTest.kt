@@ -192,4 +192,53 @@ class CsvImporterTest {
     }
 
     // endregion
+
+    // region Merge & Dedupe (Issue #111)
+
+    @Nested
+    inner class ImportWordListsMergeDedupe {
+
+        @Test
+        fun `re-importing an existing list merges new words without duplicating list or existing words`() =
+            kotlinx.coroutines.test.runTest {
+                val dao = io.mockk.mockk<com.studybuddy.core.data.db.dao.DicteeDao>(relaxed = true)
+                val db = io.mockk.mockk<com.studybuddy.core.data.db.StudyBuddyDatabase>()
+                io.mockk.every { db.dicteeDao() } returns dao
+
+                val existingList = com.studybuddy.core.data.db.entity.DicteeListEntity(
+                    id = "existing-list-1",
+                    profileId = "profile-1",
+                    title = "Les Animaux",
+                    language = "fr",
+                    createdAt = 1_000L,
+                    updatedAt = 1_000L,
+                )
+                val existingWord = com.studybuddy.core.data.db.entity.DicteeWordEntity(
+                    id = "w1",
+                    listId = "existing-list-1",
+                    word = "chat",
+                )
+                io.mockk.coEvery { dao.getAllLists() } returns listOf(existingList)
+                io.mockk.coEvery { dao.getAllWords() } returns listOf(existingWord)
+
+                val csv = """
+                    List,Language,Word
+                    les animaux,FR,Chat
+                    Les Animaux,fr,chien
+                    Les Animaux,fr,Chien
+                """.trimIndent()
+
+                val importer = CsvImporter(db)
+                val importedCount = importer.importWordLists(csv, "profile-1")
+
+                assertEquals(1, importedCount, "Only 'chien' is genuinely new")
+                io.mockk.coVerify(exactly = 0) { dao.insertList(any()) }
+                io.mockk.coVerify(exactly = 1) { dao.updateList(match { it.id == "existing-list-1" }) }
+                io.mockk.coVerify(exactly = 1) {
+                    dao.insertWord(match { it.listId == "existing-list-1" && it.word == "chien" })
+                }
+            }
+    }
+
+    // endregion
 }

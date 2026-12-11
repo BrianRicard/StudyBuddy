@@ -39,6 +39,23 @@ class HomeQuestTest {
         val ready = assertInstanceOf(HomeQuest.Ready::class.java, quest)
         assertFalse(ready.fromParent, "a rest day should suggest, not show a blank card")
         assertEquals(1, ready.tasks.size)
+        assertEquals(HomeIntent.NavigateToTables, ready.tasks.first().intent)
+    }
+
+    @Test
+    fun `suggested SRS quests open standalone Math Garden and Verb Workshop directly`() {
+        val quest = buildHomeQuest(
+            plan = TodayPlan(tasks = emptyList(), bonusAlreadyAwarded = false),
+            tablesDue = 2,
+            atelierDueVerbs = 4,
+            planBonusPoints = 40,
+        )
+
+        val ready = assertInstanceOf(HomeQuest.Ready::class.java, quest)
+        assertEquals(
+            listOf(HomeIntent.NavigateToTables, HomeIntent.NavigateToAtelier),
+            ready.tasks.map { it.intent },
+        )
     }
 
     @Test

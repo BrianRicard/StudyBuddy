@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.work.WorkManager
 import app.cash.turbine.test
+import com.studybuddy.core.domain.repository.SettingsRepository
 import com.studybuddy.core.domain.usecase.backup.CreateBackupUseCase
 import com.studybuddy.core.domain.usecase.backup.ExportProgressReportUseCase
 import com.studybuddy.core.domain.usecase.backup.RestoreBackupUseCase
@@ -17,6 +18,7 @@ import io.mockk.mockk
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -42,13 +44,33 @@ class BackupExportViewModelTest {
     private val restoreBackupUseCase: RestoreBackupUseCase = mockk()
     private val exportProgressReportUseCase: ExportProgressReportUseCase = mockk()
     private val importWordListUseCase: ImportWordListUseCase = mockk()
+    private val settingsRepository: SettingsRepository = mockk(relaxed = true)
     private val workManager: WorkManager = mockk(relaxed = true)
     private val mockUri: Uri = mockk()
+
+    private val lastBackupFlow = MutableStateFlow<String?>(null)
+    private val autoBackupEnabledFlow = MutableStateFlow(false)
+    private val autoBackupFrequencyFlow = MutableStateFlow("WEEKLY")
 
     @BeforeEach
     fun setup() {
         Dispatchers.setMain(testDispatcher)
+        lastBackupFlow.value = null
+        autoBackupEnabledFlow.value = false
+        autoBackupFrequencyFlow.value = "WEEKLY"
         every { context.contentResolver } returns contentResolver
+        every { settingsRepository.getLastBackupTimestamp() } returns lastBackupFlow
+        coEvery { settingsRepository.setLastBackupTimestamp(any()) } answers {
+            lastBackupFlow.value = firstArg()
+        }
+        every { settingsRepository.isAutoBackupEnabled() } returns autoBackupEnabledFlow
+        coEvery { settingsRepository.setAutoBackupEnabled(any()) } answers {
+            autoBackupEnabledFlow.value = firstArg()
+        }
+        every { settingsRepository.getAutoBackupFrequency() } returns autoBackupFrequencyFlow
+        coEvery { settingsRepository.setAutoBackupFrequency(any()) } answers {
+            autoBackupFrequencyFlow.value = firstArg()
+        }
     }
 
     @AfterEach
@@ -62,9 +84,24 @@ class BackupExportViewModelTest {
         restoreBackupUseCase = restoreBackupUseCase,
         exportProgressReportUseCase = exportProgressReportUseCase,
         importWordListUseCase = importWordListUseCase,
+        settingsRepository = settingsRepository,
         workManager = workManager,
     ).also {
         it.ioDispatcher = testDispatcher
+    }
+
+    @Test
+    fun `initial state loads persisted last backup date`() = runTest {
+        lastBackupFlow.value = "Dec 10, 2026 at 4:00 PM"
+        autoBackupEnabledFlow.value = true
+        autoBackupFrequencyFlow.value = "DAILY"
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        assertEquals("Dec 10, 2026 at 4:00 PM", viewModel.state.value.lastBackupDate)
+        assertTrue(viewModel.state.value.autoBackupEnabled)
+        assertEquals(AutoBackupFrequency.DAILY, viewModel.state.value.autoBackupFrequency)
     }
 
     @Test
@@ -104,7 +141,7 @@ class BackupExportViewModelTest {
     }
 
     @Test
-    fun `export location chosen writes data and sets success`() = runTest {
+    fun `export location chosen writes data, persists timestamp, and sets success`() = runTest {
         coEvery { createBackupUseCase() } returns "{\"version\":1}"
         val outputStream = ByteArrayOutputStream()
         every { contentResolver.openOutputStream(mockUri) } returns outputStream
@@ -122,6 +159,7 @@ class BackupExportViewModelTest {
             assertNotNull(state.lastBackupDate)
             assertEquals(CoreUiR.string.backup_created_success, state.statusMessageResId)
             assertEquals("{\"version\":1}", outputStream.toString(Charsets.UTF_8.name()))
+            coVerify { settingsRepository.setLastBackupTimestamp(any()) }
         }
     }
 

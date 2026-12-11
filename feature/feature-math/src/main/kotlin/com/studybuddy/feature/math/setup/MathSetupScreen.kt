@@ -3,7 +3,6 @@ package com.studybuddy.feature.math.setup
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -13,15 +12,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -37,11 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -64,7 +55,6 @@ fun MathSetupScreen(
     viewModel: MathSetupViewModel = hiltViewModel(),
     onStartGame: (MathSetupState) -> Unit,
     onNavigateBack: () -> Unit = {},
-    onNavigateToTables: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val accessibility = LocalAccessibilityConfig.current
@@ -81,7 +71,6 @@ fun MathSetupScreen(
         onIntent = viewModel::onIntent,
         onStartGame = { onStartGame(state) },
         onNavigateBack = onNavigateBack,
-        onNavigateToTables = onNavigateToTables,
     )
 }
 
@@ -92,7 +81,6 @@ private fun MathSetupContent(
     onIntent: (MathSetupIntent) -> Unit,
     onStartGame: () -> Unit,
     onNavigateBack: () -> Unit = {},
-    onNavigateToTables: () -> Unit = {},
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -119,9 +107,6 @@ private fun MathSetupContent(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Spacer(modifier = Modifier.height(4.dp))
-
-            // Times Tables Garden entry
-            TablesEntryCard(onClick = onNavigateToTables)
 
             // 1-tap Multiplication Focus Presets (ages 8-9)
             MultiplicationQuickPresetsSection(
@@ -503,52 +488,6 @@ private fun MultiplicationQuickPresetsSection(
                     ),
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun TablesEntryCard(onClick: () -> Unit) {
-    StudyBuddyCard(
-        modifier = Modifier.fillMaxWidth(),
-        onClick = onClick,
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(CoreUiR.drawable.ic_subject_math),
-                    contentDescription = null,
-                    tint = Color.Unspecified,
-                    modifier = Modifier.size(30.dp),
-                )
-            }
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(CoreUiR.string.tables_entry_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    text = stringResource(CoreUiR.string.tables_entry_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-            )
         }
     }
 }

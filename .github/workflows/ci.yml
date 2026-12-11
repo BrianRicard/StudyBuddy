@@ -177,14 +177,15 @@ jobs:
       - name: Create Debug Keystore
         if: steps.check-tests.outputs.has_tests == 'true'
         run: |
-          KEYSTORE_DIR="$HOME/.config/.android"
-          mkdir -p "$KEYSTORE_DIR"
+          mkdir -p "$HOME/.android"
           keytool -genkeypair -v \
-            -keystore "$KEYSTORE_DIR/debug.keystore" \
+            -keystore "$HOME/.android/debug.keystore" \
             -storepass android -keypass android \
             -alias androiddebugkey \
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
+          mkdir -p "$HOME/.config/.android"
+          cp "$HOME/.android/debug.keystore" "$HOME/.config/.android/debug.keystore"
 
       - name: Enable KVM
         if: steps.check-tests.outputs.has_tests == 'true'

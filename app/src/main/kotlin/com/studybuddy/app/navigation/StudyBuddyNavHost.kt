@@ -143,6 +143,11 @@ fun StudyBuddyNavHost(
                         launchSingleTop = true
                     }
                 },
+                onNavigateToAtelier = {
+                    navController.navigateSafely(StudyBuddyRoutes.CONJUGATION_ATELIER) {
+                        launchSingleTop = true
+                    }
+                },
                 onNavigateToAvatar = {
                     navController.navigateTopLevelRoute(StudyBuddyRoutes.AVATAR)
                 },
@@ -226,9 +231,6 @@ fun StudyBuddyNavHost(
                             problemCount = setupState.problemCount,
                         ),
                     )
-                },
-                onNavigateToTables = {
-                    navController.navigateSafely(StudyBuddyRoutes.MATH_TABLES)
                 },
             )
         }
@@ -494,9 +496,6 @@ fun StudyBuddyNavHost(
                         ConjugationStep.BOSS -> StudyBuddyRoutes.conjugationBoss(stageId)
                     }
                     navController.navigateSafely(route)
-                },
-                onNavigateToAtelier = {
-                    navController.navigateSafely(StudyBuddyRoutes.CONJUGATION_ATELIER)
                 },
             )
         }
