@@ -905,4 +905,24 @@
         <item quantity="one">%d verb ready to water today</item>
         <item quantity="other">%d verbs ready to water today</item>
     </plurals>
+
+    <!-- RSVP Focused One-Word Reading -->
+    <string name="reading_aid_rsvp">One Word</string>
+    <string name="rsvp_title">Focused Reading</string>
+    <string name="rsvp_word_progress">Word %1$d of %2$d</string>
+    <string name="rsvp_wpm_label">%1$d WPM</string>
+    <string name="rsvp_time_left">~%1$ds left</string>
+    <string name="rsvp_finished">Finished reading!</string>
+    <string name="rsvp_play">Play</string>
+    <string name="rsvp_pause">Pause</string>
+    <string name="rsvp_restart">Restart</string>
+    <string name="rsvp_rewind">Back 5 words</string>
+    <string name="rsvp_prev_word">Previous word</string>
+    <string name="rsvp_next_word">Next word</string>
+    <string name="rsvp_hear_word">Hear word</string>
+    <string name="rsvp_tap_hint">Tap the word to play or pause</string>
+    <string name="rsvp_preset_slow">Slow</string>
+    <string name="rsvp_preset_steady">Steady</string>
+    <string name="rsvp_preset_fast">Fast</string>
+    <string name="rsvp_preset_turbo">Turbo</string>
 </resources>

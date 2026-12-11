@@ -27,4 +27,22 @@
     <string name="reading_go_home">Back to Home</string>
     <string name="mode_reading">Reading</string>
     <string name="label_reading_comprehension">Comprehension</string>
+
+    <!-- Offline Read-Aloud Fluency Coach -->
+    <string name="reading_fluency_title">Read-Aloud Coach</string>
+    <string name="reading_fluency_start">Practice Reading Aloud</string>
+    <string name="reading_fluency_setup_hint">Download an offline voice model in Settings first</string>
+    <string name="reading_fluency_listening">Listening… tap Stop when done</string>
+    <string name="reading_fluency_stop">Stop</string>
+    <string name="reading_fluency_checking">Checking your reading…</string>
+    <string name="reading_fluency_accuracy">%1$d%% clear</string>
+    <string name="reading_fluency_wpm">%1$d WPM</string>
+    <string name="reading_fluency_bonus">+%1$d ⭐</string>
+    <string name="reading_fluency_words_to_practice">Tap a word to practice:</string>
+    <string name="reading_fluency_try_again">Try Again</string>
+    <string name="reading_fluency_great">Amazing reading flow!</string>
+    <string name="reading_fluency_good">Nice steady reading!</string>
+    <string name="reading_fluency_keep_going">Good effort! Tap tricky words to hear them.</string>
+    <string name="reading_fluency_mic_needed">Microphone access is needed to listen to your reading.</string>
+    <string name="reading_fluency_error">Could not hear clearly. Try reading a bit closer!</string>
 </resources>

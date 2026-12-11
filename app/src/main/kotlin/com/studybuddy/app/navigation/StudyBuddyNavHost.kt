@@ -426,6 +426,9 @@ fun StudyBuddyNavHost(
                         StudyBuddyRoutes.readingQuestions(passageId, readingTimeMs),
                     )
                 },
+                onNavigateToSettings = {
+                    navController.navigateSafely(StudyBuddyRoutes.SETTINGS)
+                },
             )
         }
 

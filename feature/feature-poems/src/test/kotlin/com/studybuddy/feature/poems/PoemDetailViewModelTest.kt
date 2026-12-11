@@ -237,4 +237,15 @@ class PoemDetailViewModelTest {
         }
         verify { audioRecorder.release() }
     }
+
+    @Test
+    fun `speak word text strips trailing punctuation and speaks word`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onIntent(PoemDetailIntent.SpeakWordText("mat!"))
+        advanceUntilIdle()
+
+        coVerify { ttsManager.speak("mat", any(), speed = any()) }
+    }
 }

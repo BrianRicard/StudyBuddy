@@ -92,6 +92,7 @@ sealed interface PoemDetailIntent {
     data object StartRecording : PoemDetailIntent
     data object StopRecording : PoemDetailIntent
     data class TapWord(val globalIndex: Int) : PoemDetailIntent
+    data class SpeakWordText(val word: String) : PoemDetailIntent
     data object DismissResultSheet : PoemDetailIntent
     data class AudioPermissionResult(val granted: Boolean) : PoemDetailIntent
     data object Reset : PoemDetailIntent
@@ -147,6 +148,7 @@ class PoemDetailViewModel @Inject constructor(
             is PoemDetailIntent.StartRecording -> startRecording()
             is PoemDetailIntent.StopRecording -> stopRecording()
             is PoemDetailIntent.TapWord -> tapWord(intent.globalIndex)
+            is PoemDetailIntent.SpeakWordText -> speakWordText(intent.word)
             is PoemDetailIntent.DismissResultSheet -> dismissResultSheet()
             is PoemDetailIntent.AudioPermissionResult -> onPermissionResult(intent.granted)
             is PoemDetailIntent.Reset -> resetRecording()
@@ -412,12 +414,19 @@ class PoemDetailViewModel @Inject constructor(
         }
 
         val word = _state.value.words.getOrNull(globalIndex) ?: return
+        speakWordText(word.text)
+    }
+
+    private fun speakWordText(word: String) {
+        if (_state.value.recordingState == RecordingState.RECORDING) return
         val poem = _state.value.poem ?: return
+        val cleaned = word.trim().trim { !it.isLetterOrDigit() }
+        if (cleaned.isEmpty()) return
         val locale = SupportedLocale.fromCode(poem.language).javaLocale
         viewModelScope.launch {
             val slowAudio = settingsRepository.isSlowReadAloudEnabled().first()
             val speed = if (slowAudio) TtsManager.SPEED_SLOW else TtsManager.SPEED_NORMAL
-            ttsManager.speak(word.text, locale, speed = speed)
+            ttsManager.speak(cleaned, locale, speed = speed)
         }
     }
 
