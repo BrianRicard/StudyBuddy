@@ -1125,4 +1125,31 @@
     <string name="grammar_wrong_feedback">Richtig ist „%1$s“ — lies den Trick unten!</string>
     <string name="grammar_home_due_subtitle">%1$d Grammatikkarten bereit zum Üben</string>
     <string name="grammar_home_mastered_subtitle">%1$d / %2$d französische Grammatikregeln blühen</string>
+
+    <!-- Mathe-Labore, Textaufgaben & Geometrie -->
+    <string name="math_labs_hub_subtitle">Visuelle Mathe-Spiele für die 2.–4. Klasse: Balkenmodelle, Geometrie, Brüche, Uhrzeit &amp; kanadische Münzen!</string>
+    <string name="math_lab_new_badge">NEU</string>
+    <string name="home_math_labs_title">Mathe-Labore</string>
+    <string name="home_math_labs_subtitle">Textaufgaben, Formen, Uhr &amp; Münzen</string>
+    <string name="math_lab_word_problems_title">Textaufgaben-Labor</string>
+    <string name="math_lab_word_problems_subtitle">1- und 2-Schritt-Geschichten mit Balkenmodell</string>
+    <string name="math_lab_geometry_title">Geometrie &amp; Messen</string>
+    <string name="math_lab_geometry_subtitle">Fläche, Umfang, Winkel, Symmetrie &amp; Maßeinheiten</string>
+    <string name="word_problems_show_bar_model">Balkenmodell-Tipp zeigen</string>
+    <string name="word_problems_bar_model_title">Visuelles Balkenmodell</string>
+    <string name="word_problems_kind_add">Plus-Aufgabe</string>
+    <string name="word_problems_kind_sub">Minus-Aufgabe</string>
+    <string name="word_problems_kind_mul">Gleiche Gruppen</string>
+    <string name="word_problems_kind_div">Gerecht teilen</string>
+    <string name="word_problems_kind_two_step">2-Schritt-Aufgabe</string>
+    <string name="geometry_prompt_area">Wie groß ist die FLÄCHE dieses %1$d × %2$d Rechtecks?</string>
+    <string name="geometry_prompt_perimeter">Wie groß ist der UMFANG dieses %1$d × %2$d Rechtecks?</string>
+    <string name="geometry_prompt_angle">Was für ein Winkel ist hier gezeigt?</string>
+    <string name="geometry_angle_acute">Spitz (&lt;90°)</string>
+    <string name="geometry_angle_right">Recht (90°)</string>
+    <string name="geometry_angle_obtuse">Stumpf (&gt;90°)</string>
+    <string name="geometry_prompt_symmetry">Ist die gestrichelte Linie eine Symmetrieachse?</string>
+    <string name="geometry_yes_symmetrical">Ja, symmetrisch!</string>
+    <string name="geometry_no_symmetrical">Nein, passt nicht</string>
+    <string name="geometry_prompt_metric">Rechne die metrische Einheit um:</string>
 </resources>

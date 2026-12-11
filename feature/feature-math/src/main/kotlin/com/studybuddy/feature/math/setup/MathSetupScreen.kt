@@ -63,6 +63,8 @@ fun MathSetupScreen(
     onOpenFractionsLab: () -> Unit = {},
     onOpenClockLab: () -> Unit = {},
     onOpenMoneyLab: () -> Unit = {},
+    onOpenWordProblemsLab: () -> Unit = {},
+    onOpenGeometryLab: () -> Unit = {},
     onNavigateBack: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -82,6 +84,8 @@ fun MathSetupScreen(
         onOpenFractionsLab = onOpenFractionsLab,
         onOpenClockLab = onOpenClockLab,
         onOpenMoneyLab = onOpenMoneyLab,
+        onOpenWordProblemsLab = onOpenWordProblemsLab,
+        onOpenGeometryLab = onOpenGeometryLab,
         onNavigateBack = onNavigateBack,
     )
 }
@@ -95,6 +99,8 @@ private fun MathSetupContent(
     onOpenFractionsLab: () -> Unit = {},
     onOpenClockLab: () -> Unit = {},
     onOpenMoneyLab: () -> Unit = {},
+    onOpenWordProblemsLab: () -> Unit = {},
+    onOpenGeometryLab: () -> Unit = {},
     onNavigateBack: () -> Unit = {},
 ) {
     Scaffold(
@@ -128,6 +134,8 @@ private fun MathSetupContent(
                 onOpenFractionsLab = onOpenFractionsLab,
                 onOpenClockLab = onOpenClockLab,
                 onOpenMoneyLab = onOpenMoneyLab,
+                onOpenWordProblemsLab = onOpenWordProblemsLab,
+                onOpenGeometryLab = onOpenGeometryLab,
             )
 
             // 1-tap Multiplication Focus Presets (ages 8-9)
@@ -519,6 +527,8 @@ private fun MathDiscoveryLabsSection(
     onOpenFractionsLab: () -> Unit,
     onOpenClockLab: () -> Unit,
     onOpenMoneyLab: () -> Unit,
+    onOpenWordProblemsLab: () -> Unit,
+    onOpenGeometryLab: () -> Unit,
 ) {
     SectionCard(title = stringResource(CoreUiR.string.math_labs_section_title)) {
         Text(
@@ -528,6 +538,18 @@ private fun MathDiscoveryLabsSection(
         )
         Spacer(modifier = Modifier.height(10.dp))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MathLabLauncherRow(
+                emoji = "📖",
+                title = stringResource(CoreUiR.string.math_lab_word_problems_title),
+                subtitle = stringResource(CoreUiR.string.math_lab_word_problems_subtitle),
+                onClick = onOpenWordProblemsLab,
+            )
+            MathLabLauncherRow(
+                emoji = "📐",
+                title = stringResource(CoreUiR.string.math_lab_geometry_title),
+                subtitle = stringResource(CoreUiR.string.math_lab_geometry_subtitle),
+                onClick = onOpenGeometryLab,
+            )
             MathLabLauncherRow(
                 emoji = "🍕",
                 title = stringResource(CoreUiR.string.math_lab_fractions_title),

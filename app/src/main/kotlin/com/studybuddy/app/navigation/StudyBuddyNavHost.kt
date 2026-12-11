@@ -34,7 +34,10 @@ import com.studybuddy.feature.home.HomeScreen
 import com.studybuddy.feature.math.challenge.MathChallengeScreen
 import com.studybuddy.feature.math.labs.ClockLabScreen
 import com.studybuddy.feature.math.labs.FractionsLabScreen
+import com.studybuddy.feature.math.labs.GeometryLabScreen
+import com.studybuddy.feature.math.labs.MathLabsHubScreen
 import com.studybuddy.feature.math.labs.MoneyLabScreen
+import com.studybuddy.feature.math.labs.WordProblemsLabScreen
 import com.studybuddy.feature.math.play.MathPlayScreen
 import com.studybuddy.feature.math.results.MathResultsScreen
 import com.studybuddy.feature.math.setup.MathSetupScreen
@@ -129,6 +132,11 @@ fun StudyBuddyNavHost(
                 },
                 onNavigateToTables = {
                     navController.navigateSafely(StudyBuddyRoutes.MATH_TABLES) {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToMathLabs = {
+                    navController.navigateSafely(StudyBuddyRoutes.MATH_LABS_HUB) {
                         launchSingleTop = true
                     }
                 },
@@ -242,6 +250,12 @@ fun StudyBuddyNavHost(
                 onOpenMoneyLab = {
                     navController.navigateSafely(StudyBuddyRoutes.MATH_MONEY_LAB)
                 },
+                onOpenWordProblemsLab = {
+                    navController.navigateSafely(StudyBuddyRoutes.MATH_WORD_PROBLEMS_LAB)
+                },
+                onOpenGeometryLab = {
+                    navController.navigateSafely(StudyBuddyRoutes.MATH_GEOMETRY_LAB)
+                },
                 onStartGame = { setupState ->
                     val operatorsStr = setupState.selectedOperators
                         .joinToString(",") { it.name }
@@ -258,6 +272,27 @@ fun StudyBuddyNavHost(
             )
         }
 
+        composable(route = StudyBuddyRoutes.MATH_LABS_HUB) {
+            MathLabsHubScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onOpenFractionsLab = {
+                    navController.navigateSafely(StudyBuddyRoutes.MATH_FRACTIONS_LAB)
+                },
+                onOpenClockLab = {
+                    navController.navigateSafely(StudyBuddyRoutes.MATH_CLOCK_LAB)
+                },
+                onOpenMoneyLab = {
+                    navController.navigateSafely(StudyBuddyRoutes.MATH_MONEY_LAB)
+                },
+                onOpenWordProblemsLab = {
+                    navController.navigateSafely(StudyBuddyRoutes.MATH_WORD_PROBLEMS_LAB)
+                },
+                onOpenGeometryLab = {
+                    navController.navigateSafely(StudyBuddyRoutes.MATH_GEOMETRY_LAB)
+                },
+            )
+        }
+
         composable(route = StudyBuddyRoutes.MATH_FRACTIONS_LAB) {
             FractionsLabScreen(onNavigateBack = { navController.popBackStack() })
         }
@@ -268,6 +303,14 @@ fun StudyBuddyNavHost(
 
         composable(route = StudyBuddyRoutes.MATH_MONEY_LAB) {
             MoneyLabScreen(onNavigateBack = { navController.popBackStack() })
+        }
+
+        composable(route = StudyBuddyRoutes.MATH_WORD_PROBLEMS_LAB) {
+            WordProblemsLabScreen(onNavigateBack = { navController.popBackStack() })
+        }
+
+        composable(route = StudyBuddyRoutes.MATH_GEOMETRY_LAB) {
+            GeometryLabScreen(onNavigateBack = { navController.popBackStack() })
         }
 
         composable(route = StudyBuddyRoutes.MATH_TABLES) {
