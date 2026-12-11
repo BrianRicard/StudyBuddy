@@ -133,7 +133,7 @@ class SpeakViewModel @Inject constructor(
 
     private fun playForm() {
         val stage = _state.value.stage ?: return
-        ttsManager.speak(stage.verb.display(_state.value.person), Locale.FRENCH)
+        ttsManager.speak(stage.verb.display(stage.tense, _state.value.person), Locale.FRENCH)
     }
 
     // Permission is verified via hasAudioPermission before reaching the call.
@@ -181,7 +181,7 @@ class SpeakViewModel @Inject constructor(
     ) {
         // No loudness gate here: whisper + similarity decide. Gating on RMS
         // would falsely reject a quiet-but-correct utterance.
-        val expected = stage.verb.display(person)
+        val expected = stage.verb.display(stage.tense, person)
         val result = whisperEngine.transcribe(samples = samples, language = "fr", initialPrompt = expected)
         val similarity = result.getOrNull()
             ?.let { PronunciationChecker.similarity(expected, it.text) }

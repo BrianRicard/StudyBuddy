@@ -53,6 +53,21 @@ class BossViewModelTest {
         ttsManager = ttsManager,
     )
 
+    /** Breaks all three Phase 1 shield hearts cleanly. */
+    private fun BossViewModel.breakAllShields() {
+        while (state.value.phase == BossPhase.SHIELD_STRIKE) {
+            val strike = state.value.currentShieldStrike!!
+            onIntent(BossIntent.AnswerShield(strike.correctForm))
+        }
+    }
+
+    /** Enters Phase 2 (BUILD) by starting the fight and clearing the shield hearts. */
+    private fun BossViewModel.enterRapPhase() {
+        onIntent(BossIntent.StartBuilding)
+        breakAllShields()
+        onIntent(BossIntent.BeginRapPhase)
+    }
+
     /** Rebuilds the current sentence by always tapping the expected chip. */
     private fun BossViewModel.solveCurrentSentence() {
         while (state.value.phase == BossPhase.BUILD) {
@@ -64,30 +79,48 @@ class BossViewModelTest {
     }
 
     @Test
-    fun `starts with an intro and the stage boss`() {
+    fun `starts with an intro, three shield hearts, and the stage boss`() {
         val viewModel = createViewModel()
 
         val state = viewModel.state.value
         assertEquals(BossPhase.INTRO, state.phase)
         assertEquals(3, state.sentences.size)
+        assertEquals(BossViewModel.SHIELD_HEARTS, state.shieldStrikes.size)
         assertEquals("frog", state.stage?.bossCharacterId)
     }
 
     @Test
-    fun `starting the rap shuffles the word bank for the first sentence`() {
+    fun `starting the boss fight enters Phase 1 shield breaker and unlocks Phase 2 after 3 hits`() {
         val viewModel = createViewModel()
 
         viewModel.onIntent(BossIntent.StartBuilding)
+        assertEquals(BossPhase.SHIELD_STRIKE, viewModel.state.value.phase)
+        assertEquals(3, viewModel.state.value.remainingShieldHearts)
 
-        val state = viewModel.state.value
-        assertEquals(BossPhase.BUILD, state.phase)
-        assertEquals(state.targetWords.sorted(), state.bank.map { it.text }.sorted())
+        // Wrong strike increments mistakes without advancing.
+        val firstStrike = viewModel.state.value.currentShieldStrike!!
+        val wrongOption = firstStrike.options.first { it != firstStrike.correctForm }
+        viewModel.onIntent(BossIntent.AnswerShield(wrongOption))
+        assertEquals(1, viewModel.state.value.mistakes)
+        assertEquals(wrongOption, viewModel.state.value.wrongShieldOption)
+        assertEquals(3, viewModel.state.value.remainingShieldHearts)
+
+        // Answering all 3 shield strikes shatters the shield.
+        viewModel.breakAllShields()
+        assertEquals(BossPhase.SHIELD_BROKEN, viewModel.state.value.phase)
+        assertEquals(0, viewModel.state.value.remainingShieldHearts)
+
+        // Beginning Phase 2 shuffles the word bank for sentence 1.
+        viewModel.onIntent(BossIntent.BeginRapPhase)
+        val buildState = viewModel.state.value
+        assertEquals(BossPhase.BUILD, buildState.phase)
+        assertEquals(buildState.targetWords.sorted(), buildState.bank.map { it.text }.sorted())
     }
 
     @Test
     fun `tapping the right words rebuilds the sentence`() = runTest {
         val viewModel = createViewModel()
-        viewModel.onIntent(BossIntent.StartBuilding)
+        viewModel.enterRapPhase()
 
         viewModel.solveCurrentSentence()
 
@@ -100,7 +133,7 @@ class BossViewModelTest {
     @Test
     fun `a wrong chip shakes gently and costs nothing but a mistake count`() = runTest {
         val viewModel = createViewModel()
-        viewModel.onIntent(BossIntent.StartBuilding)
+        viewModel.enterRapPhase()
 
         val current = viewModel.state.value
         val expected = current.targetWords.first()
@@ -115,9 +148,21 @@ class BossViewModelTest {
     }
 
     @Test
-    fun `completing all three sentences wins the rap battle`() = runTest {
+    fun `chapter 3 boss adds a decoy word chip in the sentence bank`() = runTest {
+        val viewModel = createViewModel(stageId = "aller_futur")
+        viewModel.enterRapPhase()
+
+        val state = viewModel.state.value
+        assertEquals(state.targetWords.size + 1, state.bank.size)
+        // Solving still completes cleanly even with the unused decoy chip left over.
+        viewModel.solveCurrentSentence()
+        assertEquals(BossPhase.SENTENCE_DONE, viewModel.state.value.phase)
+    }
+
+    @Test
+    fun `completing both phases wins the boss battle`() = runTest {
         val viewModel = createViewModel()
-        viewModel.onIntent(BossIntent.StartBuilding)
+        viewModel.enterRapPhase()
 
         repeat(3) {
             viewModel.solveCurrentSentence()
@@ -128,10 +173,10 @@ class BossViewModelTest {
     }
 
     @Test
-    fun `finishing records the score and awards the stage completion bonus`() = runTest {
+    fun `finishing records combined shield and rap score and awards the stage completion bonus`() = runTest {
         val viewModel = createViewModel()
-        viewModel.onIntent(BossIntent.StartBuilding)
-        val totalWords = viewModel.state.value.totalWords
+        viewModel.enterRapPhase()
+        val totalChecks = viewModel.state.value.totalScoredChecks
 
         viewModel.effects.test {
             repeat(3) {
@@ -149,8 +194,8 @@ class BossViewModelTest {
                 profileId = "default",
                 stageId = "etre",
                 step = ConjugationStep.BOSS,
-                correct = totalWords,
-                total = totalWords,
+                correct = totalChecks,
+                total = totalChecks,
             )
         }
         coVerify {
@@ -165,10 +210,10 @@ class BossViewModelTest {
     }
 
     @Test
-    fun `the final stage is flagged for the grumpy king finale`() {
-        val viewModel = createViewModel(stageId = "dire")
-
-        assertTrue(viewModel.state.value.isFinalStage)
-        assertEquals("lion", viewModel.state.value.stage?.bossCharacterId)
+    fun `chapter finale stages are flagged for the grumpy king finale`() {
+        assertTrue(createViewModel(stageId = "dire").state.value.isFinalStage)
+        assertEquals("lion", createViewModel(stageId = "dire").state.value.stage?.bossCharacterId)
+        assertTrue(createViewModel(stageId = "avoir_imparfait").state.value.isFinalStage)
+        assertTrue(createViewModel(stageId = "vouloir_conditionnel").state.value.isFinalStage)
     }
 }

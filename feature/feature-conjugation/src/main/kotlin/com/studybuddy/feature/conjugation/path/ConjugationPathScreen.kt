@@ -2,6 +2,7 @@ package com.studybuddy.feature.conjugation.path
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -24,6 +26,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -46,12 +49,14 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studybuddy.core.domain.model.conjugation.ConjugationPathStage
 import com.studybuddy.core.domain.model.conjugation.ConjugationStep
+import com.studybuddy.core.domain.model.conjugation.QuestChapter
 import com.studybuddy.core.ui.R as CoreUiR
 import com.studybuddy.core.ui.animation.isReducedMotionEnabled
 import com.studybuddy.core.ui.components.StudyBuddyCard
 import com.studybuddy.core.ui.modifier.accessibleClickable
 import com.studybuddy.core.ui.theme.StudyBuddyTheme
 import com.studybuddy.feature.conjugation.components.QuestCreature
+import com.studybuddy.feature.conjugation.components.chapterLabelRes
 import com.studybuddy.feature.conjugation.components.stageStoryRes
 import com.studybuddy.feature.conjugation.components.stageTitleRes
 import com.studybuddy.feature.conjugation.components.stepLabelRes
@@ -140,7 +145,30 @@ private fun ConjugationPathContent(
                 )
             }
 
-            items(state.stages, key = { it.stage.id }) { pathStage ->
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    QuestChapter.entries.forEach { chapter ->
+                        val chapterStages = state.stages.filter { it.stage.chapter == chapter }
+                        val done = chapterStages.count { it.isCompleted }
+                        FilterChip(
+                            selected = state.selectedChapter == chapter,
+                            onClick = { onIntent(ConjugationPathIntent.SelectChapter(chapter)) },
+                            label = {
+                                Text(
+                                    text = "${stringResource(chapterLabelRes(chapter))} ($done/${chapterStages.size})",
+                                )
+                            },
+                        )
+                    }
+                }
+            }
+
+            items(state.visibleStages, key = { it.stage.id }) { pathStage ->
                 StageNode(
                     pathStage = pathStage,
                     isExpanded = state.expandedStageId == pathStage.stage.id,
@@ -179,7 +207,11 @@ private fun StageNode(
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Text(
-                    text = stringResource(CoreUiR.string.conjugation_stage_verb, stage.verb.infinitive),
+                    text = stringResource(
+                        CoreUiR.string.conjugation_stage_verb_tense,
+                        stage.verb.infinitive,
+                        stage.tense.displayName,
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )

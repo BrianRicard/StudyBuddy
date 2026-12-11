@@ -1,7 +1,9 @@
 package com.studybuddy.core.domain.model.conjugation
 
+import com.studybuddy.core.domain.model.conjugation.ConjugationTense.CONDITIONNEL
 import com.studybuddy.core.domain.model.conjugation.ConjugationTense.FUTUR
 import com.studybuddy.core.domain.model.conjugation.ConjugationTense.IMPARFAIT
+import com.studybuddy.core.domain.model.conjugation.ConjugationTense.PASSE_COMPOSE
 import com.studybuddy.core.domain.model.conjugation.ConjugationTense.PRESENT
 
 /**
@@ -15,23 +17,94 @@ private fun conjugation(forms: String): Map<ConjugationPerson, String> {
 }
 
 /**
+ * Derives conditionnel présent from the futur simple je-form (removing -ai and
+ * appending the universal -ais, -ais, -ait, -ions, -iez, -aient endings).
+ */
+private fun conditionnelFromFutur(futurForms: Map<ConjugationPerson, String>): Map<ConjugationPerson, String> {
+    val stem = futurForms.getValue(ConjugationPerson.JE).removeSuffix("ai")
+    return mapOf(
+        ConjugationPerson.JE to "${stem}ais",
+        ConjugationPerson.TU to "${stem}ais",
+        ConjugationPerson.IL_ELLE to "${stem}ait",
+        ConjugationPerson.NOUS to "${stem}ions",
+        ConjugationPerson.VOUS to "${stem}iez",
+        ConjugationPerson.ILS_ELLES to "${stem}aient",
+    )
+}
+
+/**
+ * Builds passé composé forms with auxiliary avoir + past participle.
+ */
+private fun passeComposeAvoir(participle: String): Map<ConjugationPerson, String> = mapOf(
+    ConjugationPerson.JE to "ai $participle",
+    ConjugationPerson.TU to "as $participle",
+    ConjugationPerson.IL_ELLE to "a $participle",
+    ConjugationPerson.NOUS to "avons $participle",
+    ConjugationPerson.VOUS to "avez $participle",
+    ConjugationPerson.ILS_ELLES to "ont $participle",
+)
+
+/**
+ * Builds passé composé forms with auxiliary être + past participle (masculine plural -s
+ * for nous, vous, ils/elles).
+ */
+private fun passeComposeEtre(participle: String): Map<ConjugationPerson, String> = mapOf(
+    ConjugationPerson.JE to "suis $participle",
+    ConjugationPerson.TU to "es $participle",
+    ConjugationPerson.IL_ELLE to "est $participle",
+    ConjugationPerson.NOUS to "sommes ${participle}s",
+    ConjugationPerson.VOUS to "êtes ${participle}s",
+    ConjugationPerson.ILS_ELLES to "sont ${participle}s",
+)
+
+private fun buildVerb(
+    id: String,
+    infinitive: String,
+    group: VerbGroup,
+    present: String,
+    futur: String,
+    imparfait: String,
+    participle: String,
+    usesEtreAuxiliary: Boolean = false,
+    bossSentences: List<String> = emptyList(),
+): ConjugationVerb {
+    val futurMap = conjugation(futur)
+    return ConjugationVerb(
+        id = id,
+        infinitive = infinitive,
+        group = group,
+        tenses = mapOf(
+            PRESENT to conjugation(present),
+            FUTUR to futurMap,
+            IMPARFAIT to conjugation(imparfait),
+            PASSE_COMPOSE to if (usesEtreAuxiliary) {
+                passeComposeEtre(participle)
+            } else {
+                passeComposeAvoir(participle)
+            },
+            CONDITIONNEL to conditionnelFromFutur(futurMap),
+        ),
+        bossSentences = bossSentences,
+    )
+}
+
+/**
  * Conjugation tables for the Verb Quest and the Atelier des Verbes.
  *
  * The verb content itself is French only (the app UI around it is localized).
- * Boss sentences are story-flavoured (Verb Quest verbs only): the child is on
- * a quest to bring back the Grumpy King's smile.
+ * Boss sentences are story-flavoured: the child is on a quest to bring back the
+ * Grumpy King's smile across three chapters.
  */
 object FrenchVerbs {
 
-    val ETRE = ConjugationVerb(
+    val ETRE = buildVerb(
         id = "etre",
         infinitive = "être",
         group = VerbGroup.AUXILIAIRE,
-        tenses = mapOf(
-            PRESENT to conjugation("suis es est sommes êtes sont"),
-            FUTUR to conjugation("serai seras sera serons serez seront"),
-            IMPARFAIT to conjugation("étais étais était étions étiez étaient"),
-        ),
+        present = "suis es est sommes êtes sont",
+        futur = "serai seras sera serons serez seront",
+        imparfait = "étais étais était étions étiez étaient",
+        participle = "été",
         bossSentences = listOf(
             "Je suis ton ami",
             "Nous sommes des héros",
@@ -39,15 +112,14 @@ object FrenchVerbs {
         ),
     )
 
-    val AVOIR = ConjugationVerb(
+    val AVOIR = buildVerb(
         id = "avoir",
         infinitive = "avoir",
         group = VerbGroup.AUXILIAIRE,
-        tenses = mapOf(
-            PRESENT to conjugation("ai as a avons avez ont"),
-            FUTUR to conjugation("aurai auras aura aurons aurez auront"),
-            IMPARFAIT to conjugation("avais avais avait avions aviez avaient"),
-        ),
+        present = "ai as a avons avez ont",
+        futur = "aurai auras aura aurons aurez auront",
+        imparfait = "avais avais avait avions aviez avaient",
+        participle = "eu",
         bossSentences = listOf(
             "J'ai un grand sourire",
             "Nous avons du courage",
@@ -55,15 +127,14 @@ object FrenchVerbs {
         ),
     )
 
-    val AIMER = ConjugationVerb(
+    val AIMER = buildVerb(
         id = "aimer",
         infinitive = "aimer",
         group = VerbGroup.PREMIER_GROUPE,
-        tenses = mapOf(
-            PRESENT to conjugation("aime aimes aime aimons aimez aiment"),
-            FUTUR to conjugation("aimerai aimeras aimera aimerons aimerez aimeront"),
-            IMPARFAIT to conjugation("aimais aimais aimait aimions aimiez aimaient"),
-        ),
+        present = "aime aimes aime aimons aimez aiment",
+        futur = "aimerai aimeras aimera aimerons aimerez aimeront",
+        imparfait = "aimais aimais aimait aimions aimiez aimaient",
+        participle = "aimé",
         bossSentences = listOf(
             "J'aime chanter avec toi",
             "Nous aimons les fleurs",
@@ -71,15 +142,15 @@ object FrenchVerbs {
         ),
     )
 
-    val ALLER = ConjugationVerb(
+    val ALLER = buildVerb(
         id = "aller",
         infinitive = "aller",
         group = VerbGroup.TROISIEME_GROUPE,
-        tenses = mapOf(
-            PRESENT to conjugation("vais vas va allons allez vont"),
-            FUTUR to conjugation("irai iras ira irons irez iront"),
-            IMPARFAIT to conjugation("allais allais allait allions alliez allaient"),
-        ),
+        present = "vais vas va allons allez vont",
+        futur = "irai iras ira irons irez iront",
+        imparfait = "allais allais allait allions alliez allaient",
+        participle = "allé",
+        usesEtreAuxiliary = true,
         bossSentences = listOf(
             "Je vais au château",
             "Nous allons très vite",
@@ -87,15 +158,14 @@ object FrenchVerbs {
         ),
     )
 
-    val FAIRE = ConjugationVerb(
+    val FAIRE = buildVerb(
         id = "faire",
         infinitive = "faire",
         group = VerbGroup.TROISIEME_GROUPE,
-        tenses = mapOf(
-            PRESENT to conjugation("fais fais fait faisons faites font"),
-            FUTUR to conjugation("ferai feras fera ferons ferez feront"),
-            IMPARFAIT to conjugation("faisais faisais faisait faisions faisiez faisaient"),
-        ),
+        present = "fais fais fait faisons faites font",
+        futur = "ferai feras fera ferons ferez feront",
+        imparfait = "faisais faisais faisait faisions faisiez faisaient",
+        participle = "fait",
         bossSentences = listOf(
             "Je fais de la magie",
             "Nous faisons la fête",
@@ -103,15 +173,14 @@ object FrenchVerbs {
         ),
     )
 
-    val DIRE = ConjugationVerb(
+    val DIRE = buildVerb(
         id = "dire",
         infinitive = "dire",
         group = VerbGroup.TROISIEME_GROUPE,
-        tenses = mapOf(
-            PRESENT to conjugation("dis dis dit disons dites disent"),
-            FUTUR to conjugation("dirai diras dira dirons direz diront"),
-            IMPARFAIT to conjugation("disais disais disait disions disiez disaient"),
-        ),
+        present = "dis dis dit disons dites disent",
+        futur = "dirai diras dira dirons direz diront",
+        imparfait = "disais disais disait disions disiez disaient",
+        participle = "dit",
         bossSentences = listOf(
             "Je dis que tu es super",
             "Nous disons bonjour au roi",
@@ -119,205 +188,249 @@ object FrenchVerbs {
         ),
     )
 
-    val CHANTER = ConjugationVerb(
+    val CHANTER = buildVerb(
         id = "chanter",
         infinitive = "chanter",
         group = VerbGroup.PREMIER_GROUPE,
-        tenses = mapOf(
-            PRESENT to conjugation("chante chantes chante chantons chantez chantent"),
-            FUTUR to conjugation("chanterai chanteras chantera chanterons chanterez chanteront"),
-            IMPARFAIT to conjugation("chantais chantais chantait chantions chantiez chantaient"),
-        ),
+        present = "chante chantes chante chantons chantez chantent",
+        futur = "chanterai chanteras chantera chanterons chanterez chanteront",
+        imparfait = "chantais chantais chantait chantions chantiez chantaient",
+        participle = "chanté",
     )
 
-    val JOUER = ConjugationVerb(
+    val JOUER = buildVerb(
         id = "jouer",
         infinitive = "jouer",
         group = VerbGroup.PREMIER_GROUPE,
-        tenses = mapOf(
-            PRESENT to conjugation("joue joues joue jouons jouez jouent"),
-            FUTUR to conjugation("jouerai joueras jouera jouerons jouerez joueront"),
-            IMPARFAIT to conjugation("jouais jouais jouait jouions jouiez jouaient"),
-        ),
+        present = "joue joues joue jouons jouez jouent",
+        futur = "jouerai joueras jouera jouerons jouerez joueront",
+        imparfait = "jouais jouais jouait jouions jouiez jouaient",
+        participle = "joué",
     )
 
-    val MANGER = ConjugationVerb(
+    val MANGER = buildVerb(
         id = "manger",
         infinitive = "manger",
         group = VerbGroup.PREMIER_GROUPE,
-        tenses = mapOf(
-            PRESENT to conjugation("mange manges mange mangeons mangez mangent"),
-            FUTUR to conjugation("mangerai mangeras mangera mangerons mangerez mangeront"),
-            IMPARFAIT to conjugation("mangeais mangeais mangeait mangions mangiez mangeaient"),
-        ),
+        present = "mange manges mange mangeons mangez mangent",
+        futur = "mangerai mangeras mangera mangerons mangerez mangeront",
+        imparfait = "mangeais mangeais mangeait mangions mangiez mangeaient",
+        participle = "mangé",
     )
 
-    val DONNER = ConjugationVerb(
+    val DONNER = buildVerb(
         id = "donner",
         infinitive = "donner",
         group = VerbGroup.PREMIER_GROUPE,
-        tenses = mapOf(
-            PRESENT to conjugation("donne donnes donne donnons donnez donnent"),
-            FUTUR to conjugation("donnerai donneras donnera donnerons donnerez donneront"),
-            IMPARFAIT to conjugation("donnais donnais donnait donnions donniez donnaient"),
-        ),
+        present = "donne donnes donne donnons donnez donnent",
+        futur = "donnerai donneras donnera donnerons donnerez donneront",
+        imparfait = "donnais donnais donnait donnions donniez donnaient",
+        participle = "donné",
     )
 
-    val REGARDER = ConjugationVerb(
+    val REGARDER = buildVerb(
         id = "regarder",
         infinitive = "regarder",
         group = VerbGroup.PREMIER_GROUPE,
-        tenses = mapOf(
-            PRESENT to conjugation("regarde regardes regarde regardons regardez regardent"),
-            FUTUR to conjugation("regarderai regarderas regardera regarderons regarderez regarderont"),
-            IMPARFAIT to conjugation("regardais regardais regardait regardions regardiez regardaient"),
-        ),
+        present = "regarde regardes regarde regardons regardez regardent",
+        futur = "regarderai regarderas regardera regarderons regarderez regarderont",
+        imparfait = "regardais regardais regardait regardions regardiez regardaient",
+        participle = "regardé",
     )
 
-    val ECOUTER = ConjugationVerb(
+    val ECOUTER = buildVerb(
         id = "ecouter",
         infinitive = "écouter",
         group = VerbGroup.PREMIER_GROUPE,
-        tenses = mapOf(
-            PRESENT to conjugation("écoute écoutes écoute écoutons écoutez écoutent"),
-            FUTUR to conjugation("écouterai écouteras écoutera écouterons écouterez écouteront"),
-            IMPARFAIT to conjugation("écoutais écoutais écoutait écoutions écoutiez écoutaient"),
-        ),
+        present = "écoute écoutes écoute écoutons écoutez écoutent",
+        futur = "écouterai écouteras écoutera écouterons écouterez écouteront",
+        imparfait = "écoutais écoutais écoutait écoutions écoutiez écoutaient",
+        participle = "écouté",
     )
 
-    val FINIR = ConjugationVerb(
+    val FINIR = buildVerb(
         id = "finir",
         infinitive = "finir",
         group = VerbGroup.DEUXIEME_GROUPE,
-        tenses = mapOf(
-            PRESENT to conjugation("finis finis finit finissons finissez finissent"),
-            FUTUR to conjugation("finirai finiras finira finirons finirez finiront"),
-            IMPARFAIT to conjugation("finissais finissais finissait finissions finissiez finissaient"),
+        present = "finis finis finit finissons finissez finissent",
+        futur = "finirai finiras finira finirons finirez finiront",
+        imparfait = "finissais finissais finissait finissions finissiez finissaient",
+        participle = "fini",
+        bossSentences = listOf(
+            "Je finis mon dessin",
+            "Nous finissons le défi",
+            "Vous finissez très vite",
         ),
     )
 
-    val CHOISIR = ConjugationVerb(
+    val CHOISIR = buildVerb(
         id = "choisir",
         infinitive = "choisir",
         group = VerbGroup.DEUXIEME_GROUPE,
-        tenses = mapOf(
-            PRESENT to conjugation("choisis choisis choisit choisissons choisissez choisissent"),
-            FUTUR to conjugation("choisirai choisiras choisira choisirons choisirez choisiront"),
-            IMPARFAIT to conjugation("choisissais choisissais choisissait choisissions choisissiez choisissaient"),
-        ),
+        present = "choisis choisis choisit choisissons choisissez choisissent",
+        futur = "choisirai choisiras choisira choisirons choisirez choisiront",
+        imparfait = "choisissais choisissais choisissait choisissions choisissiez choisissaient",
+        participle = "choisi",
     )
 
-    val GRANDIR = ConjugationVerb(
+    val GRANDIR = buildVerb(
         id = "grandir",
         infinitive = "grandir",
         group = VerbGroup.DEUXIEME_GROUPE,
-        tenses = mapOf(
-            PRESENT to conjugation("grandis grandis grandit grandissons grandissez grandissent"),
-            FUTUR to conjugation("grandirai grandiras grandira grandirons grandirez grandiront"),
-            IMPARFAIT to conjugation("grandissais grandissais grandissait grandissions grandissiez grandissaient"),
-        ),
+        present = "grandis grandis grandit grandissons grandissez grandissent",
+        futur = "grandirai grandiras grandira grandirons grandirez grandiront",
+        imparfait = "grandissais grandissais grandissait grandissions grandissiez grandissaient",
+        participle = "grandi",
     )
 
-    val VENIR = ConjugationVerb(
+    val VENIR = buildVerb(
         id = "venir",
         infinitive = "venir",
         group = VerbGroup.TROISIEME_GROUPE,
-        tenses = mapOf(
-            PRESENT to conjugation("viens viens vient venons venez viennent"),
-            FUTUR to conjugation("viendrai viendras viendra viendrons viendrez viendront"),
-            IMPARFAIT to conjugation("venais venais venait venions veniez venaient"),
-        ),
+        present = "viens viens vient venons venez viennent",
+        futur = "viendrai viendras viendra viendrons viendrez viendront",
+        imparfait = "venais venais venait venions veniez venaient",
+        participle = "venu",
+        usesEtreAuxiliary = true,
     )
 
-    val PRENDRE = ConjugationVerb(
+    val PRENDRE = buildVerb(
         id = "prendre",
         infinitive = "prendre",
         group = VerbGroup.TROISIEME_GROUPE,
-        tenses = mapOf(
-            PRESENT to conjugation("prends prends prend prenons prenez prennent"),
-            FUTUR to conjugation("prendrai prendras prendra prendrons prendrez prendront"),
-            IMPARFAIT to conjugation("prenais prenais prenait prenions preniez prenaient"),
+        present = "prends prends prend prenons prenez prennent",
+        futur = "prendrai prendras prendra prendrons prendrez prendront",
+        imparfait = "prenais prenais prenait prenions preniez prenaient",
+        participle = "pris",
+        bossSentences = listOf(
+            "Je prends la clé dorée",
+            "Nous prenons le sentier",
+            "Ils prennent des pommes",
         ),
     )
 
-    val VOIR = ConjugationVerb(
+    val VOIR = buildVerb(
         id = "voir",
         infinitive = "voir",
         group = VerbGroup.TROISIEME_GROUPE,
-        tenses = mapOf(
-            PRESENT to conjugation("vois vois voit voyons voyez voient"),
-            FUTUR to conjugation("verrai verras verra verrons verrez verront"),
-            IMPARFAIT to conjugation("voyais voyais voyait voyions voyiez voyaient"),
-        ),
+        present = "vois vois voit voyons voyez voient",
+        futur = "verrai verras verra verrons verrez verront",
+        imparfait = "voyais voyais voyait voyions voyiez voyaient",
+        participle = "vu",
     )
 
-    val VOULOIR = ConjugationVerb(
+    val VOULOIR = buildVerb(
         id = "vouloir",
         infinitive = "vouloir",
         group = VerbGroup.TROISIEME_GROUPE,
-        tenses = mapOf(
-            PRESENT to conjugation("veux veux veut voulons voulez veulent"),
-            FUTUR to conjugation("voudrai voudras voudra voudrons voudrez voudront"),
-            IMPARFAIT to conjugation("voulais voulais voulait voulions vouliez voulaient"),
+        present = "veux veux veut voulons voulez veulent",
+        futur = "voudrai voudras voudra voudrons voudrez voudront",
+        imparfait = "voulais voulais voulait voulions vouliez voulaient",
+        participle = "voulu",
+        bossSentences = listOf(
+            "Je veux sauver le royaume",
+            "Nous voulons danser ensemble",
+            "Vous voulez une victoire",
         ),
     )
 
-    val POUVOIR = ConjugationVerb(
+    val POUVOIR = buildVerb(
         id = "pouvoir",
         infinitive = "pouvoir",
         group = VerbGroup.TROISIEME_GROUPE,
-        tenses = mapOf(
-            PRESENT to conjugation("peux peux peut pouvons pouvez peuvent"),
-            FUTUR to conjugation("pourrai pourras pourra pourrons pourrez pourront"),
-            IMPARFAIT to conjugation("pouvais pouvais pouvait pouvions pouviez pouvaient"),
+        present = "peux peux peut pouvons pouvez peuvent",
+        futur = "pourrai pourras pourra pourrons pourrez pourront",
+        imparfait = "pouvais pouvais pouvait pouvions pouviez pouvaient",
+        participle = "pu",
+        bossSentences = listOf(
+            "Je peux grimper la tour",
+            "Nous pouvons réussir ensemble",
+            "Tu peux tout apprendre",
         ),
     )
 
-    val PARTIR = ConjugationVerb(
+    val SAVOIR = buildVerb(
+        id = "savoir",
+        infinitive = "savoir",
+        group = VerbGroup.TROISIEME_GROUPE,
+        present = "sais sais sait savons savez savent",
+        futur = "saurai sauras saura saurons saurez sauront",
+        imparfait = "savais savais savait savions saviez savaient",
+        participle = "su",
+    )
+
+    val DEVOIR = buildVerb(
+        id = "devoir",
+        infinitive = "devoir",
+        group = VerbGroup.TROISIEME_GROUPE,
+        present = "dois dois doit devons devez doivent",
+        futur = "devrai devras devra devrons devrez devront",
+        imparfait = "devais devais devait devions deviez devaient",
+        participle = "dû",
+    )
+
+    val PARTIR = buildVerb(
         id = "partir",
         infinitive = "partir",
         group = VerbGroup.TROISIEME_GROUPE,
-        tenses = mapOf(
-            PRESENT to conjugation("pars pars part partons partez partent"),
-            FUTUR to conjugation("partirai partiras partira partirons partirez partiront"),
-            IMPARFAIT to conjugation("partais partais partait partions partiez partaient"),
-        ),
+        present = "pars pars part partons partez partent",
+        futur = "partirai partiras partira partirons partirez partiront",
+        imparfait = "partais partais partait partions partiez partaient",
+        participle = "parti",
+        usesEtreAuxiliary = true,
     )
 
-    val METTRE = ConjugationVerb(
+    val METTRE = buildVerb(
         id = "mettre",
         infinitive = "mettre",
         group = VerbGroup.TROISIEME_GROUPE,
-        tenses = mapOf(
-            PRESENT to conjugation("mets mets met mettons mettez mettent"),
-            FUTUR to conjugation("mettrai mettras mettra mettrons mettrez mettront"),
-            IMPARFAIT to conjugation("mettais mettais mettait mettions mettiez mettaient"),
-        ),
+        present = "mets mets met mettons mettez mettent",
+        futur = "mettrai mettras mettra mettrons mettrez mettront",
+        imparfait = "mettais mettais mettait mettions mettiez mettaient",
+        participle = "mis",
     )
 
-    val DORMIR = ConjugationVerb(
+    val DORMIR = buildVerb(
         id = "dormir",
         infinitive = "dormir",
         group = VerbGroup.TROISIEME_GROUPE,
-        tenses = mapOf(
-            PRESENT to conjugation("dors dors dort dormons dormez dorment"),
-            FUTUR to conjugation("dormirai dormiras dormira dormirons dormirez dormiront"),
-            IMPARFAIT to conjugation("dormais dormais dormait dormions dormiez dormaient"),
-        ),
+        present = "dors dors dort dormons dormez dorment",
+        futur = "dormirai dormiras dormira dormirons dormirez dormiront",
+        imparfait = "dormais dormais dormait dormions dormiez dormaient",
+        participle = "dormi",
     )
 
-    val LIRE = ConjugationVerb(
+    val LIRE = buildVerb(
         id = "lire",
         infinitive = "lire",
         group = VerbGroup.TROISIEME_GROUPE,
-        tenses = mapOf(
-            PRESENT to conjugation("lis lis lit lisons lisez lisent"),
-            FUTUR to conjugation("lirai liras lira lirons lirez liront"),
-            IMPARFAIT to conjugation("lisais lisais lisait lisions lisiez lisaient"),
-        ),
+        present = "lis lis lit lisons lisez lisent",
+        futur = "lirai liras lira lirons lirez liront",
+        imparfait = "lisais lisais lisait lisions lisiez lisaient",
+        participle = "lu",
     )
 
-    /** The six Verb Quest verbs in teaching order (easiest and most common first). */
+    val ECRIRE = buildVerb(
+        id = "ecrire",
+        infinitive = "écrire",
+        group = VerbGroup.TROISIEME_GROUPE,
+        present = "écris écris écrit écrivons écrivez écrivent",
+        futur = "écrirai écriras écrira écrirons écrirez écriront",
+        imparfait = "écrivais écrivais écrivait écrivions écriviez écrivaient",
+        participle = "écrit",
+    )
+
+    val BOIRE = buildVerb(
+        id = "boire",
+        infinitive = "boire",
+        group = VerbGroup.TROISIEME_GROUPE,
+        present = "bois bois boit buvons buvez boivent",
+        futur = "boirai boiras boira boirons boirez boiront",
+        imparfait = "buvais buvais buvait buvions buviez buvaient",
+        participle = "bu",
+    )
+
+    /** The original six Chapter 1 Verb Quest verbs in teaching order. */
     val questVerbs: List<ConjugationVerb> = listOf(ETRE, AVOIR, AIMER, ALLER, FAIRE, DIRE)
 
     /** Every verb available in the Atelier, ordered by group then difficulty. */
@@ -325,7 +438,8 @@ object FrenchVerbs {
         ETRE, AVOIR,
         AIMER, CHANTER, JOUER, MANGER, DONNER, REGARDER, ECOUTER,
         FINIR, CHOISIR, GRANDIR,
-        ALLER, FAIRE, DIRE, VENIR, PRENDRE, VOIR, VOULOIR, POUVOIR, PARTIR, METTRE, DORMIR, LIRE,
+        ALLER, FAIRE, DIRE, VENIR, PRENDRE, VOIR, VOULOIR, POUVOIR,
+        SAVOIR, DEVOIR, PARTIR, METTRE, DORMIR, LIRE, ECRIRE, BOIRE,
     )
 
     private val byId = all.associateBy { it.id }

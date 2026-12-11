@@ -80,7 +80,7 @@ class LearnViewModel @Inject constructor(
 
     private fun playForm(person: ConjugationPerson) {
         val stage = _state.value.stage ?: return
-        ttsManager.speak(stage.verb.display(person), Locale.FRENCH)
+        ttsManager.speak(stage.verb.display(stage.tense, person), Locale.FRENCH)
         _state.update { it.copy(heard = it.heard + person, playingPerson = person) }
     }
 

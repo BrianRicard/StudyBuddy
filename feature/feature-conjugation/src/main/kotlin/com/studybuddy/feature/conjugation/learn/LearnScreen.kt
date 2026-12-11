@@ -40,6 +40,7 @@ import com.studybuddy.core.ui.components.StudyBuddyCard
 import com.studybuddy.core.ui.theme.StudyBuddyTheme
 import com.studybuddy.feature.conjugation.components.QuestCreature
 import com.studybuddy.feature.conjugation.components.StepProgressBar
+import com.studybuddy.feature.conjugation.components.TenseBadge
 
 @Composable
 fun LearnScreen(
@@ -109,6 +110,9 @@ private fun LearnContent(
                 style = MaterialTheme.typography.displaySmall,
                 color = MaterialTheme.colorScheme.primary,
             )
+            Spacer(Modifier.height(4.dp))
+            TenseBadge(tense = stage.tense)
+            Spacer(Modifier.height(6.dp))
             Text(
                 text = stringResource(CoreUiR.string.conjugation_learn_instruction),
                 style = MaterialTheme.typography.bodyMedium,
@@ -118,7 +122,7 @@ private fun LearnContent(
 
             ConjugationPerson.entries.forEach { person ->
                 FormRow(
-                    display = stage.verb.display(person),
+                    display = stage.verb.display(stage.tense, person),
                     isHeard = person in state.heard,
                     isPlaying = state.playingPerson == person,
                     onClick = { onIntent(LearnIntent.PlayForm(person)) },

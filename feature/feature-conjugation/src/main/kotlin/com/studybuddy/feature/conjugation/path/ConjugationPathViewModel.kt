@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.domain.model.conjugation.ConjugationPathStage
 import com.studybuddy.core.domain.model.conjugation.ConjugationStep
+import com.studybuddy.core.domain.model.conjugation.QuestChapter
 import com.studybuddy.core.domain.usecase.conjugation.GetConjugationPathUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -19,14 +20,19 @@ import kotlinx.coroutines.launch
 
 data class ConjugationPathState(
     val stages: List<ConjugationPathStage> = emptyList(),
+    val selectedChapter: QuestChapter = QuestChapter.CHAPTER_1_PRESENT,
     val expandedStageId: String? = null,
     val isLoading: Boolean = true,
 ) {
     val isQuestComplete: Boolean
         get() = stages.isNotEmpty() && stages.all { it.isCompleted }
+
+    val visibleStages: List<ConjugationPathStage>
+        get() = stages.filter { it.stage.chapter == selectedChapter }
 }
 
 sealed interface ConjugationPathIntent {
+    data class SelectChapter(val chapter: QuestChapter) : ConjugationPathIntent
     data class ToggleStage(val stageId: String) : ConjugationPathIntent
     data class OpenStep(val stageId: String, val step: ConjugationStep) : ConjugationPathIntent
 }
@@ -50,12 +56,15 @@ class ConjugationPathViewModel @Inject constructor(
         viewModelScope.launch {
             getConjugationPath(AppConstants.DEFAULT_PROFILE_ID).collect { stages ->
                 _state.update { current ->
+                    val chapterStages = stages.filter { it.stage.chapter == current.selectedChapter }
+                    val defaultExpanded = chapterStages
+                        .firstOrNull { it.isUnlocked && !it.isCompleted }
+                        ?.stage?.id
+                        ?: chapterStages.firstOrNull()?.stage?.id
                     current.copy(
                         stages = stages,
                         isLoading = false,
-                        // Auto-open the stage the child should play next.
-                        expandedStageId = current.expandedStageId
-                            ?: stages.firstOrNull { it.isUnlocked && !it.isCompleted }?.stage?.id,
+                        expandedStageId = current.expandedStageId ?: defaultExpanded,
                     )
                 }
             }
@@ -64,6 +73,18 @@ class ConjugationPathViewModel @Inject constructor(
 
     fun onIntent(intent: ConjugationPathIntent) {
         when (intent) {
+            is ConjugationPathIntent.SelectChapter -> _state.update { current ->
+                val chapterStages = current.stages.filter { it.stage.chapter == intent.chapter }
+                val autoExpand = chapterStages
+                    .firstOrNull { it.isUnlocked && !it.isCompleted }
+                    ?.stage?.id
+                    ?: chapterStages.firstOrNull()?.stage?.id
+                current.copy(
+                    selectedChapter = intent.chapter,
+                    expandedStageId = autoExpand,
+                )
+            }
+
             is ConjugationPathIntent.ToggleStage -> _state.update {
                 it.copy(expandedStageId = if (it.expandedStageId == intent.stageId) null else intent.stageId)
             }

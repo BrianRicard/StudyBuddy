@@ -8,9 +8,15 @@ package com.studybuddy.core.domain.model.conjugation
  *
  * @property displayName French label shown to the child (the verb content is
  * French only; the UI around it is localized).
+ * @property shortName Compact label used in dense garden grid cells.
  */
-enum class ConjugationTense(val displayName: String) {
-    PRESENT("présent"),
-    FUTUR("futur"),
-    IMPARFAIT("imparfait"),
+enum class ConjugationTense(
+    val displayName: String,
+    val shortName: String = displayName,
+) {
+    PRESENT("présent", "présent"),
+    FUTUR("futur", "futur"),
+    IMPARFAIT("imparfait", "imparfait"),
+    PASSE_COMPOSE("passé composé", "p. comp."),
+    CONDITIONNEL("conditionnel", "cond."),
 }

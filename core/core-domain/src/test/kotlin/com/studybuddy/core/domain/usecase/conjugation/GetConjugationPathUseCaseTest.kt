@@ -41,19 +41,19 @@ class GetConjugationPathUseCaseTest {
     }
 
     @Test
-    fun `with no progress only stage 1 is unlocked`() = runTest {
+    fun `with no progress the opening stage of each chapter is unlocked`() = runTest {
         givenProgress(emptyList())
 
         val path = useCase("default").first()
 
-        assertEquals(6, path.size)
-        assertTrue(path.first().isUnlocked)
-        assertTrue(path.drop(1).none { it.isUnlocked })
+        assertEquals(18, path.size)
+        val unlockedIds = path.filter { it.isUnlocked }.map { it.stage.id }
+        assertEquals(listOf("etre", "finir", "aller_futur"), unlockedIds)
         assertEquals(ConjugationStep.LEARN, path.first().nextStep)
     }
 
     @Test
-    fun `completing every step of stage 1 unlocks stage 2 only`() = runTest {
+    fun `completing every step of stage 1 unlocks stage 2 within chapter 1`() = runTest {
         givenProgress(ConjugationStep.entries.map { completedStep("etre", it) })
 
         val path = useCase("default").first()
@@ -62,6 +62,22 @@ class GetConjugationPathUseCaseTest {
         assertNull(path[0].nextStep)
         assertTrue(path[1].isUnlocked)
         assertFalse(path[2].isUnlocked)
+        // Chapter 2 still only has its opener unlocked.
+        assertTrue(path[6].isUnlocked)
+        assertFalse(path[7].isUnlocked)
+    }
+
+    @Test
+    fun `completing chapter 2 opener unlocks stage 8 independently`() = runTest {
+        givenProgress(ConjugationStep.entries.map { completedStep("finir", it) })
+
+        val path = useCase("default").first()
+
+        assertTrue(path[6].isCompleted)
+        assertTrue(path[7].isUnlocked)
+        assertFalse(path[8].isUnlocked)
+        // Chapter 1 stage 2 remains locked until stage 1 is completed.
+        assertFalse(path[1].isUnlocked)
     }
 
     @Test

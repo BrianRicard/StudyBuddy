@@ -948,4 +948,42 @@
         <item quantity="one">%d mot prêt à arroser aujourd\'hui</item>
         <item quantity="other">%d mots prêts à arroser aujourd\'hui</item>
     </plurals>
+
+    <!-- Refonte avancée de la Quête des verbes -->
+    <string name="conjugation_chapter_1">Ch. 1 • Présent</string>
+    <string name="conjugation_chapter_2">Ch. 2 • Explorateur</string>
+    <string name="conjugation_chapter_3">Ch. 3 • Champion</string>
+    <string name="conjugation_stage_verb_tense">%1$s • %2$s</string>
+    <string name="conjugation_stage_title_7">La Clairière des Horloges</string>
+    <string name="conjugation_stage_title_8">Le Coffre aux Clés d\'Or</string>
+    <string name="conjugation_stage_title_9">Le Portail du Ciel</string>
+    <string name="conjugation_stage_title_10">La Tour des Souhaits</string>
+    <string name="conjugation_stage_title_11">La Forêt des Souvenirs</string>
+    <string name="conjugation_stage_title_12">Les Archives aux Lanternes</string>
+    <string name="conjugation_stage_title_13">L\'Observatoire des Étoiles</string>
+    <string name="conjugation_stage_title_14">L\'Atelier de Demain</string>
+    <string name="conjugation_stage_title_15">La Salle des Contes</string>
+    <string name="conjugation_stage_title_16">Le Pont des Empreintes</string>
+    <string name="conjugation_stage_title_17">Le Trésor de la Couronne</string>
+    <string name="conjugation_stage_title_18">La Grande Citadelle Finale</string>
+    <string name="conjugation_stage_story_7">Un renard malin court contre l\'horloge. Maîtrise « finir » (2e groupe) pour terminer chaque défi !</string>
+    <string name="conjugation_stage_story_8">Une loutre garde les clés dorées. Maîtrise le verbe irrégulier « prendre » pour choisir la bonne clé !</string>
+    <string name="conjugation_stage_story_9">Un papillon scintillant ouvre le portail du ciel. Maîtrise « pouvoir » pour découvrir tes pouvoirs !</string>
+    <string name="conjugation_stage_story_10">Au sommet de la tour, un koala prépare de grands projets. Utilise « vouloir » pour annoncer tes vœux !</string>
+    <string name="conjugation_stage_story_11">Plonge dans les récits d\'autrefois ! Utilise « être » à l\'imparfait pour raconter la forêt d\'avant.</string>
+    <string name="conjugation_stage_story_12">Un hérisson éclaire les archives anciennes. Utilise « avoir » à l\'imparfait pour décrire tes trésors passés.</string>
+    <string name="conjugation_stage_story_13">Regarde les étoiles avec une licorne ! Utilise « aller » au futur simple pour tracer le voyage de demain.</string>
+    <string name="conjugation_stage_story_14">Les étincelles brillent dans l\'atelier ! Utilise « faire » au futur simple pour préparer la grande fête.</string>
+    <string name="conjugation_stage_story_15">Célèbre les héros d\'hier ! Maîtrise « aimer » au passé composé avec l\'auxiliaire « avoir ».</string>
+    <string name="conjugation_stage_story_16">Suis le sentier d\'hier ! Maîtrise « aller » au passé composé avec l\'auxiliaire « être ».</string>
+    <string name="conjugation_stage_story_17">Le coffre irrégulier t\'attend ! Maîtrise « prendre » au passé composé (pris).</string>
+    <string name="conjugation_stage_story_18">Défi final de la Citadelle ! Utilise « vouloir » au conditionnel présent pour gagner la Couronne des Verbes.</string>
+    <string name="conjugation_battle_combo">Combo x%1$d 🔥</string>
+    <string name="conjugation_battle_shield_ready">Bouclier prêt 🛡️</string>
+    <string name="conjugation_battle_shield_saved">Le bouclier a protégé ton combo ! On réessaiera ce verbe bientôt.</string>
+    <string name="conjugation_battle_combo_bonus">Bonus combo : +%1$d ⭐</string>
+    <string name="conjugation_boss_phase_shield">Phase 1 / 2 • Brise le bouclier du boss</string>
+    <string name="conjugation_boss_phase_rap">Phase 2 / 2 • Reconstruis le rap du boss</string>
+    <string name="conjugation_boss_shield_prompt">Choisis la bonne forme pour fissurer le bouclier !</string>
+    <string name="conjugation_boss_shield_cracked">Bouclier brisé ! Reconstruis maintenant les phrases du boss !</string>
 </resources>

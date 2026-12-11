@@ -949,4 +949,42 @@
         <item quantity="one">%d word ready to water today</item>
         <item quantity="other">%d words ready to water today</item>
     </plurals>
+
+    <!-- Verb Quest Complexity Overhaul (Chapters, Tenses, Combo/Shield, Multi-Phase Boss) -->
+    <string name="conjugation_chapter_1">Ch. 1 • Present</string>
+    <string name="conjugation_chapter_2">Ch. 2 • Explorer</string>
+    <string name="conjugation_chapter_3">Ch. 3 • Champion</string>
+    <string name="conjugation_stage_verb_tense">%1$s • %2$s</string>
+    <string name="conjugation_stage_title_7">The Clockwork Glade</string>
+    <string name="conjugation_stage_title_8">The Golden Key Vault</string>
+    <string name="conjugation_stage_title_9">The Sky Portal</string>
+    <string name="conjugation_stage_title_10">The Wishing Tower</string>
+    <string name="conjugation_stage_title_11">The Memory Woods</string>
+    <string name="conjugation_stage_title_12">The Lantern Archives</string>
+    <string name="conjugation_stage_title_13">The Starlight Observatory</string>
+    <string name="conjugation_stage_title_14">The Tomorrow Workshop</string>
+    <string name="conjugation_stage_title_15">The Storybook Hall</string>
+    <string name="conjugation_stage_title_16">The Footprints Bridge</string>
+    <string name="conjugation_stage_title_17">The Crown Treasury</string>
+    <string name="conjugation_stage_title_18">The Grand Citadel Finale</string>
+    <string name="conjugation_stage_story_7">A clever fox races the forest clock. Master “finir” (2nd group) to finish every challenge in time!</string>
+    <string name="conjugation_stage_story_8">An otter guards the vault of golden keys. Master irregular “prendre” to grab the right key!</string>
+    <string name="conjugation_stage_story_9">A shimmering butterfly hovers by the sky portal. Master “pouvoir” to unlock what you can do!</string>
+    <string name="conjugation_stage_story_10">At the top of the tower, a koala makes big plans. Use “vouloir” to declare your quest wishes!</string>
+    <string name="conjugation_stage_story_11">Step into stories from long ago! Use “être” in the imparfait to tell how the forest used to be.</string>
+    <string name="conjugation_stage_story_12">A hedgehog holds ancient lanterns. Use “avoir” in the imparfait to remember treasures of the past.</string>
+    <string name="conjugation_stage_story_13">Look through the telescope with a unicorn! Use “aller” in the futur simple to chart tomorrow\'s journey.</string>
+    <string name="conjugation_stage_story_14">Sparks fly in the workshop! Use “faire” in the futur simple to plan tomorrow\'s grand celebration.</string>
+    <string name="conjugation_stage_story_15">Celebrate yesterday\'s heroes! Master “aimer” in the passé composé with auxiliary “avoir”.</string>
+    <string name="conjugation_stage_story_16">Trace yesterday\'s trail! Master “aller” in the passé composé with auxiliary “être”.</string>
+    <string name="conjugation_stage_story_17">The irregular treasure chest awaits! Master “prendre” in the passé composé (pris).</string>
+    <string name="conjugation_stage_story_18">Final Citadel challenge! Use “vouloir” in the conditionnel présent to earn the Master Verb Crown.</string>
+    <string name="conjugation_battle_combo">Combo x%1$d 🔥</string>
+    <string name="conjugation_battle_shield_ready">Shield Ready 🛡️</string>
+    <string name="conjugation_battle_shield_saved">Shield saved your combo! Let\'s try this one again soon.</string>
+    <string name="conjugation_battle_combo_bonus">Combo bonus: +%1$d ⭐</string>
+    <string name="conjugation_boss_phase_shield">Phase 1 / 2 • Crack the Boss Shield</string>
+    <string name="conjugation_boss_phase_rap">Phase 2 / 2 • Rebuild the Boss Rap</string>
+    <string name="conjugation_boss_shield_prompt">Pick the exact form to crack a shield heart!</string>
+    <string name="conjugation_boss_shield_cracked">Shield shattered! Now rebuild the boss\'s sentences!</string>
 </resources>

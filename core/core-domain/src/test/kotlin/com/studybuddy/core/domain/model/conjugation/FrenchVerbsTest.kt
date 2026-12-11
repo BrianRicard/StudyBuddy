@@ -163,6 +163,30 @@ class FrenchVerbsTest {
         "lire, NOUS, lisons",
         "lire, VOUS, lisez",
         "lire, ILS_ELLES, lisent",
+        "savoir, JE, sais",
+        "savoir, TU, sais",
+        "savoir, IL_ELLE, sait",
+        "savoir, NOUS, savons",
+        "savoir, VOUS, savez",
+        "savoir, ILS_ELLES, savent",
+        "devoir, JE, dois",
+        "devoir, TU, dois",
+        "devoir, IL_ELLE, doit",
+        "devoir, NOUS, devons",
+        "devoir, VOUS, devez",
+        "devoir, ILS_ELLES, doivent",
+        "ecrire, JE, écris",
+        "ecrire, TU, écris",
+        "ecrire, IL_ELLE, écrit",
+        "ecrire, NOUS, écrivons",
+        "ecrire, VOUS, écrivez",
+        "ecrire, ILS_ELLES, écrivent",
+        "boire, JE, bois",
+        "boire, TU, bois",
+        "boire, IL_ELLE, boit",
+        "boire, NOUS, buvons",
+        "boire, VOUS, buvez",
+        "boire, ILS_ELLES, boivent",
     )
     fun `every present-tense form is correct`(
         verbId: String,
@@ -199,10 +223,14 @@ class FrenchVerbsTest {
         "voir, verrai",
         "vouloir, voudrai",
         "pouvoir, pourrai",
+        "savoir, saurai",
+        "devoir, devrai",
         "partir, partirai",
         "mettre, mettrai",
         "dormir, dormirai",
         "lire, lirai",
+        "ecrire, écrirai",
+        "boire, boirai",
     )
     fun `futur stem is correct for every verb`(
         verbId: String,
@@ -233,6 +261,56 @@ class FrenchVerbsTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun `conditionnel derives from the futur stem with imparfait endings`() {
+        val endings = mapOf(
+            JE to "ais",
+            TU to "ais",
+            IL_ELLE to "ait",
+            NOUS to "ions",
+            VOUS to "iez",
+            ILS_ELLES to "aient",
+        )
+        FrenchVerbs.all.forEach { verb ->
+            val stem = verb.form(FUTUR, JE).removeSuffix("ai")
+            endings.forEach { (person, ending) ->
+                assertEquals(
+                    stem + ending,
+                    verb.form(ConjugationTense.CONDITIONNEL, person),
+                    "${verb.infinitive} conditionnel $person",
+                )
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "etre, JE, ai été",
+        "avoir, JE, ai eu",
+        "aimer, JE, ai aimé",
+        "aller, JE, suis allé",
+        "aller, NOUS, sommes allés",
+        "venir, IL_ELLE, est venu",
+        "venir, ILS_ELLES, sont venus",
+        "partir, VOUS, êtes partis",
+        "faire, TU, as fait",
+        "dire, IL_ELLE, a dit",
+        "prendre, NOUS, avons pris",
+        "pouvoir, VOUS, avez pu",
+        "vouloir, ILS_ELLES, ont voulu",
+        "savoir, JE, ai su",
+        "devoir, TU, as dû",
+        "ecrire, IL_ELLE, a écrit",
+        "boire, NOUS, avons bu",
+    )
+    fun `passe compose auxiliaries and participles are accurate`(
+        verbId: String,
+        person: ConjugationPerson,
+        expected: String,
+    ) {
+        assertEquals(expected, FrenchVerbs.byId(verbId)?.form(ConjugationTense.PASSE_COMPOSE, person))
     }
 
     /**
@@ -295,6 +373,10 @@ class FrenchVerbsTest {
         "chanter, PRESENT, JE, je chante",
         "vouloir, FUTUR, JE, je voudrai",
         "manger, IMPARFAIT, NOUS, nous mangions",
+        "aimer, PASSE_COMPOSE, JE, j'ai aimé",
+        "aller, PASSE_COMPOSE, JE, je suis allé",
+        "ecrire, CONDITIONNEL, JE, j'écrirais",
+        "vouloir, CONDITIONNEL, JE, je voudrais",
     )
     fun `display applies elision across tenses`(
         verbId: String,
@@ -306,7 +388,9 @@ class FrenchVerbsTest {
     }
 
     @Test
-    fun `every verb conjugates all six persons in all three tenses`() {
+    fun `every verb conjugates all six persons in all five tenses`() {
+        assertEquals(28, FrenchVerbs.all.size)
+        assertEquals(5, ConjugationTense.entries.size)
         FrenchVerbs.all.forEach { verb ->
             assertEquals(
                 ConjugationTense.entries.toSet(),
@@ -380,7 +464,7 @@ class FrenchVerbsTest {
     }
 
     @Test
-    fun `every boss sentence starts with a correct pronoun and form of its verb`() {
+    fun `every boss sentence starts with a correct pronoun and form of its verb and tense`() {
         FrenchVerbs.all.forEach { verb ->
             verb.bossSentences.forEach { sentence ->
                 assertTrue(
@@ -388,6 +472,17 @@ class FrenchVerbsTest {
                         sentence.lowercase().startsWith(verb.display(it).lowercase())
                     },
                     "\"$sentence\" does not start with a pronoun+form of ${verb.infinitive}",
+                )
+            }
+        }
+        ConjugationStages.all.forEach { stage ->
+            assertEquals(3, stage.bossSentences.size, "Stage ${stage.id} must have 3 boss sentences")
+            stage.bossSentences.forEach { sentence ->
+                assertTrue(
+                    ConjugationPerson.entries.any {
+                        sentence.lowercase().startsWith(stage.verb.display(stage.tense, it).lowercase())
+                    },
+                    "Stage ${stage.id}: \"$sentence\" does not start with ${stage.verb.infinitive} (${stage.tense})",
                 )
             }
         }
@@ -406,12 +501,27 @@ class FrenchVerbsTest {
     }
 
     @Test
-    fun `stages cover the six quest verbs in order`() {
-        assertEquals(listOf(1, 2, 3, 4, 5, 6), ConjugationStages.all.map { it.order })
+    fun `stages cover 18 progressive stops across 3 chapters and preserve Chapter 1 ids`() {
+        assertEquals((1..18).toList(), ConjugationStages.all.map { it.order })
         assertEquals(
             listOf("etre", "avoir", "aimer", "aller", "faire", "dire"),
-            ConjugationStages.all.map { it.id },
+            ConjugationStages.inChapter(QuestChapter.CHAPTER_1_PRESENT).map { it.id },
         )
+        assertEquals(6, ConjugationStages.inChapter(QuestChapter.CHAPTER_2_EXPLORER).size)
+        assertEquals(6, ConjugationStages.inChapter(QuestChapter.CHAPTER_3_CHAMPION).size)
         assertEquals(ConjugationStages.all.size, ConjugationStages.all.map { it.id }.toSet().size)
+    }
+
+    @Test
+    fun `every stage builds a context sentence containing a blank for each person`() {
+        ConjugationStages.all.forEach { stage ->
+            ConjugationPerson.entries.forEach { person ->
+                val sentence = stage.buildContextSentence(person)
+                assertTrue(
+                    sentence != null && sentence.contains("___"),
+                    "Stage ${stage.id} missing context sentence for $person",
+                )
+            }
+        }
     }
 }

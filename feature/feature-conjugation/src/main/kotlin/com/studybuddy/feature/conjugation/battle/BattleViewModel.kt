@@ -11,6 +11,7 @@ import com.studybuddy.core.domain.model.conjugation.ConjugationPerson
 import com.studybuddy.core.domain.model.conjugation.ConjugationStage
 import com.studybuddy.core.domain.model.conjugation.ConjugationStages
 import com.studybuddy.core.domain.model.conjugation.ConjugationStep
+import com.studybuddy.core.domain.model.conjugation.ConjugationTense
 import com.studybuddy.core.domain.repository.ConjugationRepository
 import com.studybuddy.core.domain.usecase.avatar.GrantCharacterUseCase
 import com.studybuddy.core.domain.usecase.conjugation.BuildBattleRoundsUseCase
@@ -45,8 +46,13 @@ data class BattleState(
     val phase: BattlePhase = BattlePhase.QUESTION,
     val selectedOption: String? = null,
     val firstTryCorrect: Int = 0,
-    /** Rounds missed at least once, keyed by (verb, person) — a retry is not a first try. */
-    val missedRoundKeys: Set<Pair<String, ConjugationPerson>> = emptySet(),
+    /** Rounds missed at least once, keyed by (verb, tense, person) — a retry is not a first try. */
+    val missedRoundKeys: Set<Triple<String, ConjugationTense, ConjugationPerson>> = emptySet(),
+    /** Consecutive correct answers; reaching 3 activates a streak shield. */
+    val comboStreak: Int = 0,
+    val bestCombo: Int = 0,
+    val hasShield: Boolean = false,
+    val shieldSavedCombo: Boolean = false,
     /** True once the lucky ladybug has been unlocked into the child's closet. */
     val ladybugUnlocked: Boolean = false,
     val isSaving: Boolean = false,
@@ -56,6 +62,15 @@ data class BattleState(
     /** 0..1 fill of the friend's cheer meter. */
     val cheerProgress: Float
         get() = if (totalRounds == 0) 0f else cheeredCount.toFloat() / totalRounds
+
+    /** Bonus stars awarded for building a combo of 3 or higher. */
+    val comboBonusPoints: Int
+        get() = if (bestCombo >= SHIELD_COMBO_THRESHOLD) bestCombo * COMBO_POINTS_MULTIPLIER else 0
+
+    companion object {
+        const val SHIELD_COMBO_THRESHOLD = 3
+        const val COMBO_POINTS_MULTIPLIER = 3
+    }
 }
 
 sealed interface BattleIntent {
@@ -104,25 +119,36 @@ class BattleViewModel @Inject constructor(
         val round = current.currentRound ?: return
         if (current.phase != BattlePhase.QUESTION) return
 
-        val roundKey = round.verb.id to round.person
+        val roundKey = Triple(round.verb.id, round.tense, round.person)
         if (option == round.correctForm) {
-            ttsManager.speak(round.verb.display(round.person), Locale.FRENCH)
+            ttsManager.speak(round.verb.display(round.tense, round.person), Locale.FRENCH)
+            val nextCombo = current.comboStreak + 1
+            val nextBest = maxOf(current.bestCombo, nextCombo)
+            val earnedShield = current.hasShield || nextCombo >= BattleState.SHIELD_COMBO_THRESHOLD
             _state.update {
                 it.copy(
                     phase = BattlePhase.CORRECT,
                     selectedOption = option,
                     cheeredCount = it.cheeredCount + 1,
                     firstTryCorrect = it.firstTryCorrect + if (roundKey in it.missedRoundKeys) 0 else 1,
+                    comboStreak = nextCombo,
+                    bestCombo = nextBest,
+                    hasShield = earnedShield,
+                    shieldSavedCombo = false,
                 )
             }
         } else {
             // Never punishing: the round goes to the back of the queue and the
-            // battle can always be won.
+            // battle can always be won. An active shield absorbs the combo break!
+            val shieldUsed = current.hasShield
             _state.update {
                 it.copy(
                     phase = BattlePhase.ENCOURAGE,
                     selectedOption = option,
                     missedRoundKeys = it.missedRoundKeys + roundKey,
+                    comboStreak = if (shieldUsed) it.comboStreak else 0,
+                    hasShield = false,
+                    shieldSavedCombo = shieldUsed,
                 )
             }
         }
@@ -141,6 +167,7 @@ class BattleViewModel @Inject constructor(
                             queue = remaining,
                             phase = BattlePhase.QUESTION,
                             selectedOption = null,
+                            shieldSavedCombo = false,
                         )
                     }
                 }
@@ -153,6 +180,7 @@ class BattleViewModel @Inject constructor(
                         queue = it.queue.drop(1) + round,
                         phase = BattlePhase.QUESTION,
                         selectedOption = null,
+                        shieldSavedCombo = false,
                     )
                 }
             }
@@ -189,7 +217,7 @@ class BattleViewModel @Inject constructor(
             )
             awardPointsUseCase(
                 profileId = AppConstants.DEFAULT_PROFILE_ID,
-                basePoints = PointValues.CONJUGATION_BATTLE_WIN,
+                basePoints = PointValues.CONJUGATION_BATTLE_WIN + current.comboBonusPoints,
                 streak = 0,
                 source = PointSource.CONJUGATION,
                 reason = "Conjugation battle won: $stageId",

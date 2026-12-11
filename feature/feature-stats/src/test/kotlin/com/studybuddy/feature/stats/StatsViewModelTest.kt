@@ -11,6 +11,7 @@ import com.studybuddy.core.domain.model.conjugation.AtelierReview
 import com.studybuddy.core.domain.model.conjugation.ConjugationMilestone
 import com.studybuddy.core.domain.model.conjugation.ConjugationPerson
 import com.studybuddy.core.domain.model.conjugation.ConjugationProgress
+import com.studybuddy.core.domain.model.conjugation.ConjugationStages
 import com.studybuddy.core.domain.model.conjugation.ConjugationStep
 import com.studybuddy.core.domain.model.conjugation.ConjugationTense
 import com.studybuddy.core.domain.model.mathfacts.MathFactReview
@@ -313,7 +314,7 @@ class StatsViewModelTest {
 
         val state = viewModel.state.value
         assertEquals(1, state.verbsMastered)
-        assertEquals(6, state.verbsTotal)
+        assertEquals(ConjugationStages.all.size, state.verbsTotal)
         assertEquals(6, state.conjugationGamesDone)
         val firstVerb = state.milestones.first { it.milestone == ConjugationMilestone.FIRST_VERB }
         assertTrue(firstVerb.isAchieved)
