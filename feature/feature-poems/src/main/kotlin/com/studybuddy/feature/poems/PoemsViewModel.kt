@@ -2,7 +2,6 @@ package com.studybuddy.feature.poems
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.domain.model.Poem
 import com.studybuddy.core.domain.usecase.poem.DeleteUserPoemUseCase
 import com.studybuddy.core.domain.usecase.poem.GetFavouritePoemsUseCase
@@ -19,6 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -69,6 +69,7 @@ sealed interface PoemsEffect {
     data class NavigateToDetail(val poemId: String) : PoemsEffect
 }
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class PoemsViewModel @Inject constructor(
     private val getPoemsUseCase: GetPoemsUseCase,
@@ -77,6 +78,8 @@ class PoemsViewModel @Inject constructor(
     private val refreshPoemsUseCase: RefreshPoemsUseCase,
     private val toggleFavouriteUseCase: ToggleFavouriteUseCase,
     private val deleteUserPoemUseCase: DeleteUserPoemUseCase,
+    private val activeProfile: com.studybuddy.core.domain.repository.ActiveProfileProvider =
+        com.studybuddy.core.domain.repository.ActiveProfileProvider.Default,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(PoemsState())
@@ -84,8 +87,6 @@ class PoemsViewModel @Inject constructor(
 
     private val _effects = MutableSharedFlow<PoemsEffect>()
     val effects: SharedFlow<PoemsEffect> = _effects.asSharedFlow()
-
-    private val profileId = AppConstants.DEFAULT_PROFILE_ID
 
     init {
         onIntent(PoemsIntent.LoadPoems)
@@ -117,13 +118,15 @@ class PoemsViewModel @Inject constructor(
             }
 
             // Combine browse poems with favourites so heart icons reflect reality
-            combine(
-                getPoemsUseCase(state.value.selectedLanguage),
-                getFavouritePoemsUseCase(profileId),
-            ) { poems, favs ->
-                val favIds = favs.map { it.id }.toSet()
-                val markedPoems = poems.map { it.copy(isFavourite = it.id in favIds) }
-                markedPoems to favs
+            activeProfile.observeActiveProfileId().flatMapLatest { profileId ->
+                combine(
+                    getPoemsUseCase(state.value.selectedLanguage),
+                    getFavouritePoemsUseCase(profileId),
+                ) { poems, favs ->
+                    val favIds = favs.map { it.id }.toSet()
+                    val markedPoems = poems.map { it.copy(isFavourite = it.id in favIds) }
+                    markedPoems to favs
+                }
             }.collect { (markedPoems, favs) ->
                 _state.update {
                     it.copy(poems = markedPoems, favourites = favs, isLoading = false)
@@ -132,9 +135,11 @@ class PoemsViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            getUserPoemsUseCase(profileId).collect { userPoems ->
-                _state.update { it.copy(userPoems = userPoems) }
-            }
+            activeProfile.observeActiveProfileId()
+                .flatMapLatest { profileId -> getUserPoemsUseCase(profileId) }
+                .collect { userPoems ->
+                    _state.update { it.copy(userPoems = userPoems) }
+                }
         }
     }
 
@@ -147,12 +152,14 @@ class PoemsViewModel @Inject constructor(
                 // Offline
             }
 
-            combine(
-                getPoemsUseCase(language),
-                getFavouritePoemsUseCase(profileId),
-            ) { poems, favs ->
-                val favIds = favs.map { it.id }.toSet()
-                poems.map { it.copy(isFavourite = it.id in favIds) } to favs
+            activeProfile.observeActiveProfileId().flatMapLatest { profileId ->
+                combine(
+                    getPoemsUseCase(language),
+                    getFavouritePoemsUseCase(profileId),
+                ) { poems, favs ->
+                    val favIds = favs.map { it.id }.toSet()
+                    poems.map { it.copy(isFavourite = it.id in favIds) } to favs
+                }
             }.collect { (markedPoems, favs) ->
                 _state.update {
                     it.copy(poems = markedPoems, favourites = favs, isLoading = false)
@@ -163,7 +170,7 @@ class PoemsViewModel @Inject constructor(
 
     private fun toggleFavourite(poem: Poem) {
         viewModelScope.launch {
-            toggleFavouriteUseCase(poem.id, poem.source.name, profileId)
+            toggleFavouriteUseCase(poem.id, poem.source.name, activeProfile.currentProfileId())
         }
     }
 

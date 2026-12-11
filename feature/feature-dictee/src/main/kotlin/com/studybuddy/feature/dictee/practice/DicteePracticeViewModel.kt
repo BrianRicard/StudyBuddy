@@ -4,7 +4,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.mlkit.vision.digitalink.Ink
-import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.common.locale.SupportedLocale
 import com.studybuddy.core.domain.model.DicteeWord
 import com.studybuddy.core.domain.model.DicteeWordGardenScheduler
@@ -51,6 +50,8 @@ class DicteePracticeViewModel @Inject constructor(
     private val rewardCalculator: RewardCalculator,
     private val ttsManager: TtsManager,
     private val inkRecognitionManager: InkRecognitionManager,
+    private val activeProfile: com.studybuddy.core.domain.repository.ActiveProfileProvider =
+        com.studybuddy.core.domain.repository.ActiveProfileProvider.Default,
 ) : ViewModel() {
 
     // Single-list mode passes "listId"; challenge mode passes "listIds" (pipe-separated UUIDs)
@@ -69,8 +70,6 @@ class DicteePracticeViewModel @Inject constructor(
 
     private val _effects = MutableSharedFlow<DicteePracticeEffect>()
     val effects: SharedFlow<DicteePracticeEffect> = _effects.asSharedFlow()
-
-    private val profileId = AppConstants.DEFAULT_PROFILE_ID
 
     /** Maps listId -> language code for multi-language challenge and Word Garden sessions. */
     private var listLanguageMap: Map<String, String> = emptyMap()
@@ -188,7 +187,7 @@ class DicteePracticeViewModel @Inject constructor(
     }
 
     private suspend fun loadWordGardenSession() {
-        val summary = getDicteeWordGardenUseCase(profileId).first()
+        val summary = getDicteeWordGardenUseCase(activeProfile.currentProfileId()).first()
         val chosenEntries = (summary.dueEntries.ifEmpty { summary.entries })
             .take(DicteeWordGardenScheduler.MAX_SESSION_WORDS)
         listLanguageMap = chosenEntries.associate { it.word.listId to it.language }
@@ -466,14 +465,15 @@ class DicteePracticeViewModel @Inject constructor(
                     ),
                 )
 
+                val activeId = activeProfile.currentProfileId()
                 val awarded = awardPointsUseCase(
-                    profileId = profileId,
+                    profileId = activeId,
                     basePoints = reward.totalPoints,
                     streak = 0,
                     source = PointSource.DICTEE,
                     reason = "Dictée session: $correctCount/$totalWords correct",
                 )
-                recordSession(profileId = profileId, mode = LearningMode.DICTEE)
+                recordSession(profileId = activeId, mode = LearningMode.DICTEE)
 
                 _state.update {
                     it.copy(

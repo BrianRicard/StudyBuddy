@@ -3,7 +3,6 @@ package com.studybuddy.feature.conjugation.learn
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.common.constants.PointValues
 import com.studybuddy.core.domain.model.PointSource
 import com.studybuddy.core.domain.model.conjugation.ConjugationPerson
@@ -50,6 +49,8 @@ class LearnViewModel @Inject constructor(
     private val ttsManager: TtsManager,
     private val conjugationRepository: ConjugationRepository,
     private val awardPointsUseCase: AwardPointsUseCase,
+    private val activeProfile: com.studybuddy.core.domain.repository.ActiveProfileProvider =
+        com.studybuddy.core.domain.repository.ActiveProfileProvider.Default,
 ) : ViewModel() {
 
     private val stageId: String = checkNotNull(savedStateHandle["stageId"])
@@ -90,15 +91,16 @@ class LearnViewModel @Inject constructor(
         _state.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             val total = ConjugationPerson.entries.size
+            val activeId = activeProfile.currentProfileId()
             conjugationRepository.recordStepResult(
-                profileId = AppConstants.DEFAULT_PROFILE_ID,
+                profileId = activeId,
                 stageId = stageId,
                 step = ConjugationStep.LEARN,
                 correct = total,
                 total = total,
             )
             awardPointsUseCase(
-                profileId = AppConstants.DEFAULT_PROFILE_ID,
+                profileId = activeId,
                 basePoints = PointValues.CONJUGATION_LISTEN_COMPLETE,
                 streak = 0,
                 source = PointSource.CONJUGATION,

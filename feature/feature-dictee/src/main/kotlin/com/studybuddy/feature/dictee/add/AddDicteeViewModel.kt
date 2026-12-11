@@ -3,9 +3,9 @@ package com.studybuddy.feature.dictee.add
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.domain.model.DicteeList
 import com.studybuddy.core.domain.model.DicteeWord
+import com.studybuddy.core.domain.repository.ActiveProfileProvider
 import com.studybuddy.core.domain.repository.DicteeRepository
 import com.studybuddy.core.ui.R as CoreUiR
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -26,6 +26,7 @@ import kotlinx.datetime.Clock
 class AddDicteeViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val dicteeRepository: DicteeRepository,
+    private val activeProfile: ActiveProfileProvider = ActiveProfileProvider.Default,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(AddDicteeState())
@@ -33,8 +34,6 @@ class AddDicteeViewModel @Inject constructor(
 
     private val _effects = MutableSharedFlow<AddDicteeEffect>()
     val effects: SharedFlow<AddDicteeEffect> = _effects.asSharedFlow()
-
-    private val profileId = AppConstants.DEFAULT_PROFILE_ID
 
     init {
         val setId = savedStateHandle.get<String>("setId")
@@ -110,7 +109,7 @@ class AddDicteeViewModel @Inject constructor(
         val listId = UUID.randomUUID().toString()
         val list = DicteeList(
             id = listId,
-            profileId = profileId,
+            profileId = activeProfile.currentProfileId(),
             title = current.title.trim(),
             language = current.language,
             createdAt = now,

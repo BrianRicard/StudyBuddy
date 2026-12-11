@@ -2,7 +2,6 @@ package com.studybuddy.feature.rewards
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.domain.model.AvatarConfig
 import com.studybuddy.core.domain.model.AvatarTier
 import com.studybuddy.core.domain.model.ParentGoal
@@ -10,6 +9,7 @@ import com.studybuddy.core.domain.model.ParentGoalCodec
 import com.studybuddy.core.domain.model.RewardCatalog
 import com.studybuddy.core.domain.model.RewardItem
 import com.studybuddy.core.domain.model.StreakAndChestEngine
+import com.studybuddy.core.domain.repository.ActiveProfileProvider
 import com.studybuddy.core.domain.repository.AvatarRepository
 import com.studybuddy.core.domain.repository.PointsRepository
 import com.studybuddy.core.domain.repository.RewardsRepository
@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -91,6 +92,7 @@ sealed interface RewardsShopEffect {
     data object FreezePurchased : RewardsShopEffect
 }
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class RewardsShopViewModel @Inject constructor(
     private val rewardsRepository: RewardsRepository,
@@ -100,6 +102,8 @@ class RewardsShopViewModel @Inject constructor(
     private val purchaseItemUseCase: PurchaseItemUseCase,
     private val getTotalPointsUseCase: GetTotalPointsUseCase,
     private val evaluateTitleUnlocksUseCase: EvaluateTitleUnlocksUseCase,
+    private val activeProfile: com.studybuddy.core.domain.repository.ActiveProfileProvider =
+        com.studybuddy.core.domain.repository.ActiveProfileProvider.Default,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(RewardsShopState())
@@ -107,8 +111,6 @@ class RewardsShopViewModel @Inject constructor(
 
     private val _effects = MutableSharedFlow<RewardsShopEffect>()
     val effects: SharedFlow<RewardsShopEffect> = _effects.asSharedFlow()
-
-    private val profileId = AppConstants.DEFAULT_PROFILE_ID
 
     init {
         observeOwnedRewards()
@@ -142,18 +144,28 @@ class RewardsShopViewModel @Inject constructor(
 
     private fun observeOwnedRewards() {
         viewModelScope.launch {
-            rewardsRepository.getOwnedRewards(profileId).collect { ownedItems ->
-                val ownedIds = ownedItems.map { it.id }.toSet() + RewardCatalog.starterItemIds
-                _state.update { it.copy(ownedItemIds = ownedIds, isLoading = false) }
-            }
+            activeProfile.observeActiveProfileId()
+                .flatMapLatest { id -> rewardsRepository.getOwnedRewards(id) }
+                .collect { ownedItems ->
+                    val ownedIds = ownedItems.map { it.id }.toSet() + RewardCatalog.starterItemIds
+                    _state.update { current ->
+                        val unlockedTitleIds = current.titleProgress.values
+                            .filter { it.isUnlocked }
+                            .map { it.titleId }
+                            .toSet()
+                        current.copy(ownedItemIds = ownedIds + unlockedTitleIds, isLoading = false)
+                    }
+                }
         }
     }
 
     private fun observeStarBalance() {
         viewModelScope.launch {
-            getTotalPointsUseCase(profileId).collect { balance ->
-                _state.update { it.copy(starBalance = balance) }
-            }
+            activeProfile.observeActiveProfileId()
+                .flatMapLatest { id -> getTotalPointsUseCase(id) }
+                .collect { balance ->
+                    _state.update { it.copy(starBalance = balance) }
+                }
         }
     }
 
@@ -183,15 +195,17 @@ class RewardsShopViewModel @Inject constructor(
 
     private fun observeAvatarConfig() {
         viewModelScope.launch {
-            avatarRepository.getAvatarConfig(profileId).collect { config ->
-                val resolved = config ?: AvatarConfig.default()
-                _state.update {
-                    it.copy(
-                        avatarConfig = resolved,
-                        equippedTitle = resolved.equippedTitle,
-                    )
+            activeProfile.observeActiveProfileId()
+                .flatMapLatest { id -> avatarRepository.getAvatarConfig(id) }
+                .collect { config ->
+                    val resolved = config ?: AvatarConfig.default()
+                    _state.update {
+                        it.copy(
+                            avatarConfig = resolved,
+                            equippedTitle = resolved.equippedTitle,
+                        )
+                    }
                 }
-            }
         }
     }
 
@@ -214,16 +228,18 @@ class RewardsShopViewModel @Inject constructor(
 
     private fun evaluateTitles() {
         viewModelScope.launch {
-            val progress = evaluateTitleUnlocksUseCase(profileId)
-            val unlockedTitleIds = progress.values
-                .filter { it.isUnlocked }
-                .map { it.titleId }
-                .toSet()
-            _state.update { current ->
-                current.copy(
-                    titleProgress = progress,
-                    ownedItemIds = current.ownedItemIds + unlockedTitleIds,
-                )
+            activeProfile.observeActiveProfileId().collect { id ->
+                val progress = evaluateTitleUnlocksUseCase(id)
+                val unlockedTitleIds = progress.values
+                    .filter { it.isUnlocked }
+                    .map { it.titleId }
+                    .toSet()
+                _state.update { current ->
+                    current.copy(
+                        titleProgress = progress,
+                        ownedItemIds = current.ownedItemIds + unlockedTitleIds,
+                    )
+                }
             }
         }
     }
@@ -244,7 +260,7 @@ class RewardsShopViewModel @Inject constructor(
         val item = _state.value.showPurchaseDialog ?: return
 
         viewModelScope.launch {
-            val result = purchaseItemUseCase(profileId = profileId, item = item)
+            val result = purchaseItemUseCase(profileId = activeProfile.currentProfileId(), item = item)
             when (result) {
                 is PurchaseResult.Success -> {
                     _state.update { it.copy(showPurchaseDialog = null, purchaseError = null) }
@@ -303,7 +319,7 @@ class RewardsShopViewModel @Inject constructor(
         val updatedConfig = currentConfig.copy(equippedTitle = nextTitle)
         _state.update { it.copy(avatarConfig = updatedConfig, equippedTitle = nextTitle) }
         viewModelScope.launch {
-            avatarRepository.saveAvatarConfig(profileId = profileId, config = updatedConfig)
+            avatarRepository.saveAvatarConfig(profileId = activeProfile.currentProfileId(), config = updatedConfig)
         }
     }
 
@@ -313,7 +329,7 @@ class RewardsShopViewModel @Inject constructor(
         if (current.starBalance < StreakAndChestEngine.STREAK_FREEZE_COST) return
         viewModelScope.launch {
             pointsRepository.deductPoints(
-                profileId = profileId,
+                profileId = activeProfile.currentProfileId(),
                 amount = StreakAndChestEngine.STREAK_FREEZE_COST,
                 reason = "Purchased Streak Freeze",
             )

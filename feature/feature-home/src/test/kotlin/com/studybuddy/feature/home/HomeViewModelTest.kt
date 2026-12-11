@@ -127,6 +127,8 @@ class HomeViewModelTest {
         every { settingsRepository.getLastFreezeUsedDate() } returns flowOf(null)
         every { settingsRepository.getWeeklyChestClaimedWeek() } returns flowOf(null)
         every { settingsRepository.getParentGoalsJson() } returns flowOf("[]")
+        every { settingsRepository.getActiveProfileId() } returns flowOf(profile.id)
+        every { profileRepository.getAllProfiles() } returns flowOf(listOf(profile))
         every { planRepository.getPlanForDay(profile.id, any()) } returns flowOf(planTasks)
         every { planRepository.getSessionCounts(profile.id, any(), any()) } returns flowOf(sessionCounts)
         every { atelierReviewRepository.getReviews(profile.id) } returns flowOf(atelierReviews)
@@ -144,6 +146,12 @@ class HomeViewModelTest {
         getWordGarden = GetDicteeWordGardenUseCase(dicteeRepository),
         getTodayPlan = GetTodayPlanUseCase(planRepository, pointsRepository),
         awardPlanBonus = AwardPlanBonusUseCase(pointsRepository),
+        manageProfiles = com.studybuddy.core.domain.usecase.profile.ManageProfilesUseCase(
+            profileRepository = profileRepository,
+            avatarRepository = avatarRepository,
+            rewardsRepository = mockk(relaxed = true),
+            settingsRepository = settingsRepository,
+        ),
     ).also { createdViewModels.add(it) }
 
     @Test
@@ -380,6 +388,8 @@ class HomeViewModelTest {
         every { settingsRepository.getLastFreezeUsedDate() } returns flowOf(null)
         every { settingsRepository.getWeeklyChestClaimedWeek() } returns flowOf(null)
         every { settingsRepository.getParentGoalsJson() } returns flowOf("[]")
+        every { settingsRepository.getActiveProfileId() } returns flowOf(profile.id)
+        every { profileRepository.getAllProfiles() } returns flowOf(listOf(profile))
         every { planRepository.getPlanForDay(profile.id, any()) } returns flowOf(emptyList())
         every { planRepository.getSessionCounts(profile.id, any(), any()) } returns flowOf(emptyMap())
         every { atelierReviewRepository.getReviews(profile.id) } returns flowOf(emptyList())
@@ -527,4 +537,22 @@ class HomeViewModelTest {
         lapses = 0,
         updatedAt = Instant.fromEpochMilliseconds(0),
     )
+
+    @Test
+    fun `profile switcher opens and delegates switch to settings repository`() = runHomeTest {
+        setupDefaultMocks()
+        io.mockk.coEvery { settingsRepository.setActiveProfileId(any()) } returns Unit
+        val viewModel = createViewModel()
+        runCurrent()
+
+        assertEquals(1, viewModel.state.value.profiles.size)
+        viewModel.onIntent(HomeIntent.OpenProfileSwitcher)
+        runCurrent()
+        assertTrue(viewModel.state.value.showProfileSwitcher)
+
+        viewModel.onIntent(HomeIntent.SwitchProfile("sibling-2"))
+        runCurrent()
+        assertFalse(viewModel.state.value.showProfileSwitcher)
+        io.mockk.coVerify { settingsRepository.setActiveProfileId("sibling-2") }
+    }
 }

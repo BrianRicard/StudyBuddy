@@ -4,7 +4,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.mlkit.vision.digitalink.Ink
-import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.common.constants.PointValues
 import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.PointSource
@@ -130,6 +129,8 @@ class DrillViewModel @Inject constructor(
     private val recordSession: RecordSessionUseCase,
     private val ttsManager: TtsManager,
     private val inkRecognitionManager: InkRecognitionManager,
+    private val activeProfile: com.studybuddy.core.domain.repository.ActiveProfileProvider =
+        com.studybuddy.core.domain.repository.ActiveProfileProvider.Default,
 ) : ViewModel() {
 
     private val mode: DrillMode = DrillMode.valueOf(checkNotNull(savedStateHandle["mode"]))
@@ -189,7 +190,7 @@ class DrillViewModel @Inject constructor(
         viewModelScope.launch {
             val cards = buildSession(
                 mode = mode,
-                profileId = AppConstants.DEFAULT_PROFILE_ID,
+                profileId = activeProfile.currentProfileId(),
                 now = Clock.System.now(),
                 verbId = verbId,
                 tense = tense,
@@ -315,8 +316,9 @@ class DrillViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
+            val activeId = activeProfile.currentProfileId()
             val outcome = reviewRepository.recordAnswer(
-                profileId = AppConstants.DEFAULT_PROFILE_ID,
+                profileId = activeId,
                 verbId = card.verb.id,
                 tense = card.tense,
                 person = card.person,
@@ -337,7 +339,7 @@ class DrillViewModel @Inject constructor(
                 }
             }
             awardPointsUseCase(
-                profileId = AppConstants.DEFAULT_PROFILE_ID,
+                profileId = activeId,
                 basePoints = points,
                 streak = 0,
                 source = PointSource.CONJUGATION,
@@ -371,14 +373,15 @@ class DrillViewModel @Inject constructor(
         if (_state.value.phase == DrillPhase.RESULTS) return
         _state.update { it.copy(phase = DrillPhase.RESULTS) }
         viewModelScope.launch {
+            val activeId = activeProfile.currentProfileId()
             awardPointsUseCase(
-                profileId = AppConstants.DEFAULT_PROFILE_ID,
+                profileId = activeId,
                 basePoints = PointValues.CONJUGATION_DRILL_SESSION_COMPLETE,
                 streak = 0,
                 source = PointSource.CONJUGATION,
                 reason = "Atelier drill session complete (${mode.name})",
             )
-            recordSession(profileId = AppConstants.DEFAULT_PROFILE_ID, mode = LearningMode.VERB_QUEST)
+            recordSession(profileId = activeId, mode = LearningMode.VERB_QUEST)
         }
         _state.update {
             it.copy(sessionPoints = it.sessionPoints + PointValues.CONJUGATION_DRILL_SESSION_COMPLETE)

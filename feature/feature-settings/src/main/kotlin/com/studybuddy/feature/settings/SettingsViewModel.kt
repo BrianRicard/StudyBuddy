@@ -2,17 +2,19 @@ package com.studybuddy.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.domain.model.AvatarConfig
 import com.studybuddy.core.domain.model.ParentGoal
 import com.studybuddy.core.domain.model.ParentGoalCodec
 import com.studybuddy.core.domain.model.PointSource
+import com.studybuddy.core.domain.repository.ActiveProfileProvider
 import com.studybuddy.core.domain.repository.AvatarRepository
 import com.studybuddy.core.domain.repository.BackupRepository
 import com.studybuddy.core.domain.repository.PointsRepository
 import com.studybuddy.core.domain.repository.ProfileRepository
 import com.studybuddy.core.domain.repository.SettingsRepository
 import com.studybuddy.core.domain.usecase.points.RedeemPointsUseCase
+import com.studybuddy.core.domain.usecase.profile.ChildProfileSummary
+import com.studybuddy.core.domain.usecase.profile.ManageProfilesUseCase
 import com.studybuddy.core.ui.navigation.StudyBuddyRoutes
 import com.studybuddy.shared.points.AwardPointsUseCase
 import com.studybuddy.shared.whisper.ModelDownloadManager
@@ -20,6 +22,7 @@ import com.studybuddy.shared.whisper.WhisperModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
 import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -28,6 +31,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -37,6 +41,8 @@ import kotlinx.coroutines.launch
 data class SettingsState(
     val profileName: String = "",
     val avatarConfig: AvatarConfig? = null,
+    val profiles: List<ChildProfileSummary> = emptyList(),
+    val showProfileSwitcher: Boolean = false,
     val locale: String = "en",
     val isSoundEnabled: Boolean = true,
     val dailyGoal: Int = 5,
@@ -102,6 +108,14 @@ sealed interface SettingsIntent {
     ) : SettingsIntent
     data class RedeemParentGoal(val goalId: String) : SettingsIntent
     data class DeleteParentGoal(val goalId: String) : SettingsIntent
+    data object OpenProfileSwitcher : SettingsIntent
+    data object DismissProfileSwitcher : SettingsIntent
+    data class SwitchProfile(val profileId: String) : SettingsIntent
+    data class CreateChildProfile(
+        val name: String,
+        val bodyId: String,
+    ) : SettingsIntent
+    data class DeleteChildProfile(val profileId: String) : SettingsIntent
     data class DownloadModel(val model: WhisperModel) : SettingsIntent
     data class SelectModel(val model: WhisperModel) : SettingsIntent
     data class DeleteModel(val model: WhisperModel) : SettingsIntent
@@ -124,6 +138,7 @@ sealed interface SettingsEffect {
     data object AppReset : SettingsEffect
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
@@ -134,6 +149,8 @@ class SettingsViewModel @Inject constructor(
     private val redeemPointsUseCase: RedeemPointsUseCase,
     private val pointsRepository: PointsRepository,
     private val modelDownloadManager: ModelDownloadManager,
+    private val manageProfiles: ManageProfilesUseCase,
+    private val activeProfile: ActiveProfileProvider = ActiveProfileProvider.Default,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SettingsState())
@@ -142,14 +159,13 @@ class SettingsViewModel @Inject constructor(
     private val _effects = MutableSharedFlow<SettingsEffect>()
     val effects: SharedFlow<SettingsEffect> = _effects.asSharedFlow()
 
-    private val profileId = AppConstants.DEFAULT_PROFILE_ID
-
     private var storedPinHash: Int? = null
 
     init {
         observeSettings()
         observeAccessibilitySettings()
         observeProfile()
+        observeAllProfiles()
         observePinHash()
         observePoints()
         observeParentGoals()
@@ -185,6 +201,19 @@ class SettingsViewModel @Inject constructor(
             is SettingsIntent.AddParentGoal -> addParentGoal(intent.title, intent.targetStars, intent.emoji)
             is SettingsIntent.RedeemParentGoal -> redeemParentGoal(intent.goalId)
             is SettingsIntent.DeleteParentGoal -> deleteParentGoal(intent.goalId)
+            is SettingsIntent.OpenProfileSwitcher -> _state.update { it.copy(showProfileSwitcher = true) }
+            is SettingsIntent.DismissProfileSwitcher -> _state.update { it.copy(showProfileSwitcher = false) }
+            is SettingsIntent.SwitchProfile -> viewModelScope.launch {
+                manageProfiles.switchProfile(intent.profileId)
+                _state.update { it.copy(showProfileSwitcher = false) }
+            }
+            is SettingsIntent.CreateChildProfile -> viewModelScope.launch {
+                manageProfiles.createProfile(intent.name, intent.bodyId)
+                _state.update { it.copy(showProfileSwitcher = false) }
+            }
+            is SettingsIntent.DeleteChildProfile -> viewModelScope.launch {
+                manageProfiles.deleteProfile(intent.profileId)
+            }
             is SettingsIntent.DownloadModel -> downloadModel(intent.model)
             is SettingsIntent.SelectModel -> selectModel(intent.model)
             is SettingsIntent.DeleteModel -> deleteModel(intent.model)
@@ -286,17 +315,27 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    private fun observeAllProfiles() {
+        viewModelScope.launch {
+            manageProfiles.observeProfiles().collect { profiles ->
+                _state.update { it.copy(profiles = profiles) }
+            }
+        }
+    }
+
     /**
      * Observes the active profile and its avatar configuration to display
      * in the profile card at the top of Settings.
      */
     private fun observeProfile() {
         viewModelScope.launch {
-            combine(
-                profileRepository.getActiveProfile(),
-                avatarRepository.getAvatarConfig(profileId),
-            ) { profile, avatarConfig ->
-                Pair(profile, avatarConfig)
+            activeProfile.observeActiveProfileId().flatMapLatest { activeId ->
+                combine(
+                    profileRepository.getActiveProfile(),
+                    avatarRepository.getAvatarConfig(activeId),
+                ) { profile, avatarConfig ->
+                    Pair(profile, avatarConfig)
+                }
             }.collect { (profile, avatarConfig) ->
                 _state.update {
                     it.copy(
@@ -491,9 +530,11 @@ class SettingsViewModel @Inject constructor(
 
     private fun observePoints() {
         viewModelScope.launch {
-            pointsRepository.getTotalPoints(profileId).collect { total ->
-                _state.update { it.copy(currentPointBalance = total) }
-            }
+            activeProfile.observeActiveProfileId()
+                .flatMapLatest { id -> pointsRepository.getTotalPoints(id) }
+                .collect { total ->
+                    _state.update { it.copy(currentPointBalance = total) }
+                }
         }
     }
 
@@ -505,8 +546,9 @@ class SettingsViewModel @Inject constructor(
         if (amount <= 0 || amount > MAX_GIFT_POINTS) return
         _state.update { it.copy(showGiftPointsDialog = false) }
         viewModelScope.launch {
+            val activeId = activeProfile.currentProfileId()
             awardPointsUseCase(
-                profileId = profileId,
+                profileId = activeId,
                 basePoints = amount,
                 streak = 0,
                 source = PointSource.GIFT,
@@ -526,8 +568,9 @@ class SettingsViewModel @Inject constructor(
     private fun confirmRedeemPoints(amount: Int) {
         _state.update { it.copy(showRedeemPointsDialog = false) }
         viewModelScope.launch {
+            val activeId = activeProfile.currentProfileId()
             val spent = redeemPointsUseCase(
-                profileId = profileId,
+                profileId = activeId,
                 amount = amount,
                 reason = "Traded for a gift",
             )
@@ -579,8 +622,9 @@ class SettingsViewModel @Inject constructor(
         val goal = current.parentGoals.firstOrNull { it.id == goalId } ?: return
         if (!goal.isReachableWith(current.currentPointBalance)) return
         viewModelScope.launch {
+            val activeId = activeProfile.currentProfileId()
             val spent = redeemPointsUseCase(
-                profileId = profileId,
+                profileId = activeId,
                 amount = goal.targetStars,
                 reason = "Redeemed goal: ${goal.title}",
             )

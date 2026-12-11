@@ -62,6 +62,7 @@ class StatsViewModelTest {
     private val conjugationRepository: ConjugationRepository = mockk()
     private val atelierReviewRepository: AtelierReviewRepository = mockk()
     private val mathFactsReviewRepository: MathFactsReviewRepository = mockk()
+    private val parentPlanRepository: com.studybuddy.core.domain.repository.ParentPlanRepository = mockk(relaxed = true)
 
     @BeforeEach
     fun setup() {
@@ -85,9 +86,11 @@ class StatsViewModelTest {
         every { pointsRepository.getPointsForProfile("default") } returns flowOf(pointEvents)
         every { mathRepository.getSessionsForProfile("default") } returns flowOf(mathSessions)
         every { dicteeRepository.getListsForProfile("default") } returns flowOf(dicteeLists)
+        every { dicteeRepository.getWordsForLists(any()) } returns flowOf(emptyList())
         every { conjugationRepository.getProgressForProfile("default") } returns flowOf(emptyList())
         every { atelierReviewRepository.getReviews("default") } returns flowOf(atelierReviews)
         every { mathFactsReviewRepository.getReviews("default") } returns flowOf(mathFactReviews)
+        every { parentPlanRepository.getPlanForDay("default", any()) } returns flowOf(emptyList())
     }
 
     private fun createViewModel() = StatsViewModel(
@@ -100,6 +103,8 @@ class StatsViewModelTest {
         getAtelierMilestones = GetAtelierMilestonesUseCase(),
         mathFactsReviewRepository = mathFactsReviewRepository,
         getTablesMilestones = GetTablesMilestonesUseCase(),
+        getDicteeWordGarden = com.studybuddy.core.domain.usecase.dictee.GetDicteeWordGardenUseCase(dicteeRepository),
+        parentPlanRepository = parentPlanRepository,
     )
 
     private fun createPointEvent(
@@ -487,4 +492,34 @@ class StatsViewModelTest {
         lapses = 0,
         updatedAt = Clock.System.now(),
     )
+
+    @Test
+    fun `populates weak spots and schedules today plan task in one tap`() = runTest {
+        setupDefaultMocks(
+            mathFactReviews = listOf(tablesDueFact(table = 7).copy(lapses = 2)),
+            atelierReviews = listOf(atelierDueCard().copy(lapses = 1)),
+        )
+        io.mockk.coEvery { parentPlanRepository.findTask(any()) } returns null
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val weakSpots = viewModel.state.value.weakSpots
+        assertEquals(2, weakSpots.size)
+        assertTrue(weakSpots.any { it.targetMode == com.studybuddy.core.domain.model.LearningMode.SPEED_MATH })
+        assertTrue(weakSpots.any { it.targetMode == com.studybuddy.core.domain.model.LearningMode.VERB_QUEST })
+
+        viewModel.addWeakSpotToTodayPlan(com.studybuddy.core.domain.model.LearningMode.SPEED_MATH)
+        advanceUntilIdle()
+
+        io.mockk.coVerify {
+            parentPlanRepository.upsertTask(
+                match {
+                    it.profileId == "default" &&
+                        it.mode == com.studybuddy.core.domain.model.LearningMode.SPEED_MATH &&
+                        it.targetCount == 1
+                },
+            )
+        }
+    }
 }

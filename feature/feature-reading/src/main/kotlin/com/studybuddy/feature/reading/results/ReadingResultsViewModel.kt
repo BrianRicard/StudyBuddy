@@ -3,7 +3,6 @@ package com.studybuddy.feature.reading.results
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.PointSource
 import com.studybuddy.core.domain.model.ReadingResult
@@ -49,6 +48,8 @@ class ReadingResultsViewModel @Inject constructor(
     private val rewardCalculator: RewardCalculator,
     private val awardPointsUseCase: AwardPointsUseCase,
     private val recordSession: RecordSessionUseCase,
+    private val activeProfile: com.studybuddy.core.domain.repository.ActiveProfileProvider =
+        com.studybuddy.core.domain.repository.ActiveProfileProvider.Default,
 ) : ViewModel() {
 
     private val passageId: String = checkNotNull(savedStateHandle["passageId"])
@@ -108,14 +109,15 @@ class ReadingResultsViewModel @Inject constructor(
             )
             readingRepository.saveResult(result)
 
+            val activeId = activeProfile.currentProfileId()
             awardPointsUseCase(
-                profileId = AppConstants.DEFAULT_PROFILE_ID,
+                profileId = activeId,
                 basePoints = rewardResult.totalPoints,
                 streak = 0,
                 source = PointSource.READING,
                 reason = "Reading: ${passage?.title ?: passageId}",
             )
-            recordSession(profileId = AppConstants.DEFAULT_PROFILE_ID, mode = LearningMode.READING)
+            recordSession(profileId = activeId, mode = LearningMode.READING)
 
             _state.update {
                 it.copy(

@@ -3,7 +3,6 @@ package com.studybuddy.feature.conjugation.boss
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.common.constants.PointValues
 import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.PointSource
@@ -103,6 +102,8 @@ class BossViewModel @Inject constructor(
     private val awardPointsUseCase: AwardPointsUseCase,
     private val recordSession: RecordSessionUseCase,
     private val ttsManager: TtsManager,
+    private val activeProfile: com.studybuddy.core.domain.repository.ActiveProfileProvider =
+        com.studybuddy.core.domain.repository.ActiveProfileProvider.Default,
 ) : ViewModel() {
 
     private val stageId: String = checkNotNull(savedStateHandle["stageId"])
@@ -274,17 +275,18 @@ class BossViewModel @Inject constructor(
         if (current.phase != BossPhase.WON || current.isSaving) return
         _state.update { it.copy(isSaving = true) }
         viewModelScope.launch {
+            val activeId = activeProfile.currentProfileId()
             val total = current.totalScoredChecks
             val correct = (total - current.mistakes).coerceAtLeast(0)
             val outcome = conjugationRepository.recordStepResult(
-                profileId = AppConstants.DEFAULT_PROFILE_ID,
+                profileId = activeId,
                 stageId = stageId,
                 step = ConjugationStep.BOSS,
                 correct = correct,
                 total = total,
             )
             awardPointsUseCase(
-                profileId = AppConstants.DEFAULT_PROFILE_ID,
+                profileId = activeId,
                 basePoints = PointValues.CONJUGATION_BOSS_WIN,
                 streak = 0,
                 source = PointSource.CONJUGATION,
@@ -293,7 +295,7 @@ class BossViewModel @Inject constructor(
             // The boss is the last step, so its first completion completes the stage.
             if (outcome.firstCompletion) {
                 awardPointsUseCase(
-                    profileId = AppConstants.DEFAULT_PROFILE_ID,
+                    profileId = activeId,
                     basePoints = PointValues.CONJUGATION_STAGE_COMPLETE,
                     streak = 0,
                     source = PointSource.CONJUGATION,
@@ -301,7 +303,7 @@ class BossViewModel @Inject constructor(
                 )
             }
             // Beating the boss is a Verb Quest session as far as a parent's plan is concerned.
-            recordSession(profileId = AppConstants.DEFAULT_PROFILE_ID, mode = LearningMode.VERB_QUEST)
+            recordSession(profileId = activeId, mode = LearningMode.VERB_QUEST)
             _effects.emit(BossEffect.Completed)
         }
     }

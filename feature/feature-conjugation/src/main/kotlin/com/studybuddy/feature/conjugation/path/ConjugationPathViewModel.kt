@@ -2,19 +2,21 @@ package com.studybuddy.feature.conjugation.path
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.domain.model.conjugation.ConjugationPathStage
 import com.studybuddy.core.domain.model.conjugation.ConjugationStep
 import com.studybuddy.core.domain.model.conjugation.QuestChapter
+import com.studybuddy.core.domain.repository.ActiveProfileProvider
 import com.studybuddy.core.domain.usecase.conjugation.GetConjugationPathUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -41,9 +43,11 @@ sealed interface ConjugationPathEffect {
     data class NavigateToStep(val stageId: String, val step: ConjugationStep) : ConjugationPathEffect
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class ConjugationPathViewModel @Inject constructor(
     getConjugationPath: GetConjugationPathUseCase,
+    activeProfile: ActiveProfileProvider = ActiveProfileProvider.Default,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ConjugationPathState())
@@ -54,20 +58,22 @@ class ConjugationPathViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            getConjugationPath(AppConstants.DEFAULT_PROFILE_ID).collect { stages ->
-                _state.update { current ->
-                    val chapterStages = stages.filter { it.stage.chapter == current.selectedChapter }
-                    val defaultExpanded = chapterStages
-                        .firstOrNull { it.isUnlocked && !it.isCompleted }
-                        ?.stage?.id
-                        ?: chapterStages.firstOrNull()?.stage?.id
-                    current.copy(
-                        stages = stages,
-                        isLoading = false,
-                        expandedStageId = current.expandedStageId ?: defaultExpanded,
-                    )
+            activeProfile.observeActiveProfileId()
+                .flatMapLatest { profileId -> getConjugationPath(profileId) }
+                .collect { stages ->
+                    _state.update { current ->
+                        val chapterStages = stages.filter { it.stage.chapter == current.selectedChapter }
+                        val defaultExpanded = chapterStages
+                            .firstOrNull { it.isUnlocked && !it.isCompleted }
+                            ?.stage?.id
+                            ?: chapterStages.firstOrNull()?.stage?.id
+                        current.copy(
+                            stages = stages,
+                            isLoading = false,
+                            expandedStageId = current.expandedStageId ?: defaultExpanded,
+                        )
+                    }
                 }
-            }
         }
     }
 

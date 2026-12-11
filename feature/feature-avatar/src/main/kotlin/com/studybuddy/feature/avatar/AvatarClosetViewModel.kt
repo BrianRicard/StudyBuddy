@@ -2,11 +2,11 @@ package com.studybuddy.feature.avatar
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.domain.model.AvatarConfig
 import com.studybuddy.core.domain.model.RewardCatalog
 import com.studybuddy.core.domain.model.RewardCategory
 import com.studybuddy.core.domain.model.RewardItem
+import com.studybuddy.core.domain.repository.ActiveProfileProvider
 import com.studybuddy.core.domain.repository.RewardsRepository
 import com.studybuddy.core.domain.usecase.avatar.GetAvatarConfigUseCase
 import com.studybuddy.core.domain.usecase.avatar.PurchaseItemUseCase
@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -69,6 +70,7 @@ sealed interface AvatarClosetEffect {
     data class ShowError(val message: String) : AvatarClosetEffect
 }
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class AvatarClosetViewModel @Inject constructor(
     private val getAvatarConfigUseCase: GetAvatarConfigUseCase,
@@ -76,6 +78,8 @@ class AvatarClosetViewModel @Inject constructor(
     private val purchaseItemUseCase: PurchaseItemUseCase,
     private val getTotalPointsUseCase: GetTotalPointsUseCase,
     private val rewardsRepository: RewardsRepository,
+    private val activeProfile: com.studybuddy.core.domain.repository.ActiveProfileProvider =
+        com.studybuddy.core.domain.repository.ActiveProfileProvider.Default,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(AvatarClosetState())
@@ -83,8 +87,6 @@ class AvatarClosetViewModel @Inject constructor(
 
     private val _effects = MutableSharedFlow<AvatarClosetEffect>()
     val effects: SharedFlow<AvatarClosetEffect> = _effects.asSharedFlow()
-
-    private val profileId = AppConstants.DEFAULT_PROFILE_ID
 
     init {
         observeData()
@@ -117,15 +119,17 @@ class AvatarClosetViewModel @Inject constructor(
      */
     private fun observeData() {
         viewModelScope.launch {
-            combine(
-                getAvatarConfigUseCase(profileId),
-                rewardsRepository.getOwnedRewards(profileId),
-                getTotalPointsUseCase(profileId),
-            ) { config, ownedRewards, balance ->
-                val normalized = normalizeConfig(config ?: AvatarConfig.default())
-                val ownedIds = ownedRewards.map { it.id }.toSet() +
-                    RewardCatalog.starterItemIds
-                Triple(normalized, ownedIds, balance)
+            activeProfile.observeActiveProfileId().flatMapLatest { profileId ->
+                combine(
+                    getAvatarConfigUseCase(profileId),
+                    rewardsRepository.getOwnedRewards(profileId),
+                    getTotalPointsUseCase(profileId),
+                ) { config, ownedRewards, balance ->
+                    val normalized = normalizeConfig(config ?: AvatarConfig.default())
+                    val ownedIds = ownedRewards.map { it.id }.toSet() +
+                        RewardCatalog.starterItemIds
+                    Triple(normalized, ownedIds, balance)
+                }
             }.collect { (config, ownedIds, balance) ->
                 _state.update {
                     it.copy(
@@ -165,7 +169,7 @@ class AvatarClosetViewModel @Inject constructor(
         val updatedConfig = currentConfig.copy(bodyId = bodyId)
         _state.update { it.copy(avatarConfig = updatedConfig) }
         viewModelScope.launch {
-            updateAvatarUseCase(profileId = profileId, config = updatedConfig)
+            updateAvatarUseCase(profileId = activeProfile.currentProfileId(), config = updatedConfig)
         }
     }
 
@@ -187,7 +191,7 @@ class AvatarClosetViewModel @Inject constructor(
         val updatedConfig = applyAccessory(currentConfig, category, itemId)
         _state.update { it.copy(avatarConfig = updatedConfig) }
         viewModelScope.launch {
-            updateAvatarUseCase(profileId = profileId, config = updatedConfig)
+            updateAvatarUseCase(profileId = activeProfile.currentProfileId(), config = updatedConfig)
         }
     }
 
@@ -206,6 +210,7 @@ class AvatarClosetViewModel @Inject constructor(
     private fun confirmPurchase() {
         val item = _state.value.showPurchaseDialog ?: return
         viewModelScope.launch {
+            val profileId = activeProfile.currentProfileId()
             when (val result = purchaseItemUseCase(profileId = profileId, item = item)) {
                 is PurchaseResult.Success -> {
                     _state.update {

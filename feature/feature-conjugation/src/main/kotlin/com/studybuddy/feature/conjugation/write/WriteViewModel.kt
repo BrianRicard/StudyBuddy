@@ -3,7 +3,6 @@ package com.studybuddy.feature.conjugation.write
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.common.constants.PointValues
 import com.studybuddy.core.domain.model.Feedback
 import com.studybuddy.core.domain.model.PointSource
@@ -72,6 +71,8 @@ class WriteViewModel @Inject constructor(
     private val conjugationRepository: ConjugationRepository,
     private val awardPointsUseCase: AwardPointsUseCase,
     private val ttsManager: TtsManager,
+    private val activeProfile: com.studybuddy.core.domain.repository.ActiveProfileProvider =
+        com.studybuddy.core.domain.repository.ActiveProfileProvider.Default,
 ) : ViewModel() {
 
     private val stageId: String = checkNotNull(savedStateHandle["stageId"])
@@ -123,7 +124,7 @@ class WriteViewModel @Inject constructor(
         }
         viewModelScope.launch {
             awardPointsUseCase(
-                profileId = AppConstants.DEFAULT_PROFILE_ID,
+                profileId = activeProfile.currentProfileId(),
                 basePoints = PointValues.CONJUGATION_FORM_WRITTEN,
                 streak = 0,
                 source = PointSource.CONJUGATION,
@@ -163,8 +164,9 @@ class WriteViewModel @Inject constructor(
         if (current.isSaving) return
         _state.update { it.copy(isSaving = true) }
         viewModelScope.launch {
+            val activeId = activeProfile.currentProfileId()
             conjugationRepository.recordStepResult(
-                profileId = AppConstants.DEFAULT_PROFILE_ID,
+                profileId = activeId,
                 stageId = stageId,
                 step = ConjugationStep.WRITE,
                 correct = current.firstTryCorrect,
@@ -172,7 +174,7 @@ class WriteViewModel @Inject constructor(
             )
             if (current.firstTryCorrect == current.total) {
                 awardPointsUseCase(
-                    profileId = AppConstants.DEFAULT_PROFILE_ID,
+                    profileId = activeId,
                     basePoints = PointValues.CONJUGATION_PERFECT_BONUS,
                     streak = 0,
                     source = PointSource.CONJUGATION,

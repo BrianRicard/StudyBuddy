@@ -144,6 +144,16 @@ private fun SettingsContent(
                     .padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
+                // -- Child Profiles (Multi-Profile Switcher) --
+                item {
+                    ChildProfilesCard(
+                        activeName = state.profileName,
+                        profileCount = state.profiles.size,
+                        onOpenSwitcher = { onIntent(SettingsIntent.OpenProfileSwitcher) },
+                        modifier = Modifier.animateItemAppearance(0),
+                    )
+                }
+
                 // -- General Section --
                 item {
                     SectionHeader(
@@ -363,6 +373,72 @@ private fun SettingsContent(
             },
             onDismiss = { onIntent(SettingsIntent.DismissAddGoalDialog) },
         )
+    }
+
+    if (state.showProfileSwitcher) {
+        com.studybuddy.core.ui.components.ProfileSwitcherDialog(
+            profiles = state.profiles,
+            onSelectProfile = { onIntent(SettingsIntent.SwitchProfile(it)) },
+            onCreateProfile = { name, bodyId ->
+                onIntent(SettingsIntent.CreateChildProfile(name, bodyId))
+            },
+            onDeleteProfile = if (state.showParentZone) {
+                { onIntent(SettingsIntent.DeleteChildProfile(it)) }
+            } else {
+                null
+            },
+            onDismiss = { onIntent(SettingsIntent.DismissProfileSwitcher) },
+        )
+    }
+}
+
+@Composable
+private fun ChildProfilesCard(
+    activeName: String,
+    profileCount: Int,
+    onOpenSwitcher: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    androidx.compose.material3.Surface(
+        onClick = onOpenSwitcher,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp, bottom = 4.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = if (activeName.isNotBlank()) {
+                        "${stringResource(CoreUiR.string.profiles_section_title)} • $activeName"
+                    } else {
+                        stringResource(CoreUiR.string.profiles_section_title)
+                    },
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = if (profileCount > 1) {
+                        "${stringResource(CoreUiR.string.profiles_section_subtitle)} ($profileCount)"
+                    } else {
+                        stringResource(CoreUiR.string.profiles_section_subtitle)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            androidx.compose.material3.FilledTonalButton(onClick = onOpenSwitcher) {
+                Text(stringResource(CoreUiR.string.profiles_manage_button))
+            }
+        }
     }
 }
 

@@ -3,7 +3,6 @@ package com.studybuddy.feature.math.tables.drill
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.common.constants.PointValues
 import com.studybuddy.core.domain.model.PointSource
 import com.studybuddy.core.domain.model.mathfacts.FactDrillStyle
@@ -132,6 +131,8 @@ class TablesDrillViewModel @Inject constructor(
     private val reviewRepository: MathFactsReviewRepository,
     private val awardPointsUseCase: AwardPointsUseCase,
     private val ttsManager: TtsManager,
+    private val activeProfile: com.studybuddy.core.domain.repository.ActiveProfileProvider =
+        com.studybuddy.core.domain.repository.ActiveProfileProvider.Default,
 ) : ViewModel() {
 
     // The route is a public nav destination, so a bad argument must surface as
@@ -190,7 +191,7 @@ class TablesDrillViewModel @Inject constructor(
             val cards = runCatching {
                 buildSession(
                     mode = drillMode,
-                    profileId = AppConstants.DEFAULT_PROFILE_ID,
+                    profileId = activeProfile.currentProfileId(),
                     now = Clock.System.now(),
                     table = table,
                 )
@@ -328,8 +329,9 @@ class TablesDrillViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
+            val activeId = activeProfile.currentProfileId()
             val outcome = reviewRepository.recordAnswer(
-                profileId = AppConstants.DEFAULT_PROFILE_ID,
+                profileId = activeId,
                 table = card.fact.table,
                 multiplicand = card.fact.multiplicand,
                 correct = firstTry,
@@ -349,7 +351,7 @@ class TablesDrillViewModel @Inject constructor(
             }
             val promptLabel = if (isDivision) card.fact.divisionPrompt else card.fact.prompt
             awardPointsUseCase(
-                profileId = AppConstants.DEFAULT_PROFILE_ID,
+                profileId = activeId,
                 basePoints = points,
                 streak = 0,
                 source = PointSource.MATH,
@@ -388,7 +390,7 @@ class TablesDrillViewModel @Inject constructor(
         }
         viewModelScope.launch {
             awardPointsUseCase(
-                profileId = AppConstants.DEFAULT_PROFILE_ID,
+                profileId = activeProfile.currentProfileId(),
                 basePoints = PointValues.MATH_FACTS_SESSION_COMPLETE,
                 streak = 0,
                 source = PointSource.MATH,

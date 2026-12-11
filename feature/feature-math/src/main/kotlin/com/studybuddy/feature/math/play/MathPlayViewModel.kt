@@ -3,7 +3,6 @@ package com.studybuddy.feature.math.play
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.domain.model.Difficulty
 import com.studybuddy.core.domain.model.Feedback
 import com.studybuddy.core.domain.model.LearningMode
@@ -78,13 +77,14 @@ class MathPlayViewModel @Inject constructor(
     private val recordSession: RecordSessionUseCase,
     private val rewardCalculator: RewardCalculator,
     savedStateHandle: SavedStateHandle,
+    private val activeProfile: com.studybuddy.core.domain.repository.ActiveProfileProvider =
+        com.studybuddy.core.domain.repository.ActiveProfileProvider.Default,
 ) : ViewModel() {
 
     private val operators: Set<Operator>
     private val numberRange: IntRange
     private val difficulty: Difficulty
     private val timerMs: Long
-    private val profileId: String = AppConstants.DEFAULT_PROFILE_ID
 
     private val _state = MutableStateFlow(MathPlayState())
     val state: StateFlow<MathPlayState> = _state.asStateFlow()
@@ -319,9 +319,10 @@ class MathPlayViewModel @Inject constructor(
                     ),
                 )
 
+                val activeId = activeProfile.currentProfileId()
                 val session = MathSession(
                     id = UUID.randomUUID().toString(),
-                    profileId = profileId,
+                    profileId = activeId,
                     operators = operators,
                     numberRange = numberRange,
                     totalProblems = totalProblems,
@@ -334,13 +335,13 @@ class MathPlayViewModel @Inject constructor(
                 saveMathSession(session)
 
                 val awarded = awardPoints(
-                    profileId = profileId,
+                    profileId = activeId,
                     basePoints = reward.totalPoints,
                     streak = 0,
                     source = PointSource.MATH,
                     reason = "Math session: $correctCount/$totalProblems correct",
                 )
-                recordSession(profileId = profileId, mode = LearningMode.SPEED_MATH)
+                recordSession(profileId = activeId, mode = LearningMode.SPEED_MATH)
 
                 _state.update {
                     it.copy(

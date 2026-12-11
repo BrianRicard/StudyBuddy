@@ -49,6 +49,7 @@ class DataStoreSettingsRepository @Inject constructor(@ApplicationContext privat
         val LAST_FREEZE_USED_DATE = stringPreferencesKey("last_freeze_used_date")
         val WEEKLY_CHEST_CLAIMED_WEEK = stringPreferencesKey("weekly_chest_claimed_week")
         val PARENT_GOALS_JSON = stringPreferencesKey("parent_goals_json")
+        val ACTIVE_PROFILE_ID = stringPreferencesKey("active_profile_id")
     }
 
     override fun getAppLocale(): Flow<String> = context.dataStore.data.map { it[Keys.APP_LOCALE] ?: "en" }
@@ -232,6 +233,13 @@ class DataStoreSettingsRepository @Inject constructor(@ApplicationContext privat
 
     override suspend fun setParentGoalsJson(json: String) {
         context.dataStore.edit { it[Keys.PARENT_GOALS_JSON] = json }
+    }
+
+    override fun getActiveProfileId(): Flow<String> =
+        context.dataStore.data.map { it[Keys.ACTIVE_PROFILE_ID] ?: AppConstants.DEFAULT_PROFILE_ID }
+
+    override suspend fun setActiveProfileId(profileId: String) {
+        context.dataStore.edit { it[Keys.ACTIVE_PROFILE_ID] = profileId }
     }
 
     override suspend fun clearAll() {

@@ -1073,4 +1073,28 @@
     <string name="money_tap_to_remove">Tippe eine Münze auf dem Tablett zum Entfernen</string>
     <string name="money_clear_tray">Leeren</string>
     <string name="money_coin_bank">Münzen antippen</string>
+
+    <!-- Multi-Profile Sibling Switcher -->
+    <string name="profiles_switcher_title">Wer lernt heute?</string>
+    <string name="profiles_switch_chip_cd">Kinderprofil wechseln</string>
+    <string name="profiles_active_badge">Aktiv</string>
+    <string name="profiles_add_child">Kind hinzufügen</string>
+    <string name="profiles_name_label">Name des Kindes</string>
+    <string name="profiles_name_hint">z. B. Emma oder Lucas</string>
+    <string name="profiles_pick_buddy">Start-Freund wählen</string>
+    <string name="profiles_create_action">Erstellen &amp; wechseln</string>
+    <string name="profiles_delete_cd">Profil löschen</string>
+    <string name="profiles_section_title">Kinderprofile</string>
+    <string name="profiles_section_subtitle">Wechsle oder füge Geschwister hinzu — jedes Kind hat eigene Sterne, Avatare &amp; Fortschritte</string>
+    <string name="profiles_manage_button">Wechseln / Neu</string>
+
+    <!-- Actionable Parent Weak-Spot Insights -->
+    <string name="weak_spots_title">Übungsschwerpunkte (Eltern)</string>
+    <string name="weak_spots_subtitle">Kürzlich schwierige Themen — mit einem Tipp zum Tagesplan hinzufügen</string>
+    <string name="weak_spots_empty">Alles bisher Geübte klappt super! Weiter so.</string>
+    <string name="weak_spots_cat_math">Einmaleins wiederholen</string>
+    <string name="weak_spots_cat_dictee">Knifflige Diktatwörter</string>
+    <string name="weak_spots_cat_verbs">Französische Verben üben</string>
+    <string name="weak_spots_add_to_plan">+ Tagesplan</string>
+    <string name="weak_spots_in_plan">Im Tagesplan ✓</string>
 </resources>

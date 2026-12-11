@@ -2,8 +2,8 @@ package com.studybuddy.feature.dictee.list
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.domain.model.DicteeList
+import com.studybuddy.core.domain.repository.ActiveProfileProvider
 import com.studybuddy.core.domain.repository.DicteeRepository
 import com.studybuddy.core.domain.repository.SettingsRepository
 import com.studybuddy.core.domain.usecase.dictee.GetDicteeListsUseCase
@@ -12,6 +12,7 @@ import com.studybuddy.core.ui.R as CoreUiR
 import com.studybuddy.core.ui.navigation.StudyBuddyRoutes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -19,15 +20,18 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class DicteeListViewModel @Inject constructor(
     private val getDicteeListsUseCase: GetDicteeListsUseCase,
     private val getDicteeWordGardenUseCase: GetDicteeWordGardenUseCase,
     private val dicteeRepository: DicteeRepository,
     private val settingsRepository: SettingsRepository,
+    private val activeProfile: ActiveProfileProvider = ActiveProfileProvider.Default,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(DicteeListState())
@@ -35,8 +39,6 @@ class DicteeListViewModel @Inject constructor(
 
     private val _effects = MutableSharedFlow<DicteeListEffect>()
     val effects: SharedFlow<DicteeListEffect> = _effects.asSharedFlow()
-
-    private val profileId = AppConstants.DEFAULT_PROFILE_ID
 
     init {
         onIntent(DicteeListIntent.LoadLists)
@@ -88,15 +90,17 @@ class DicteeListViewModel @Inject constructor(
 
     private fun observeWordGarden() {
         viewModelScope.launch {
-            getDicteeWordGardenUseCase(profileId).collect { summary ->
-                _state.update {
-                    it.copy(
-                        wordGardenDueCount = summary.dueCount,
-                        wordGardenTrackedCount = summary.trackedCount,
-                        wordGardenBloomingCount = summary.bloomingCount,
-                    )
+            activeProfile.observeActiveProfileId()
+                .flatMapLatest { id -> getDicteeWordGardenUseCase(id) }
+                .collect { summary ->
+                    _state.update {
+                        it.copy(
+                            wordGardenDueCount = summary.dueCount,
+                            wordGardenTrackedCount = summary.trackedCount,
+                            wordGardenBloomingCount = summary.bloomingCount,
+                        )
+                    }
                 }
-            }
         }
     }
 
@@ -129,21 +133,25 @@ class DicteeListViewModel @Inject constructor(
 
     private fun loadLists() {
         viewModelScope.launch {
-            seedDefaultListsIfNeeded()
-            getDicteeListsUseCase(profileId).collect { lists ->
-                val items = lists.map { list ->
-                    val words = dicteeRepository.getWordsForList(list.id).first()
-                    DicteeListItem(
-                        list = list,
-                        wordPreview = words.take(WORD_PREVIEW_COUNT).map { it.word },
-                    )
+            activeProfile.observeActiveProfileId()
+                .flatMapLatest { id ->
+                    seedDefaultListsIfNeeded(id)
+                    getDicteeListsUseCase(id)
                 }
-                _state.update { it.copy(items = items, isLoading = false) }
-            }
+                .collect { lists ->
+                    val items = lists.map { list ->
+                        val words = dicteeRepository.getWordsForList(list.id).first()
+                        DicteeListItem(
+                            list = list,
+                            wordPreview = words.take(WORD_PREVIEW_COUNT).map { it.word },
+                        )
+                    }
+                    _state.update { it.copy(items = items, isLoading = false) }
+                }
         }
     }
 
-    private suspend fun seedDefaultListsIfNeeded() {
+    private suspend fun seedDefaultListsIfNeeded(profileId: String) {
         val seeded = settingsRepository.isDicteeSeeded().first()
         if (!seeded) {
             dicteeRepository.seedDefaultLists(profileId)

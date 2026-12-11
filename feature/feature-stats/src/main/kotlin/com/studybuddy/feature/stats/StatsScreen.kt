@@ -79,7 +79,11 @@ fun StatsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    StatsContent(state = state, onNavigateBack = onNavigateBack)
+    StatsContent(
+        state = state,
+        onAddWeakSpotToPlan = viewModel::addWeakSpotToTodayPlan,
+        onNavigateBack = onNavigateBack,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -87,6 +91,7 @@ fun StatsScreen(
 internal fun StatsContent(
     state: StatsState,
     modifier: Modifier = Modifier,
+    onAddWeakSpotToPlan: (com.studybuddy.core.domain.model.LearningMode) -> Unit = {},
     onNavigateBack: () -> Unit = {},
 ) {
     Scaffold(
@@ -135,6 +140,16 @@ internal fun StatsContent(
                     SummaryRow(
                         state = state,
                         modifier = Modifier.animateItemAppearance(0),
+                    )
+                }
+
+                // 1b. Actionable Weak-Spot Insights (Parent Digest)
+                item {
+                    WeakSpotsSection(
+                        weakSpots = state.weakSpots,
+                        plannedModesToday = state.plannedModesToday,
+                        onAddToPlan = onAddWeakSpotToPlan,
+                        modifier = Modifier.animateItemAppearance(1),
                     )
                 }
 
@@ -1052,3 +1067,120 @@ private fun WeeklyChartPreview() {
 }
 
 // endregion
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun WeakSpotsSection(
+    weakSpots: List<com.studybuddy.core.domain.model.WeakSpotInsight>,
+    plannedModesToday: Set<com.studybuddy.core.domain.model.LearningMode>,
+    onAddToPlan: (com.studybuddy.core.domain.model.LearningMode) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    StudyBuddyCard(modifier = modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = stringResource(CoreUiR.string.weak_spots_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = stringResource(CoreUiR.string.weak_spots_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            if (weakSpots.isEmpty()) {
+                Text(
+                    text = stringResource(CoreUiR.string.weak_spots_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = CorrectGreen,
+                    fontWeight = FontWeight.Medium,
+                )
+            } else {
+                weakSpots.forEach { insight ->
+                    val inPlan = insight.targetMode in plannedModesToday
+                    val titleRes = when (insight.category) {
+                        com.studybuddy.core.domain.model.WeakSpotCategory.MATH_TABLES ->
+                            CoreUiR.string.weak_spots_cat_math
+                        com.studybuddy.core.domain.model.WeakSpotCategory.DICTEE_WORDS ->
+                            CoreUiR.string.weak_spots_cat_dictee
+                        com.studybuddy.core.domain.model.WeakSpotCategory.FRENCH_VERBS ->
+                            CoreUiR.string.weak_spots_cat_verbs
+                    }
+                    val emoji = when (insight.category) {
+                        com.studybuddy.core.domain.model.WeakSpotCategory.MATH_TABLES -> "🧮"
+                        com.studybuddy.core.domain.model.WeakSpotCategory.DICTEE_WORDS -> "✏️"
+                        com.studybuddy.core.domain.model.WeakSpotCategory.FRENCH_VERBS -> "📘"
+                    }
+
+                    androidx.compose.material3.Surface(
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    text = "$emoji ${stringResource(titleRes)}",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                androidx.compose.material3.FilledTonalButton(
+                                    onClick = { onAddToPlan(insight.targetMode) },
+                                ) {
+                                    Text(
+                                        text = stringResource(
+                                            if (inPlan) {
+                                                CoreUiR.string.weak_spots_in_plan
+                                            } else {
+                                                CoreUiR.string.weak_spots_add_to_plan
+                                            },
+                                        ),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                            }
+                            androidx.compose.foundation.layout.FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                insight.focusItems.forEach { item ->
+                                    androidx.compose.material3.Surface(
+                                        shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                                        color = MaterialTheme.colorScheme.secondaryContainer,
+                                    ) {
+                                        Text(
+                                            text = item,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
