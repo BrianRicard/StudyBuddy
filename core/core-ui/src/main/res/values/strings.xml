@@ -1216,4 +1216,9 @@
     <string name="widget_description">Shows your active StudyBuddy streak, stars, and due garden cards.</string>
     <string name="widget_due_cards">🌱 %1$d garden cards ready</string>
     <string name="widget_all_caught_up">✨ All gardens watered!</string>
+
+    <!-- Family Backup Share & Transfer -->
+    <string name="settings_family_transfer">Family Backup &amp; Transfer</string>
+    <string name="backup_share_family_btn">Share Family Backup (Quick Share / Drive)</string>
+    <string name="backup_share_chooser_title">Share StudyBuddy Family Backup</string>
 </resources>

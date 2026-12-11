@@ -356,4 +356,36 @@ class BackupExportViewModelTest {
 
         assertEquals(AutoBackupFrequency.DAILY, viewModel.state.value.autoBackupFrequency)
     }
+
+    @Test
+    fun `share family backup writes cache file, persists timestamp, and emits ShareBackupFile`() = runTest {
+        val tempCacheDir = java.nio.file.Files.createTempDirectory("sb_backup_test").toFile()
+        try {
+            every { context.cacheDir } returns tempCacheDir
+            coEvery { createBackupUseCase() } returns """{"version":4,"profiles":[]}"""
+            val viewModel = createViewModel().also {
+                it.fileUriResolver = { mockUri }
+            }
+
+            viewModel.effects.test {
+                viewModel.onIntent(BackupExportIntent.ShareFamilyBackup)
+                advanceUntilIdle()
+
+                val effect = awaitItem()
+                assertTrue(effect is BackupExportEffect.ShareBackupFile)
+                val share = effect as BackupExportEffect.ShareBackupFile
+                assertEquals(mockUri, share.fileUri)
+                assertTrue(share.fileName.startsWith("studybuddy-family-backup-"))
+                assertTrue(share.fileName.endsWith(".json"))
+
+                val writtenFile = java.io.File(java.io.File(tempCacheDir, "exports"), share.fileName)
+                assertTrue(writtenFile.exists())
+                assertEquals("""{"version":4,"profiles":[]}""", writtenFile.readText())
+                assertNotNull(viewModel.state.value.lastBackupDate)
+                coVerify { settingsRepository.setLastBackupTimestamp(any()) }
+            }
+        } finally {
+            tempCacheDir.deleteRecursively()
+        }
+    }
 }

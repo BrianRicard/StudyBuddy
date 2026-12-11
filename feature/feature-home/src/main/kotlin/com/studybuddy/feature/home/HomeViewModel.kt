@@ -346,6 +346,7 @@ class HomeViewModel @Inject constructor(
                         settingsRepository.getParentGoalsJson(),
                     ) { events, freezeCount, lastFreezeDate, claimedWeek, goalsJson ->
                         EngagementSnapshot(
+                            profileId = profile.id,
                             events = events,
                             freezeCount = freezeCount,
                             lastFreezeDate = lastFreezeDate,
@@ -369,8 +370,9 @@ class HomeViewModel @Inject constructor(
                     )
                     val consumeDate = streakOutcome.newlyConsumedFreezeDate
                     var effectiveFreezes = snap.freezeCount
-                    if (consumeDate != null && lastAutoFrozenDate != consumeDate) {
-                        lastAutoFrozenDate = consumeDate
+                    val freezeGuardKey = consumeDate?.let { "${snap.profileId}:$it" }
+                    if (consumeDate != null && lastAutoFrozenDate != freezeGuardKey) {
+                        lastAutoFrozenDate = freezeGuardKey
                         effectiveFreezes = (snap.freezeCount - 1).coerceAtLeast(0)
                         settingsRepository.setLastFreezeUsedDate(consumeDate)
                         settingsRepository.setStreakFreezeCount(effectiveFreezes)
@@ -605,6 +607,7 @@ class HomeViewModel @Inject constructor(
 }
 
 private data class EngagementSnapshot(
+    val profileId: String,
     val events: List<PointEvent>,
     val freezeCount: Int,
     val lastFreezeDate: String?,

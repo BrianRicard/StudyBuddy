@@ -299,9 +299,9 @@ private fun SettingsContent(
                         )
                     }
                     item {
-                        DisabledSettingRow(
-                            label = stringResource(CoreUiR.string.settings_cloud_sync),
-                            subtitle = stringResource(CoreUiR.string.settings_coming_soon),
+                        NavigationSettingRow(
+                            label = stringResource(CoreUiR.string.settings_family_transfer),
+                            onClick = { onIntent(SettingsIntent.NavigateToBackup) },
                             modifier = Modifier.animateItemAppearance(11),
                         )
                     }
@@ -922,34 +922,6 @@ private fun NavigationSettingRow(
             contentDescription = "Navigate to $label",
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-    }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-}
-
-@Composable
-private fun DisabledSettingRow(
-    label: String,
-    subtitle: String,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-            )
-        }
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }

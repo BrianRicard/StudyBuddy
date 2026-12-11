@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.common.constants.PointValues
+import com.studybuddy.core.domain.model.StreakAndChestEngine
 import com.studybuddy.core.domain.repository.SettingsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -19,104 +20,164 @@ import kotlinx.coroutines.flow.map
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
+/**
+ * DataStore-backed [SettingsRepository].
+ *
+ * Device-wide / parent-level preferences (locale, parent PIN, Whisper model, auto-backup,
+ * daily reminder, onboarding status) are stored globally.
+ *
+ * Child-specific preferences (theme, celebration effect, sound, daily goal, accent strictness,
+ * Streak Freezes, Weekly Chest, Parent Savings Goals, and Dyslexia/Dysgraphia accessibility
+ * settings) are scoped per active child profile ID so siblings sharing a tablet keep fully
+ * independent settings. Existing single-profile users on [AppConstants.DEFAULT_PROFILE_ID]
+ * automatically fall back to legacy unscoped keys with zero data loss.
+ */
 @Singleton
-class DataStoreSettingsRepository @Inject constructor(@ApplicationContext private val context: Context) :
-    SettingsRepository {
+class DataStoreSettingsRepository internal constructor(
+    private val dataStore: DataStore<Preferences>,
+) : SettingsRepository {
+
+    @Inject
+    constructor(@ApplicationContext context: Context) : this(context.dataStore)
 
     private object Keys {
+        // Global / parent-level keys
         val APP_LOCALE = stringPreferencesKey("app_locale")
+        val ONBOARDING_COMPLETE = booleanPreferencesKey("onboarding_complete")
+        val PARENT_PIN_HASH = intPreferencesKey("parent_pin_hash")
+        val DICTEE_SEEDED = booleanPreferencesKey("dictee_seeded")
+        val WHISPER_MODEL = stringPreferencesKey("whisper_model")
+        val PLAN_COMPLETION_BONUS = intPreferencesKey("plan_completion_bonus")
+        val LAST_BACKUP_TIMESTAMP = stringPreferencesKey("last_backup_timestamp")
+        val AUTO_BACKUP_ENABLED = booleanPreferencesKey("auto_backup_enabled")
+        val AUTO_BACKUP_FREQUENCY = stringPreferencesKey("auto_backup_frequency")
+        val ACTIVE_PROFILE_ID = stringPreferencesKey("active_profile_id")
+        val DAILY_REMINDER_ENABLED = booleanPreferencesKey("daily_reminder_enabled")
+        val DAILY_REMINDER_HOUR = intPreferencesKey("daily_reminder_hour")
+        val DAILY_REMINDER_MINUTE = intPreferencesKey("daily_reminder_minute")
+
+        // Legacy unscoped keys (read as fallback only for DEFAULT_PROFILE_ID)
         val ACCENT_STRICT = booleanPreferencesKey("accent_strict")
         val SOUND_ENABLED = booleanPreferencesKey("sound_enabled")
         val DAILY_GOAL = intPreferencesKey("daily_goal")
         val SELECTED_THEME = stringPreferencesKey("selected_theme")
         val SELECTED_EFFECT = stringPreferencesKey("selected_effect")
         val SELECTED_SOUND = stringPreferencesKey("selected_sound")
-        val ONBOARDING_COMPLETE = booleanPreferencesKey("onboarding_complete")
-        val PARENT_PIN_HASH = intPreferencesKey("parent_pin_hash")
-        val DICTEE_SEEDED = booleanPreferencesKey("dictee_seeded")
-        val WHISPER_MODEL = stringPreferencesKey("whisper_model")
-        val PLAN_COMPLETION_BONUS = intPreferencesKey("plan_completion_bonus")
         val DYSLEXIA_MODE = booleanPreferencesKey("dyslexia_mode")
         val READING_OVERLAY_TINT = stringPreferencesKey("reading_overlay_tint")
         val READING_RULER = booleanPreferencesKey("reading_ruler")
         val SYLLABLE_HIGHLIGHT = booleanPreferencesKey("syllable_highlight")
         val SLOW_READ_ALOUD = booleanPreferencesKey("slow_read_aloud")
         val DYSGRAPHIA_MODE = booleanPreferencesKey("dysgraphia_mode")
-        val LAST_BACKUP_TIMESTAMP = stringPreferencesKey("last_backup_timestamp")
-        val AUTO_BACKUP_ENABLED = booleanPreferencesKey("auto_backup_enabled")
-        val AUTO_BACKUP_FREQUENCY = stringPreferencesKey("auto_backup_frequency")
         val STREAK_FREEZE_COUNT = intPreferencesKey("streak_freeze_count")
         val LAST_FREEZE_USED_DATE = stringPreferencesKey("last_freeze_used_date")
         val WEEKLY_CHEST_CLAIMED_WEEK = stringPreferencesKey("weekly_chest_claimed_week")
         val PARENT_GOALS_JSON = stringPreferencesKey("parent_goals_json")
-        val ACTIVE_PROFILE_ID = stringPreferencesKey("active_profile_id")
     }
 
-    override fun getAppLocale(): Flow<String> = context.dataStore.data.map { it[Keys.APP_LOCALE] ?: "en" }
+    private fun activeId(prefs: Preferences): String = prefs[Keys.ACTIVE_PROFILE_ID] ?: AppConstants.DEFAULT_PROFILE_ID
+
+    private fun scopedStringKey(
+        profileId: String,
+        name: String,
+    ) = stringPreferencesKey("profile_${profileId}_$name")
+
+    private fun scopedBoolKey(
+        profileId: String,
+        name: String,
+    ) = booleanPreferencesKey("profile_${profileId}_$name")
+
+    private fun scopedIntKey(
+        profileId: String,
+        name: String,
+    ) = intPreferencesKey("profile_${profileId}_$name")
+
+    private fun readScopedString(
+        prefs: Preferences,
+        profileId: String,
+        name: String,
+        legacyKey: Preferences.Key<String>,
+        default: String,
+    ): String {
+        val scoped = prefs[scopedStringKey(profileId, name)]
+        if (scoped != null) return scoped
+        return if (profileId == AppConstants.DEFAULT_PROFILE_ID) {
+            prefs[legacyKey] ?: default
+        } else {
+            default
+        }
+    }
+
+    private fun readScopedNullableString(
+        prefs: Preferences,
+        profileId: String,
+        name: String,
+        legacyKey: Preferences.Key<String>,
+    ): String? {
+        val key = scopedStringKey(profileId, name)
+        if (prefs.contains(key)) return prefs[key]
+        return if (profileId == AppConstants.DEFAULT_PROFILE_ID) prefs[legacyKey] else null
+    }
+
+    private fun readScopedBool(
+        prefs: Preferences,
+        profileId: String,
+        name: String,
+        legacyKey: Preferences.Key<Boolean>,
+        default: Boolean,
+    ): Boolean {
+        val scoped = prefs[scopedBoolKey(profileId, name)]
+        if (scoped != null) return scoped
+        return if (profileId == AppConstants.DEFAULT_PROFILE_ID) {
+            prefs[legacyKey] ?: default
+        } else {
+            default
+        }
+    }
+
+    private fun readScopedInt(
+        prefs: Preferences,
+        profileId: String,
+        name: String,
+        legacyKey: Preferences.Key<Int>,
+        default: Int,
+    ): Int {
+        val scoped = prefs[scopedIntKey(profileId, name)]
+        if (scoped != null) return scoped
+        return if (profileId == AppConstants.DEFAULT_PROFILE_ID) {
+            prefs[legacyKey] ?: default
+        } else {
+            default
+        }
+    }
+
+    // region Global settings
+
+    override fun getAppLocale(): Flow<String> = dataStore.data.map { it[Keys.APP_LOCALE] ?: "en" }
 
     override suspend fun setAppLocale(locale: String) {
-        context.dataStore.edit { it[Keys.APP_LOCALE] = locale }
-    }
-
-    override fun isAccentStrict(): Flow<Boolean> = context.dataStore.data.map { it[Keys.ACCENT_STRICT] ?: false }
-
-    override suspend fun setAccentStrict(strict: Boolean) {
-        context.dataStore.edit { it[Keys.ACCENT_STRICT] = strict }
-    }
-
-    override fun isSoundEnabled(): Flow<Boolean> = context.dataStore.data.map { it[Keys.SOUND_ENABLED] ?: true }
-
-    override suspend fun setSoundEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[Keys.SOUND_ENABLED] = enabled }
-    }
-
-    override fun getDailyGoal(): Flow<Int> =
-        context.dataStore.data.map { it[Keys.DAILY_GOAL] ?: AppConstants.DEFAULT_DAILY_GOAL }
-
-    override suspend fun setDailyGoal(goal: Int) {
-        context.dataStore.edit { it[Keys.DAILY_GOAL] = goal }
+        dataStore.edit { it[Keys.APP_LOCALE] = locale }
     }
 
     override fun getPlanCompletionBonus(): Flow<Int> =
-        context.dataStore.data.map { it[Keys.PLAN_COMPLETION_BONUS] ?: PointValues.DEFAULT_PLAN_COMPLETION_BONUS }
+        dataStore.data.map { it[Keys.PLAN_COMPLETION_BONUS] ?: PointValues.DEFAULT_PLAN_COMPLETION_BONUS }
 
     override suspend fun setPlanCompletionBonus(points: Int) {
-        context.dataStore.edit {
+        dataStore.edit {
             it[Keys.PLAN_COMPLETION_BONUS] = points.coerceIn(0, PointValues.MAX_PLAN_COMPLETION_BONUS)
         }
     }
 
-    override fun getSelectedTheme(): Flow<String> = context.dataStore.data.map { it[Keys.SELECTED_THEME] ?: "sunset" }
-
-    override suspend fun setSelectedTheme(themeId: String) {
-        context.dataStore.edit { it[Keys.SELECTED_THEME] = themeId }
-    }
-
-    override fun getSelectedEffect(): Flow<String> =
-        context.dataStore.data.map { it[Keys.SELECTED_EFFECT] ?: "effect_confetti" }
-
-    override suspend fun setSelectedEffect(effectId: String) {
-        context.dataStore.edit { it[Keys.SELECTED_EFFECT] = effectId }
-    }
-
-    override fun getSelectedSound(): Flow<String> =
-        context.dataStore.data.map { it[Keys.SELECTED_SOUND] ?: "sound_chime" }
-
-    override suspend fun setSelectedSound(soundId: String) {
-        context.dataStore.edit { it[Keys.SELECTED_SOUND] = soundId }
-    }
-
-    override fun isOnboardingComplete(): Flow<Boolean> =
-        context.dataStore.data.map { it[Keys.ONBOARDING_COMPLETE] ?: false }
+    override fun isOnboardingComplete(): Flow<Boolean> = dataStore.data.map { it[Keys.ONBOARDING_COMPLETE] ?: false }
 
     override suspend fun setOnboardingComplete(complete: Boolean) {
-        context.dataStore.edit { it[Keys.ONBOARDING_COMPLETE] = complete }
+        dataStore.edit { it[Keys.ONBOARDING_COMPLETE] = complete }
     }
 
-    override fun getParentPinHash(): Flow<Int?> = context.dataStore.data.map { it[Keys.PARENT_PIN_HASH] }
+    override fun getParentPinHash(): Flow<Int?> = dataStore.data.map { it[Keys.PARENT_PIN_HASH] }
 
     override suspend fun setParentPinHash(hash: Int?) {
-        context.dataStore.edit {
+        dataStore.edit {
             if (hash != null) {
                 it[Keys.PARENT_PIN_HASH] = hash
             } else {
@@ -125,126 +186,224 @@ class DataStoreSettingsRepository @Inject constructor(@ApplicationContext privat
         }
     }
 
-    override fun isDicteeSeeded(): Flow<Boolean> = context.dataStore.data.map { it[Keys.DICTEE_SEEDED] ?: false }
+    override fun isDicteeSeeded(): Flow<Boolean> = dataStore.data.map { it[Keys.DICTEE_SEEDED] ?: false }
 
     override suspend fun setDicteeSeeded(seeded: Boolean) {
-        context.dataStore.edit { it[Keys.DICTEE_SEEDED] = seeded }
+        dataStore.edit { it[Keys.DICTEE_SEEDED] = seeded }
     }
 
-    override fun getWhisperModel(): Flow<String> = context.dataStore.data.map { it[Keys.WHISPER_MODEL] ?: "" }
+    override fun getWhisperModel(): Flow<String> = dataStore.data.map { it[Keys.WHISPER_MODEL] ?: "" }
 
     override suspend fun setWhisperModel(modelFileName: String) {
-        context.dataStore.edit { it[Keys.WHISPER_MODEL] = modelFileName }
+        dataStore.edit { it[Keys.WHISPER_MODEL] = modelFileName }
     }
 
-    override fun isDyslexiaModeEnabled(): Flow<Boolean> = context.dataStore.data.map { it[Keys.DYSLEXIA_MODE] ?: false }
-
-    override suspend fun setDyslexiaModeEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[Keys.DYSLEXIA_MODE] = enabled }
-    }
-
-    override fun getReadingOverlayTint(): Flow<String> =
-        context.dataStore.data.map { it[Keys.READING_OVERLAY_TINT] ?: "none" }
-
-    override suspend fun setReadingOverlayTint(tintId: String) {
-        context.dataStore.edit { it[Keys.READING_OVERLAY_TINT] = tintId }
-    }
-
-    override fun isReadingRulerEnabled(): Flow<Boolean> = context.dataStore.data.map { it[Keys.READING_RULER] ?: false }
-
-    override suspend fun setReadingRulerEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[Keys.READING_RULER] = enabled }
-    }
-
-    override fun isSyllableHighlightEnabled(): Flow<Boolean> =
-        context.dataStore.data.map { it[Keys.SYLLABLE_HIGHLIGHT] ?: false }
-
-    override suspend fun setSyllableHighlightEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[Keys.SYLLABLE_HIGHLIGHT] = enabled }
-    }
-
-    override fun isSlowReadAloudEnabled(): Flow<Boolean> =
-        context.dataStore.data.map { it[Keys.SLOW_READ_ALOUD] ?: false }
-
-    override suspend fun setSlowReadAloudEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[Keys.SLOW_READ_ALOUD] = enabled }
-    }
-
-    override fun isDysgraphiaModeEnabled(): Flow<Boolean> =
-        context.dataStore.data.map { it[Keys.DYSGRAPHIA_MODE] ?: false }
-
-    override suspend fun setDysgraphiaModeEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[Keys.DYSGRAPHIA_MODE] = enabled }
-    }
-
-    override fun getLastBackupTimestamp(): Flow<String?> = context.dataStore.data.map { it[Keys.LAST_BACKUP_TIMESTAMP] }
+    override fun getLastBackupTimestamp(): Flow<String?> = dataStore.data.map { it[Keys.LAST_BACKUP_TIMESTAMP] }
 
     override suspend fun setLastBackupTimestamp(timestamp: String) {
-        context.dataStore.edit { it[Keys.LAST_BACKUP_TIMESTAMP] = timestamp }
+        dataStore.edit { it[Keys.LAST_BACKUP_TIMESTAMP] = timestamp }
     }
 
-    override fun isAutoBackupEnabled(): Flow<Boolean> =
-        context.dataStore.data.map { it[Keys.AUTO_BACKUP_ENABLED] ?: false }
+    override fun isAutoBackupEnabled(): Flow<Boolean> = dataStore.data.map { it[Keys.AUTO_BACKUP_ENABLED] ?: false }
 
     override suspend fun setAutoBackupEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[Keys.AUTO_BACKUP_ENABLED] = enabled }
+        dataStore.edit { it[Keys.AUTO_BACKUP_ENABLED] = enabled }
     }
 
     override fun getAutoBackupFrequency(): Flow<String> =
-        context.dataStore.data.map { it[Keys.AUTO_BACKUP_FREQUENCY] ?: "WEEKLY" }
+        dataStore.data.map { it[Keys.AUTO_BACKUP_FREQUENCY] ?: "WEEKLY" }
 
     override suspend fun setAutoBackupFrequency(frequency: String) {
-        context.dataStore.edit { it[Keys.AUTO_BACKUP_FREQUENCY] = frequency }
+        dataStore.edit { it[Keys.AUTO_BACKUP_FREQUENCY] = frequency }
     }
 
-    override fun getStreakFreezeCount(): Flow<Int> = context.dataStore.data.map {
-        it[Keys.STREAK_FREEZE_COUNT]
-            ?: com.studybuddy.core.domain.model.StreakAndChestEngine.STARTER_STREAK_FREEZES
+    override fun getActiveProfileId(): Flow<String> = dataStore.data.map { activeId(it) }
+
+    override suspend fun setActiveProfileId(profileId: String) {
+        dataStore.edit { it[Keys.ACTIVE_PROFILE_ID] = profileId }
+    }
+
+    override fun isDailyReminderEnabled(): Flow<Boolean> =
+        dataStore.data.map { it[Keys.DAILY_REMINDER_ENABLED] ?: false }
+
+    override suspend fun setDailyReminderEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.DAILY_REMINDER_ENABLED] = enabled }
+    }
+
+    override fun getDailyReminderHour(): Flow<Int> = dataStore.data.map { it[Keys.DAILY_REMINDER_HOUR] ?: 17 }
+
+    override suspend fun setDailyReminderHour(hour: Int) {
+        dataStore.edit { it[Keys.DAILY_REMINDER_HOUR] = hour.coerceIn(6, 22) }
+    }
+
+    override fun getDailyReminderMinute(): Flow<Int> = dataStore.data.map { it[Keys.DAILY_REMINDER_MINUTE] ?: 0 }
+
+    override suspend fun setDailyReminderMinute(minute: Int) {
+        dataStore.edit { it[Keys.DAILY_REMINDER_MINUTE] = minute.coerceIn(0, 59) }
+    }
+
+    // endregion
+
+    // region Per-profile settings
+
+    override fun isAccentStrict(): Flow<Boolean> = dataStore.data.map { prefs ->
+        readScopedBool(prefs, activeId(prefs), "accent_strict", Keys.ACCENT_STRICT, false)
+    }
+
+    override suspend fun setAccentStrict(strict: Boolean) {
+        dataStore.edit { it[scopedBoolKey(activeId(it), "accent_strict")] = strict }
+    }
+
+    override fun isSoundEnabled(): Flow<Boolean> = dataStore.data.map { prefs ->
+        readScopedBool(prefs, activeId(prefs), "sound_enabled", Keys.SOUND_ENABLED, true)
+    }
+
+    override suspend fun setSoundEnabled(enabled: Boolean) {
+        dataStore.edit { it[scopedBoolKey(activeId(it), "sound_enabled")] = enabled }
+    }
+
+    override fun getDailyGoal(): Flow<Int> = dataStore.data.map { prefs ->
+        readScopedInt(prefs, activeId(prefs), "daily_goal", Keys.DAILY_GOAL, AppConstants.DEFAULT_DAILY_GOAL)
+    }
+
+    override suspend fun setDailyGoal(goal: Int) {
+        dataStore.edit { it[scopedIntKey(activeId(it), "daily_goal")] = goal }
+    }
+
+    override fun getSelectedTheme(): Flow<String> = dataStore.data.map { prefs ->
+        readScopedString(prefs, activeId(prefs), "selected_theme", Keys.SELECTED_THEME, "sunset")
+    }
+
+    override suspend fun setSelectedTheme(themeId: String) {
+        dataStore.edit { it[scopedStringKey(activeId(it), "selected_theme")] = themeId }
+    }
+
+    override fun getSelectedEffect(): Flow<String> = dataStore.data.map { prefs ->
+        readScopedString(prefs, activeId(prefs), "selected_effect", Keys.SELECTED_EFFECT, "effect_confetti")
+    }
+
+    override suspend fun setSelectedEffect(effectId: String) {
+        dataStore.edit { it[scopedStringKey(activeId(it), "selected_effect")] = effectId }
+    }
+
+    override fun getSelectedSound(): Flow<String> = dataStore.data.map { prefs ->
+        readScopedString(prefs, activeId(prefs), "selected_sound", Keys.SELECTED_SOUND, "sound_chime")
+    }
+
+    override suspend fun setSelectedSound(soundId: String) {
+        dataStore.edit { it[scopedStringKey(activeId(it), "selected_sound")] = soundId }
+    }
+
+    override fun isDyslexiaModeEnabled(): Flow<Boolean> = dataStore.data.map { prefs ->
+        readScopedBool(prefs, activeId(prefs), "dyslexia_mode", Keys.DYSLEXIA_MODE, false)
+    }
+
+    override suspend fun setDyslexiaModeEnabled(enabled: Boolean) {
+        dataStore.edit { it[scopedBoolKey(activeId(it), "dyslexia_mode")] = enabled }
+    }
+
+    override fun getReadingOverlayTint(): Flow<String> = dataStore.data.map { prefs ->
+        readScopedString(prefs, activeId(prefs), "reading_overlay_tint", Keys.READING_OVERLAY_TINT, "none")
+    }
+
+    override suspend fun setReadingOverlayTint(tintId: String) {
+        dataStore.edit { it[scopedStringKey(activeId(it), "reading_overlay_tint")] = tintId }
+    }
+
+    override fun isReadingRulerEnabled(): Flow<Boolean> = dataStore.data.map { prefs ->
+        readScopedBool(prefs, activeId(prefs), "reading_ruler", Keys.READING_RULER, false)
+    }
+
+    override suspend fun setReadingRulerEnabled(enabled: Boolean) {
+        dataStore.edit { it[scopedBoolKey(activeId(it), "reading_ruler")] = enabled }
+    }
+
+    override fun isSyllableHighlightEnabled(): Flow<Boolean> = dataStore.data.map { prefs ->
+        readScopedBool(prefs, activeId(prefs), "syllable_highlight", Keys.SYLLABLE_HIGHLIGHT, false)
+    }
+
+    override suspend fun setSyllableHighlightEnabled(enabled: Boolean) {
+        dataStore.edit { it[scopedBoolKey(activeId(it), "syllable_highlight")] = enabled }
+    }
+
+    override fun isSlowReadAloudEnabled(): Flow<Boolean> = dataStore.data.map { prefs ->
+        readScopedBool(prefs, activeId(prefs), "slow_read_aloud", Keys.SLOW_READ_ALOUD, false)
+    }
+
+    override suspend fun setSlowReadAloudEnabled(enabled: Boolean) {
+        dataStore.edit { it[scopedBoolKey(activeId(it), "slow_read_aloud")] = enabled }
+    }
+
+    override fun isDysgraphiaModeEnabled(): Flow<Boolean> = dataStore.data.map { prefs ->
+        readScopedBool(prefs, activeId(prefs), "dysgraphia_mode", Keys.DYSGRAPHIA_MODE, false)
+    }
+
+    override suspend fun setDysgraphiaModeEnabled(enabled: Boolean) {
+        dataStore.edit { it[scopedBoolKey(activeId(it), "dysgraphia_mode")] = enabled }
+    }
+
+    override fun getStreakFreezeCount(): Flow<Int> = dataStore.data.map { prefs ->
+        readScopedInt(
+            prefs,
+            activeId(prefs),
+            "streak_freeze_count",
+            Keys.STREAK_FREEZE_COUNT,
+            StreakAndChestEngine.STARTER_STREAK_FREEZES,
+        )
     }
 
     override suspend fun setStreakFreezeCount(count: Int) {
-        val clamped = count.coerceIn(
-            0,
-            com.studybuddy.core.domain.model.StreakAndChestEngine.MAX_STREAK_FREEZES,
-        )
-        context.dataStore.edit { it[Keys.STREAK_FREEZE_COUNT] = clamped }
+        val clamped = count.coerceIn(0, StreakAndChestEngine.MAX_STREAK_FREEZES)
+        dataStore.edit { it[scopedIntKey(activeId(it), "streak_freeze_count")] = clamped }
     }
 
-    override fun getLastFreezeUsedDate(): Flow<String?> = context.dataStore.data.map { it[Keys.LAST_FREEZE_USED_DATE] }
+    override fun getLastFreezeUsedDate(): Flow<String?> = dataStore.data.map { prefs ->
+        readScopedNullableString(prefs, activeId(prefs), "last_freeze_used_date", Keys.LAST_FREEZE_USED_DATE)
+    }
 
     override suspend fun setLastFreezeUsedDate(date: String?) {
-        context.dataStore.edit {
+        dataStore.edit { prefs ->
+            val pid = activeId(prefs)
+            val key = scopedStringKey(pid, "last_freeze_used_date")
             if (date != null) {
-                it[Keys.LAST_FREEZE_USED_DATE] = date
+                prefs[key] = date
             } else {
-                it.remove(Keys.LAST_FREEZE_USED_DATE)
+                prefs.remove(key)
+                if (pid == AppConstants.DEFAULT_PROFILE_ID) {
+                    prefs.remove(Keys.LAST_FREEZE_USED_DATE)
+                }
             }
         }
     }
 
-    override fun getWeeklyChestClaimedWeek(): Flow<String?> =
-        context.dataStore.data.map { it[Keys.WEEKLY_CHEST_CLAIMED_WEEK] }
+    override fun getWeeklyChestClaimedWeek(): Flow<String?> = dataStore.data.map { prefs ->
+        readScopedNullableString(
+            prefs,
+            activeId(prefs),
+            "weekly_chest_claimed_week",
+            Keys.WEEKLY_CHEST_CLAIMED_WEEK,
+        )
+    }
 
     override suspend fun setWeeklyChestClaimedWeek(weekKey: String) {
-        context.dataStore.edit { it[Keys.WEEKLY_CHEST_CLAIMED_WEEK] = weekKey }
+        dataStore.edit { it[scopedStringKey(activeId(it), "weekly_chest_claimed_week")] = weekKey }
     }
 
-    override fun getParentGoalsJson(): Flow<String> = context.dataStore.data.map { it[Keys.PARENT_GOALS_JSON] ?: "[]" }
+    override fun getParentGoalsJson(): Flow<String> = dataStore.data.map { prefs ->
+        readScopedString(prefs, activeId(prefs), "parent_goals_json", Keys.PARENT_GOALS_JSON, "[]")
+    }
+
+    override fun getParentGoalsJson(profileId: String): Flow<String> = dataStore.data.map { prefs ->
+        readScopedString(prefs, profileId, "parent_goals_json", Keys.PARENT_GOALS_JSON, "[]")
+    }
 
     override suspend fun setParentGoalsJson(json: String) {
-        context.dataStore.edit { it[Keys.PARENT_GOALS_JSON] = json }
-    }
-
-    override fun getActiveProfileId(): Flow<String> =
-        context.dataStore.data.map { it[Keys.ACTIVE_PROFILE_ID] ?: AppConstants.DEFAULT_PROFILE_ID }
-
-    override suspend fun setActiveProfileId(profileId: String) {
-        context.dataStore.edit { it[Keys.ACTIVE_PROFILE_ID] = profileId }
+        dataStore.edit { it[scopedStringKey(activeId(it), "parent_goals_json")] = json }
     }
 
     override fun getGrammarProgressJson(profileId: String): Flow<String> {
         val key = stringPreferencesKey("grammar_progress_$profileId")
-        return context.dataStore.data.map { it[key] ?: "[]" }
+        return dataStore.data.map { it[key] ?: "[]" }
     }
 
     override suspend fun setGrammarProgressJson(
@@ -252,32 +411,13 @@ class DataStoreSettingsRepository @Inject constructor(@ApplicationContext privat
         json: String,
     ) {
         val key = stringPreferencesKey("grammar_progress_$profileId")
-        context.dataStore.edit { it[key] = json }
+        dataStore.edit { it[key] = json }
     }
 
-    override fun isDailyReminderEnabled(): Flow<Boolean> =
-        context.dataStore.data.map { it[booleanPreferencesKey("daily_reminder_enabled")] ?: false }
-
-    override suspend fun setDailyReminderEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[booleanPreferencesKey("daily_reminder_enabled")] = enabled }
-    }
-
-    override fun getDailyReminderHour(): Flow<Int> =
-        context.dataStore.data.map { it[intPreferencesKey("daily_reminder_hour")] ?: 17 }
-
-    override suspend fun setDailyReminderHour(hour: Int) {
-        context.dataStore.edit { it[intPreferencesKey("daily_reminder_hour")] = hour.coerceIn(6, 22) }
-    }
-
-    override fun getDailyReminderMinute(): Flow<Int> =
-        context.dataStore.data.map { it[intPreferencesKey("daily_reminder_minute")] ?: 0 }
-
-    override suspend fun setDailyReminderMinute(minute: Int) {
-        context.dataStore.edit { it[intPreferencesKey("daily_reminder_minute")] = minute.coerceIn(0, 59) }
-    }
+    // endregion
 
     override suspend fun clearAll() {
-        context.dataStore.edit { it.clear() }
+        dataStore.edit { it.clear() }
     }
 
     override suspend fun sync() { /* no-op: cloud migration hook */ }
