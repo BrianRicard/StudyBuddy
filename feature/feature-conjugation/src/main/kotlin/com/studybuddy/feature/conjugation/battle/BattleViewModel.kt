@@ -3,7 +3,6 @@ package com.studybuddy.feature.conjugation.battle
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.common.constants.PointValues
 import com.studybuddy.core.domain.model.PointSource
 import com.studybuddy.core.domain.model.conjugation.BattleRound
@@ -91,6 +90,8 @@ class BattleViewModel @Inject constructor(
     private val awardPointsUseCase: AwardPointsUseCase,
     private val grantCharacterUseCase: GrantCharacterUseCase,
     private val ttsManager: TtsManager,
+    private val activeProfile: com.studybuddy.core.domain.repository.ActiveProfileProvider =
+        com.studybuddy.core.domain.repository.ActiveProfileProvider.Default,
 ) : ViewModel() {
 
     private val stageId: String = checkNotNull(savedStateHandle["stageId"])
@@ -196,7 +197,7 @@ class BattleViewModel @Inject constructor(
         _state.update { it.copy(phase = BattlePhase.GIFT) }
         viewModelScope.launch {
             // The lucky ladybug from the gift also joins the child's closet.
-            val newlyUnlocked = grantCharacterUseCase(AppConstants.DEFAULT_PROFILE_ID, LADYBUG_BODY_ID)
+            val newlyUnlocked = grantCharacterUseCase(activeProfile.currentProfileId(), LADYBUG_BODY_ID)
             _state.update { it.copy(ladybugUnlocked = newlyUnlocked) }
             delay(GIFT_ANIMATION_MS)
             _state.update { it.copy(phase = BattlePhase.WON) }
@@ -208,15 +209,16 @@ class BattleViewModel @Inject constructor(
         if (current.phase != BattlePhase.WON || current.isSaving) return
         _state.update { it.copy(isSaving = true) }
         viewModelScope.launch {
+            val activeId = activeProfile.currentProfileId()
             conjugationRepository.recordStepResult(
-                profileId = AppConstants.DEFAULT_PROFILE_ID,
+                profileId = activeId,
                 stageId = stageId,
                 step = ConjugationStep.BATTLE,
                 correct = current.firstTryCorrect,
                 total = current.totalRounds,
             )
             awardPointsUseCase(
-                profileId = AppConstants.DEFAULT_PROFILE_ID,
+                profileId = activeId,
                 basePoints = PointValues.CONJUGATION_BATTLE_WIN + current.comboBonusPoints,
                 streak = 0,
                 source = PointSource.CONJUGATION,

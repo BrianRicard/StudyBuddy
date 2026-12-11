@@ -21,6 +21,8 @@ import com.studybuddy.core.domain.usecase.dictee.GetDicteeWordGardenUseCase
 import com.studybuddy.core.domain.usecase.mathfacts.GetTablesGardenUseCase
 import com.studybuddy.core.domain.usecase.plan.AwardPlanBonusUseCase
 import com.studybuddy.core.domain.usecase.plan.GetTodayPlanUseCase
+import com.studybuddy.core.domain.usecase.profile.ChildProfileSummary
+import com.studybuddy.core.domain.usecase.profile.ManageProfilesUseCase
 import com.studybuddy.core.ui.R as CoreUiR
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
@@ -79,6 +81,8 @@ data class RecentActivity(
 data class HomeState(
     val profileName: String = "",
     val avatarConfig: AvatarConfig = AvatarConfig.default(),
+    val profiles: List<ChildProfileSummary> = emptyList(),
+    val showProfileSwitcher: Boolean = false,
     val totalStars: Long = 0L,
     val locale: String = "fr",
     @StringRes val greetingResId: Int = CoreUiR.string.greeting_morning,
@@ -130,6 +134,13 @@ sealed interface HomeIntent {
     data object NavigateToSettings : HomeIntent
     data object ClaimWeeklyChest : HomeIntent
     data object DismissChestCelebration : HomeIntent
+    data object OpenProfileSwitcher : HomeIntent
+    data object DismissProfileSwitcher : HomeIntent
+    data class SwitchProfile(val profileId: String) : HomeIntent
+    data class CreateChildProfile(
+        val name: String,
+        val bodyId: String,
+    ) : HomeIntent
 }
 
 /**
@@ -162,6 +173,7 @@ class HomeViewModel @Inject constructor(
     private val getWordGarden: GetDicteeWordGardenUseCase,
     private val getTodayPlan: GetTodayPlanUseCase,
     private val awardPlanBonus: AwardPlanBonusUseCase,
+    private val manageProfiles: ManageProfilesUseCase,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(HomeState())
@@ -175,6 +187,7 @@ class HomeViewModel @Inject constructor(
 
     init {
         observeProfile()
+        observeAllProfiles()
         observeSettings()
         observeEngagement()
         observeTablesGarden()
@@ -206,6 +219,24 @@ class HomeViewModel @Inject constructor(
                 HomeIntent.NavigateToSettings -> _effects.emit(HomeEffect.OpenSettings)
                 HomeIntent.ClaimWeeklyChest -> claimWeeklyChest()
                 HomeIntent.DismissChestCelebration -> _state.update { it.copy(showChestCelebration = false) }
+                HomeIntent.OpenProfileSwitcher -> _state.update { it.copy(showProfileSwitcher = true) }
+                HomeIntent.DismissProfileSwitcher -> _state.update { it.copy(showProfileSwitcher = false) }
+                is HomeIntent.SwitchProfile -> {
+                    manageProfiles.switchProfile(intent.profileId)
+                    _state.update { it.copy(showProfileSwitcher = false) }
+                }
+                is HomeIntent.CreateChildProfile -> {
+                    manageProfiles.createProfile(intent.name, intent.bodyId)
+                    _state.update { it.copy(showProfileSwitcher = false) }
+                }
+            }
+        }
+    }
+
+    private fun observeAllProfiles() {
+        viewModelScope.launch {
+            manageProfiles.observeProfiles().collect { profiles ->
+                _state.update { it.copy(profiles = profiles) }
             }
         }
     }
@@ -254,7 +285,7 @@ class HomeViewModel @Inject constructor(
                             profileName = profile.name,
                             avatarConfig = avatarConfig ?: AvatarConfig.default(),
                             totalStars = totalPoints,
-                            dayStreak = maxOf(streak, _state.value.dayStreak),
+                            dayStreak = streak,
                             sessionsToday = sessionsToday,
                             recentActivities = recentActivities,
                             atelierDueVerbs = atelierGarden.dueVerbCount,

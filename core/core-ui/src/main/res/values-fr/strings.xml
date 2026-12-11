@@ -1073,4 +1073,28 @@
     <string name="money_tap_to_remove">Touche une pièce du plateau pour la retirer</string>
     <string name="money_clear_tray">Effacer</string>
     <string name="money_coin_bank">Touche les pièces à ajouter</string>
+
+    <!-- Multi-Profile Sibling Switcher -->
+    <string name="profiles_switcher_title">Qui étudie ?</string>
+    <string name="profiles_switch_chip_cd">Changer de profil enfant</string>
+    <string name="profiles_active_badge">Actif</string>
+    <string name="profiles_add_child">Ajouter un enfant</string>
+    <string name="profiles_name_label">Prénom de l\'enfant</string>
+    <string name="profiles_name_hint">ex. Emma ou Lucas</string>
+    <string name="profiles_pick_buddy">Choisis un compagnon</string>
+    <string name="profiles_create_action">Créer et ouvrir</string>
+    <string name="profiles_delete_cd">Supprimer le profil</string>
+    <string name="profiles_section_title">Profils enfants</string>
+    <string name="profiles_section_subtitle">Change ou ajoute un enfant — chacun a ses étoiles, son avatar et ses progrès</string>
+    <string name="profiles_manage_button">Changer / Ajouter</string>
+
+    <!-- Actionable Parent Weak-Spot Insights -->
+    <string name="weak_spots_title">Points à renforcer (Parents)</string>
+    <string name="weak_spots_subtitle">Notions plus difficiles récemment — ajoute-les au plan du jour en un clic</string>
+    <string name="weak_spots_empty">Tout ce qui a été pratiqué va très bien ! Continue comme ça.</string>
+    <string name="weak_spots_cat_math">Tables à réviser</string>
+    <string name="weak_spots_cat_dictee">Mots de dictée difficiles</string>
+    <string name="weak_spots_cat_verbs">Verbes français à pratiquer</string>
+    <string name="weak_spots_add_to_plan">+ Plan du jour</string>
+    <string name="weak_spots_in_plan">Au plan du jour ✓</string>
 </resources>

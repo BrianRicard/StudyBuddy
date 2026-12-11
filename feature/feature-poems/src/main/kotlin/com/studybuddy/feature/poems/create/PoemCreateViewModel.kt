@@ -3,7 +3,6 @@ package com.studybuddy.feature.poems.create
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.domain.model.Poem
 import com.studybuddy.core.domain.model.PoemSource
 import com.studybuddy.core.domain.usecase.poem.CreateUserPoemUseCase
@@ -54,6 +53,8 @@ sealed interface PoemCreateEffect {
 @HiltViewModel
 class PoemCreateViewModel @Inject constructor(
     private val createUserPoemUseCase: CreateUserPoemUseCase,
+    private val activeProfile: com.studybuddy.core.domain.repository.ActiveProfileProvider =
+        com.studybuddy.core.domain.repository.ActiveProfileProvider.Default,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(PoemCreateState())
@@ -61,8 +62,6 @@ class PoemCreateViewModel @Inject constructor(
 
     private val _effects = MutableSharedFlow<PoemCreateEffect>()
     val effects: SharedFlow<PoemCreateEffect> = _effects.asSharedFlow()
-
-    private val profileId = AppConstants.DEFAULT_PROFILE_ID
 
     fun onIntent(intent: PoemCreateIntent) {
         when (intent) {
@@ -91,7 +90,7 @@ class PoemCreateViewModel @Inject constructor(
                 language = current.language,
                 source = PoemSource.USER,
             )
-            createUserPoemUseCase(poem, profileId)
+            createUserPoemUseCase(poem, activeProfile.currentProfileId())
             _effects.emit(PoemCreateEffect.ShowSnackbar(CoreUiR.string.poems_saved))
             _effects.emit(PoemCreateEffect.NavigateBack)
         }
@@ -112,7 +111,8 @@ class PoemCreateViewModel @Inject constructor(
 
             result.fold(
                 onSuccess = { poems ->
-                    poems.forEach { createUserPoemUseCase(it, profileId) }
+                    val activeId = activeProfile.currentProfileId()
+                    poems.forEach { createUserPoemUseCase(it, activeId) }
                     _effects.emit(
                         PoemCreateEffect.ShowSnackbar(
                             CoreUiR.string.poems_import_count,

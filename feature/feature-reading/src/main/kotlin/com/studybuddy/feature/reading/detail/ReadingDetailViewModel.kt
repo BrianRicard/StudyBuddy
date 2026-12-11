@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.domain.model.PointSource
 import com.studybuddy.core.domain.model.ReadingDictionaryEntry
 import com.studybuddy.core.domain.model.ReadingPassage
@@ -94,6 +93,8 @@ class ReadingDetailViewModel @Inject constructor(
     private val modelDownloadManager: ModelDownloadManager,
     private val settingsRepository: SettingsRepository,
     private val awardPointsUseCase: AwardPointsUseCase,
+    private val activeProfile: com.studybuddy.core.domain.repository.ActiveProfileProvider =
+        com.studybuddy.core.domain.repository.ActiveProfileProvider.Default,
 ) : ViewModel() {
 
     private val passageId: String = checkNotNull(savedStateHandle["passageId"])
@@ -295,7 +296,7 @@ class ReadingDetailViewModel @Inject constructor(
                 if (shouldAward) {
                     runCatching {
                         awardPointsUseCase(
-                            profileId = AppConstants.DEFAULT_PROFILE_ID,
+                            profileId = activeProfile.currentProfileId(),
                             basePoints = report.bonusStars,
                             streak = 0,
                             source = PointSource.READING,

@@ -2,7 +2,6 @@ package com.studybuddy.feature.math.challenge
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.domain.model.Difficulty
 import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.MathProblem
@@ -93,6 +92,8 @@ class MathChallengeViewModel @Inject constructor(
     private val awardPoints: AwardPointsUseCase,
     private val recordSession: RecordSessionUseCase,
     private val rewardCalculator: RewardCalculator,
+    private val activeProfile: com.studybuddy.core.domain.repository.ActiveProfileProvider =
+        com.studybuddy.core.domain.repository.ActiveProfileProvider.Default,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(MathChallengeState())
@@ -344,6 +345,7 @@ class MathChallengeViewModel @Inject constructor(
             val current = _state.value
             val timeSurvived = System.currentTimeMillis() - gameStartTimeMs
 
+            val activeId = activeProfile.currentProfileId()
             try {
                 val reward = rewardCalculator.calculate(
                     RewardInput.MathChallengeReward(
@@ -355,7 +357,7 @@ class MathChallengeViewModel @Inject constructor(
                     ),
                 )
                 awardPoints(
-                    profileId = AppConstants.DEFAULT_PROFILE_ID,
+                    profileId = activeId,
                     basePoints = reward.totalPoints,
                     streak = 0,
                     source = PointSource.MATH,
@@ -367,7 +369,7 @@ class MathChallengeViewModel @Inject constructor(
             // Outside the points try/catch: a failure here is a different thing, and
             // burying it under a comment about points is how it would go unnoticed.
             runCatching {
-                recordSession(profileId = AppConstants.DEFAULT_PROFILE_ID, mode = LearningMode.MATH_CHALLENGE)
+                recordSession(profileId = activeId, mode = LearningMode.MATH_CHALLENGE)
             }
 
             _state.update { it.copy(isGameOver = true) }

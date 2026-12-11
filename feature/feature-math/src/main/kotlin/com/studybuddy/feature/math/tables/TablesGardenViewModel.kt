@@ -2,19 +2,21 @@ package com.studybuddy.feature.math.tables
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.domain.model.mathfacts.FactDrillStyle
 import com.studybuddy.core.domain.model.mathfacts.TableGarden
+import com.studybuddy.core.domain.repository.ActiveProfileProvider
 import com.studybuddy.core.domain.usecase.mathfacts.GetTablesGardenUseCase
 import com.studybuddy.core.domain.usecase.mathfacts.TablesMode
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -42,9 +44,11 @@ sealed interface TablesGardenEffect {
     ) : TablesGardenEffect
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class TablesGardenViewModel @Inject constructor(
     getTablesGarden: GetTablesGardenUseCase,
+    activeProfile: ActiveProfileProvider = ActiveProfileProvider.Default,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(TablesGardenState())
@@ -55,17 +59,19 @@ class TablesGardenViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            getTablesGarden(AppConstants.DEFAULT_PROFILE_ID).collect { garden ->
-                _state.update {
-                    it.copy(
-                        dueCardCount = garden.dueCardCount,
-                        dueTableCount = garden.dueTableCount,
-                        newCardCount = garden.newCardCount,
-                        tables = garden.tables,
-                        isLoading = false,
-                    )
+            activeProfile.observeActiveProfileId()
+                .flatMapLatest { profileId -> getTablesGarden(profileId) }
+                .collect { garden ->
+                    _state.update {
+                        it.copy(
+                            dueCardCount = garden.dueCardCount,
+                            dueTableCount = garden.dueTableCount,
+                            newCardCount = garden.newCardCount,
+                            tables = garden.tables,
+                            isLoading = false,
+                        )
+                    }
                 }
-            }
         }
     }
 

@@ -61,6 +61,11 @@ interface SettingsRepository {
     fun getParentGoalsJson(): Flow<String> = kotlinx.coroutines.flow.flowOf("[]")
     suspend fun setParentGoalsJson(json: String) {}
 
+    // Multi-profile sibling support
+    fun getActiveProfileId(): Flow<String> =
+        kotlinx.coroutines.flow.flowOf(com.studybuddy.core.common.constants.AppConstants.DEFAULT_PROFILE_ID)
+    suspend fun setActiveProfileId(profileId: String) {}
+
     suspend fun clearAll()
     suspend fun sync()
 }

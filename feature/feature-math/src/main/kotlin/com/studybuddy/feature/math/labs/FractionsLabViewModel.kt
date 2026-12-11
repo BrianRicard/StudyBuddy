@@ -2,7 +2,6 @@ package com.studybuddy.feature.math.labs
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.PointSource
 import com.studybuddy.core.domain.model.mathlabs.FractionComparison
@@ -54,6 +53,8 @@ sealed interface FractionsLabIntent {
 class FractionsLabViewModel @Inject constructor(
     private val awardPointsUseCase: AwardPointsUseCase,
     private val recordSession: RecordSessionUseCase,
+    private val activeProfile: com.studybuddy.core.domain.repository.ActiveProfileProvider =
+        com.studybuddy.core.domain.repository.ActiveProfileProvider.Default,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
@@ -143,14 +144,15 @@ class FractionsLabViewModel @Inject constructor(
         val totalAward = current.sessionPoints + COMPLETION_BONUS
         _state.update { it.copy(isComplete = true, sessionPoints = totalAward) }
         viewModelScope.launch {
+            val profileId = activeProfile.currentProfileId()
             awardPointsUseCase(
-                profileId = AppConstants.DEFAULT_PROFILE_ID,
+                profileId = profileId,
                 basePoints = totalAward,
                 streak = 0,
                 source = PointSource.MATH,
                 reason = "Visual Fractions Lab: ${current.correctCount}/${current.totalRounds}",
             )
-            recordSession(profileId = AppConstants.DEFAULT_PROFILE_ID, mode = LearningMode.SPEED_MATH)
+            recordSession(profileId = profileId, mode = LearningMode.SPEED_MATH)
         }
     }
 

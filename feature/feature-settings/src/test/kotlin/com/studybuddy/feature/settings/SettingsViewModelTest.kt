@@ -58,6 +58,7 @@ class SettingsViewModelTest {
     fun setup() {
         Dispatchers.setMain(testDispatcher)
         every { profileRepository.getActiveProfile() } returns flowOf(testProfile)
+        every { profileRepository.getAllProfiles() } returns flowOf(listOf(testProfile))
         every { avatarRepository.getAvatarConfig(any()) } returns flowOf(AvatarConfig.default())
         every { settingsRepository.getAppLocale() } returns flowOf("en")
         every { settingsRepository.isSoundEnabled() } returns flowOf(true)
@@ -66,6 +67,7 @@ class SettingsViewModelTest {
         every { settingsRepository.getSelectedTheme() } returns flowOf("sunset")
         every { settingsRepository.getParentPinHash() } returns flowOf(null)
         every { settingsRepository.getWhisperModel() } returns flowOf("")
+        every { settingsRepository.getActiveProfileId() } returns flowOf("default")
         every { pointsRepository.getTotalPoints(any()) } returns flowOf(500L)
     }
 
@@ -83,6 +85,12 @@ class SettingsViewModelTest {
         redeemPointsUseCase = RedeemPointsUseCase(pointsRepository),
         pointsRepository = pointsRepository,
         modelDownloadManager = modelDownloadManager,
+        manageProfiles = com.studybuddy.core.domain.usecase.profile.ManageProfilesUseCase(
+            profileRepository = profileRepository,
+            avatarRepository = avatarRepository,
+            rewardsRepository = mockk(relaxed = true),
+            settingsRepository = settingsRepository,
+        ),
     )
 
     @Test

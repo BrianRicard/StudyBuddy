@@ -4,7 +4,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.studybuddy.core.common.PronunciationChecker
-import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.common.constants.PointValues
 import com.studybuddy.core.domain.model.PointSource
 import com.studybuddy.core.domain.model.conjugation.ConjugationPerson
@@ -90,6 +89,8 @@ class SpeakViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val conjugationRepository: ConjugationRepository,
     private val awardPointsUseCase: AwardPointsUseCase,
+    private val activeProfile: com.studybuddy.core.domain.repository.ActiveProfileProvider =
+        com.studybuddy.core.domain.repository.ActiveProfileProvider.Default,
 ) : ViewModel() {
 
     private val stageId: String = checkNotNull(savedStateHandle["stageId"])
@@ -203,7 +204,7 @@ class SpeakViewModel @Inject constructor(
         _state.update { it.copy(phase = SpeakPhase.HEARD, spokenCount = it.spokenCount + 1) }
         viewModelScope.launch {
             awardPointsUseCase(
-                profileId = AppConstants.DEFAULT_PROFILE_ID,
+                profileId = activeProfile.currentProfileId(),
                 basePoints = points,
                 streak = 0,
                 source = PointSource.CONJUGATION,
@@ -244,7 +245,7 @@ class SpeakViewModel @Inject constructor(
         _state.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             conjugationRepository.recordStepResult(
-                profileId = AppConstants.DEFAULT_PROFILE_ID,
+                profileId = activeProfile.currentProfileId(),
                 stageId = stageId,
                 step = ConjugationStep.SPEAK,
                 correct = spokenCount,

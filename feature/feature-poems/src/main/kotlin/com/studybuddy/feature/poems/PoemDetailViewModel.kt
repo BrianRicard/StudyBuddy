@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.common.locale.SupportedLocale
 import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.Poem
@@ -118,10 +117,11 @@ class PoemDetailViewModel @Inject constructor(
     private val awardPointsUseCase: AwardPointsUseCase,
     private val recordSession: RecordSessionUseCase,
     private val rewardCalculator: RewardCalculator,
+    private val activeProfile: com.studybuddy.core.domain.repository.ActiveProfileProvider =
+        com.studybuddy.core.domain.repository.ActiveProfileProvider.Default,
 ) : ViewModel() {
 
     private val poemId: String = checkNotNull(savedStateHandle["poemId"])
-    private val profileId = AppConstants.DEFAULT_PROFILE_ID
 
     private val _state = MutableStateFlow(PoemDetailState())
     val state: StateFlow<PoemDetailState> = _state.asStateFlow()
@@ -199,7 +199,7 @@ class PoemDetailViewModel @Inject constructor(
     private fun toggleFavourite() {
         val poem = _state.value.poem ?: return
         viewModelScope.launch {
-            toggleFavouriteUseCase(poem.id, poem.source.name, profileId)
+            toggleFavouriteUseCase(poem.id, poem.source.name, activeProfile.currentProfileId())
             _state.update {
                 it.copy(poem = poem.copy(isFavourite = !poem.isFavourite))
             }
@@ -242,9 +242,10 @@ class PoemDetailViewModel @Inject constructor(
         val poem = _state.value.poem ?: return
         _state.update { it.copy(readingScore = score, isReadingAloud = false) }
         viewModelScope.launch {
+            val activeId = activeProfile.currentProfileId()
             val session = ReadingSession(
                 id = UUID.randomUUID().toString(),
-                profileId = profileId,
+                profileId = activeId,
                 poemId = poem.id,
                 score = score,
                 accuracyPct = score * 100f,
@@ -265,7 +266,7 @@ class PoemDetailViewModel @Inject constructor(
                 ),
             )
             awardPointsUseCase(
-                profileId = profileId,
+                profileId = activeId,
                 basePoints = reward.totalPoints,
                 streak = 0,
                 source = PointSource.POEMS,
@@ -364,9 +365,10 @@ class PoemDetailViewModel @Inject constructor(
                 }
 
                 // Save reading session
+                val activeId = activeProfile.currentProfileId()
                 val session = ReadingSession(
                     id = UUID.randomUUID().toString(),
-                    profileId = profileId,
+                    profileId = activeId,
                     poemId = poem.id,
                     score = poemScore.overallAccuracy,
                     accuracyPct = poemScore.overallAccuracy * 100f,
@@ -388,7 +390,7 @@ class PoemDetailViewModel @Inject constructor(
                     ),
                 )
                 awardPointsUseCase(
-                    profileId = profileId,
+                    profileId = activeId,
                     basePoints = reward.totalPoints,
                     streak = 0,
                     source = PointSource.POEMS,
@@ -397,7 +399,7 @@ class PoemDetailViewModel @Inject constructor(
                 // `Result.onSuccess` does not capture throws from its own block, so an
                 // insert failure here would escape into viewModelScope and crash the
                 // app after the score sheet has already been shown.
-                runCatching { recordSession(profileId = profileId, mode = LearningMode.POEMS) }
+                runCatching { recordSession(profileId = activeId, mode = LearningMode.POEMS) }
             }.onFailure {
                 _state.update { it.copy(recordingState = RecordingState.IDLE) }
                 _effects.emit(PoemDetailEffect.ShowSnackbar(CoreUiR.string.poems_processing_failed))

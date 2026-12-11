@@ -27,4 +27,7 @@ interface ProfileDao {
 
     @Query("SELECT * FROM profiles")
     suspend fun getAllProfiles(): List<ProfileEntity>
+
+    @Query("SELECT * FROM profiles ORDER BY createdAt ASC")
+    fun observeAllProfiles(): Flow<List<ProfileEntity>>
 }

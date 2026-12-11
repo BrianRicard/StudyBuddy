@@ -1074,4 +1074,28 @@
     <string name="money_tap_to_remove">Tap a coin on the tray to remove it</string>
     <string name="money_clear_tray">Clear</string>
     <string name="money_coin_bank">Tap coins to add</string>
+
+    <!-- Multi-Profile Sibling Switcher -->
+    <string name="profiles_switcher_title">Who\'s Studying?</string>
+    <string name="profiles_switch_chip_cd">Switch child profile</string>
+    <string name="profiles_active_badge">Active</string>
+    <string name="profiles_add_child">Add Child Profile</string>
+    <string name="profiles_name_label">Child\'s name</string>
+    <string name="profiles_name_hint">e.g. Emma or Lucas</string>
+    <string name="profiles_pick_buddy">Pick a starter buddy</string>
+    <string name="profiles_create_action">Create &amp; Switch</string>
+    <string name="profiles_delete_cd">Delete profile</string>
+    <string name="profiles_section_title">Child Profiles</string>
+    <string name="profiles_section_subtitle">Switch or add siblings — each child gets their own stars, avatar &amp; progress</string>
+    <string name="profiles_manage_button">Switch / Add</string>
+
+    <!-- Actionable Parent Weak-Spot Insights -->
+    <string name="weak_spots_title">Needs Focus (Parent Insights)</string>
+    <string name="weak_spots_subtitle">Skills that slipped recently — add them to today\'s plan in one tap</string>
+    <string name="weak_spots_empty">Everything practiced so far is looking great! Keep up the awesome work.</string>
+    <string name="weak_spots_cat_math">Times Tables to Review</string>
+    <string name="weak_spots_cat_dictee">Tricky Spelling Words</string>
+    <string name="weak_spots_cat_verbs">French Verbs to Practice</string>
+    <string name="weak_spots_add_to_plan">+ Today\'s Plan</string>
+    <string name="weak_spots_in_plan">In Today\'s Plan ✓</string>
 </resources>

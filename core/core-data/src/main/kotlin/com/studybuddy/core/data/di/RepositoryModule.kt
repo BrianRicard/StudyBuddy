@@ -1,5 +1,6 @@
 package com.studybuddy.core.data.di
 
+import com.studybuddy.core.data.repository.DataStoreActiveProfileProvider
 import com.studybuddy.core.data.repository.DataStoreSettingsRepository
 import com.studybuddy.core.data.repository.LocalAtelierReviewRepository
 import com.studybuddy.core.data.repository.LocalAvatarRepository
@@ -15,6 +16,7 @@ import com.studybuddy.core.data.repository.LocalProfileRepository
 import com.studybuddy.core.data.repository.LocalReadingRepository
 import com.studybuddy.core.data.repository.LocalRewardsRepository
 import com.studybuddy.core.data.repository.LocalVoicePackRepository
+import com.studybuddy.core.domain.repository.ActiveProfileProvider
 import com.studybuddy.core.domain.repository.AtelierReviewRepository
 import com.studybuddy.core.domain.repository.AvatarRepository
 import com.studybuddy.core.domain.repository.BackupRepository
@@ -38,6 +40,9 @@ import dagger.hilt.components.SingletonComponent
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class RepositoryModule {
+
+    @Binds
+    abstract fun bindActiveProfileProvider(impl: DataStoreActiveProfileProvider): ActiveProfileProvider
 
     @Binds
     abstract fun bindProfileRepo(impl: LocalProfileRepository): ProfileRepository

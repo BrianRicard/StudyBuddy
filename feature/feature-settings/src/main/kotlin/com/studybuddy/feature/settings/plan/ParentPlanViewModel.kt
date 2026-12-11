@@ -2,20 +2,22 @@ package com.studybuddy.feature.settings.plan
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.common.constants.PointValues
 import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.PlanDayResult
 import com.studybuddy.core.domain.model.PlanTask
+import com.studybuddy.core.domain.repository.ActiveProfileProvider
 import com.studybuddy.core.domain.repository.ParentPlanRepository
 import com.studybuddy.core.domain.repository.SettingsRepository
 import com.studybuddy.core.domain.usecase.plan.GetPlanHistoryUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -60,15 +62,15 @@ sealed interface ParentPlanIntent {
     data object ClearDay : ParentPlanIntent
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class ParentPlanViewModel @Inject constructor(
     private val planRepository: ParentPlanRepository,
     private val settingsRepository: SettingsRepository,
     private val getPlanHistory: GetPlanHistoryUseCase,
     private val clock: Clock = Clock.System,
+    private val activeProfile: ActiveProfileProvider = ActiveProfileProvider.Default,
 ) : ViewModel() {
-
-    private val profileId = AppConstants.DEFAULT_PROFILE_ID
 
     /** Serialises read-modify-write on the plan; taps arrive faster than Room re-emits. */
     private val writes = Mutex()
@@ -82,12 +84,14 @@ class ParentPlanViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            combine(
-                planRepository.getPlan(profileId),
-                settingsRepository.getPlanCompletionBonus(),
-                getPlanHistory(profileId),
-            ) { tasks, bonus, history ->
-                Triple(tasks, bonus, history)
+            activeProfile.observeActiveProfileId().flatMapLatest { profileId ->
+                combine(
+                    planRepository.getPlan(profileId),
+                    settingsRepository.getPlanCompletionBonus(),
+                    getPlanHistory(profileId),
+                ) { tasks, bonus, history ->
+                    Triple(tasks, bonus, history)
+                }
             }.collect { (tasks, bonus, history) ->
                 _state.update {
                     it.copy(tasks = tasks, completionBonus = bonus, history = history, isLoading = false)
@@ -115,8 +119,9 @@ class ParentPlanViewModel @Inject constructor(
         val day = _state.value.selectedDay
         viewModelScope.launch {
             writes.withLock {
-                val current = planRepository.findTask(planTaskId(day, mode))?.targetCount ?: 0
-                writeCount(day, mode, current + delta)
+                val profileId = activeProfile.currentProfileId()
+                val current = planRepository.findTask(planTaskId(profileId, day, mode))?.targetCount ?: 0
+                writeCount(profileId, day, mode, current + delta)
             }
         }
     }
@@ -127,12 +132,13 @@ class ParentPlanViewModel @Inject constructor(
      * inserting a second one.
      */
     private suspend fun writeCount(
+        profileId: String,
         day: Int,
         mode: LearningMode,
         count: Int,
     ) {
         val clamped = count.coerceIn(0, MAX_SESSIONS_PER_MODE)
-        val id = planTaskId(day, mode)
+        val id = planTaskId(profileId, day, mode)
 
         if (clamped == 0) {
             planRepository.deleteTask(id)
@@ -155,9 +161,10 @@ class ParentPlanViewModel @Inject constructor(
         val counts = LearningMode.entries.associateWith { _state.value.countFor(it) }
         viewModelScope.launch {
             writes.withLock {
+                val profileId = activeProfile.currentProfileId()
                 for (day in ALL_DAYS) {
                     if (day == source) continue
-                    counts.forEach { (mode, count) -> writeCount(day, mode, count) }
+                    counts.forEach { (mode, count) -> writeCount(profileId, day, mode, count) }
                 }
             }
         }
@@ -167,12 +174,14 @@ class ParentPlanViewModel @Inject constructor(
         val day = _state.value.selectedDay
         viewModelScope.launch {
             writes.withLock {
-                LearningMode.entries.forEach { planRepository.deleteTask(planTaskId(day, it)) }
+                val profileId = activeProfile.currentProfileId()
+                LearningMode.entries.forEach { planRepository.deleteTask(planTaskId(profileId, day, it)) }
             }
         }
     }
 
     private fun planTaskId(
+        profileId: String,
         day: Int,
         mode: LearningMode,
     ) = "$profileId:$day:${mode.name}"

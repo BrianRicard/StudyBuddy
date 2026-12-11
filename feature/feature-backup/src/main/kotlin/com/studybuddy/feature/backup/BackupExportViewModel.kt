@@ -8,7 +8,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
-import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.domain.repository.SettingsRepository
 import com.studybuddy.core.domain.usecase.backup.CreateBackupUseCase
 import com.studybuddy.core.domain.usecase.backup.ExportProgressReportUseCase
@@ -108,6 +107,8 @@ class BackupExportViewModel @Inject constructor(
     private val importWordListUseCase: ImportWordListUseCase,
     private val settingsRepository: SettingsRepository,
     private val workManager: WorkManager,
+    private val activeProfile: com.studybuddy.core.domain.repository.ActiveProfileProvider =
+        com.studybuddy.core.domain.repository.ActiveProfileProvider.Default,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(BackupExportState())
@@ -115,8 +116,6 @@ class BackupExportViewModel @Inject constructor(
 
     private val _effects = MutableSharedFlow<BackupExportEffect>()
     val effects: SharedFlow<BackupExportEffect> = _effects.asSharedFlow()
-
-    private val profileId = AppConstants.DEFAULT_PROFILE_ID
 
     private val dateTimeFormatter = DateTimeFormatter.ofPattern("MMM d, yyyy 'at' h:mm a")
     private val fileTimestampFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmmss")
@@ -274,7 +273,7 @@ class BackupExportViewModel @Inject constructor(
             }
 
             try {
-                val pdfBytes = exportProgressReportUseCase.exportPdf(profileId)
+                val pdfBytes = exportProgressReportUseCase.exportPdf(activeProfile.currentProfileId())
                 pendingExportData = pdfBytes
                 val timestamp = LocalDateTime.now().format(fileTimestampFormatter)
                 _state.update {
@@ -346,7 +345,7 @@ class BackupExportViewModel @Inject constructor(
             }
 
             try {
-                val csv = exportProgressReportUseCase.exportCsv(profileId)
+                val csv = exportProgressReportUseCase.exportCsv(activeProfile.currentProfileId())
                 pendingExportData = csv.toByteArray(Charsets.UTF_8)
                 val timestamp = LocalDateTime.now().format(fileTimestampFormatter)
                 _state.update {
@@ -422,7 +421,7 @@ class BackupExportViewModel @Inject constructor(
             _state.update { it.copy(isImporting = true, errorResId = null) }
 
             try {
-                val count = importWordListUseCase(csvContent, profileId)
+                val count = importWordListUseCase(csvContent, activeProfile.currentProfileId())
                 _state.update {
                     it.copy(
                         isImporting = false,

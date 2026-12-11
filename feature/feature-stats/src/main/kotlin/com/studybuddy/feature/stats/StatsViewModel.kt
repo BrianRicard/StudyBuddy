@@ -2,10 +2,13 @@ package com.studybuddy.feature.stats
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.studybuddy.core.common.constants.AppConstants
+import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.MathSession
+import com.studybuddy.core.domain.model.PlanTask
 import com.studybuddy.core.domain.model.PointEvent
 import com.studybuddy.core.domain.model.PointSource
+import com.studybuddy.core.domain.model.WeakSpotAnalyzer
+import com.studybuddy.core.domain.model.WeakSpotInsight
 import com.studybuddy.core.domain.model.conjugation.AtelierMilestone
 import com.studybuddy.core.domain.model.conjugation.AtelierMilestoneStatus
 import com.studybuddy.core.domain.model.conjugation.ConjugationPathStage
@@ -15,23 +18,28 @@ import com.studybuddy.core.domain.model.conjugation.MilestoneStatus
 import com.studybuddy.core.domain.model.mathfacts.MathFactsMilestone
 import com.studybuddy.core.domain.model.mathfacts.MathFactsMilestoneStatus
 import com.studybuddy.core.domain.model.mathfacts.MathFactsRoster
+import com.studybuddy.core.domain.repository.ActiveProfileProvider
 import com.studybuddy.core.domain.repository.AtelierReviewRepository
 import com.studybuddy.core.domain.repository.DicteeRepository
 import com.studybuddy.core.domain.repository.MathFactsReviewRepository
 import com.studybuddy.core.domain.repository.MathRepository
+import com.studybuddy.core.domain.repository.ParentPlanRepository
 import com.studybuddy.core.domain.repository.PointsRepository
 import com.studybuddy.core.domain.usecase.conjugation.GetAtelierMilestonesUseCase
 import com.studybuddy.core.domain.usecase.conjugation.GetConjugationMilestonesUseCase
 import com.studybuddy.core.domain.usecase.conjugation.GetConjugationPathUseCase
+import com.studybuddy.core.domain.usecase.dictee.GetDicteeWordGardenUseCase
 import com.studybuddy.core.domain.usecase.mathfacts.GetTablesMilestonesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.format.TextStyle
 import java.util.Locale
 import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Clock
 import kotlinx.datetime.DatePeriod
@@ -71,9 +79,12 @@ data class StatsState(
     val tablesTotal: Int = MathFactsRoster.tables.size,
     val tablesFactsDue: Int = 0,
     val tablesMilestones: List<MathFactsMilestoneStatus> = emptyList(),
+    val weakSpots: List<WeakSpotInsight> = emptyList(),
+    val plannedModesToday: Set<LearningMode> = emptySet(),
     val isLoading: Boolean = true,
 )
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class StatsViewModel @Inject constructor(
     private val pointsRepository: PointsRepository,
@@ -85,6 +96,9 @@ class StatsViewModel @Inject constructor(
     private val getAtelierMilestones: GetAtelierMilestonesUseCase,
     private val mathFactsReviewRepository: MathFactsReviewRepository,
     private val getTablesMilestones: GetTablesMilestonesUseCase,
+    private val getDicteeWordGarden: GetDicteeWordGardenUseCase,
+    private val parentPlanRepository: ParentPlanRepository,
+    private val activeProfile: ActiveProfileProvider = ActiveProfileProvider.Default,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(StatsState())
@@ -94,60 +108,92 @@ class StatsViewModel @Inject constructor(
         observeStats()
     }
 
+    fun addWeakSpotToTodayPlan(mode: LearningMode) {
+        viewModelScope.launch {
+            val profileId = activeProfile.currentProfileId()
+            val now = Clock.System.now()
+            val todayDow = now.toLocalDateTime(TimeZone.currentSystemDefault()).date.dayOfWeek.isoDayNumber
+            val id = "$profileId:$todayDow:${mode.name}"
+            val existing = parentPlanRepository.findTask(id)
+            val nextTarget = ((existing?.targetCount ?: 0) + 1).coerceAtMost(MAX_PLAN_SESSIONS)
+            parentPlanRepository.upsertTask(
+                PlanTask(
+                    id = id,
+                    profileId = profileId,
+                    dayOfWeek = todayDow,
+                    mode = mode,
+                    targetCount = if (existing == null) 1 else nextTarget,
+                    updatedAt = now,
+                ),
+            )
+        }
+    }
+
     private fun observeStats() {
         viewModelScope.launch {
-            // combine() has typed overloads up to 5 flows, so the quest stats are
-            // built first and the Atelier review flow is folded in afterwards.
-            val questStats = combine(
-                pointsRepository.getTotalPoints(AppConstants.DEFAULT_PROFILE_ID),
-                pointsRepository.getPointsForProfile(AppConstants.DEFAULT_PROFILE_ID),
-                mathRepository.getSessionsForProfile(AppConstants.DEFAULT_PROFILE_ID),
-                dicteeRepository.getListsForProfile(AppConstants.DEFAULT_PROFILE_ID),
-                getConjugationPath(AppConstants.DEFAULT_PROFILE_ID),
-            ) { totalPoints, pointEvents, mathSessions, dicteeLists, conjugationPath ->
-                StatsState(
-                    totalStars = totalPoints,
-                    dayStreak = calculateDayStreak(pointEvents),
-                    totalSessions = countTotalSessions(pointEvents),
-                    weeklyData = buildWeeklyData(pointEvents),
-                    dicteeAccuracy = calculateDicteeAccuracy(dicteeLists),
-                    dicteeAccuracyTrend = calculateDicteeAccuracyTrend(dicteeLists),
-                    mathAvgSpeed = calculateMathAvgSpeed(mathSessions),
-                    mathSpeedTrend = calculateMathSpeedTrend(mathSessions),
-                    verbsMastered = conjugationPath.count { it.isCompleted },
-                    conjugationGamesDone = countConjugationGames(conjugationPath),
-                    milestones = getConjugationMilestones(conjugationPath),
-                    isLoading = false,
-                )
-            }
+            activeProfile.observeActiveProfileId().flatMapLatest { profileId ->
+                val todayDow = Clock.System.now()
+                    .toLocalDateTime(TimeZone.currentSystemDefault())
+                    .date.dayOfWeek.isoDayNumber
 
-            // Both SRS gardens fold in at this level rather than nesting again:
-            // every source re-runs the same transform, so no branch can replay a
-            // stale snapshot over another's work.
-            combine(
-                questStats,
-                atelierReviewRepository.getReviews(AppConstants.DEFAULT_PROFILE_ID),
-                mathFactsReviewRepository.getReviews(AppConstants.DEFAULT_PROFILE_ID),
-            ) { state, atelierReviews, factReviews ->
-                val now = Clock.System.now()
-                val atelierMilestones = getAtelierMilestones(atelierReviews)
-                val tablesMilestones = getTablesMilestones(factReviews)
-                state.copy(
-                    atelierVerbsMastered = atelierMilestones
-                        .firstOrNull { it.milestone == AtelierMilestone.ALL_VERBS_MASTERED }?.current ?: 0,
-                    // Rows left behind by an older roster are excluded here just
-                    // as they are from the milestones, so the two never disagree.
-                    atelierCardsDue = atelierReviews.count {
-                        it.dueAt <= now && FrenchVerbs.byId(it.verbId) != null
-                    },
-                    atelierMilestones = atelierMilestones,
-                    tablesMastered = tablesMilestones
-                        .firstOrNull { it.milestone == MathFactsMilestone.ALL_TABLES_MASTERED }?.current ?: 0,
-                    tablesFactsDue = factReviews.count {
-                        it.dueAt <= now && MathFactsRoster.isValid(it.fact)
-                    },
-                    tablesMilestones = tablesMilestones,
-                )
+                // combine() has typed overloads up to 5 flows, so the quest stats are
+                // built first and the SRS + Weak-Spot flows fold in afterwards.
+                val questStats = combine(
+                    pointsRepository.getTotalPoints(profileId),
+                    pointsRepository.getPointsForProfile(profileId),
+                    mathRepository.getSessionsForProfile(profileId),
+                    dicteeRepository.getListsForProfile(profileId),
+                    getConjugationPath(profileId),
+                ) { totalPoints, pointEvents, mathSessions, dicteeLists, conjugationPath ->
+                    StatsState(
+                        totalStars = totalPoints,
+                        dayStreak = calculateDayStreak(pointEvents),
+                        totalSessions = countTotalSessions(pointEvents),
+                        weeklyData = buildWeeklyData(pointEvents),
+                        dicteeAccuracy = calculateDicteeAccuracy(dicteeLists),
+                        dicteeAccuracyTrend = calculateDicteeAccuracyTrend(dicteeLists),
+                        mathAvgSpeed = calculateMathAvgSpeed(mathSessions),
+                        mathSpeedTrend = calculateMathSpeedTrend(mathSessions),
+                        verbsMastered = conjugationPath.count { it.isCompleted },
+                        conjugationGamesDone = countConjugationGames(conjugationPath),
+                        milestones = getConjugationMilestones(conjugationPath),
+                        isLoading = false,
+                    )
+                }
+
+                // Fold SRS gardens, Dictée Word Garden, and today's plan into actionable insights.
+                combine(
+                    questStats,
+                    atelierReviewRepository.getReviews(profileId),
+                    mathFactsReviewRepository.getReviews(profileId),
+                    getDicteeWordGarden(profileId),
+                    parentPlanRepository.getPlanForDay(profileId, todayDow),
+                ) { state, atelierReviews, factReviews, wordGarden, todayPlanTasks ->
+                    val now = Clock.System.now()
+                    val atelierMilestones = getAtelierMilestones(atelierReviews)
+                    val tablesMilestones = getTablesMilestones(factReviews)
+                    val weakSpots = WeakSpotAnalyzer.analyze(
+                        mathFactReviews = factReviews,
+                        wordGarden = wordGarden,
+                        atelierReviews = atelierReviews,
+                    )
+                    state.copy(
+                        atelierVerbsMastered = atelierMilestones
+                            .firstOrNull { it.milestone == AtelierMilestone.ALL_VERBS_MASTERED }?.current ?: 0,
+                        atelierCardsDue = atelierReviews.count {
+                            it.dueAt <= now && FrenchVerbs.byId(it.verbId) != null
+                        },
+                        atelierMilestones = atelierMilestones,
+                        tablesMastered = tablesMilestones
+                            .firstOrNull { it.milestone == MathFactsMilestone.ALL_TABLES_MASTERED }?.current ?: 0,
+                        tablesFactsDue = factReviews.count {
+                            it.dueAt <= now && MathFactsRoster.isValid(it.fact)
+                        },
+                        tablesMilestones = tablesMilestones,
+                        weakSpots = weakSpots,
+                        plannedModesToday = todayPlanTasks.map { it.mode }.toSet(),
+                    )
+                }
             }.collect { newState ->
                 _state.value = newState
             }
@@ -305,5 +351,6 @@ class StatsViewModel @Inject constructor(
         private const val TREND_SESSION_COUNT = 10
         private const val MIN_SESSIONS_FOR_TREND = 4
         private const val MIN_LISTS_FOR_TREND = 2
+        private const val MAX_PLAN_SESSIONS = 9
     }
 }

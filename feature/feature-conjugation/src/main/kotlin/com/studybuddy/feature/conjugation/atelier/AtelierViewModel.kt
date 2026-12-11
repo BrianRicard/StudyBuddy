@@ -2,19 +2,21 @@ package com.studybuddy.feature.conjugation.atelier
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.domain.model.conjugation.AtelierVerbGarden
 import com.studybuddy.core.domain.model.conjugation.ConjugationTense
+import com.studybuddy.core.domain.repository.ActiveProfileProvider
 import com.studybuddy.core.domain.usecase.conjugation.DrillMode
 import com.studybuddy.core.domain.usecase.conjugation.GetAtelierGardenUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -39,9 +41,11 @@ sealed interface AtelierEffect {
     ) : AtelierEffect
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class AtelierViewModel @Inject constructor(
     getAtelierGarden: GetAtelierGardenUseCase,
+    activeProfile: ActiveProfileProvider = ActiveProfileProvider.Default,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(AtelierState())
@@ -52,16 +56,18 @@ class AtelierViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            getAtelierGarden(AppConstants.DEFAULT_PROFILE_ID).collect { garden ->
-                _state.update {
-                    it.copy(
-                        dueCardCount = garden.dueCardCount,
-                        dueVerbCount = garden.dueVerbCount,
-                        verbs = garden.verbs,
-                        isLoading = false,
-                    )
+            activeProfile.observeActiveProfileId()
+                .flatMapLatest { profileId -> getAtelierGarden(profileId) }
+                .collect { garden ->
+                    _state.update {
+                        it.copy(
+                            dueCardCount = garden.dueCardCount,
+                            dueVerbCount = garden.dueVerbCount,
+                            verbs = garden.verbs,
+                            isLoading = false,
+                        )
+                    }
                 }
-            }
         }
     }
 

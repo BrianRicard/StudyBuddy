@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Checkroom
 import androidx.compose.material.icons.rounded.Storefront
+import androidx.compose.material.icons.rounded.SwitchAccount
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -242,6 +243,17 @@ private fun HomeContent(
             visible = state.showChestCelebration,
             onDismiss = { onIntent(HomeIntent.DismissChestCelebration) },
         )
+
+        if (state.showProfileSwitcher) {
+            com.studybuddy.core.ui.components.ProfileSwitcherDialog(
+                profiles = state.profiles,
+                onSelectProfile = { onIntent(HomeIntent.SwitchProfile(it)) },
+                onCreateProfile = { name, bodyId ->
+                    onIntent(HomeIntent.CreateChildProfile(name, bodyId))
+                },
+                onDismiss = { onIntent(HomeIntent.DismissProfileSwitcher) },
+            )
+        }
     }
 }
 
@@ -383,6 +395,14 @@ private fun HeaderChips(
             onClick = { onIntent(HomeIntent.NavigateToRewards) },
         )
         Spacer(Modifier.weight(1f))
+        IconButton(onClick = { onIntent(HomeIntent.OpenProfileSwitcher) }) {
+            Icon(
+                imageVector = Icons.Rounded.SwitchAccount,
+                contentDescription = stringResource(CoreUiR.string.profiles_switch_chip_cd),
+                tint = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.size(24.dp),
+            )
+        }
         IconButton(onClick = { onIntent(HomeIntent.NavigateToRewards) }) {
             Icon(
                 imageVector = Icons.Rounded.Storefront,
