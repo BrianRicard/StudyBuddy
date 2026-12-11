@@ -1215,4 +1215,9 @@
     <string name="widget_description">Affiche ta série StudyBuddy, tes étoiles et tes cartes à arroser.</string>
     <string name="widget_due_cards">🌱 %1$d cartes prêtes</string>
     <string name="widget_all_caught_up">✨ Tous les jardins arrosés !</string>
+
+    <!-- Partage et transfert familial -->
+    <string name="settings_family_transfer">Sauvegarde et transfert familial</string>
+    <string name="backup_share_family_btn">Partager la sauvegarde (Quick Share / Drive)</string>
+    <string name="backup_share_chooser_title">Partager la sauvegarde familiale StudyBuddy</string>
 </resources>

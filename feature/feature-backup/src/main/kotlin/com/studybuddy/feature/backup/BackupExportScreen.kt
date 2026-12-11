@@ -98,6 +98,22 @@ fun BackupExportScreen(
                 is BackupExportEffect.LaunchExportPicker -> {
                     exportSaveLauncher.launch(effect.suggestedFileName)
                 }
+                is BackupExportEffect.ShareBackupFile -> {
+                    val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                        type = "application/json"
+                        putExtra(android.content.Intent.EXTRA_STREAM, effect.fileUri)
+                        putExtra(
+                            android.content.Intent.EXTRA_SUBJECT,
+                            context.getString(CoreUiR.string.backup_share_chooser_title),
+                        )
+                        addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    val chooser = android.content.Intent.createChooser(
+                        shareIntent,
+                        context.getString(CoreUiR.string.backup_share_chooser_title),
+                    )
+                    runCatching { context.startActivity(chooser) }
+                }
                 is BackupExportEffect.ShowToast -> {
                     snackbarHostState.showSnackbar(context.getString(effect.messageResId))
                 }
@@ -218,6 +234,13 @@ private fun BackupExportContent(
                             stringResource(CoreUiR.string.backup_now)
                         },
                         onClick = { onIntent(BackupExportIntent.CreateBackup) },
+                        enabled = !state.isBackingUp && !state.isRestoring,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+
+                    StudyBuddyOutlinedButton(
+                        text = stringResource(CoreUiR.string.backup_share_family_btn),
+                        onClick = { onIntent(BackupExportIntent.ShareFamilyBackup) },
                         enabled = !state.isBackingUp && !state.isRestoring,
                         modifier = Modifier.fillMaxWidth(),
                     )

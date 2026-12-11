@@ -74,6 +74,7 @@ data class BackupExportState(
  */
 sealed interface BackupExportIntent {
     data object CreateBackup : BackupExportIntent
+    data object ShareFamilyBackup : BackupExportIntent
     data class StartRestore(val json: String) : BackupExportIntent
     data object ConfirmRestore : BackupExportIntent
     data object DismissRestoreDialog : BackupExportIntent
@@ -94,6 +95,10 @@ sealed interface BackupExportEffect {
     data class LaunchExportPicker(
         val suggestedFileName: String,
         val mimeType: String,
+    ) : BackupExportEffect
+    data class ShareBackupFile(
+        val fileUri: Uri,
+        val fileName: String,
     ) : BackupExportEffect
     data class ShowToast(@StringRes val messageResId: Int) : BackupExportEffect
 }
@@ -121,6 +126,13 @@ class BackupExportViewModel @Inject constructor(
     private val fileTimestampFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmmss")
 
     internal var ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+    internal var fileUriResolver: (java.io.File) -> Uri = { file ->
+        androidx.core.content.FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            file,
+        )
+    }
 
     private var pendingExportData: ByteArray? = null
 
@@ -151,6 +163,7 @@ class BackupExportViewModel @Inject constructor(
     fun onIntent(intent: BackupExportIntent) {
         when (intent) {
             is BackupExportIntent.CreateBackup -> handleCreateBackup()
+            is BackupExportIntent.ShareFamilyBackup -> handleShareFamilyBackup()
             is BackupExportIntent.StartRestore -> handleStartRestore(intent.json)
             is BackupExportIntent.ConfirmRestore -> handleConfirmRestore()
             is BackupExportIntent.DismissRestoreDialog -> handleDismissRestoreDialog()
@@ -191,6 +204,47 @@ class BackupExportViewModel @Inject constructor(
                     BackupExportEffect.LaunchExportPicker(
                         suggestedFileName = "studybuddy-backup-$timestamp.json",
                         mimeType = "application/json",
+                    ),
+                )
+            } catch (e: Exception) {
+                _state.update {
+                    it.copy(
+                        isBackingUp = false,
+                        errorResId = CoreUiR.string.backup_failed_generic,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun handleShareFamilyBackup() {
+        if (_state.value.isBackingUp) return
+
+        viewModelScope.launch {
+            _state.update { it.copy(isBackingUp = true, errorResId = null) }
+
+            try {
+                val backupJson = createBackupUseCase()
+                val timestamp = LocalDateTime.now().format(fileTimestampFormatter)
+                val fileName = "studybuddy-family-backup-$timestamp.json"
+                val shareUri = withContext(ioDispatcher) {
+                    val exportsDir = java.io.File(context.cacheDir, "exports").apply { mkdirs() }
+                    val targetFile = java.io.File(exportsDir, fileName)
+                    targetFile.writeText(backupJson, Charsets.UTF_8)
+                    fileUriResolver(targetFile)
+                }
+                val now = LocalDateTime.now().format(dateTimeFormatter)
+                settingsRepository.setLastBackupTimestamp(now)
+                _state.update {
+                    it.copy(
+                        isBackingUp = false,
+                        lastBackupDate = now,
+                    )
+                }
+                _effects.emit(
+                    BackupExportEffect.ShareBackupFile(
+                        fileUri = shareUri,
+                        fileName = fileName,
                     ),
                 )
             } catch (e: Exception) {

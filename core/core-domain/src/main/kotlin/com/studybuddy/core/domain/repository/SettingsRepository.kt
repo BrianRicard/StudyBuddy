@@ -59,6 +59,7 @@ interface SettingsRepository {
     fun getWeeklyChestClaimedWeek(): Flow<String?> = kotlinx.coroutines.flow.flowOf(null)
     suspend fun setWeeklyChestClaimedWeek(weekKey: String) {}
     fun getParentGoalsJson(): Flow<String> = kotlinx.coroutines.flow.flowOf("[]")
+    fun getParentGoalsJson(profileId: String): Flow<String> = getParentGoalsJson()
     suspend fun setParentGoalsJson(json: String) {}
 
     // Multi-profile sibling support

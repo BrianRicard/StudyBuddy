@@ -14,6 +14,7 @@ import com.studybuddy.core.data.db.entity.ProfileEntity
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -149,7 +150,10 @@ data class AtelierReviewBackup(
 )
 
 @Singleton
-class BackupManager @Inject constructor(private val database: StudyBuddyDatabase) {
+class BackupManager @Inject constructor(
+    private val database: StudyBuddyDatabase,
+    private val settingsRepository: com.studybuddy.core.domain.repository.SettingsRepository,
+) {
     private val json = Json {
         prettyPrint = true
         ignoreUnknownKeys = true
@@ -436,6 +440,17 @@ class BackupManager @Inject constructor(private val database: StudyBuddyDatabase
                     masteredAt = r.masteredAt,
                 ),
             )
+        }
+
+        // Ensure the active profile pointer always lands on an existing restored sibling profile.
+        if (backup.profiles.isNotEmpty()) {
+            val restoredIds = backup.profiles.map { it.id }.toSet()
+            val currentActive = runCatching {
+                settingsRepository.getActiveProfileId().first()
+            }.getOrNull()
+            if (currentActive == null || currentActive !in restoredIds) {
+                settingsRepository.setActiveProfileId(backup.profiles.first().id)
+            }
         }
     }
 }

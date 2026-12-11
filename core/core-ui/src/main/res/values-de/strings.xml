@@ -1215,4 +1215,9 @@
     <string name="widget_description">Zeigt deine StudyBuddy-Serie, Sterne und fälligen Gartenkarten.</string>
     <string name="widget_due_cards">🌱 %1$d Karten bereit</string>
     <string name="widget_all_caught_up">✨ Alle Gärten gegossen!</string>
+
+    <!-- Familien-Backup teilen & übertragen -->
+    <string name="settings_family_transfer">Familien-Backup &amp; Übertragung</string>
+    <string name="backup_share_family_btn">Familien-Backup teilen (Quick Share / Drive)</string>
+    <string name="backup_share_chooser_title">StudyBuddy Familien-Backup teilen</string>
 </resources>
