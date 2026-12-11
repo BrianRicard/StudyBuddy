@@ -108,6 +108,7 @@ sealed interface HomeIntent {
     data object NavigateToPoems : HomeIntent
     data object NavigateToReading : HomeIntent
     data object NavigateToConjugation : HomeIntent
+    data object NavigateToAtelier : HomeIntent
     data object NavigateToAvatar : HomeIntent
     data object NavigateToStats : HomeIntent
     data object NavigateToRewards : HomeIntent
@@ -125,6 +126,7 @@ sealed interface HomeEffect {
     data object OpenPoems : HomeEffect
     data object OpenReading : HomeEffect
     data object OpenConjugation : HomeEffect
+    data object OpenAtelier : HomeEffect
     data object OpenAvatar : HomeEffect
     data object OpenStats : HomeEffect
     data object OpenRewards : HomeEffect
@@ -166,6 +168,7 @@ class HomeViewModel @Inject constructor(
                 HomeIntent.NavigateToPoems -> _effects.emit(HomeEffect.OpenPoems)
                 HomeIntent.NavigateToReading -> _effects.emit(HomeEffect.OpenReading)
                 HomeIntent.NavigateToConjugation -> _effects.emit(HomeEffect.OpenConjugation)
+                HomeIntent.NavigateToAtelier -> _effects.emit(HomeEffect.OpenAtelier)
                 HomeIntent.NavigateToAvatar -> _effects.emit(HomeEffect.OpenAvatar)
                 HomeIntent.NavigateToStats -> _effects.emit(HomeEffect.OpenStats)
                 HomeIntent.NavigateToRewards -> _effects.emit(HomeEffect.OpenRewards)

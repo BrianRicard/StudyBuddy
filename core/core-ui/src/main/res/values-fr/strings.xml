@@ -897,4 +897,11 @@
     <string name="rewards_try_on_preview">Aperçu sur ton compagnon</string>
     <string name="rewards_unequip">Retirer</string>
     <string name="rewards_title_progress">%1$d / %2$d</string>
+
+    <!-- Jardins et ateliers indépendants -->
+    <string name="home_gardens_section">Jardins d\'entraînement</string>
+    <plurals name="home_atelier_due_subtitle">
+        <item quantity="one">%d verbe prêt à arroser aujourd\'hui</item>
+        <item quantity="other">%d verbes prêts à arroser aujourd\'hui</item>
+    </plurals>
 </resources>

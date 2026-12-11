@@ -898,4 +898,11 @@
     <string name="rewards_try_on_preview">Try-on preview</string>
     <string name="rewards_unequip">Unequip</string>
     <string name="rewards_title_progress">%1$d / %2$d</string>
+
+    <!-- Standalone Gardens & Workshops -->
+    <string name="home_gardens_section">Practice Gardens</string>
+    <plurals name="home_atelier_due_subtitle">
+        <item quantity="one">%d verb ready to water today</item>
+        <item quantity="other">%d verbs ready to water today</item>
+    </plurals>
 </resources>

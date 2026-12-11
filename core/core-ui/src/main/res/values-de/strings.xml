@@ -897,4 +897,11 @@
     <string name="rewards_try_on_preview">Anprobe-Vorschau</string>
     <string name="rewards_unequip">Ablegen</string>
     <string name="rewards_title_progress">%1$d / %2$d</string>
+
+    <!-- Eigenständige Übungsgärten -->
+    <string name="home_gardens_section">Übungsgärten</string>
+    <plurals name="home_atelier_due_subtitle">
+        <item quantity="one">%d Verb heute zum Gießen bereit</item>
+        <item quantity="other">%d Verben heute zum Gießen bereit</item>
+    </plurals>
 </resources>
