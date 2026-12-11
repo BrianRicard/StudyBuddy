@@ -197,6 +197,16 @@ private fun SettingsContent(
                         modifier = Modifier.animateItemAppearance(5),
                     )
                 }
+                item {
+                    DailyReminderSettingRow(
+                        enabled = state.dailyReminderEnabled,
+                        hour = state.dailyReminderHour,
+                        minute = state.dailyReminderMinute,
+                        onEnabledChange = { onIntent(SettingsIntent.SetDailyReminderEnabled(it)) },
+                        onTimeSelected = { h, m -> onIntent(SettingsIntent.SetDailyReminderTime(h, m)) },
+                        modifier = Modifier.animateItemAppearance(5),
+                    )
+                }
 
                 // -- Reading & Writing Support (Dyslexia & Dysgraphia) --
                 item {
@@ -613,6 +623,97 @@ private fun AccentModeSettingRow(
             checked = isStrict,
             onCheckedChange = { onToggle() },
         )
+    }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DailyReminderSettingRow(
+    enabled: Boolean,
+    hour: Int,
+    minute: Int,
+    onEnabledChange: (Boolean) -> Unit,
+    onTimeSelected: (Int, Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val permissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            onEnabledChange(true)
+        }
+    }
+
+    val toggleReminder: (Boolean) -> Unit = { targetEnabled ->
+        if (!targetEnabled) {
+            onEnabledChange(false)
+        } else if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            val hasPermission = androidx.core.content.ContextCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.POST_NOTIFICATIONS,
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (hasPermission) {
+                onEnabledChange(true)
+            } else {
+                permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            }
+        } else {
+            onEnabledChange(true)
+        }
+    }
+
+    val presetHours = listOf(16, 17, 18, 19, 20)
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { toggleReminder(!enabled) },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(CoreUiR.string.settings_daily_reminder_title),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                    text = stringResource(CoreUiR.string.settings_daily_reminder_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(
+                checked = enabled,
+                onCheckedChange = toggleReminder,
+            )
+        }
+        if (enabled) {
+            Text(
+                text = stringResource(CoreUiR.string.settings_daily_reminder_time),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                presetHours.forEach { presetHour ->
+                    val label = "%02d:%02d".format(presetHour, 0)
+                    FilterChip(
+                        selected = hour == presetHour && minute == 0,
+                        onClick = { onTimeSelected(presetHour, 0) },
+                        label = { Text(label) },
+                    )
+                }
+            }
+        }
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }

@@ -1152,4 +1152,67 @@
     <string name="geometry_yes_symmetrical">Oui, symétrique !</string>
     <string name="geometry_no_symmetrical">Non, pas pareil</string>
     <string name="geometry_prompt_metric">Convertis cette mesure métrique :</string>
+
+    <!-- Mix du Jour (Quête 5 min) -->
+    <string name="daily_mix_title">Mix du Jour</string>
+    <string name="daily_mix_cta_title">Mix du Jour • Quête 5 min</string>
+    <string name="daily_mix_cta_subtitle">Maths, Grammaire, Verbes et Dictée en un clic (bonus +30 ⭐ !)</string>
+    <string name="daily_mix_subject_math">Jardin des Tables</string>
+    <string name="daily_mix_subject_grammar">Grammaire</string>
+    <string name="daily_mix_subject_verbs">Verbes</string>
+    <string name="daily_mix_subject_spelling">Jardin des Mots</string>
+    <string name="daily_mix_complete_title">Mix du Jour terminé !</string>
+    <string name="daily_mix_complete_summary">%1$d / %2$d justes • +%3$d ⭐</string>
+    <string name="daily_mix_combo_bonus">Inclut le bonus combo +%1$d ⭐ !</string>
+
+    <!-- Salle des Trophées / Album d'Autocollants (16 Badges) -->
+    <string name="trophy_room_title">Salle des Trophées</string>
+    <string name="trophy_room_sticker_book">Album d\'autocollants</string>
+    <string name="trophy_room_subtitle">Collectionne les 16 autocollants en cultivant tes jardins, en gardant ta série et en lisant !</string>
+    <string name="trophy_room_open_cta">Ouvrir l\'album</string>
+    <string name="badge_first_star_name">Première Étoile</string>
+    <string name="badge_first_star_desc">Gagne ta toute première étoile</string>
+    <string name="badge_stars_250_name">Chasseur d\'Étoiles</string>
+    <string name="badge_stars_250_desc">Cumule 250 étoiles</string>
+    <string name="badge_stars_1000_name">Légende des Étoiles</string>
+    <string name="badge_stars_1000_desc">Cumule 1 000 étoiles</string>
+    <string name="badge_streak_3_name">Étincelle 3 jours</string>
+    <string name="badge_streak_3_desc">Étudie 3 jours de suite</string>
+    <string name="badge_streak_7_name">Flamme 7 jours</string>
+    <string name="badge_streak_7_desc">Garde une série de 7 jours</string>
+    <string name="badge_streak_14_name">Champion 14 jours</string>
+    <string name="badge_streak_14_desc">Garde une série de 14 jours</string>
+    <string name="badge_sessions_10_name">Élève Motivé</string>
+    <string name="badge_sessions_10_desc">Termine 10 séances</string>
+    <string name="badge_sessions_50_name">Super Érudit</string>
+    <string name="badge_sessions_50_desc">Termine 50 séances</string>
+    <string name="badge_tables_3_name">Pousse des Tables</string>
+    <string name="badge_tables_3_desc">Fais fleurir 3 tables</string>
+    <string name="badge_tables_8_name">Maître des Maths</string>
+    <string name="badge_tables_8_desc">Fais fleurir 8 tables</string>
+    <string name="badge_dictee_3_name">As de la Dictée</string>
+    <string name="badge_dictee_3_desc">Maîtrise des mots dans 3 listes</string>
+    <string name="badge_words_10_name">Jardinier des Mots</string>
+    <string name="badge_words_10_desc">Fais fleurir 10 mots</string>
+    <string name="badge_verbs_3_name">Explorateur de Verbes</string>
+    <string name="badge_verbs_3_desc">Réussis 3 étapes de Quête Verbes</string>
+    <string name="badge_atelier_10_name">Héros de Conjugaison</string>
+    <string name="badge_atelier_10_desc">Fais fleurir 10 verbes français</string>
+    <string name="badge_grammar_10_name">Détective Grammaire</string>
+    <string name="badge_grammar_10_desc">Maîtrise 10 règles de grammaire</string>
+    <string name="badge_reading_3_name">Rat de Bibliothèque</string>
+    <string name="badge_reading_3_desc">Termine 3 lectures</string>
+
+    <!-- Rappel d'étude doux & Widget d'écran d'accueil -->
+    <string name="settings_daily_reminder_title">Rappel d\'étude quotidien</string>
+    <string name="settings_daily_reminder_subtitle">Un petit rappel doux hors ligne pour une quête de 5 minutes</string>
+    <string name="settings_daily_reminder_time">Heure du rappel</string>
+    <string name="reminder_channel_name">Rappel d\'étude quotidien</string>
+    <string name="reminder_channel_desc">Rappel quotidien doux pour faire une petite quête StudyBuddy</string>
+    <string name="reminder_notif_title">C\'est l\'heure de ta quête StudyBuddy ! ⭐</string>
+    <string name="reminder_notif_body_named">Prêt pour 5 minutes de jeu, %1$s ? Ton compagnon t\'encourage !</string>
+    <string name="reminder_notif_body_generic">Prêt pour 5 minutes de jeu ? Ton compagnon t\'encourage !</string>
+    <string name="widget_description">Affiche ta série StudyBuddy, tes étoiles et tes cartes à arroser.</string>
+    <string name="widget_due_cards">🌱 %1$d cartes prêtes</string>
+    <string name="widget_all_caught_up">✨ Tous les jardins arrosés !</string>
 </resources>

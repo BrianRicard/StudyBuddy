@@ -133,6 +133,8 @@ sealed interface HomeIntent {
     data object NavigateToConjugation : HomeIntent
     data object NavigateToAtelier : HomeIntent
     data object NavigateToGrammar : HomeIntent
+    data object NavigateToDailyMix : HomeIntent
+    data object NavigateToTrophies : HomeIntent
     data object NavigateToAvatar : HomeIntent
     data object NavigateToStats : HomeIntent
     data object NavigateToRewards : HomeIntent
@@ -163,6 +165,8 @@ sealed interface HomeEffect {
     data object OpenConjugation : HomeEffect
     data object OpenAtelier : HomeEffect
     data object OpenGrammar : HomeEffect
+    data object OpenDailyMix : HomeEffect
+    data object OpenTrophies : HomeEffect
     data object OpenAvatar : HomeEffect
     data object OpenStats : HomeEffect
     data object OpenRewards : HomeEffect
@@ -181,6 +185,8 @@ class HomeViewModel @Inject constructor(
     private val getTodayPlan: GetTodayPlanUseCase,
     private val awardPlanBonus: AwardPlanBonusUseCase,
     private val manageProfiles: ManageProfilesUseCase,
+    private val homeWidgetUpdater: com.studybuddy.core.domain.repository.HomeWidgetUpdater =
+        com.studybuddy.core.domain.repository.HomeWidgetUpdater.NoOp,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(HomeState())
@@ -201,6 +207,7 @@ class HomeViewModel @Inject constructor(
         observeWordGarden()
         observeGrammarWorkshop()
         observeTodayPlan()
+        observeWidgetUpdates()
     }
 
     fun onIntent(intent: HomeIntent) {
@@ -223,6 +230,8 @@ class HomeViewModel @Inject constructor(
                 HomeIntent.NavigateToConjugation -> _effects.emit(HomeEffect.OpenConjugation)
                 HomeIntent.NavigateToAtelier -> _effects.emit(HomeEffect.OpenAtelier)
                 HomeIntent.NavigateToGrammar -> _effects.emit(HomeEffect.OpenGrammar)
+                HomeIntent.NavigateToDailyMix -> _effects.emit(HomeEffect.OpenDailyMix)
+                HomeIntent.NavigateToTrophies -> _effects.emit(HomeEffect.OpenTrophies)
                 HomeIntent.NavigateToAvatar -> _effects.emit(HomeEffect.OpenAvatar)
                 HomeIntent.NavigateToStats -> _effects.emit(HomeEffect.OpenStats)
                 HomeIntent.NavigateToRewards -> _effects.emit(HomeEffect.OpenRewards)
@@ -238,6 +247,22 @@ class HomeViewModel @Inject constructor(
                 is HomeIntent.CreateChildProfile -> {
                     manageProfiles.createProfile(intent.name, intent.bodyId)
                     _state.update { it.copy(showProfileSwitcher = false) }
+                }
+            }
+        }
+    }
+
+    private fun observeWidgetUpdates() {
+        viewModelScope.launch {
+            _state.collect { s ->
+                if (!s.isLoading) {
+                    val dueTotal = s.tablesDue + s.atelierDueVerbs + s.wordGardenDue + s.grammarDue
+                    homeWidgetUpdater.updateSnapshot(
+                        profileName = s.profileName,
+                        dayStreak = s.dayStreak,
+                        totalStars = s.totalStars,
+                        dueCardsCount = dueTotal,
+                    )
                 }
             }
         }

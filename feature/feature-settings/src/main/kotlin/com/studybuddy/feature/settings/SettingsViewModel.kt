@@ -12,6 +12,7 @@ import com.studybuddy.core.domain.repository.BackupRepository
 import com.studybuddy.core.domain.repository.PointsRepository
 import com.studybuddy.core.domain.repository.ProfileRepository
 import com.studybuddy.core.domain.repository.SettingsRepository
+import com.studybuddy.core.domain.repository.StudyReminderScheduler
 import com.studybuddy.core.domain.usecase.points.RedeemPointsUseCase
 import com.studybuddy.core.domain.usecase.profile.ChildProfileSummary
 import com.studybuddy.core.domain.usecase.profile.ManageProfilesUseCase
@@ -72,6 +73,10 @@ data class SettingsState(
     val isSyllableHighlightEnabled: Boolean = false,
     val isSlowReadAloud: Boolean = false,
     val isDysgraphiaMode: Boolean = false,
+    // Gentle daily study reminder
+    val dailyReminderEnabled: Boolean = false,
+    val dailyReminderHour: Int = 17,
+    val dailyReminderMinute: Int = 0,
 )
 
 /**
@@ -127,6 +132,10 @@ sealed interface SettingsIntent {
     data object ToggleSyllableHighlight : SettingsIntent
     data object ToggleSlowReadAloud : SettingsIntent
     data object ToggleDysgraphiaMode : SettingsIntent
+
+    // Gentle daily study reminder
+    data class SetDailyReminderEnabled(val enabled: Boolean) : SettingsIntent
+    data class SetDailyReminderTime(val hour: Int, val minute: Int) : SettingsIntent
 }
 
 /**
@@ -151,6 +160,7 @@ class SettingsViewModel @Inject constructor(
     private val modelDownloadManager: ModelDownloadManager,
     private val manageProfiles: ManageProfilesUseCase,
     private val activeProfile: ActiveProfileProvider = ActiveProfileProvider.Default,
+    private val studyReminderScheduler: StudyReminderScheduler = StudyReminderScheduler.NoOp,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SettingsState())
@@ -164,6 +174,7 @@ class SettingsViewModel @Inject constructor(
     init {
         observeSettings()
         observeAccessibilitySettings()
+        observeDailyReminder()
         observeProfile()
         observeAllProfiles()
         observePinHash()
@@ -223,6 +234,8 @@ class SettingsViewModel @Inject constructor(
             is SettingsIntent.ToggleSyllableHighlight -> toggleSyllableHighlight()
             is SettingsIntent.ToggleSlowReadAloud -> toggleSlowReadAloud()
             is SettingsIntent.ToggleDysgraphiaMode -> toggleDysgraphiaMode()
+            is SettingsIntent.SetDailyReminderEnabled -> setDailyReminderEnabled(intent.enabled)
+            is SettingsIntent.SetDailyReminderTime -> setDailyReminderTime(intent.hour, intent.minute)
         }
     }
 
@@ -296,6 +309,26 @@ class SettingsViewModel @Inject constructor(
                         isSyllableHighlightEnabled = a11y.isSyllableHighlightEnabled,
                         isSlowReadAloud = a11y.isSlowReadAloud,
                         isDysgraphiaMode = a11y.isDysgraphiaMode,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun observeDailyReminder() {
+        viewModelScope.launch {
+            combine(
+                settingsRepository.isDailyReminderEnabled(),
+                settingsRepository.getDailyReminderHour(),
+                settingsRepository.getDailyReminderMinute(),
+            ) { enabled, hour, minute ->
+                Triple(enabled, hour, minute)
+            }.collect { (enabled, hour, minute) ->
+                _state.update {
+                    it.copy(
+                        dailyReminderEnabled = enabled,
+                        dailyReminderHour = hour,
+                        dailyReminderMinute = minute,
                     )
                 }
             }
@@ -408,6 +441,36 @@ class SettingsViewModel @Inject constructor(
             // When enabling dysgraphia support, also switch accents to lenient automatically
             if (next && _state.value.isAccentStrict) {
                 settingsRepository.setAccentStrict(false)
+            }
+        }
+    }
+
+    private fun setDailyReminderEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setDailyReminderEnabled(enabled)
+            val current = _state.value
+            if (enabled) {
+                studyReminderScheduler.scheduleDailyReminder(
+                    current.dailyReminderHour,
+                    current.dailyReminderMinute,
+                )
+            } else {
+                studyReminderScheduler.cancelDailyReminder()
+            }
+        }
+    }
+
+    private fun setDailyReminderTime(
+        hour: Int,
+        minute: Int,
+    ) {
+        val safeHour = hour.coerceIn(0, 23)
+        val safeMinute = minute.coerceIn(0, 59)
+        viewModelScope.launch {
+            settingsRepository.setDailyReminderHour(safeHour)
+            settingsRepository.setDailyReminderMinute(safeMinute)
+            if (_state.value.dailyReminderEnabled) {
+                studyReminderScheduler.scheduleDailyReminder(safeHour, safeMinute)
             }
         }
     }

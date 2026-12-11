@@ -65,6 +65,7 @@ dependencies {
     implementation(libs.navigation.compose)
     implementation(libs.core.ktx)
     implementation(libs.material3.adaptive.navigation.suite)
+    implementation(libs.work.runtime.ktx)
 
     implementation(libs.acra.core)
 
