@@ -4,6 +4,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -193,166 +195,173 @@ private fun BackupExportContent(
             }
         },
     ) { padding ->
-        LazyColumn(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(padding),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            item { Spacer(modifier = Modifier.height(8.dp)) }
+            LazyColumn(
+                modifier = Modifier
+                    .widthIn(max = 840.dp)
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                item { Spacer(modifier = Modifier.height(8.dp)) }
 
-            // region Backup Section
-            item {
-                SectionHeader(
-                    title = stringResource(CoreUiR.string.backup_section),
-                    modifier = Modifier.animateItemAppearance(0),
-                )
-            }
-
-            item {
-                BackupStatusCard(
-                    lastBackupDate = state.lastBackupDate,
-                    isBackingUp = state.isBackingUp,
-                    modifier = Modifier.animateItemAppearance(1),
-                )
-            }
-
-            item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .animateItemAppearance(2),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    StudyBuddyButton(
-                        text = if (state.isBackingUp) {
-                            stringResource(
-                                CoreUiR.string.backup_backing_up,
-                            )
-                        } else {
-                            stringResource(CoreUiR.string.backup_now)
-                        },
-                        onClick = { onIntent(BackupExportIntent.CreateBackup) },
-                        enabled = !state.isBackingUp && !state.isRestoring,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-
-                    StudyBuddyOutlinedButton(
-                        text = stringResource(CoreUiR.string.backup_share_family_btn),
-                        onClick = { onIntent(BackupExportIntent.ShareFamilyBackup) },
-                        enabled = !state.isBackingUp && !state.isRestoring,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-
-                    StudyBuddyOutlinedButton(
-                        text = if (state.isRestoring) {
-                            stringResource(CoreUiR.string.backup_restoring)
-                        } else {
-                            stringResource(CoreUiR.string.backup_restore_from)
-                        },
-                        onClick = onOpenFilePicker,
-                        enabled = !state.isBackingUp && !state.isRestoring,
-                        modifier = Modifier.fillMaxWidth(),
+                // region Backup Section
+                item {
+                    SectionHeader(
+                        title = stringResource(CoreUiR.string.backup_section),
+                        modifier = Modifier.animateItemAppearance(0),
                     )
                 }
-            }
-            // endregion
 
-            // region Export Section
-            item {
-                SectionHeader(
-                    title = stringResource(CoreUiR.string.backup_export),
-                    modifier = Modifier.animateItemAppearance(3),
-                )
-            }
+                item {
+                    BackupStatusCard(
+                        lastBackupDate = state.lastBackupDate,
+                        isBackingUp = state.isBackingUp,
+                        modifier = Modifier.animateItemAppearance(1),
+                    )
+                }
 
-            item {
-                ExportOptionCard(
-                    title = stringResource(CoreUiR.string.backup_pdf_title),
-                    description = stringResource(CoreUiR.string.backup_pdf_desc),
-                    buttonText = stringResource(CoreUiR.string.backup_export_pdf_btn),
-                    isExporting = state.isExporting &&
-                        state.exportFormat == ExportFormat.PDF,
-                    enabled = !state.isExporting,
-                    onClick = { onIntent(BackupExportIntent.ExportPdf) },
-                    modifier = Modifier.animateItemAppearance(4),
-                )
-            }
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .animateItemAppearance(2),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        StudyBuddyButton(
+                            text = if (state.isBackingUp) {
+                                stringResource(
+                                    CoreUiR.string.backup_backing_up,
+                                )
+                            } else {
+                                stringResource(CoreUiR.string.backup_now)
+                            },
+                            onClick = { onIntent(BackupExportIntent.CreateBackup) },
+                            enabled = !state.isBackingUp && !state.isRestoring,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
 
-            item {
-                ExportOptionCard(
-                    title = stringResource(CoreUiR.string.backup_json_title),
-                    description = stringResource(CoreUiR.string.backup_json_desc),
-                    buttonText = stringResource(CoreUiR.string.backup_export_json_btn),
-                    isExporting = state.isExporting &&
-                        state.exportFormat == ExportFormat.JSON,
-                    enabled = !state.isExporting,
-                    onClick = { onIntent(BackupExportIntent.ExportJson) },
-                    modifier = Modifier.animateItemAppearance(5),
-                )
-            }
+                        StudyBuddyOutlinedButton(
+                            text = stringResource(CoreUiR.string.backup_share_family_btn),
+                            onClick = { onIntent(BackupExportIntent.ShareFamilyBackup) },
+                            enabled = !state.isBackingUp && !state.isRestoring,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
 
-            item {
-                ExportOptionCard(
-                    title = stringResource(CoreUiR.string.backup_csv_title),
-                    description = stringResource(CoreUiR.string.backup_csv_desc),
-                    buttonText = stringResource(CoreUiR.string.backup_export_csv_btn),
-                    isExporting = state.isExporting &&
-                        state.exportFormat == ExportFormat.CSV,
-                    enabled = !state.isExporting,
-                    onClick = { onIntent(BackupExportIntent.ExportCsv) },
-                    modifier = Modifier.animateItemAppearance(6),
-                )
-            }
-            // endregion
+                        StudyBuddyOutlinedButton(
+                            text = if (state.isRestoring) {
+                                stringResource(CoreUiR.string.backup_restoring)
+                            } else {
+                                stringResource(CoreUiR.string.backup_restore_from)
+                            },
+                            onClick = onOpenFilePicker,
+                            enabled = !state.isBackingUp && !state.isRestoring,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+                // endregion
 
-            // region Import Section
-            item {
-                SectionHeader(
-                    title = stringResource(CoreUiR.string.backup_import),
-                    modifier = Modifier.animateItemAppearance(7),
-                )
-            }
+                // region Export Section
+                item {
+                    SectionHeader(
+                        title = stringResource(CoreUiR.string.backup_export),
+                        modifier = Modifier.animateItemAppearance(3),
+                    )
+                }
 
-            item {
-                ExportOptionCard(
-                    title = stringResource(CoreUiR.string.backup_import_csv_title),
-                    description = stringResource(CoreUiR.string.backup_import_csv_desc),
-                    buttonText = stringResource(CoreUiR.string.backup_import_csv_btn),
-                    isExporting = state.isImporting,
-                    enabled = !state.isImporting,
-                    onClick = onOpenCsvPicker,
-                    modifier = Modifier.animateItemAppearance(8),
-                    busyText = stringResource(CoreUiR.string.backup_importing),
-                )
-            }
-            // endregion
+                item {
+                    ExportOptionCard(
+                        title = stringResource(CoreUiR.string.backup_pdf_title),
+                        description = stringResource(CoreUiR.string.backup_pdf_desc),
+                        buttonText = stringResource(CoreUiR.string.backup_export_pdf_btn),
+                        isExporting = state.isExporting &&
+                            state.exportFormat == ExportFormat.PDF,
+                        enabled = !state.isExporting,
+                        onClick = { onIntent(BackupExportIntent.ExportPdf) },
+                        modifier = Modifier.animateItemAppearance(4),
+                    )
+                }
 
-            // region Auto-Backup Section
-            item {
-                SectionHeader(
-                    title = stringResource(CoreUiR.string.backup_auto),
-                    modifier = Modifier.animateItemAppearance(9),
-                )
-            }
+                item {
+                    ExportOptionCard(
+                        title = stringResource(CoreUiR.string.backup_json_title),
+                        description = stringResource(CoreUiR.string.backup_json_desc),
+                        buttonText = stringResource(CoreUiR.string.backup_export_json_btn),
+                        isExporting = state.isExporting &&
+                            state.exportFormat == ExportFormat.JSON,
+                        enabled = !state.isExporting,
+                        onClick = { onIntent(BackupExportIntent.ExportJson) },
+                        modifier = Modifier.animateItemAppearance(5),
+                    )
+                }
 
-            item {
-                AutoBackupCard(
-                    enabled = state.autoBackupEnabled,
-                    frequency = state.autoBackupFrequency,
-                    onEnabledChanged = { enabled ->
-                        onIntent(BackupExportIntent.SetAutoBackupEnabled(enabled))
-                    },
-                    onFrequencyChanged = { frequency ->
-                        onIntent(BackupExportIntent.SetAutoBackupFrequency(frequency))
-                    },
-                    modifier = Modifier.animateItemAppearance(10),
-                )
-            }
-            // endregion
+                item {
+                    ExportOptionCard(
+                        title = stringResource(CoreUiR.string.backup_csv_title),
+                        description = stringResource(CoreUiR.string.backup_csv_desc),
+                        buttonText = stringResource(CoreUiR.string.backup_export_csv_btn),
+                        isExporting = state.isExporting &&
+                            state.exportFormat == ExportFormat.CSV,
+                        enabled = !state.isExporting,
+                        onClick = { onIntent(BackupExportIntent.ExportCsv) },
+                        modifier = Modifier.animateItemAppearance(6),
+                    )
+                }
+                // endregion
 
-            item { Spacer(modifier = Modifier.height(16.dp)) }
+                // region Import Section
+                item {
+                    SectionHeader(
+                        title = stringResource(CoreUiR.string.backup_import),
+                        modifier = Modifier.animateItemAppearance(7),
+                    )
+                }
+
+                item {
+                    ExportOptionCard(
+                        title = stringResource(CoreUiR.string.backup_import_csv_title),
+                        description = stringResource(CoreUiR.string.backup_import_csv_desc),
+                        buttonText = stringResource(CoreUiR.string.backup_import_csv_btn),
+                        isExporting = state.isImporting,
+                        enabled = !state.isImporting,
+                        onClick = onOpenCsvPicker,
+                        modifier = Modifier.animateItemAppearance(8),
+                        busyText = stringResource(CoreUiR.string.backup_importing),
+                    )
+                }
+                // endregion
+
+                // region Auto-Backup Section
+                item {
+                    SectionHeader(
+                        title = stringResource(CoreUiR.string.backup_auto),
+                        modifier = Modifier.animateItemAppearance(9),
+                    )
+                }
+
+                item {
+                    AutoBackupCard(
+                        enabled = state.autoBackupEnabled,
+                        frequency = state.autoBackupFrequency,
+                        onEnabledChanged = { enabled ->
+                            onIntent(BackupExportIntent.SetAutoBackupEnabled(enabled))
+                        },
+                        onFrequencyChanged = { frequency ->
+                            onIntent(BackupExportIntent.SetAutoBackupFrequency(frequency))
+                        },
+                        modifier = Modifier.animateItemAppearance(10),
+                    )
+                }
+                // endregion
+
+                item { Spacer(modifier = Modifier.height(16.dp)) }
+            }
         }
     }
 

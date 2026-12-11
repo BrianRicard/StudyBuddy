@@ -22,6 +22,7 @@ class SubjectColorsTest {
         "Galaxy" to GalaxyColorScheme,
         "Candy" to CandyColorScheme,
         "Arctic" to ArcticColorScheme,
+        "Maple" to MapleColorScheme,
     )
 
     private val hues: List<Pair<String, Color>> = listOf(

@@ -93,13 +93,13 @@ import com.studybuddy.core.ui.R as CoreUiR
 import com.studybuddy.core.ui.components.RsvpEngine
 import com.studybuddy.core.ui.components.RsvpReaderCard
 import com.studybuddy.core.ui.components.RsvpSpeedPreset
+import com.studybuddy.core.ui.theme.CorrectGreen
 import com.studybuddy.core.ui.theme.LocalAccessibilityConfig
+import com.studybuddy.core.ui.theme.PointsGold
 import com.studybuddy.core.ui.theme.ReadingOverlayTint
 import com.studybuddy.core.ui.theme.SyllableHighlighter
 import com.studybuddy.feature.reading.R
 
-private val FluencyCorrectBg = Color(0xFFC8E6C9)
-private val FluencyCloseBg = Color(0xFFFFF9C4)
 private val RecordingRed = Color(0xFFE53935)
 private val StarGold = Color(0xFFFFB300)
 
@@ -171,7 +171,9 @@ private fun ReadingDetailContent(
     }
 
     val speechRate = if (slowAudio) 0.72f else 1.0f
-    val paperBackground = localTint.paperColor ?: MaterialTheme.colorScheme.background
+    val paperBackground = localTint.resolvedPaperColor(MaterialTheme.colorScheme.background)
+    val surfacePaperColor = localTint.resolvedPaperColor(MaterialTheme.colorScheme.surface)
+    val rulerHighlightColor = localTint.resolvedRulerColor(surfacePaperColor)
 
     Scaffold(
         containerColor = paperBackground,
@@ -333,7 +335,7 @@ private fun ReadingDetailContent(
                         initialWpm = if (slowAudio) RsvpSpeedPreset.SLOW.wpm else RsvpEngine.DEFAULT_WPM,
                         syllableHighlight = syllableEnabled,
                         dyslexiaMode = a11y.dyslexiaMode,
-                        paperColor = localTint.paperColor,
+                        paperColor = surfacePaperColor,
                         onSpeakWord = { word ->
                             onIntent(ReadingDetailIntent.SpeakWord(word, speechRate))
                         },
@@ -345,7 +347,7 @@ private fun ReadingDetailContent(
                 } else {
                     Surface(
                         shape = RoundedCornerShape(20.dp),
-                        color = localTint.paperColor ?: MaterialTheme.colorScheme.surface,
+                        color = surfacePaperColor,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
@@ -354,7 +356,7 @@ private fun ReadingDetailContent(
                             currentHighlightSentence = state.currentHighlightSentence,
                             rulerEnabled = rulerEnabled,
                             focusedSentenceIndex = focusedSentenceIndex,
-                            rulerHighlightColor = localTint.rulerHighlightColor,
+                            rulerHighlightColor = rulerHighlightColor,
                             syllableEnabled = syllableEnabled,
                             dyslexiaMode = a11y.dyslexiaMode,
                             fluencyReport = state.fluencyReport,
@@ -859,8 +861,8 @@ private fun PassageText(
                         val status = fluencyReport?.statusAt(sentenceIndex, wordIndex)
                             ?: FluencyWordStatus.UNREAD
                         val wordBg = when (status) {
-                            FluencyWordStatus.CORRECT -> FluencyCorrectBg.copy(alpha = 0.72f)
-                            FluencyWordStatus.CLOSE -> FluencyCloseBg.copy(alpha = 0.88f)
+                            FluencyWordStatus.CORRECT -> CorrectGreen.copy(alpha = 0.24f)
+                            FluencyWordStatus.CLOSE -> PointsGold.copy(alpha = 0.28f)
                             FluencyWordStatus.UNREAD, FluencyWordStatus.MISSED -> Color.Transparent
                         }
                         val wordAlpha = if (status == FluencyWordStatus.MISSED) 0.55f else 1f
@@ -878,7 +880,10 @@ private fun PassageText(
                         ) {
                             if (syllableEnabled) {
                                 Text(
-                                    text = SyllableHighlighter.formatLine("$word "),
+                                    text = SyllableHighlighter.formatLineForBackground(
+                                        "$word ",
+                                        MaterialTheme.colorScheme.surface,
+                                    ),
                                     style = textStyle,
                                 )
                             } else {

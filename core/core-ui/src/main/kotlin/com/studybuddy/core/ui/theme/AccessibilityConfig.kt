@@ -2,6 +2,8 @@ package com.studybuddy.core.ui.theme
 
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -50,7 +52,35 @@ enum class ReadingOverlayTint(
     ),
     ;
 
+    /**
+     * Resolves [paperColor] safely against [surface] so dark themes (such as Galaxy) never
+     * paint white text on a bright pastel background.
+     */
+    fun resolvedPaperColor(surface: Color): Color {
+        val raw = paperColor ?: return surface
+        return if (surface.luminance() < DARK_LUMINANCE_THRESHOLD) {
+            raw.copy(alpha = DARK_PAPER_TINT_ALPHA).compositeOver(surface)
+        } else {
+            raw
+        }
+    }
+
+    /**
+     * Resolves [rulerHighlightColor] safely against [surface] for both light and dark themes.
+     */
+    fun resolvedRulerColor(surface: Color): Color {
+        return if (surface.luminance() < DARK_LUMINANCE_THRESHOLD) {
+            rulerHighlightColor.copy(alpha = DARK_RULER_ALPHA).compositeOver(surface)
+        } else {
+            rulerHighlightColor
+        }
+    }
+
     companion object {
+        private const val DARK_LUMINANCE_THRESHOLD = 0.5f
+        private const val DARK_PAPER_TINT_ALPHA = 0.08f
+        private const val DARK_RULER_ALPHA = 0.20f
+
         fun fromId(id: String): ReadingOverlayTint = entries.firstOrNull { it.id.equals(id, ignoreCase = true) } ?: NONE
     }
 }
@@ -74,7 +104,8 @@ val LocalAccessibilityConfig = staticCompositionLocalOf { AccessibilityConfig() 
 
 /**
  * Splits words into readable syllable-like chunks and alternates calm, high-contrast ink colors
- * (deep navy & forest teal) to help dyslexic learners decode multi-syllable words without visual crowding.
+ * (deep navy & forest teal on light surfaces, sky & soft aqua on dark themes) to help dyslexic
+ * learners decode multi-syllable words without visual crowding.
  */
 object SyllableHighlighter {
     private val vowels = setOf(
@@ -89,6 +120,21 @@ object SyllableHighlighter {
 
     private val PrimaryChunkInk = Color(0xFF1B3A5C)
     private val AlternateChunkInk = Color(0xFF0E7C7B)
+    private val DarkPrimaryChunkInk = Color(0xFF90CAF9)
+    private val DarkAlternateChunkInk = Color(0xFF80CBC4)
+    private const val DARK_SURFACE_LUMINANCE = 0.5f
+
+    /**
+     * Picks alternating syllable ink colors guaranteed to reach WCAG AA (>= 4.5:1) against
+     * [background], automatically switching to high-contrast light inks on dark themes.
+     */
+    fun resolveInks(background: Color): Pair<Color, Color> {
+        val isDark = background.luminance() < DARK_SURFACE_LUMINANCE
+        val basePrimary = if (isDark) DarkPrimaryChunkInk else PrimaryChunkInk
+        val baseAlternate = if (isDark) DarkAlternateChunkInk else AlternateChunkInk
+        return basePrimary.ensureContrastWith(background, TEXT_MIN_RATIO) to
+            baseAlternate.ensureContrastWith(background, TEXT_MIN_RATIO)
+    }
 
     fun splitWord(word: String): List<String> {
         if (word.length <= 3) return listOf(word)
@@ -162,6 +208,14 @@ object SyllableHighlighter {
             }
         }
         return consonantStart + (consonantCount / 2)
+    }
+
+    fun formatLineForBackground(
+        text: String,
+        background: Color,
+    ): AnnotatedString {
+        val (primary, alternate) = resolveInks(background)
+        return formatLine(text = text, primaryColor = primary, alternateColor = alternate)
     }
 
     fun formatLine(

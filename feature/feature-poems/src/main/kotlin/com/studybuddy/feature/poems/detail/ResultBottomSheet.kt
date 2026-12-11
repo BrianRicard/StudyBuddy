@@ -44,10 +44,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.studybuddy.core.ui.R as CoreUiR
+import com.studybuddy.core.ui.theme.CorrectGreen
+import com.studybuddy.core.ui.theme.IncorrectRed
+import com.studybuddy.core.ui.theme.PointsGold
 
-private val CorrectBg = Color(0xFFC8E6C9)
-private val IncorrectBg = Color(0xFFFFCDD2)
-private val UnclearBg = Color(0xFFFFF9C4)
 private const val SKIPPED_ALPHA = 0.35f
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -220,9 +220,18 @@ private fun ColourLegend() {
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        LegendItem(color = CorrectBg, text = stringResource(CoreUiR.string.poems_legend_correct))
-        LegendItem(color = IncorrectBg, text = stringResource(CoreUiR.string.poems_legend_incorrect))
-        LegendItem(color = UnclearBg, text = stringResource(CoreUiR.string.poems_legend_unclear))
+        LegendItem(
+            color = CorrectGreen.copy(alpha = 0.24f),
+            text = stringResource(CoreUiR.string.poems_legend_correct),
+        )
+        LegendItem(
+            color = IncorrectRed.copy(alpha = 0.24f),
+            text = stringResource(CoreUiR.string.poems_legend_incorrect),
+        )
+        LegendItem(
+            color = PointsGold.copy(alpha = 0.26f),
+            text = stringResource(CoreUiR.string.poems_legend_unclear),
+        )
         LegendItem(
             color = MaterialTheme.colorScheme.surfaceVariant,
             text = stringResource(CoreUiR.string.poems_legend_skipped),
@@ -260,9 +269,9 @@ private fun ScoredWord(
     onClick: () -> Unit,
 ) {
     val backgroundColor = when (word.state) {
-        WordState.CORRECT -> CorrectBg
-        WordState.INCORRECT -> IncorrectBg
-        WordState.UNCLEAR -> UnclearBg
+        WordState.CORRECT -> CorrectGreen.copy(alpha = 0.24f)
+        WordState.INCORRECT -> IncorrectRed.copy(alpha = 0.24f)
+        WordState.UNCLEAR -> PointsGold.copy(alpha = 0.26f)
         WordState.UNREAD, WordState.SKIPPED -> Color.Transparent
     }
 

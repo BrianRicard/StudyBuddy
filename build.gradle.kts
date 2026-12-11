@@ -1,3 +1,17 @@
+buildscript {
+    configurations.classpath {
+        resolutionStrategy.eachDependency {
+            if (requested.group == "org.bouncycastle") {
+                // org.owasp:dependency-check-gradle upgrades bcprov-jdk18on to 1.78 while AGP 8.7
+                // pulls bcpkix-jdk18on:1.77 and bcutil-jdk18on:1.77, causing
+                // NoClassDefFoundError: org/bouncycastle/asn1/edec/EdECObjectIdentifiers in
+                // connectedDebugAndroidTest. Aligning all BouncyCastle artifacts fixes the clash.
+                useVersion("1.78")
+            }
+        }
+    }
+}
+
 plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.library) apply false

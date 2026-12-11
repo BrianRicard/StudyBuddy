@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -129,134 +130,141 @@ internal fun StatsContent(
                 LoadingState()
             }
         } else {
-            LazyColumn(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(padding)
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .padding(padding),
+                contentAlignment = Alignment.TopCenter,
             ) {
-                item { Spacer(modifier = Modifier.height(4.dp)) }
+                LazyColumn(
+                    modifier = Modifier
+                        .widthIn(max = 840.dp)
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    item { Spacer(modifier = Modifier.height(4.dp)) }
 
-                // 1. Summary row: 3 stat cards side by side
-                item {
-                    SummaryRow(
-                        state = state,
-                        modifier = Modifier.animateItemAppearance(0),
-                    )
-                }
+                    // 1. Summary row: 3 stat cards side by side
+                    item {
+                        SummaryRow(
+                            state = state,
+                            modifier = Modifier.animateItemAppearance(0),
+                        )
+                    }
 
-                // 1a. Trophy Room / Achievement Sticker Book entry
-                item {
-                    StudyBuddyCard(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .animateItemAppearance(1),
-                        onClick = onOpenTrophyRoom,
-                    ) {
-                        Row(
+                    // 1a. Trophy Room / Achievement Sticker Book entry
+                    item {
+                        StudyBuddyCard(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                .animateItemAppearance(1),
+                            onClick = onOpenTrophyRoom,
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.EmojiEvents,
-                                contentDescription = null,
-                                tint = PointsGold,
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(CoreUiR.string.trophy_room_title),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.EmojiEvents,
+                                    contentDescription = null,
+                                    tint = PointsGold,
                                 )
-                                Text(
-                                    text = stringResource(CoreUiR.string.trophy_room_open_cta),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(CoreUiR.string.trophy_room_title),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                    Text(
+                                        text = stringResource(CoreUiR.string.trophy_room_open_cta),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
                             }
                         }
                     }
-                }
 
-                // 1b. Actionable Weak-Spot Insights (Parent Digest)
-                item {
-                    WeakSpotsSection(
-                        weakSpots = state.weakSpots,
-                        plannedModesToday = state.plannedModesToday,
-                        onAddToPlan = onAddWeakSpotToPlan,
-                        modifier = Modifier.animateItemAppearance(1),
-                    )
-                }
+                    // 1b. Actionable Weak-Spot Insights (Parent Digest)
+                    item {
+                        WeakSpotsSection(
+                            weakSpots = state.weakSpots,
+                            plannedModesToday = state.plannedModesToday,
+                            onAddToPlan = onAddWeakSpotToPlan,
+                            modifier = Modifier.animateItemAppearance(1),
+                        )
+                    }
 
-                // 2. Weekly chart section
-                item {
-                    WeeklyChartSection(
-                        weeklyData = state.weeklyData,
-                        modifier = Modifier.animateItemAppearance(1),
-                    )
-                }
+                    // 2. Weekly chart section
+                    item {
+                        WeeklyChartSection(
+                            weeklyData = state.weeklyData,
+                            modifier = Modifier.animateItemAppearance(1),
+                        )
+                    }
 
-                // 3. Trends section
-                item {
-                    TrendsSection(
-                        dicteeAccuracy = state.dicteeAccuracy,
-                        dicteeAccuracyTrend = state.dicteeAccuracyTrend,
-                        mathAvgSpeed = state.mathAvgSpeed,
-                        mathSpeedTrend = state.mathSpeedTrend,
-                        modifier = Modifier.animateItemAppearance(2),
-                    )
-                }
+                    // 3. Trends section
+                    item {
+                        TrendsSection(
+                            dicteeAccuracy = state.dicteeAccuracy,
+                            dicteeAccuracyTrend = state.dicteeAccuracyTrend,
+                            mathAvgSpeed = state.mathAvgSpeed,
+                            mathSpeedTrend = state.mathSpeedTrend,
+                            modifier = Modifier.animateItemAppearance(2),
+                        )
+                    }
 
-                // 4. Verb Quest progress + parent-facing milestones
-                item {
-                    ConjugationSection(
-                        state = state,
-                        modifier = Modifier.animateItemAppearance(3),
-                    )
-                }
+                    // 4. Verb Quest progress + parent-facing milestones
+                    item {
+                        ConjugationSection(
+                            state = state,
+                            modifier = Modifier.animateItemAppearance(3),
+                        )
+                    }
 
-                item {
-                    MilestonesSection(
-                        milestones = state.milestones,
-                        modifier = Modifier.animateItemAppearance(4),
-                    )
-                }
+                    item {
+                        MilestonesSection(
+                            milestones = state.milestones,
+                            modifier = Modifier.animateItemAppearance(4),
+                        )
+                    }
 
-                // 5. Atelier des Verbes progress + parent-facing milestones
-                item {
-                    AtelierSection(
-                        state = state,
-                        modifier = Modifier.animateItemAppearance(5),
-                    )
-                }
+                    // 5. Atelier des Verbes progress + parent-facing milestones
+                    item {
+                        AtelierSection(
+                            state = state,
+                            modifier = Modifier.animateItemAppearance(5),
+                        )
+                    }
 
-                item {
-                    AtelierMilestonesSection(
-                        milestones = state.atelierMilestones,
-                        modifier = Modifier.animateItemAppearance(6),
-                    )
-                }
+                    item {
+                        AtelierMilestonesSection(
+                            milestones = state.atelierMilestones,
+                            modifier = Modifier.animateItemAppearance(6),
+                        )
+                    }
 
-                // 6. Jardin des Tables progress + parent-facing milestones
-                item {
-                    TablesSection(
-                        state = state,
-                        modifier = Modifier.animateItemAppearance(7),
-                    )
-                }
+                    // 6. Jardin des Tables progress + parent-facing milestones
+                    item {
+                        TablesSection(
+                            state = state,
+                            modifier = Modifier.animateItemAppearance(7),
+                        )
+                    }
 
-                item {
-                    TablesMilestonesSection(
-                        milestones = state.tablesMilestones,
-                        modifier = Modifier.animateItemAppearance(8),
-                    )
-                }
+                    item {
+                        TablesMilestonesSection(
+                            milestones = state.tablesMilestones,
+                            modifier = Modifier.animateItemAppearance(8),
+                        )
+                    }
 
-                item { Spacer(modifier = Modifier.height(16.dp)) }
+                    item { Spacer(modifier = Modifier.height(16.dp)) }
+                }
             }
         }
     }

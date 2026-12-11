@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -137,202 +138,209 @@ private fun SettingsContent(
         if (state.isLoading) {
             LoadingState(modifier = Modifier.padding(padding))
         } else {
-            LazyColumn(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(padding)
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                    .padding(padding),
+                contentAlignment = Alignment.TopCenter,
             ) {
-                // -- Child Profiles (Multi-Profile Switcher) --
-                item {
-                    ChildProfilesCard(
-                        activeName = state.profileName,
-                        profileCount = state.profiles.size,
-                        onOpenSwitcher = { onIntent(SettingsIntent.OpenProfileSwitcher) },
-                        modifier = Modifier.animateItemAppearance(0),
-                    )
-                }
-
-                // -- General Section --
-                item {
-                    SectionHeader(
-                        title = stringResource(CoreUiR.string.settings_general),
-                        modifier = Modifier.animateItemAppearance(0),
-                    )
-                }
-                item {
-                    LanguageSettingRow(
-                        currentLocale = state.locale,
-                        onLocaleSelected = { onIntent(SettingsIntent.SetLocale(it)) },
-                        modifier = Modifier.animateItemAppearance(1),
-                    )
-                }
-                item {
-                    SwitchSettingRow(
-                        label = stringResource(CoreUiR.string.settings_sound),
-                        isChecked = state.isSoundEnabled,
-                        onToggle = { onIntent(SettingsIntent.ToggleSound) },
-                        modifier = Modifier.animateItemAppearance(2),
-                    )
-                }
-                // -- Learning Section --
-                item {
-                    Column(modifier = Modifier.animateItemAppearance(3)) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        SectionHeader(title = stringResource(CoreUiR.string.settings_learning))
+                LazyColumn(
+                    modifier = Modifier
+                        .widthIn(max = 840.dp)
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    // -- Child Profiles (Multi-Profile Switcher) --
+                    item {
+                        ChildProfilesCard(
+                            activeName = state.profileName,
+                            profileCount = state.profiles.size,
+                            onOpenSwitcher = { onIntent(SettingsIntent.OpenProfileSwitcher) },
+                            modifier = Modifier.animateItemAppearance(0),
+                        )
                     }
-                }
-                item {
-                    DailyGoalSettingRow(
-                        currentGoal = state.dailyGoal,
-                        onGoalSelected = { onIntent(SettingsIntent.SetDailyGoal(it)) },
-                        modifier = Modifier.animateItemAppearance(4),
-                    )
-                }
-                item {
-                    AccentModeSettingRow(
-                        isStrict = state.isAccentStrict,
-                        onToggle = { onIntent(SettingsIntent.ToggleAccentStrict) },
-                        modifier = Modifier.animateItemAppearance(5),
-                    )
-                }
-                item {
-                    DailyReminderSettingRow(
-                        enabled = state.dailyReminderEnabled,
-                        hour = state.dailyReminderHour,
-                        minute = state.dailyReminderMinute,
-                        onEnabledChange = { onIntent(SettingsIntent.SetDailyReminderEnabled(it)) },
-                        onTimeSelected = { h, m -> onIntent(SettingsIntent.SetDailyReminderTime(h, m)) },
-                        modifier = Modifier.animateItemAppearance(5),
-                    )
-                }
 
-                // -- Reading & Writing Support (Dyslexia & Dysgraphia) --
-                item {
-                    Column(modifier = Modifier.animateItemAppearance(5)) {
-                        Spacer(modifier = Modifier.height(14.dp))
-                        SectionHeader(title = stringResource(CoreUiR.string.settings_accessibility_section))
-                        ReadingWritingSupportCard(
+                    // -- General Section --
+                    item {
+                        SectionHeader(
+                            title = stringResource(CoreUiR.string.settings_general),
+                            modifier = Modifier.animateItemAppearance(0),
+                        )
+                    }
+                    item {
+                        LanguageSettingRow(
+                            currentLocale = state.locale,
+                            onLocaleSelected = { onIntent(SettingsIntent.SetLocale(it)) },
+                            modifier = Modifier.animateItemAppearance(1),
+                        )
+                    }
+                    item {
+                        SwitchSettingRow(
+                            label = stringResource(CoreUiR.string.settings_sound),
+                            isChecked = state.isSoundEnabled,
+                            onToggle = { onIntent(SettingsIntent.ToggleSound) },
+                            modifier = Modifier.animateItemAppearance(2),
+                        )
+                    }
+                    // -- Learning Section --
+                    item {
+                        Column(modifier = Modifier.animateItemAppearance(3)) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            SectionHeader(title = stringResource(CoreUiR.string.settings_learning))
+                        }
+                    }
+                    item {
+                        DailyGoalSettingRow(
+                            currentGoal = state.dailyGoal,
+                            onGoalSelected = { onIntent(SettingsIntent.SetDailyGoal(it)) },
+                            modifier = Modifier.animateItemAppearance(4),
+                        )
+                    }
+                    item {
+                        AccentModeSettingRow(
+                            isStrict = state.isAccentStrict,
+                            onToggle = { onIntent(SettingsIntent.ToggleAccentStrict) },
+                            modifier = Modifier.animateItemAppearance(5),
+                        )
+                    }
+                    item {
+                        DailyReminderSettingRow(
+                            enabled = state.dailyReminderEnabled,
+                            hour = state.dailyReminderHour,
+                            minute = state.dailyReminderMinute,
+                            onEnabledChange = { onIntent(SettingsIntent.SetDailyReminderEnabled(it)) },
+                            onTimeSelected = { h, m -> onIntent(SettingsIntent.SetDailyReminderTime(h, m)) },
+                            modifier = Modifier.animateItemAppearance(5),
+                        )
+                    }
+
+                    // -- Reading & Writing Support (Dyslexia & Dysgraphia) --
+                    item {
+                        Column(modifier = Modifier.animateItemAppearance(5)) {
+                            Spacer(modifier = Modifier.height(14.dp))
+                            SectionHeader(title = stringResource(CoreUiR.string.settings_accessibility_section))
+                            ReadingWritingSupportCard(
+                                state = state,
+                                onIntent = onIntent,
+                            )
+                        }
+                    }
+
+                    // -- Speech Recognition Section --
+                    item {
+                        Column(modifier = Modifier.animateItemAppearance(6)) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            SectionHeader(
+                                title = stringResource(CoreUiR.string.settings_speech_recognition),
+                            )
+                        }
+                    }
+                    item {
+                        SpeechModelSection(
                             state = state,
                             onIntent = onIntent,
                         )
                     }
-                }
 
-                // -- Speech Recognition Section --
-                item {
-                    Column(modifier = Modifier.animateItemAppearance(6)) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        SectionHeader(
-                            title = stringResource(CoreUiR.string.settings_speech_recognition),
-                        )
-                    }
-                }
-                item {
-                    SpeechModelSection(
-                        state = state,
-                        onIntent = onIntent,
-                    )
-                }
-
-                // -- Parent Zone Section --
-                item {
-                    Column(modifier = Modifier.animateItemAppearance(7)) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        SectionHeader(title = stringResource(CoreUiR.string.settings_parent_zone_section))
-                    }
-                }
-                item {
-                    ParentZoneLockRow(
-                        isUnlocked = state.showParentZone,
-                        onClick = { onIntent(SettingsIntent.OpenParentZone) },
-                        modifier = Modifier.animateItemAppearance(7),
-                    )
-                }
-                if (state.showParentZone) {
+                    // -- Parent Zone Section --
                     item {
-                        NavigationSettingRow(
-                            label = stringResource(CoreUiR.string.settings_progress_stats),
-                            onClick = { onIntent(SettingsIntent.NavigateToStats) },
-                            modifier = Modifier.animateItemAppearance(8),
-                        )
-                    }
-                    item {
-                        NavigationSettingRow(
-                            label = stringResource(CoreUiR.string.settings_backup_export),
-                            onClick = { onIntent(SettingsIntent.NavigateToBackup) },
-                            modifier = Modifier.animateItemAppearance(9),
-                        )
-                    }
-                    item {
-                        NavigationSettingRow(
-                            label = stringResource(CoreUiR.string.settings_daily_plan),
-                            onClick = { onIntent(SettingsIntent.NavigateToParentPlan) },
-                            modifier = Modifier.animateItemAppearance(10),
-                        )
-                    }
-                    item {
-                        NavigationSettingRow(
-                            label = stringResource(CoreUiR.string.settings_gift_points),
-                            onClick = { onIntent(SettingsIntent.OpenGiftPoints) },
-                            modifier = Modifier.animateItemAppearance(10),
-                        )
-                    }
-                    item {
-                        NavigationSettingRow(
-                            label = stringResource(CoreUiR.string.settings_redeem_points),
-                            onClick = { onIntent(SettingsIntent.OpenRedeemPoints) },
-                            modifier = Modifier.animateItemAppearance(10),
-                        )
-                    }
-                    item {
-                        ParentSavingsGoalsCard(
-                            goals = state.parentGoals,
-                            starBalance = state.currentPointBalance,
-                            onAddClick = { onIntent(SettingsIntent.OpenAddGoalDialog) },
-                            onRedeem = { onIntent(SettingsIntent.RedeemParentGoal(it)) },
-                            onDelete = { onIntent(SettingsIntent.DeleteParentGoal(it)) },
-                            modifier = Modifier
-                                .padding(vertical = 8.dp)
-                                .animateItemAppearance(10),
-                        )
-                    }
-                    item {
-                        NavigationSettingRow(
-                            label = stringResource(CoreUiR.string.settings_family_transfer),
-                            onClick = { onIntent(SettingsIntent.NavigateToBackup) },
-                            modifier = Modifier.animateItemAppearance(11),
-                        )
-                    }
-                    item {
-                        ResetSettingRow(
-                            onClick = { onIntent(SettingsIntent.RequestReset) },
-                            modifier = Modifier.animateItemAppearance(12),
-                        )
-                    }
-                }
-
-                // Version info with debug crash trigger
-                item {
-                    val context = androidx.compose.ui.platform.LocalContext.current
-                    val appVersion = remember {
-                        try {
-                            val pi = context.packageManager.getPackageInfo(context.packageName, 0)
-                            @Suppress("DEPRECATION")
-                            "${pi.versionName} (${pi.versionCode})"
-                        } catch (_: Exception) {
-                            "unknown"
+                        Column(modifier = Modifier.animateItemAppearance(7)) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            SectionHeader(title = stringResource(CoreUiR.string.settings_parent_zone_section))
                         }
                     }
-                    VersionInfoRow(
-                        appVersion = appVersion,
-                        modifier = Modifier.animateItemAppearance(13),
-                    )
-                }
+                    item {
+                        ParentZoneLockRow(
+                            isUnlocked = state.showParentZone,
+                            onClick = { onIntent(SettingsIntent.OpenParentZone) },
+                            modifier = Modifier.animateItemAppearance(7),
+                        )
+                    }
+                    if (state.showParentZone) {
+                        item {
+                            NavigationSettingRow(
+                                label = stringResource(CoreUiR.string.settings_progress_stats),
+                                onClick = { onIntent(SettingsIntent.NavigateToStats) },
+                                modifier = Modifier.animateItemAppearance(8),
+                            )
+                        }
+                        item {
+                            NavigationSettingRow(
+                                label = stringResource(CoreUiR.string.settings_backup_export),
+                                onClick = { onIntent(SettingsIntent.NavigateToBackup) },
+                                modifier = Modifier.animateItemAppearance(9),
+                            )
+                        }
+                        item {
+                            NavigationSettingRow(
+                                label = stringResource(CoreUiR.string.settings_daily_plan),
+                                onClick = { onIntent(SettingsIntent.NavigateToParentPlan) },
+                                modifier = Modifier.animateItemAppearance(10),
+                            )
+                        }
+                        item {
+                            NavigationSettingRow(
+                                label = stringResource(CoreUiR.string.settings_gift_points),
+                                onClick = { onIntent(SettingsIntent.OpenGiftPoints) },
+                                modifier = Modifier.animateItemAppearance(10),
+                            )
+                        }
+                        item {
+                            NavigationSettingRow(
+                                label = stringResource(CoreUiR.string.settings_redeem_points),
+                                onClick = { onIntent(SettingsIntent.OpenRedeemPoints) },
+                                modifier = Modifier.animateItemAppearance(10),
+                            )
+                        }
+                        item {
+                            ParentSavingsGoalsCard(
+                                goals = state.parentGoals,
+                                starBalance = state.currentPointBalance,
+                                onAddClick = { onIntent(SettingsIntent.OpenAddGoalDialog) },
+                                onRedeem = { onIntent(SettingsIntent.RedeemParentGoal(it)) },
+                                onDelete = { onIntent(SettingsIntent.DeleteParentGoal(it)) },
+                                modifier = Modifier
+                                    .padding(vertical = 8.dp)
+                                    .animateItemAppearance(10),
+                            )
+                        }
+                        item {
+                            NavigationSettingRow(
+                                label = stringResource(CoreUiR.string.settings_family_transfer),
+                                onClick = { onIntent(SettingsIntent.NavigateToBackup) },
+                                modifier = Modifier.animateItemAppearance(11),
+                            )
+                        }
+                        item {
+                            ResetSettingRow(
+                                onClick = { onIntent(SettingsIntent.RequestReset) },
+                                modifier = Modifier.animateItemAppearance(12),
+                            )
+                        }
+                    }
 
-                // Bottom spacer for scroll padding
-                item { Spacer(modifier = Modifier.animateItemAppearance(14).height(24.dp)) }
+                    // Version info with debug crash trigger
+                    item {
+                        val context = androidx.compose.ui.platform.LocalContext.current
+                        val appVersion = remember {
+                            try {
+                                val pi = context.packageManager.getPackageInfo(context.packageName, 0)
+                                @Suppress("DEPRECATION")
+                                "${pi.versionName} (${pi.versionCode})"
+                            } catch (_: Exception) {
+                                "unknown"
+                            }
+                        }
+                        VersionInfoRow(
+                            appVersion = appVersion,
+                            modifier = Modifier.animateItemAppearance(13),
+                        )
+                    }
+
+                    // Bottom spacer for scroll padding
+                    item { Spacer(modifier = Modifier.animateItemAppearance(14).height(24.dp)) }
+                }
             }
         }
     }
