@@ -3,9 +3,11 @@ package com.studybuddy.feature.dictee.list
 import app.cash.turbine.test
 import com.studybuddy.core.domain.model.DicteeList
 import com.studybuddy.core.domain.model.DicteeWord
+import com.studybuddy.core.domain.model.WordGardenSummary
 import com.studybuddy.core.domain.repository.DicteeRepository
 import com.studybuddy.core.domain.repository.SettingsRepository
 import com.studybuddy.core.domain.usecase.dictee.GetDicteeListsUseCase
+import com.studybuddy.core.domain.usecase.dictee.GetDicteeWordGardenUseCase
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -33,6 +35,7 @@ class DicteeListViewModelTest {
     private val dicteeRepository: DicteeRepository = mockk(relaxed = true)
     private val settingsRepository: SettingsRepository = mockk(relaxed = true)
     private val getDicteeListsUseCase: GetDicteeListsUseCase = mockk()
+    private val getDicteeWordGardenUseCase: GetDicteeWordGardenUseCase = mockk()
 
     private val testLists = listOf(
         DicteeList(
@@ -68,6 +71,7 @@ class DicteeListViewModelTest {
         Dispatchers.setMain(testDispatcher)
         every { settingsRepository.isDicteeSeeded() } returns flowOf(true)
         every { getDicteeListsUseCase(any()) } returns flowOf(testLists)
+        every { getDicteeWordGardenUseCase(any()) } returns flowOf(WordGardenSummary())
         every { dicteeRepository.getWordsForList("list1") } returns flowOf(testWords)
         every { dicteeRepository.getWordsForList("list2") } returns flowOf(emptyList())
     }
@@ -79,6 +83,7 @@ class DicteeListViewModelTest {
 
     private fun createViewModel(): DicteeListViewModel = DicteeListViewModel(
         getDicteeListsUseCase = getDicteeListsUseCase,
+        getDicteeWordGardenUseCase = getDicteeWordGardenUseCase,
         dicteeRepository = dicteeRepository,
         settingsRepository = settingsRepository,
     )

@@ -924,4 +924,28 @@
     <string name="rsvp_preset_steady">Calme</string>
     <string name="rsvp_preset_fast">Rapide</string>
     <string name="rsvp_preset_turbo">Turbo</string>
+
+    <!-- Numérisation OCR hors ligne (Dictée et Poèmes) -->
+    <string name="ocr_scan_sheet_section">Scanner une feuille (hors ligne)</string>
+    <string name="ocr_take_photo">Caméra</string>
+    <string name="ocr_pick_photo">Photo</string>
+    <string name="ocr_scanning">Lecture du texte hors ligne…</string>
+    <string name="ocr_no_words_found">Aucun mot détecté sur cette photo. Essaie avec plus de lumière ou de plus près.</string>
+    <string name="ocr_no_text_found">Aucun texte détecté sur cette photo. Essaie avec plus de lumière ou de plus près.</string>
+    <string name="ocr_scan_failed">Impossible de lire cette photo. Réessaie.</string>
+    <string name="ocr_review_title">Mots détectés</string>
+    <string name="ocr_review_subtitle">Appuie sur un mot pour le désélectionner avant d\'ajouter :</string>
+    <string name="ocr_add_selected">Ajouter %1$d mots</string>
+    <string name="ocr_poem_scanned">Poème scanné ! Vérifie le texte puis appuie sur Enregistrer.</string>
+
+    <!-- Jardin des mots (Dictée SRS) -->
+    <string name="word_garden_title">Jardin des mots</string>
+    <string name="word_garden_water_cta">Arroser</string>
+    <string name="word_garden_all_blooming">Tous tes mots pratiqués sont en fleur !</string>
+    <string name="word_garden_empty_hint">Pratique une liste de dictée pour planter des mots dans ton jardin.</string>
+    <string name="word_garden_blooming_count">%1$d en fleur</string>
+    <plurals name="word_garden_due_subtitle">
+        <item quantity="one">%d mot prêt à arroser aujourd\'hui</item>
+        <item quantity="other">%d mots prêts à arroser aujourd\'hui</item>
+    </plurals>
 </resources>

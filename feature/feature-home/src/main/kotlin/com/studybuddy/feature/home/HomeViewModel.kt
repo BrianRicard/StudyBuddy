@@ -13,6 +13,7 @@ import com.studybuddy.core.domain.repository.PointsRepository
 import com.studybuddy.core.domain.repository.ProfileRepository
 import com.studybuddy.core.domain.repository.SettingsRepository
 import com.studybuddy.core.domain.usecase.conjugation.GetAtelierGardenUseCase
+import com.studybuddy.core.domain.usecase.dictee.GetDicteeWordGardenUseCase
 import com.studybuddy.core.domain.usecase.mathfacts.GetTablesGardenUseCase
 import com.studybuddy.core.domain.usecase.plan.AwardPlanBonusUseCase
 import com.studybuddy.core.domain.usecase.plan.GetTodayPlanUseCase
@@ -81,6 +82,8 @@ data class HomeState(
     val recentActivities: List<RecentActivity> = emptyList(),
     val atelierDueVerbs: Int = 0,
     val tablesDue: Int = 0,
+    val wordGardenDue: Int = 0,
+    val wordGardenTracked: Int = 0,
     /** Null until the plan has been read; distinct from "the parent set nothing today". */
     val todayPlan: TodayPlan? = null,
     val planBonusPoints: Int = PointValues.DEFAULT_PLAN_COMPLETION_BONUS,
@@ -102,6 +105,7 @@ data class HomeState(
  */
 sealed interface HomeIntent {
     data object NavigateToDictee : HomeIntent
+    data object NavigateToWordGarden : HomeIntent
     data object NavigateToMath : HomeIntent
     data object NavigateToTables : HomeIntent
     data object NavigateToMathChallenge : HomeIntent
@@ -120,6 +124,7 @@ sealed interface HomeIntent {
  */
 sealed interface HomeEffect {
     data object OpenDictee : HomeEffect
+    data object OpenWordGarden : HomeEffect
     data object OpenMath : HomeEffect
     data object OpenTables : HomeEffect
     data object OpenMathChallenge : HomeEffect
@@ -141,6 +146,7 @@ class HomeViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val getAtelierGarden: GetAtelierGardenUseCase,
     private val getTablesGarden: GetTablesGardenUseCase,
+    private val getWordGarden: GetDicteeWordGardenUseCase,
     private val getTodayPlan: GetTodayPlanUseCase,
     private val awardPlanBonus: AwardPlanBonusUseCase,
 ) : ViewModel() {
@@ -155,6 +161,7 @@ class HomeViewModel @Inject constructor(
         observeProfile()
         observeSettings()
         observeTablesGarden()
+        observeWordGarden()
         observeTodayPlan()
     }
 
@@ -162,6 +169,13 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             when (intent) {
                 HomeIntent.NavigateToDictee -> _effects.emit(HomeEffect.OpenDictee)
+                HomeIntent.NavigateToWordGarden -> {
+                    if (_state.value.wordGardenTracked > 0) {
+                        _effects.emit(HomeEffect.OpenWordGarden)
+                    } else {
+                        _effects.emit(HomeEffect.OpenDictee)
+                    }
+                }
                 HomeIntent.NavigateToMath -> _effects.emit(HomeEffect.OpenMath)
                 HomeIntent.NavigateToTables -> _effects.emit(HomeEffect.OpenTables)
                 HomeIntent.NavigateToMathChallenge -> _effects.emit(HomeEffect.OpenMathChallenge)
@@ -223,6 +237,23 @@ class HomeViewModel @Inject constructor(
                 .filterNotNull()
                 .flatMapLatest { profile -> getTablesGarden(profile.id) }
                 .collect { garden -> _state.update { it.copy(tablesDue = garden.dueTableCount) } }
+        }
+    }
+
+    @Suppress("OPT_IN_USAGE")
+    private fun observeWordGarden() {
+        viewModelScope.launch {
+            profileRepository.getActiveProfile()
+                .filterNotNull()
+                .flatMapLatest { profile -> getWordGarden(profile.id) }
+                .collect { summary ->
+                    _state.update {
+                        it.copy(
+                            wordGardenDue = summary.dueCount,
+                            wordGardenTracked = summary.trackedCount,
+                        )
+                    }
+                }
         }
     }
 

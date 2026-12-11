@@ -57,6 +57,7 @@ fun buildHomeQuest(
     tablesDue: Int,
     atelierDueVerbs: Int,
     planBonusPoints: Int,
+    wordGardenDue: Int = 0,
 ): HomeQuest {
     if (plan != null && !plan.isEmpty) {
         if (plan.isComplete) return HomeQuest.Complete(planBonusPoints)
@@ -65,18 +66,19 @@ fun buildHomeQuest(
             fromParent = true,
         )
     }
-    return buildSuggestedQuest(tablesDue, atelierDueVerbs)
+    return buildSuggestedQuest(tablesDue, atelierDueVerbs, wordGardenDue)
 }
 
 /**
  * The app's own suggestion, from what the spaced-repetition schedules say is due.
  *
- * Ordering is deliberate: tables before verbs, because a maths fact left unwatered
- * decays faster than a conjugation the child has already met in class.
+ * Ordering is deliberate: tables before verbs before spelling refreshers, because
+ * a maths fact left unwatered decays fastest.
  */
 private fun buildSuggestedQuest(
     tablesDue: Int,
     atelierDueVerbs: Int,
+    wordGardenDue: Int,
 ): HomeQuest {
     val tasks = buildList {
         if (tablesDue > 0) {
@@ -98,6 +100,17 @@ private fun buildSuggestedQuest(
                     iconRes = CoreUiR.drawable.ic_subject_verbs,
                     hue = SubjectVerbs,
                     intent = HomeIntent.NavigateToAtelier,
+                ),
+            )
+        }
+        if (wordGardenDue > 0) {
+            add(
+                QuestTask(
+                    titleRes = CoreUiR.plurals.word_garden_due_subtitle,
+                    count = wordGardenDue,
+                    iconRes = CoreUiR.drawable.ic_subject_dictee,
+                    hue = SubjectDictee,
+                    intent = HomeIntent.NavigateToWordGarden,
                 ),
             )
         }

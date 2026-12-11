@@ -14,12 +14,14 @@ import com.studybuddy.core.domain.model.conjugation.ConjugationTense
 import com.studybuddy.core.domain.model.mathfacts.MathFactReview
 import com.studybuddy.core.domain.repository.AtelierReviewRepository
 import com.studybuddy.core.domain.repository.AvatarRepository
+import com.studybuddy.core.domain.repository.DicteeRepository
 import com.studybuddy.core.domain.repository.MathFactsReviewRepository
 import com.studybuddy.core.domain.repository.ParentPlanRepository
 import com.studybuddy.core.domain.repository.PointsRepository
 import com.studybuddy.core.domain.repository.ProfileRepository
 import com.studybuddy.core.domain.repository.SettingsRepository
 import com.studybuddy.core.domain.usecase.conjugation.GetAtelierGardenUseCase
+import com.studybuddy.core.domain.usecase.dictee.GetDicteeWordGardenUseCase
 import com.studybuddy.core.domain.usecase.mathfacts.GetTablesGardenUseCase
 import com.studybuddy.core.domain.usecase.plan.AwardPlanBonusUseCase
 import com.studybuddy.core.domain.usecase.plan.GetTodayPlanUseCase
@@ -60,6 +62,7 @@ class HomeViewModelTest {
     private val settingsRepository: SettingsRepository = mockk()
     private val atelierReviewRepository: AtelierReviewRepository = mockk()
     private val mathFactsReviewRepository: MathFactsReviewRepository = mockk()
+    private val dicteeRepository: DicteeRepository = mockk(relaxed = true)
     private val planRepository: ParentPlanRepository = mockk(relaxed = true)
 
     private val testProfile = Profile(
@@ -124,6 +127,7 @@ class HomeViewModelTest {
         every { planRepository.getSessionCounts(profile.id, any(), any()) } returns flowOf(sessionCounts)
         every { atelierReviewRepository.getReviews(profile.id) } returns flowOf(atelierReviews)
         every { mathFactsReviewRepository.getReviews(profile.id) } returns flowOf(mathFactReviews)
+        every { dicteeRepository.getListsForProfile(profile.id) } returns flowOf(emptyList())
     }
 
     private fun createViewModel() = HomeViewModel(
@@ -133,6 +137,7 @@ class HomeViewModelTest {
         settingsRepository = settingsRepository,
         getAtelierGarden = GetAtelierGardenUseCase(atelierReviewRepository),
         getTablesGarden = GetTablesGardenUseCase(mathFactsReviewRepository),
+        getWordGarden = GetDicteeWordGardenUseCase(dicteeRepository),
         getTodayPlan = GetTodayPlanUseCase(planRepository, pointsRepository),
         awardPlanBonus = AwardPlanBonusUseCase(pointsRepository),
     ).also { createdViewModels.add(it) }

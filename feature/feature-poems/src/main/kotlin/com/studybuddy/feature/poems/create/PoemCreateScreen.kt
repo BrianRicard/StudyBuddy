@@ -13,13 +13,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -35,7 +39,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -45,7 +52,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studybuddy.core.ui.R as CoreUiR
+import com.studybuddy.core.ui.ocr.OfflineOcrRecognizer
+import com.studybuddy.core.ui.ocr.PoemOcrParser
 import com.studybuddy.core.ui.theme.StudyBuddyTheme
+import kotlinx.coroutines.launch
 
 @Composable
 fun PoemCreateScreen(
@@ -89,6 +99,55 @@ private fun PoemCreateContent(
     onNavigateBack: () -> Unit,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var isScanningOcr by remember { mutableStateOf(false) }
+    var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
+
+    val scanPoemUri: (Uri) -> Unit = { imageUri ->
+        scope.launch {
+            isScanningOcr = true
+            val result = OfflineOcrRecognizer.recognizeTextFromUri(context, imageUri)
+            isScanningOcr = false
+            result.fold(
+                onSuccess = { rawText ->
+                    val parsed = PoemOcrParser.extractPoem(rawText)
+                    if (parsed.body.isNotBlank() || parsed.title.isNotBlank()) {
+                        onIntent(
+                            PoemCreateIntent.ApplyScannedPoem(
+                                title = parsed.title,
+                                author = parsed.author,
+                                body = parsed.body,
+                            ),
+                        )
+                    } else {
+                        snackbarHostState.showSnackbar(
+                            context.getString(CoreUiR.string.ocr_no_text_found),
+                        )
+                    }
+                },
+                onFailure = {
+                    snackbarHostState.showSnackbar(
+                        context.getString(CoreUiR.string.ocr_scan_failed),
+                    )
+                },
+            )
+        }
+    }
+
+    val cameraLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.TakePicture(),
+    ) { saved ->
+        val uri = pendingCameraUri
+        if (saved && uri != null) {
+            scanPoemUri(uri)
+        }
+    }
+
+    val galleryLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent(),
+    ) { uri: Uri? ->
+        uri?.let(scanPoemUri)
+    }
 
     val txtLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent(),
@@ -138,6 +197,64 @@ private fun PoemCreateContent(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // Quick offline paper scan bar at the top for printed poems
+            Text(
+                text = stringResource(CoreUiR.string.ocr_scan_sheet_section),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+
+            if (isScanningOcr) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(CoreUiR.string.ocr_scanning),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    FilledTonalButton(
+                        onClick = {
+                            val uri = OfflineOcrRecognizer.createTempScanImageUri(context)
+                            pendingCameraUri = uri
+                            cameraLauncher.launch(uri)
+                        },
+                        enabled = !state.isSaving,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.PhotoCamera,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(CoreUiR.string.ocr_take_photo))
+                    }
+                    FilledTonalButton(
+                        onClick = { galleryLauncher.launch("image/*") },
+                        enabled = !state.isSaving,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.PhotoLibrary,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(CoreUiR.string.ocr_pick_photo))
+                    }
+                }
+            }
+
             OutlinedTextField(
                 value = state.title,
                 onValueChange = { onIntent(PoemCreateIntent.UpdateTitle(it)) },
@@ -179,7 +296,7 @@ private fun PoemCreateContent(
 
             Button(
                 onClick = { onIntent(PoemCreateIntent.Save) },
-                enabled = state.isValid && !state.isSaving,
+                enabled = state.isValid && !state.isSaving && !isScanningOcr,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 if (state.isSaving) {
@@ -207,14 +324,14 @@ private fun PoemCreateContent(
             ) {
                 OutlinedButton(
                     onClick = { txtLauncher.launch("text/plain") },
-                    enabled = !state.isSaving,
+                    enabled = !state.isSaving && !isScanningOcr,
                     modifier = Modifier.weight(1f),
                 ) {
                     Text(stringResource(CoreUiR.string.poems_import_txt))
                 }
                 OutlinedButton(
                     onClick = { jsonLauncher.launch("application/json") },
-                    enabled = !state.isSaving,
+                    enabled = !state.isSaving && !isScanningOcr,
                     modifier = Modifier.weight(1f),
                 ) {
                     Text(stringResource(CoreUiR.string.poems_import_json))

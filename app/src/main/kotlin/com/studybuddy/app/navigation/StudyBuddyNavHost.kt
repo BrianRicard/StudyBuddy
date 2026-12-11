@@ -113,6 +113,11 @@ fun StudyBuddyNavHost(
                         launchSingleTop = true
                     }
                 },
+                onNavigateToWordGarden = {
+                    navController.navigateSafely(StudyBuddyRoutes.dicteeWordGarden()) {
+                        launchSingleTop = true
+                    }
+                },
                 onNavigateToMath = {
                     navController.navigateSafely(StudyBuddyRoutes.MATH_SETUP) {
                         launchSingleTop = true

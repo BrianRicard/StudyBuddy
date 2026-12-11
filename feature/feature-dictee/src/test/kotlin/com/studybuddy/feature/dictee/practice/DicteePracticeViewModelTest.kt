@@ -7,8 +7,10 @@ import com.studybuddy.core.domain.model.DicteeList
 import com.studybuddy.core.domain.model.DicteeWord
 import com.studybuddy.core.domain.model.InputMode
 import com.studybuddy.core.domain.model.PointSource
+import com.studybuddy.core.domain.model.WordGardenSummary
 import com.studybuddy.core.domain.repository.DicteeRepository
 import com.studybuddy.core.domain.repository.SettingsRepository
+import com.studybuddy.core.domain.usecase.dictee.GetDicteeWordGardenUseCase
 import com.studybuddy.core.domain.usecase.dictee.GetMixedPracticeWordsUseCase
 import com.studybuddy.core.domain.usecase.dictee.GetPracticeWordsUseCase
 import com.studybuddy.core.domain.usecase.plan.RecordSessionUseCase
@@ -49,6 +51,7 @@ class DicteePracticeViewModelTest {
     private val ttsManager: TtsManager = mockk(relaxed = true)
     private val getPracticeWordsUseCase: GetPracticeWordsUseCase = mockk()
     private val getMixedPracticeWordsUseCase: GetMixedPracticeWordsUseCase = mockk(relaxed = true)
+    private val getDicteeWordGardenUseCase: GetDicteeWordGardenUseCase = mockk(relaxed = true)
     private val awardPointsUseCase: AwardPointsUseCase = mockk(relaxed = true)
     private val inkRecognitionManager: InkRecognitionManager = mockk(relaxed = true)
     private val recordSession: RecordSessionUseCase = mockk(relaxed = true)
@@ -74,6 +77,7 @@ class DicteePracticeViewModelTest {
         every { ttsManager.state } returns MutableStateFlow(TtsState.Ready)
         every { dicteeRepository.getList("list1") } returns flowOf(testList)
         every { getPracticeWordsUseCase("list1") } returns flowOf(testWords)
+        every { getDicteeWordGardenUseCase(any()) } returns flowOf(WordGardenSummary())
         coEvery { settingsRepository.isAccentStrict() } returns flowOf(false)
         coEvery { settingsRepository.isDysgraphiaModeEnabled() } returns flowOf(false)
         coEvery { settingsRepository.isSlowReadAloudEnabled() } returns flowOf(false)
@@ -85,12 +89,14 @@ class DicteePracticeViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel(): DicteePracticeViewModel {
-        val savedStateHandle = SavedStateHandle(mapOf("listId" to "list1"))
+    private fun createViewModel(
+        savedStateHandle: SavedStateHandle = SavedStateHandle(mapOf("listId" to "list1")),
+    ): DicteePracticeViewModel {
         return DicteePracticeViewModel(
             savedStateHandle = savedStateHandle,
             getPracticeWordsUseCase = getPracticeWordsUseCase,
             getMixedPracticeWordsUseCase = getMixedPracticeWordsUseCase,
+            getDicteeWordGardenUseCase = getDicteeWordGardenUseCase,
             dicteeRepository = dicteeRepository,
             settingsRepository = settingsRepository,
             awardPointsUseCase = awardPointsUseCase,

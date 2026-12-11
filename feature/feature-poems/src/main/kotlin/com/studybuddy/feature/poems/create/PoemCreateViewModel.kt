@@ -38,6 +38,11 @@ sealed interface PoemCreateIntent {
     data class UpdateLanguage(val language: String) : PoemCreateIntent
     data object Save : PoemCreateIntent
     data class ImportFile(val content: String, val mimeType: String) : PoemCreateIntent
+    data class ApplyScannedPoem(
+        val title: String,
+        val author: String,
+        val body: String,
+    ) : PoemCreateIntent
 }
 
 sealed interface PoemCreateEffect {
@@ -68,6 +73,7 @@ class PoemCreateViewModel @Inject constructor(
                 _state.update { it.copy(language = intent.language) }
             is PoemCreateIntent.Save -> save()
             is PoemCreateIntent.ImportFile -> importFile(intent.content, intent.mimeType)
+            is PoemCreateIntent.ApplyScannedPoem -> applyScannedPoem(intent)
         }
     }
 
@@ -122,6 +128,24 @@ class PoemCreateViewModel @Inject constructor(
                     )
                 },
             )
+        }
+    }
+
+    private fun applyScannedPoem(scanned: PoemCreateIntent.ApplyScannedPoem) {
+        _state.update { current ->
+            val mergedBody = when {
+                current.body.isBlank() -> scanned.body
+                scanned.body.isBlank() -> current.body
+                else -> "${current.body.trimEnd()}\n\n${scanned.body}"
+            }
+            current.copy(
+                title = current.title.ifBlank { scanned.title },
+                author = current.author.ifBlank { scanned.author },
+                body = mergedBody,
+            )
+        }
+        viewModelScope.launch {
+            _effects.emit(PoemCreateEffect.ShowSnackbar(CoreUiR.string.ocr_poem_scanned))
         }
     }
 }

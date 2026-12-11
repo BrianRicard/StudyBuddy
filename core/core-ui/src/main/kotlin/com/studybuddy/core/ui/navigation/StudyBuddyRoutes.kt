@@ -95,7 +95,10 @@ object StudyBuddyRoutes {
     ) = "reading/results/$passageId/$score/$totalQuestions/$readingTimeMs" +
         "/$questionsTimeMs/$allCorrectFirstTry/$tier"
 
+    const val DICTEE_WORD_GARDEN_ID = "__word_garden__"
+
     fun dicteePractice(listId: String) = "dictee/practice/$listId"
+    fun dicteeWordGarden() = dicteePractice(DICTEE_WORD_GARDEN_ID)
     fun dicteeChallenge(listIds: List<String>) = "dictee/challenge/${listIds.joinToString("|")}"
 
     fun mathPlay(

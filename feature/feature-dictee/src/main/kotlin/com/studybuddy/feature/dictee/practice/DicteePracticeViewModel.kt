@@ -7,15 +7,18 @@ import com.google.mlkit.vision.digitalink.Ink
 import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.common.locale.SupportedLocale
 import com.studybuddy.core.domain.model.DicteeWord
+import com.studybuddy.core.domain.model.DicteeWordGardenScheduler
 import com.studybuddy.core.domain.model.Difficulty
 import com.studybuddy.core.domain.model.InputMode
 import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.PointSource
 import com.studybuddy.core.domain.repository.DicteeRepository
 import com.studybuddy.core.domain.repository.SettingsRepository
+import com.studybuddy.core.domain.usecase.dictee.GetDicteeWordGardenUseCase
 import com.studybuddy.core.domain.usecase.dictee.GetMixedPracticeWordsUseCase
 import com.studybuddy.core.domain.usecase.dictee.GetPracticeWordsUseCase
 import com.studybuddy.core.domain.usecase.plan.RecordSessionUseCase
+import com.studybuddy.core.ui.navigation.StudyBuddyRoutes
 import com.studybuddy.shared.ink.InkRecognitionManager
 import com.studybuddy.shared.points.AwardPointsUseCase
 import com.studybuddy.shared.points.RewardCalculator
@@ -40,6 +43,7 @@ class DicteePracticeViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val getPracticeWordsUseCase: GetPracticeWordsUseCase,
     private val getMixedPracticeWordsUseCase: GetMixedPracticeWordsUseCase,
+    private val getDicteeWordGardenUseCase: GetDicteeWordGardenUseCase,
     private val dicteeRepository: DicteeRepository,
     private val settingsRepository: SettingsRepository,
     private val awardPointsUseCase: AwardPointsUseCase,
@@ -52,10 +56,11 @@ class DicteePracticeViewModel @Inject constructor(
     // Single-list mode passes "listId"; challenge mode passes "listIds" (pipe-separated UUIDs)
     private val listId: String? = savedStateHandle["listId"]
     private val listIdsRaw: String? = savedStateHandle["listIds"]
+    private val isWordGardenMode: Boolean = listId == StudyBuddyRoutes.DICTEE_WORD_GARDEN_ID
     private val isChallengeMode: Boolean = listIdsRaw != null
     private val allListIds: List<String> = when {
         listIdsRaw != null -> listIdsRaw.split("|").filter { it.isNotBlank() }
-        listId != null -> listOf(listId)
+        listId != null && !isWordGardenMode -> listOf(listId)
         else -> emptyList()
     }
 
@@ -67,7 +72,7 @@ class DicteePracticeViewModel @Inject constructor(
 
     private val profileId = AppConstants.DEFAULT_PROFILE_ID
 
-    /** Maps listId -> language code for multi-language challenge sessions. */
+    /** Maps listId -> language code for multi-language challenge and Word Garden sessions. */
     private var listLanguageMap: Map<String, String> = emptyMap()
 
     /** Fallback language for single-list sessions. */
@@ -169,10 +174,10 @@ class DicteePracticeViewModel @Inject constructor(
             val dysgraphiaMode = settingsRepository.isDysgraphiaModeEnabled().first()
             isSlowReadAloud = settingsRepository.isSlowReadAloudEnabled().first()
             isAccentStrict = if (dysgraphiaMode) false else settingsRepository.isAccentStrict().first()
-            if (isChallengeMode) {
-                loadChallengeSession()
-            } else {
-                loadSingleListSession()
+            when {
+                isWordGardenMode -> loadWordGardenSession()
+                isChallengeMode -> loadChallengeSession()
+                else -> loadSingleListSession()
             }
             if (dysgraphiaMode && _state.value.words.isNotEmpty()) {
                 _state.update { current ->
@@ -180,6 +185,23 @@ class DicteePracticeViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    private suspend fun loadWordGardenSession() {
+        val summary = getDicteeWordGardenUseCase(profileId).first()
+        val chosenEntries = (summary.dueEntries.ifEmpty { summary.entries })
+            .take(DicteeWordGardenScheduler.MAX_SESSION_WORDS)
+        listLanguageMap = chosenEntries.associate { it.word.listId to it.language }
+        val primaryLanguage = chosenEntries.firstOrNull()?.language ?: "fr"
+        listLanguage = primaryLanguage
+        inkRecognitionManager.initialize(primaryLanguage)
+        _state.update {
+            it.copy(
+                listTitle = "Word Garden",
+                words = chosenEntries.map { entry -> entry.word },
+            )
+        }
+        ensureInkModelReady(primaryLanguage)
     }
 
     private suspend fun loadSingleListSession() {
@@ -240,8 +262,8 @@ class DicteePracticeViewModel @Inject constructor(
 
     private fun playCurrentWord(speed: Float) {
         val word = _state.value.currentWord ?: return
-        val langCode = if (isChallengeMode) {
-            listLanguageMap[word.listId] ?: "fr"
+        val langCode = if (isChallengeMode || isWordGardenMode) {
+            listLanguageMap[word.listId] ?: listLanguage
         } else {
             listLanguage
         }
