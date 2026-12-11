@@ -190,24 +190,30 @@ private fun VerbGardenRow(
     onIntent: (AtelierIntent) -> Unit,
 ) {
     StudyBuddyCard(modifier = Modifier.fillMaxWidth()) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
                 text = row.verb.infinitive,
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f),
             )
-            ConjugationTense.entries.forEach { tense ->
-                GardenCell(
-                    tense = tense,
-                    growth = row.growth[tense] ?: LeitnerGrowth.SEED,
-                    onClick = { onIntent(AtelierIntent.OpenCell(row.verb.id, tense)) },
-                    verbLabel = row.verb.infinitive,
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ConjugationTense.entries.forEach { tense ->
+                    GardenCell(
+                        tense = tense,
+                        growth = row.growth[tense] ?: LeitnerGrowth.SEED,
+                        onClick = { onIntent(AtelierIntent.OpenCell(row.verb.id, tense)) },
+                        verbLabel = row.verb.infinitive,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
     }
@@ -219,24 +225,26 @@ private fun GardenCell(
     growth: LeitnerGrowth,
     onClick: () -> Unit,
     verbLabel: String,
+    modifier: Modifier = Modifier,
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
+        modifier = modifier
             .accessibleClickable(
                 label = "$verbLabel, ${tense.displayName}",
                 onClick = onClick,
             )
-            .padding(horizontal = 6.dp, vertical = 4.dp),
+            .padding(horizontal = 2.dp, vertical = 4.dp),
     ) {
         Text(
             text = growth.emoji,
             style = MaterialTheme.typography.titleLarge,
         )
         Text(
-            text = tense.displayName,
+            text = tense.shortName,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
         )
     }
 }

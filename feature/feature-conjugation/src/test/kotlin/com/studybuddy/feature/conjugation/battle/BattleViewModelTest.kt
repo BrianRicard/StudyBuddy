@@ -204,4 +204,54 @@ class BattleViewModelTest {
         assertEquals(8, state.totalRounds)
         assertTrue(state.queue.any { it.isReview })
     }
+
+    @Test
+    fun `three consecutive hits earn a streak shield that absorbs one miss`() = runTest {
+        val viewModel = createViewModel()
+
+        repeat(3) {
+            val round = viewModel.state.value.currentRound!!
+            viewModel.onIntent(BattleIntent.SelectOption(round.correctForm))
+            viewModel.onIntent(BattleIntent.Continue)
+        }
+
+        val armed = viewModel.state.value
+        assertEquals(3, armed.comboStreak)
+        assertEquals(3, armed.bestCombo)
+        assertTrue(armed.hasShield)
+        assertEquals(9, armed.comboBonusPoints)
+
+        // First miss is absorbed by the shield without breaking comboStreak.
+        val fourth = viewModel.state.value.currentRound!!
+        val wrong = fourth.options.first { it != fourth.correctForm }
+        viewModel.onIntent(BattleIntent.SelectOption(wrong))
+
+        val saved = viewModel.state.value
+        assertEquals(BattlePhase.ENCOURAGE, saved.phase)
+        assertTrue(saved.shieldSavedCombo)
+        assertFalse(saved.hasShield)
+        assertEquals(3, saved.comboStreak)
+
+        // A second miss with no shield resets comboStreak to 0.
+        viewModel.onIntent(BattleIntent.Continue)
+        val fifth = viewModel.state.value.currentRound!!
+        val wrongAgain = fifth.options.first { it != fifth.correctForm }
+        viewModel.onIntent(BattleIntent.SelectOption(wrongAgain))
+
+        val broken = viewModel.state.value
+        assertFalse(broken.shieldSavedCombo)
+        assertEquals(0, broken.comboStreak)
+        assertEquals(3, broken.bestCombo)
+    }
+
+    @Test
+    fun `chapter 3 stage includes four review rounds and context sentences`() {
+        val viewModel = createViewModel(stageId = "aller_passe_compose")
+
+        val state = viewModel.state.value
+        assertEquals(10, state.totalRounds)
+        val mainRounds = state.queue.filterNot { it.isReview }
+        assertEquals(6, mainRounds.size)
+        assertTrue(mainRounds.all { it.contextSentence != null })
+    }
 }

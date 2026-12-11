@@ -47,6 +47,7 @@ import com.studybuddy.core.ui.components.StudyBuddyButton
 import com.studybuddy.core.ui.components.praiseRes
 import com.studybuddy.core.ui.theme.StudyBuddyTheme
 import com.studybuddy.feature.conjugation.components.StepProgressBar
+import com.studybuddy.feature.conjugation.components.TenseBadge
 
 @Composable
 fun SpeakScreen(
@@ -131,8 +132,9 @@ private fun SpeakContent(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
+            TenseBadge(tense = stage.tense)
             Text(
-                text = stage.verb.display(state.person),
+                text = stage.verb.display(stage.tense, state.person),
                 style = MaterialTheme.typography.displaySmall,
                 color = MaterialTheme.colorScheme.primary,
                 textAlign = TextAlign.Center,

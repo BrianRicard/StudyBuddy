@@ -948,4 +948,42 @@
         <item quantity="one">%d Wort heute zum Gießen bereit</item>
         <item quantity="other">%d Wörter heute zum Gießen bereit</item>
     </plurals>
+
+    <!-- Verb-Abenteuer Erweiterung -->
+    <string name="conjugation_chapter_1">Kap. 1 • Präsens</string>
+    <string name="conjugation_chapter_2">Kap. 2 • Entdecker</string>
+    <string name="conjugation_chapter_3">Kap. 3 • Champion</string>
+    <string name="conjugation_stage_verb_tense">%1$s • %2$s</string>
+    <string name="conjugation_stage_title_7">Die Uhrwerk-Lichtung</string>
+    <string name="conjugation_stage_title_8">Die Goldschlüssel-Kammer</string>
+    <string name="conjugation_stage_title_9">Das Himmelsportal</string>
+    <string name="conjugation_stage_title_10">Der Wunschturm</string>
+    <string name="conjugation_stage_title_11">Der Wald der Erinnerungen</string>
+    <string name="conjugation_stage_title_12">Das Laternen-Archiv</string>
+    <string name="conjugation_stage_title_13">Die Sternenwarte</string>
+    <string name="conjugation_stage_title_14">Die Werkstatt von Morgen</string>
+    <string name="conjugation_stage_title_15">Die Märchenhalle</string>
+    <string name="conjugation_stage_title_16">Die Spurenbrücke</string>
+    <string name="conjugation_stage_title_17">Die Kronen-Schatzkammer</string>
+    <string name="conjugation_stage_title_18">Das große Zitadellen-Finale</string>
+    <string name="conjugation_stage_story_7">Ein schlauer Fuchs rennt gegen die Uhr. Meistere „finir“ (2. Gruppe), um jede Aufgabe rechtzeitig zu schaffen!</string>
+    <string name="conjugation_stage_story_8">Ein Otter bewacht die goldenen Schlüssel. Meistere das unregelmäßige Verb „prendre“!</string>
+    <string name="conjugation_stage_story_9">Ein schimmernder Schmetterling fliegt am Himmelsportal. Meistere „pouvoir“!</string>
+    <string name="conjugation_stage_story_10">Oben im Turm schmiedet ein Koala große Pläne. Nutze „vouloir“ für deine Abenteuer-Wünsche!</string>
+    <string name="conjugation_stage_story_11">Reise in vergangene Zeiten! Nutze „être“ im Imparfait, um vom alten Zauberwald zu erzählen.</string>
+    <string name="conjugation_stage_story_12">Ein Igel trägt alte Laternen. Nutze „avoir“ im Imparfait für Schätze aus der Vergangenheit.</string>
+    <string name="conjugation_stage_story_13">Schau mit dem Einhorn durchs Fernrohr! Nutze „aller“ im Futur Simple für die Reise von morgen.</string>
+    <string name="conjugation_stage_story_14">Funken sprühen in der Werkstatt! Nutze „faire“ im Futur Simple für das große Fest von morgen.</string>
+    <string name="conjugation_stage_story_15">Feiere die Helden von gestern! Meistere „aimer“ im Passé Composé mit „avoir“.</string>
+    <string name="conjugation_stage_story_16">Folge den Spuren von gestern! Meistere „aller“ im Passé Composé mit „être“.</string>
+    <string name="conjugation_stage_story_17">Die Schatztruhe wartet! Meistere „prendre“ im Passé Composé (pris).</string>
+    <string name="conjugation_stage_story_18">Das Finale in der Zitadelle! Nutze „vouloir“ im Conditionnel Présent für die Meisterkrone.</string>
+    <string name="conjugation_battle_combo">Kombo x%1$d 🔥</string>
+    <string name="conjugation_battle_shield_ready">Schild bereit 🛡️</string>
+    <string name="conjugation_battle_shield_saved">Dein Schild hat die Kombo gerettet! Wir versuchen es gleich noch einmal.</string>
+    <string name="conjugation_battle_combo_bonus">Kombo-Bonus: +%1$d ⭐</string>
+    <string name="conjugation_boss_phase_shield">Phase 1 / 2 • Boss-Schild knacken</string>
+    <string name="conjugation_boss_phase_rap">Phase 2 / 2 • Boss-Rap nachbauen</string>
+    <string name="conjugation_boss_shield_prompt">Wähle die richtige Form, um ein Schildherz zu knacken!</string>
+    <string name="conjugation_boss_shield_cracked">Schild zersprungen! Baue jetzt die Sätze des Bosses nach!</string>
 </resources>

@@ -3,6 +3,7 @@ package com.studybuddy.feature.conjugation.path
 import app.cash.turbine.test
 import com.studybuddy.core.domain.model.conjugation.ConjugationProgress
 import com.studybuddy.core.domain.model.conjugation.ConjugationStep
+import com.studybuddy.core.domain.model.conjugation.QuestChapter
 import com.studybuddy.core.domain.repository.ConjugationRepository
 import com.studybuddy.core.domain.usecase.conjugation.GetConjugationPathUseCase
 import io.mockk.every
@@ -58,16 +59,31 @@ class ConjugationPathViewModelTest {
     }
 
     @Test
-    fun `loads the six stages and auto-opens the next playable one`() = runTest {
+    fun `loads all 18 stages across 3 chapters and auto-opens the next playable one`() = runTest {
         val viewModel = createViewModel(
             progress = ConjugationStep.entries.map { completedStep("etre", it) },
         )
         advanceUntilIdle()
 
         val state = viewModel.state.value
-        assertEquals(6, state.stages.size)
+        assertEquals(18, state.stages.size)
+        assertEquals(6, state.visibleStages.size)
         // Stage 1 done, so stage 2 (avoir) opens automatically.
         assertEquals("avoir", state.expandedStageId)
+    }
+
+    @Test
+    fun `switching chapters filters visible stages and auto-opens the chapter opener`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onIntent(ConjugationPathIntent.SelectChapter(QuestChapter.CHAPTER_2_EXPLORER))
+        assertEquals(6, viewModel.state.value.visibleStages.size)
+        assertEquals("finir", viewModel.state.value.expandedStageId)
+
+        viewModel.onIntent(ConjugationPathIntent.SelectChapter(QuestChapter.CHAPTER_3_CHAMPION))
+        assertEquals(6, viewModel.state.value.visibleStages.size)
+        assertEquals("aller_futur", viewModel.state.value.expandedStageId)
     }
 
     @Test

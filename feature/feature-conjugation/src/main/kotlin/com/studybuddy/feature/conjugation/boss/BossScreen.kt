@@ -1,26 +1,34 @@
 package com.studybuddy.feature.conjugation.boss
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -29,7 +37,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -42,6 +52,9 @@ import com.studybuddy.core.ui.modifier.shake
 import com.studybuddy.core.ui.theme.StudyBuddyTheme
 import com.studybuddy.feature.conjugation.components.QuestCreature
 import com.studybuddy.feature.conjugation.components.StepProgressBar
+import com.studybuddy.feature.conjugation.components.TenseBadge
+
+private val HeartRed = Color(0xFFE53935)
 
 @Composable
 fun BossScreen(
@@ -102,11 +115,15 @@ private fun BossContent(
                     .padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                QuestCreature(characterId = stage.bossCharacterId, size = 120.dp)
-                Spacer(Modifier.height(12.dp))
+                QuestCreature(characterId = stage.bossCharacterId, size = 112.dp)
+                Spacer(Modifier.height(8.dp))
+                TenseBadge(tense = stage.tense)
+                Spacer(Modifier.height(10.dp))
 
                 when (state.phase) {
                     BossPhase.INTRO -> IntroSection(state = state, onIntent = onIntent)
+                    BossPhase.SHIELD_STRIKE -> ShieldStrikeSection(state = state, onIntent = onIntent)
+                    BossPhase.SHIELD_BROKEN -> ShieldBrokenSection(onIntent = onIntent)
                     BossPhase.BUILD, BossPhase.SENTENCE_DONE ->
                         BuildSection(state = state, onIntent = onIntent)
 
@@ -147,6 +164,127 @@ private fun IntroSection(
     }
 }
 
+@Composable
+private fun ShieldStrikeSection(
+    state: BossState,
+    onIntent: (BossIntent) -> Unit,
+) {
+    val strike = state.currentShieldStrike ?: return
+    val stage = state.stage ?: return
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = stringResource(CoreUiR.string.conjugation_boss_phase_shield),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+        )
+
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            repeat(state.shieldStrikes.size) { idx ->
+                val intact = idx < state.remainingShieldHearts
+                Icon(
+                    imageVector = if (intact) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                    contentDescription = null,
+                    tint = if (intact) HeartRed else MaterialTheme.colorScheme.outlineVariant,
+                    modifier = Modifier.size(28.dp),
+                )
+            }
+        }
+
+        Text(
+            text = stringResource(CoreUiR.string.conjugation_boss_shield_prompt),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = strike.prompt,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    text = "(${stage.verb.infinitive})",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+
+        strike.options.chunked(2).forEach { rowOptions ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                rowOptions.forEach { option ->
+                    OutlinedButton(
+                        onClick = { onIntent(BossIntent.AnswerShield(option)) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(54.dp)
+                            .shake(
+                                eventKey = state.shakeEvent,
+                                active = state.wrongShieldOption == option,
+                            ),
+                    ) {
+                        Text(
+                            text = option,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            }
+        }
+
+        if (state.wrongShieldOption != null) {
+            Text(
+                text = stringResource(CoreUiR.string.conjugation_boss_encourage),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ShieldBrokenSection(onIntent: (BossIntent) -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Text(
+            text = stringResource(CoreUiR.string.conjugation_boss_shield_cracked),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.tertiary,
+            textAlign = TextAlign.Center,
+        )
+        StudyBuddyButton(
+            text = stringResource(CoreUiR.string.conjugation_boss_listen),
+            onClick = { onIntent(BossIntent.BeginRapPhase) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BuildSection(
@@ -159,6 +297,12 @@ private fun BuildSection(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        Text(
+            text = stringResource(CoreUiR.string.conjugation_boss_phase_rap),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+        )
         StepProgressBar(
             current = state.sentenceIndex + if (sentenceDone) 1 else 0,
             total = state.sentences.size,

@@ -4,14 +4,19 @@ import com.studybuddy.core.domain.model.conjugation.BattleRound
 import com.studybuddy.core.domain.model.conjugation.ConjugationPerson
 import com.studybuddy.core.domain.model.conjugation.ConjugationStage
 import com.studybuddy.core.domain.model.conjugation.ConjugationStages
-import com.studybuddy.core.domain.model.conjugation.ConjugationVerb
+import com.studybuddy.core.domain.model.conjugation.ConjugationTense
+import com.studybuddy.core.domain.model.conjugation.QuestChapter
 import javax.inject.Inject
 import kotlin.random.Random
 
 /**
  * Builds the question list for a battle: one round per person for the stage's
- * verb (shuffled), plus review rounds from earlier stages so old verbs stay
- * fresh — light spaced repetition, Duolingo-style.
+ * verb & tense (shuffled), plus review rounds from earlier stages so prior verbs
+ * and tenses stay fresh.
+ *
+ * Advanced chapters mix in sentence-in-context prompts and cross-tense distractors
+ * so learners actively connect temporal cues (*Hier*, *Autrefois*, *Demain*) to
+ * the right conjugated form.
  */
 class BuildBattleRoundsUseCase @Inject constructor() {
 
@@ -19,46 +24,112 @@ class BuildBattleRoundsUseCase @Inject constructor() {
         stage: ConjugationStage,
         random: Random = Random.Default,
     ): List<BattleRound> {
-        val mainRounds = ConjugationPerson.entries
-            .shuffled(random)
-            .map { person -> round(verb = stage.verb, person = person, isReview = false, random = random) }
+        val shuffledPersons = ConjugationPerson.entries.shuffled(random)
+        val useContextAll = stage.chapter != QuestChapter.CHAPTER_1_PRESENT
+        val mainRounds = shuffledPersons.mapIndexed { idx, person ->
+            val includeContext = useContextAll || idx % 2 == 0
+            round(
+                stage = stage,
+                person = person,
+                isReview = false,
+                includeContext = includeContext,
+                includeCrossTenseDistractor = useContextAll || stage.tense != ConjugationTense.PRESENT,
+                random = random,
+            )
+        }
 
-        val reviewRounds = ConjugationStages.all
-            .filter { it.order < stage.order }
-            .flatMap { earlier -> ConjugationPerson.entries.map { earlier.verb to it } }
+        val reviewCount = when (stage.chapter) {
+            QuestChapter.CHAPTER_1_PRESENT -> REVIEW_ROUND_COUNT
+            QuestChapter.CHAPTER_2_EXPLORER -> EXPLORER_REVIEW_ROUND_COUNT
+            QuestChapter.CHAPTER_3_CHAMPION -> CHAMPION_REVIEW_ROUND_COUNT
+        }
+
+        val earlierStages = ConjugationStages.all.filter { it.order < stage.order }
+        val reviewRounds = earlierStages
+            .flatMap { earlier -> ConjugationPerson.entries.map { earlier to it } }
             .shuffled(random)
-            .take(REVIEW_ROUND_COUNT)
-            .map { (verb, person) -> round(verb = verb, person = person, isReview = true, random = random) }
+            .take(reviewCount)
+            .map { (earlierStage, person) ->
+                round(
+                    stage = earlierStage,
+                    person = person,
+                    isReview = true,
+                    includeContext = earlierStage.chapter != QuestChapter.CHAPTER_1_PRESENT,
+                    includeCrossTenseDistractor = earlierStage.tense != ConjugationTense.PRESENT,
+                    random = random,
+                )
+            }
 
         return (mainRounds + reviewRounds).shuffled(random)
     }
 
     private fun round(
-        verb: ConjugationVerb,
+        stage: ConjugationStage,
         person: ConjugationPerson,
         isReview: Boolean,
+        includeContext: Boolean,
+        includeCrossTenseDistractor: Boolean,
         random: Random,
     ): BattleRound {
-        val correct = verb.form(person)
-        val distractors = verb.forms.values
+        val verb = stage.verb
+        val tense = stage.tense
+        val correct = verb.form(tense, person)
+        val distractors = mutableListOf<String>()
+
+        if (includeCrossTenseDistractor) {
+            val crossTenseCandidate = ConjugationTense.entries
+                .filter { it != tense }
+                .map { verb.form(it, person) }
+                .distinct()
+                .filter { it != correct }
+                .shuffled(random)
+                .firstOrNull()
+            if (crossTenseCandidate != null) {
+                distractors.add(crossTenseCandidate)
+            }
+        }
+
+        val sameTensePool = verb.tenses.getValue(tense).values
             .distinct()
-            .filter { it != correct }
+            .filter { it != correct && it !in distractors }
             .shuffled(random)
-            .take(OPTION_COUNT - 1)
-        val options = (distractors + correct).shuffled(random)
+
+        for (candidate in sameTensePool) {
+            if (distractors.size >= OPTION_COUNT - 1) break
+            distractors.add(candidate)
+        }
+
+        // Fallback to cross-tense forms if a tense has fewer than 4 unique forms
+        if (distractors.size < OPTION_COUNT - 1) {
+            val extraPool = verb.tenses.values
+                .flatMap { it.values }
+                .distinct()
+                .filter { it != correct && it !in distractors }
+                .shuffled(random)
+            for (candidate in extraPool) {
+                if (distractors.size >= OPTION_COUNT - 1) break
+                distractors.add(candidate)
+            }
+        }
+
+        val options = (distractors.take(OPTION_COUNT - 1) + correct).shuffled(random)
         require(options.size == OPTION_COUNT) {
-            "${verb.infinitive} has too few distinct forms for $OPTION_COUNT options"
+            "${verb.infinitive} ($tense) has too few distinct forms for $OPTION_COUNT options"
         }
         return BattleRound(
             verb = verb,
             person = person,
+            tense = tense,
             options = options,
             isReview = isReview,
+            contextSentence = if (includeContext) stage.buildContextSentence(person) else null,
         )
     }
 
     companion object {
         const val OPTION_COUNT = 4
         const val REVIEW_ROUND_COUNT = 2
+        const val EXPLORER_REVIEW_ROUND_COUNT = 3
+        const val CHAMPION_REVIEW_ROUND_COUNT = 4
     }
 }

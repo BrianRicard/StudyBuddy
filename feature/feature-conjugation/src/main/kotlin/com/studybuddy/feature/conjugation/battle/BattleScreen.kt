@@ -2,6 +2,7 @@ package com.studybuddy.feature.conjugation.battle
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,8 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -23,6 +24,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -33,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -45,6 +48,7 @@ import com.studybuddy.core.ui.components.StudyBuddyButton
 import com.studybuddy.core.ui.components.praiseRes
 import com.studybuddy.core.ui.theme.StudyBuddyTheme
 import com.studybuddy.feature.conjugation.components.QuestCreature
+import com.studybuddy.feature.conjugation.components.TenseBadge
 
 @Composable
 fun BattleScreen(
@@ -106,7 +110,7 @@ private fun BattleContent(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 FriendWithCheerMeter(state = state, friendCharacterId = stage.friendCharacterId)
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(14.dp))
 
                 when (state.phase) {
                     BattlePhase.QUESTION -> QuestionSection(state = state, onIntent = onIntent)
@@ -118,7 +122,13 @@ private fun BattleContent(
                     )
 
                     BattlePhase.ENCOURAGE -> FeedbackSection(
-                        message = stringResource(CoreUiR.string.conjugation_battle_encourage),
+                        message = stringResource(
+                            if (state.shieldSavedCombo) {
+                                CoreUiR.string.conjugation_battle_shield_saved
+                            } else {
+                                CoreUiR.string.conjugation_battle_encourage
+                            },
+                        ),
                         praise = null,
                         buttonText = stringResource(CoreUiR.string.conjugation_next),
                         onContinue = { onIntent(BattleIntent.Continue) },
@@ -154,7 +164,7 @@ private fun FriendWithCheerMeter(
         QuestCreature(
             characterId = friendCharacterId,
             modifier = Modifier.scale(friendScale),
-            size = 110.dp,
+            size = 104.dp,
         )
         Spacer(Modifier.height(8.dp))
         Text(
@@ -169,6 +179,42 @@ private fun FriendWithCheerMeter(
                 .height(12.dp),
             color = MaterialTheme.colorScheme.tertiary,
         )
+        if (state.comboStreak >= 2 || state.hasShield) {
+            Spacer(Modifier.height(8.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (state.comboStreak >= 2) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                    ) {
+                        Text(
+                            text = stringResource(CoreUiR.string.conjugation_battle_combo, state.comboStreak),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+                if (state.hasShield) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                    ) {
+                        Text(
+                            text = stringResource(CoreUiR.string.conjugation_battle_shield_ready),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -182,7 +228,7 @@ private fun QuestionSection(
     // The story beat opens the duel; later questions use the short prompt.
     val isFirstQuestion = state.cheeredCount == 0 && state.missedRoundKeys.isEmpty()
     // French never puts a space after an elision apostrophe: "j'___", "tu ___".
-    val prompt = if (round.promptPronoun.endsWith("'")) {
+    val directPrompt = if (round.promptPronoun.endsWith("'")) {
         "${round.promptPronoun}___"
     } else {
         "${round.promptPronoun} ___"
@@ -192,12 +238,18 @@ private fun QuestionSection(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (round.isReview) {
-            Text(
-                text = stringResource(CoreUiR.string.conjugation_battle_review_tag),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.secondary,
-            )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TenseBadge(tense = round.tense)
+            if (round.isReview) {
+                Text(
+                    text = stringResource(CoreUiR.string.conjugation_battle_review_tag),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.secondary,
+                )
+            }
         }
         Text(
             text = stringResource(
@@ -207,16 +259,46 @@ private fun QuestionSection(
                     CoreUiR.string.conjugation_battle_prompt
                 },
             ),
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        Text(
-            text = "$prompt (${round.verb.infinitive})",
-            style = MaterialTheme.typography.headlineSmall,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(8.dp))
+
+        val contextSentence = round.contextSentence
+        if (contextSentence != null) {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = contextSentence,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        text = "(${round.verb.infinitive})",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        } else {
+            Text(
+                text = "$directPrompt (${round.verb.infinitive})",
+                style = MaterialTheme.typography.headlineSmall,
+                textAlign = TextAlign.Center,
+            )
+        }
+
+        Spacer(Modifier.height(6.dp))
         round.options.chunked(2).forEach { rowOptions ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -229,7 +311,12 @@ private fun QuestionSection(
                             .weight(1f)
                             .height(56.dp),
                     ) {
-                        Text(option, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = option,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center,
+                        )
                     }
                 }
             }
@@ -303,6 +390,17 @@ private fun WonSection(
             color = MaterialTheme.colorScheme.tertiary,
             textAlign = TextAlign.Center,
         )
+        if (state.comboBonusPoints > 0) {
+            Text(
+                text = stringResource(
+                    CoreUiR.string.conjugation_battle_combo_bonus,
+                    state.comboBonusPoints,
+                ),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
         if (state.ladybugUnlocked) {
             QuestCreature(characterId = "ladybug", size = 64.dp)
             Text(

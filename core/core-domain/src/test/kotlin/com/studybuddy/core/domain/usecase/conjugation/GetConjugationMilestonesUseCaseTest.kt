@@ -61,8 +61,9 @@ class GetConjugationMilestonesUseCaseTest {
 
     @Test
     fun `first step milestone uses the earliest completion time`() {
+        val totalStages = ConjugationStages.all.size
         val stages = listOf(stage(1, completedSteps = 2, completedAtMs = 500)) +
-            (2..6).map { stage(it, completedSteps = 0) }
+            (2..totalStages).map { stage(it, completedSteps = 0) }
 
         val first = status(ConjugationMilestone.FIRST_STEP, stages)
 
@@ -72,20 +73,22 @@ class GetConjugationMilestonesUseCaseTest {
 
     @Test
     fun `verb milestones track completed stage counts`() {
+        val totalStages = ConjugationStages.all.size
         val stages = (1..3).map { stage(it, completedSteps = ConjugationStep.entries.size) } +
-            (4..6).map { stage(it, completedSteps = 1) }
+            (4..totalStages).map { stage(it, completedSteps = 1) }
 
         assertTrue(status(ConjugationMilestone.FIRST_VERB, stages).isAchieved)
         assertTrue(status(ConjugationMilestone.THREE_VERBS, stages).isAchieved)
         val allVerbs = status(ConjugationMilestone.ALL_VERBS, stages)
         assertFalse(allVerbs.isAchieved)
         assertEquals(3, allVerbs.current)
-        assertEquals(6, allVerbs.target)
+        assertEquals(totalStages, allVerbs.target)
     }
 
     @Test
     fun `three verbs milestone is stamped when the third stage's LAST step finished`() {
-        val stages = (1..6).map { stage(it, completedSteps = ConjugationStep.entries.size) }
+        val totalStages = ConjugationStages.all.size
+        val stages = (1..totalStages).map { stage(it, completedSteps = ConjugationStep.entries.size) }
 
         // Stage 3's steps finish at 3000..3400; completion is the last one.
         assertEquals(
@@ -96,9 +99,10 @@ class GetConjugationMilestonesUseCaseTest {
 
     @Test
     fun `perfect quest achieved on replay is stamped when the winning score happened`() {
-        val stages = (1..5).map { stage(it, completedSteps = ConjugationStep.entries.size) } +
+        val totalStages = ConjugationStages.all.size
+        val stages = (1 until totalStages).map { stage(it, completedSteps = ConjugationStep.entries.size) } +
             stage(
-                6,
+                totalStages,
                 completedSteps = ConjugationStep.entries.size,
                 updatedAtMs = 99_999L,
             )
@@ -111,14 +115,15 @@ class GetConjugationMilestonesUseCaseTest {
 
     @Test
     fun `perfect quest requires every stage completed perfectly`() {
-        val perfect = (1..6).map { stage(it, completedSteps = ConjugationStep.entries.size) }
+        val totalStages = ConjugationStages.all.size
+        val perfect = (1..totalStages).map { stage(it, completedSteps = ConjugationStep.entries.size) }
         assertTrue(status(ConjugationMilestone.PERFECT_QUEST, perfect).isAchieved)
 
         val flawed = perfect.dropLast(1) +
-            stage(6, completedSteps = ConjugationStep.entries.size, perfect = false)
+            stage(totalStages, completedSteps = ConjugationStep.entries.size, perfect = false)
         val flawedStatus = status(ConjugationMilestone.PERFECT_QUEST, flawed)
         assertFalse(flawedStatus.isAchieved)
         assertNull(flawedStatus.achievedAt)
-        assertEquals(5, flawedStatus.current)
+        assertEquals(totalStages - 1, flawedStatus.current)
     }
 }

@@ -96,7 +96,7 @@ class WriteViewModel @Inject constructor(
         val stage = current.stage ?: return
         if (current.feedback is WriteFeedback.Correct || current.input.isBlank()) return
 
-        val correctForm = stage.verb.form(current.person)
+        val correctForm = stage.verb.form(stage.tense, current.person)
         when (checkAnswer(current.input, correctForm)) {
             is Feedback.Correct -> onCorrect(stage, correctForm)
             else -> _state.update {
@@ -113,7 +113,7 @@ class WriteViewModel @Inject constructor(
         correctForm: String,
     ) {
         val firstTry = _state.value.attemptsOnCurrent == 0
-        ttsManager.speak(stage.verb.display(_state.value.person), Locale.FRENCH)
+        ttsManager.speak(stage.verb.display(stage.tense, _state.value.person), Locale.FRENCH)
         _state.update {
             it.copy(
                 feedback = WriteFeedback.Correct(praiseSeed = it.index),
@@ -137,7 +137,7 @@ class WriteViewModel @Inject constructor(
         val stage = current.stage ?: return
         if (!current.canRevealHint) return
         _state.update {
-            it.copy(feedback = WriteFeedback.Revealed(stage.verb.form(current.person)))
+            it.copy(feedback = WriteFeedback.Revealed(stage.verb.form(stage.tense, current.person)))
         }
     }
 
