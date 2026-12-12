@@ -68,7 +68,7 @@ class WordProblemsAndGeometryLabViewModelTest {
         coVerify(exactly = 1) {
             awardPointsUseCase(any(), 100, 0, PointSource.MATH, any())
         }
-        coVerify(exactly = 1) { recordSession(any(), LearningMode.SPEED_MATH) }
+        coVerify(exactly = 1) { recordSession(any(), LearningMode.WORD_PROBLEMS_LAB) }
     }
 
     @Test
@@ -99,6 +99,6 @@ class WordProblemsAndGeometryLabViewModelTest {
         coVerify(exactly = 1) {
             awardPointsUseCase(any(), 100, 0, PointSource.MATH, any())
         }
-        coVerify(exactly = 1) { recordSession(any(), LearningMode.SPEED_MATH) }
+        coVerify(exactly = 1) { recordSession(any(), LearningMode.GEOMETRY_LAB) }
     }
 }

@@ -6,12 +6,23 @@ import androidx.compose.ui.graphics.Color
 import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.TodayPlan
 import com.studybuddy.core.ui.R as CoreUiR
+import com.studybuddy.core.ui.navigation.StudyBuddyRoutes
+import com.studybuddy.core.ui.theme.PointsGold
 import com.studybuddy.core.ui.theme.SubjectArcade
 import com.studybuddy.core.ui.theme.SubjectDictee
 import com.studybuddy.core.ui.theme.SubjectMath
 import com.studybuddy.core.ui.theme.SubjectPoems
 import com.studybuddy.core.ui.theme.SubjectReading
 import com.studybuddy.core.ui.theme.SubjectVerbs
+
+/** Named destinations shared by the native quest card and the Clubhouse bridge. */
+enum class MathLab(val key: String, val route: String) {
+    FRACTIONS("fractionsLab", StudyBuddyRoutes.MATH_FRACTIONS_LAB),
+    CLOCK("clockLab", StudyBuddyRoutes.MATH_CLOCK_LAB),
+    MONEY("moneyLab", StudyBuddyRoutes.MATH_MONEY_LAB),
+    WORD_PROBLEMS("wordProblemsLab", StudyBuddyRoutes.MATH_WORD_PROBLEMS_LAB),
+    GEOMETRY("geometryLab", StudyBuddyRoutes.MATH_GEOMETRY_LAB),
+}
 
 /** One line of today's quest: something the child is being asked to do. */
 data class QuestTask(
@@ -175,6 +186,54 @@ private fun LearningMode.visuals(): ModeVisuals = when (this) {
         CoreUiR.drawable.ic_subject_reading,
         SubjectReading,
         HomeIntent.NavigateToReading,
+    )
+    LearningMode.DAILY_MIX -> ModeVisuals(
+        CoreUiR.plurals.plan_task_daily_mix,
+        CoreUiR.drawable.ic_milestone_star,
+        PointsGold,
+        HomeIntent.NavigateToDailyMix,
+    )
+    LearningMode.GRAMMAR -> ModeVisuals(
+        CoreUiR.plurals.plan_task_grammar,
+        CoreUiR.drawable.ic_subject_verbs,
+        SubjectVerbs,
+        HomeIntent.NavigateToGrammar,
+    )
+    LearningMode.ATELIER -> ModeVisuals(
+        CoreUiR.plurals.plan_task_atelier,
+        CoreUiR.drawable.ic_subject_verbs,
+        SubjectVerbs,
+        HomeIntent.NavigateToAtelier,
+    )
+    LearningMode.FRACTIONS_LAB -> ModeVisuals(
+        CoreUiR.plurals.plan_task_fractions_lab,
+        CoreUiR.drawable.ic_subject_math,
+        SubjectMath,
+        HomeIntent.NavigateToLab(MathLab.FRACTIONS),
+    )
+    LearningMode.CLOCK_LAB -> ModeVisuals(
+        CoreUiR.plurals.plan_task_clock_lab,
+        CoreUiR.drawable.ic_subject_math,
+        SubjectMath,
+        HomeIntent.NavigateToLab(MathLab.CLOCK),
+    )
+    LearningMode.MONEY_LAB -> ModeVisuals(
+        CoreUiR.plurals.plan_task_money_lab,
+        CoreUiR.drawable.ic_subject_math,
+        SubjectMath,
+        HomeIntent.NavigateToLab(MathLab.MONEY),
+    )
+    LearningMode.WORD_PROBLEMS_LAB -> ModeVisuals(
+        CoreUiR.plurals.plan_task_word_problems_lab,
+        CoreUiR.drawable.ic_subject_math,
+        SubjectMath,
+        HomeIntent.NavigateToLab(MathLab.WORD_PROBLEMS),
+    )
+    LearningMode.GEOMETRY_LAB -> ModeVisuals(
+        CoreUiR.plurals.plan_task_geometry_lab,
+        CoreUiR.drawable.ic_subject_math,
+        SubjectMath,
+        HomeIntent.NavigateToLab(MathLab.GEOMETRY),
     )
     LearningMode.MATH_CHALLENGE -> ModeVisuals(
         CoreUiR.plurals.plan_task_math_challenge,

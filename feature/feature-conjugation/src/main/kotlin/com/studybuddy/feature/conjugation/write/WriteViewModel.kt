@@ -4,7 +4,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.studybuddy.core.common.constants.PointValues
-import com.studybuddy.core.domain.model.Feedback
 import com.studybuddy.core.domain.model.PointSource
 import com.studybuddy.core.domain.model.conjugation.ConjugationPerson
 import com.studybuddy.core.domain.model.conjugation.ConjugationStage
@@ -46,7 +45,7 @@ data class WriteState(
     val person: ConjugationPerson get() = ConjugationPerson.entries[index]
     val total: Int get() = ConjugationPerson.entries.size
     val isLast: Boolean get() = index == total - 1
-    val canRevealHint: Boolean get() = attemptsOnCurrent >= HINT_ATTEMPT_THRESHOLD
+    val canRevealHint: Boolean get() = feedback is WriteFeedback.TryAgain && attemptsOnCurrent >= HINT_ATTEMPT_THRESHOLD
 
     companion object {
         const val HINT_ATTEMPT_THRESHOLD = 2
@@ -56,6 +55,7 @@ data class WriteState(
 sealed interface WriteIntent {
     data class InputChanged(val value: String) : WriteIntent
     data object Submit : WriteIntent
+    data object Replay : WriteIntent
     data object RevealHint : WriteIntent
     data object Next : WriteIntent
 }
@@ -85,9 +85,21 @@ class WriteViewModel @Inject constructor(
 
     fun onIntent(intent: WriteIntent) {
         when (intent) {
-            is WriteIntent.InputChanged -> _state.update { it.copy(input = intent.value) }
+            is WriteIntent.InputChanged -> _state.update {
+                if (it.feedback is WriteFeedback.Correct) it else it.copy(input = intent.value)
+            }
             is WriteIntent.Submit -> submit()
             is WriteIntent.RevealHint -> revealHint()
+            WriteIntent.Replay -> {
+                val state = _state.value
+                val stage = state.stage ?: return
+                val text = if (state.feedback is WriteFeedback.Correct) {
+                    stage.verb.cue(stage.tense, state.person).withSubject(state.input)
+                } else {
+                    stage.verb.spokenClue(stage.tense, state.person)
+                }
+                ttsManager.speak(text, Locale.FRENCH)
+            }
             is WriteIntent.Next -> next()
         }
     }
@@ -97,10 +109,11 @@ class WriteViewModel @Inject constructor(
         val stage = current.stage ?: return
         if (current.feedback is WriteFeedback.Correct || current.input.isBlank()) return
 
-        val correctForm = stage.verb.form(stage.tense, current.person)
-        when (checkAnswer(current.input, correctForm)) {
-            is Feedback.Correct -> onCorrect(stage, correctForm)
-            else -> _state.update {
+        val form = checkAnswer.matchingForm(current.input, stage.verb.cue(stage.tense, current.person))
+        if (form != null) {
+            onCorrect(stage, form)
+        } else {
+            _state.update {
                 it.copy(
                     feedback = WriteFeedback.TryAgain,
                     attemptsOnCurrent = it.attemptsOnCurrent + 1,
@@ -114,7 +127,7 @@ class WriteViewModel @Inject constructor(
         correctForm: String,
     ) {
         val firstTry = _state.value.attemptsOnCurrent == 0
-        ttsManager.speak(stage.verb.display(stage.tense, _state.value.person), Locale.FRENCH)
+        ttsManager.speak(stage.verb.cue(stage.tense, _state.value.person).withSubject(correctForm), Locale.FRENCH)
         _state.update {
             it.copy(
                 feedback = WriteFeedback.Correct(praiseSeed = it.index),
@@ -138,7 +151,7 @@ class WriteViewModel @Inject constructor(
         val stage = current.stage ?: return
         if (!current.canRevealHint) return
         _state.update {
-            it.copy(feedback = WriteFeedback.Revealed(stage.verb.form(stage.tense, current.person)))
+            it.copy(feedback = WriteFeedback.Revealed(stage.verb.cue(stage.tense, current.person).answer))
         }
     }
 

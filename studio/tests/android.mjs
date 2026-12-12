@@ -147,6 +147,16 @@ try {
     assert.equal((await save()).garden.plots[0].step, 1)
     assert(await back())
     await click('.next')
+    // Parent-assigned labs need their own shortcuts even though the desk offers a single hub.
+    for (const lab of ['fractionsLab', 'clockLab', 'wordProblemsLab', 'geometryLab', 'moneyLab']) {
+        await page.evaluate((next) => {
+            data.next = next
+            window.clubhouseUpdate(structuredClone(data))
+        }, lab)
+        assert.equal(await page.getAttribute('.next', 'data-launch'), lab)
+    }
+    assert.match(await page.innerText('.next'), /Canadian money/)
+    await click('.next')
     const routes = {
         desk: ['math', 'tables', 'mathLabs', 'mathChallenge'],
         bed: ['reading', 'poems'],
@@ -172,6 +182,7 @@ try {
         'homeworkDictee',
         'homeworkTables',
         'reading',
+        'moneyLab',
         'math',
         'reading',
         'dictee',

@@ -18,6 +18,19 @@ class PracticeDraftsTest {
     }
 
     @Test
+    fun `eligibility can change without modifying the exercise payload`() {
+        val store = PracticeDrafts(clock)
+        val key = PracticeKey("child", 4, store.today(), "dictee", "LIST", "unit-14")
+        store.save(key, false, "word 2")
+        assertNull(store.latest("child", 4, "dictee", "unit-14"))
+        store.save(key, true, "word 2")
+        assertEquals(key, store.latest("child", 4, "dictee", "unit-14"))
+        store.save(key, false, "word 2")
+        assertNull(store.latest("child", 4, "dictee", "unit-14"))
+        assertEquals("word 2", store.load(key))
+    }
+
+    @Test
     fun `recreating the store recovers only exact exercises and expires yesterday's data`() {
         val disk = mutableMapOf<String, String>()
         val prefs = mockk<SharedPreferences>()

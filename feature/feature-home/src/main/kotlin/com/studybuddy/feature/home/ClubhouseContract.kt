@@ -28,7 +28,7 @@ private val launchRoutes = mapOf(
     "settings" to HomeIntent.NavigateToSettings,
     "profiles" to HomeIntent.OpenProfileSwitcher,
     "chest" to HomeIntent.ClaimWeeklyChest,
-)
+) + MathLab.entries.associate { it.key to HomeIntent.NavigateToLab(it) }
 
 internal fun clubhouseIntent(route: String?): HomeIntent? = launchRoutes[route]
 

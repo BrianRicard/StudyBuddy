@@ -7,10 +7,24 @@ The same Three.js scene runs in a browser and in an Android WebView. The room, m
 By default each child practices **one dictée list and one times-tables drill per local day**. The two cards in the room launch the Android lessons. A child can do them in either order, including from the bookshelf and desk. The Garden and TV arcade open when the required sessions are complete. Tapping a lock brings up the remaining work. Study activities, the wardrobe, pets and decorating stay available.
 
 - Open **Profile → Settings → Parent Zone → Daily plan** to choose a weekday, a French list, a multiplication table from 2 to 9 and session counts. The plan repeats weekly. Each subject defaults to one. Set one count to zero to skip it on that weekday. Other subjects still count toward the plan bonus. The room opens the assigned practice directly. Unassigned cards let the child choose.
-- **Dictée** needs at least three distinct French words. Try each word to finish. A wrong answer counts as an attempt, a skipped word leaves the round unfinished. Lists assigned for any weekday stay protected against editing and deletion until a parent removes the assignment. A different list can still be practiced.
+- **Dictée** needs at least three distinct French words. Try each word to finish. A wrong answer counts as an attempt. A skipped word returns at the end of the round. Lists assigned for any weekday stay protected against editing and deletion until a parent removes the assignment. A different list can still be practiced.
 - **Times tables** needs a completed multiplication drill. A mixed drill with at least one multiplication fact also counts. Division-only and quick practice are optional. The selected buddy cheers for retries, streaks and finishing. The Android lesson portrait shows the species without room accessories.
 - Leave a round and use **Continue** on the same day. Android saves unfinished practice on the device for each profile and exercise. The report in **Daily plan** separates practice from homework credit, shows first-try accuracy and lists words and facts to revisit. One completed drill counts as one session regardless of how many star awards it generates. The Garden and Arcade open without spending stars.
 - The **standalone browser** uses its own daily set of three French words and five multiplication facts. **Listen** uses a local French voice when installed. Picture clues, accent keys and **Peek** also work offline. The browser saves the number of questions completed for the current local day. Typed answers stay out of browser storage and progress is separate from Android.
+
+## Learning in build 267
+
+**French verbs** — Open the bookshelf and choose **Jeux de mots → L’Atelier des Verbes**. Read the infinitive, tense and highlighted subject. For *aller* in the passé composé, the prompt can be *Hier, elle ___ au parc.* Type **est allée**. The speaker reads the instructions before the answer and the completed form afterwards. For *je*, both *suis allé* and *suis allée* work. Daily Mix uses the person and tense due for review.
+
+**Dictée** — Sentence clues help distinguish sound-alike words such as *leur* and *leurs*. Imported regional tags such as `fr-CA` select French speech. If the voice is unavailable, the child can still get help and answer. The accent setting controls whether accents are required. A corrected retry leaves the first mistake in the parent's review. Word Garden mastery requires three or more attempts, at least 80% correct and a correct latest answer. When returning to a list skipped before the update, tap the assigned list once to resume it.
+
+**Math** — Custom ranges accept whole numbers from 0 to 999 with the lower bound below the upper bound. Speed Math pauses on an unattended first question or two consecutive timeouts. Math Challenge needs at least one submitted answer for credit. The multiplier shown matches the points awarded. A division mistake appears as division in the parent review.
+
+**Reading and poetry** — Reading and Poems start in the app language and remember a separate study language for each child and activity. Oral scoring ignores standalone punctuation. Reading history and best scores are specific to each child. The update preserves older reading results in storage without counting them for any child, since older versions did not record who read the passage. The app refreshes corrected bundled questions while preserving scanned passages.
+
+**Parent Zone** — Daily Mix, Grammar, Verb Workshop and the five Math Labs each have their own assignment type. A Daily Mix award leaves the parent bonus available. Older completed sessions keep their original labels. The separate dictée and multiplication requirements for the Garden and Arcade are unchanged.
+
+**Standalone browser** — Quick practice rotates through stories, patterns, spelling clues and sums. If audio is off or unavailable, French dictée supplies a first letter and word length. Tabs sharing the same browser storage merge rewards and purchases. Browsers with Web Locks serialize simultaneous saves.
 
 ## Living buddies
 
@@ -28,7 +42,7 @@ After a few quiet seconds in **My room**, the buddy starts visiting furniture an
 | --- | --- |
 | Desk | Sit on the chair, tap **Write**, then choose math, tables, math labs or a math challenge. |
 | Bed | Climb under the quilt, turn a page, then choose reading or poetry. |
-| Bookshelf | Open dictation, word garden, conjugation, the word workshop or grammar. |
+| Bookshelf | Open dictation, word garden, conjugation, **Verb Workshop** or grammar. |
 | TV | Try **Jump** on the miniature screen. **Play mini-games** takes the camera through the seated buddy's point of view and opens the arcade. |
 | Wardrobe | Choose a buddy, pet, hat, outfit, shoes, backpack, glasses and charm. Drag to rotate or use the turntable. |
 | Plant | Change the rug, wall art, plants, furniture and sky, expand the room or move decorations between surfaces. |
@@ -98,11 +112,12 @@ CHROMIUM_PATH=/usr/bin/chromium npm run smoke
 CHROMIUM_PATH=/usr/bin/chromium npm run test:homework
 CHROMIUM_PATH=/usr/bin/chromium npm run test:bridge
 CHROMIUM_PATH=/usr/bin/chromium node tests/fr.mjs
+CHROMIUM_PATH=/usr/bin/chromium node tests/tabs.mjs
 CHROMIUM_PATH=/usr/bin/chromium npm run test:build-mode
 CHROMIUM_PATH=/usr/bin/chromium npm run test:garden
 ```
 
-Open `dist/index.html` in a WebGL 2 browser or use `npm run preview` if the browser restricts local pages. The homework test covers taps, interrupted practice, retries, saved progress, play access and rollover. The smoke test exercises the room, rewards, saved choices, touch layout, reduced motion and fallback. The build mode test exercises touch drags, rejected drops, rotations, colour selection, undo, redo, three saved plans, decoration purchases and the three moved activity stations. The garden test covers hints, pollen dragging, tap alternatives, field guide activities, rewards, reloading and portrait use. The bridge test uses a mock Android interface with two isolated origins and the native content policy. It covers lesson launches, profile names, reward imports, dressing, the garden deck, camera travel and Back. It cannot measure Android WebView performance.
+Open `dist/index.html` in a WebGL 2 browser or use `npm run preview` if the browser restricts local pages. The homework test covers taps, interrupted practice, retries, saved progress, play access and rollover. The tabs test exercises concurrent rewards and purchases in two browser tabs. The smoke test exercises the room, rewards, saved choices, touch layout, reduced motion and fallback. The build mode test exercises touch drags, rejected drops, rotations, colour selection, undo, redo, three saved plans, decoration purchases and the three moved activity stations. The garden test covers hints, pollen dragging, tap alternatives, field guide activities, rewards, reloading and portrait use. The bridge test uses a mock Android interface with two isolated origins and the native content policy. It covers lesson launches, profile names, reward imports, dressing, the garden deck, camera travel and Back. It cannot measure Android WebView performance.
 
 The active characters and equipment are procedural rigs in `src/`. After changing geometry, run `CHROMIUM_PATH=/usr/bin/chromium npm run thumbs` to regenerate the little catalogue images, then rebuild. The [standalone Blender and GLB exports](models/README.md) cover the original Bunny and Fox pilot.
 
@@ -110,6 +125,8 @@ The active characters and equipment are procedural rigs in `src/`. After changin
 
 - Open the app offline. Verify room rendering, sound, touch targets, gesture navigation, and returning from the background.
 - Repeatedly tap the floor. Check for a tap highlight or text selection. Let the buddy visit the desk, then interrupt a pet greeting by tapping the bed.
+- Try entering a feminine passé composé answer and a masculine answer for *je*. Replay the prompt, select text backwards and tap an accent. Draw a stylus answer and advance before recognition finishes. Confirm the next card starts blank.
+- Read a French poem aloud, including a line with *donc*. Complete a passage and switch to another profile. Check the second child’s reading best and parent report.
 - Try a skipped word, a completed list with a mistake, and a multiplication drill. Check both locks, change the weekday counts in Parent Zone, and recheck them after waking the tablet the next day.
 - Leave an assigned list or table halfway through. Return from the room, complete it and check first-try accuracy in Parent Zone. Leave via the navigation rail and verify that the app asks for the PIN again.
 - Try a JSON export and restore on a spare test profile. Confirm the room and schedule match, then verify an unrelated JSON file is rejected.

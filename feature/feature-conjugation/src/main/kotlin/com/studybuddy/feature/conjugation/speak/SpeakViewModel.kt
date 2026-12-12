@@ -3,7 +3,6 @@ package com.studybuddy.feature.conjugation.speak
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.studybuddy.core.common.PronunciationChecker
 import com.studybuddy.core.common.constants.PointValues
 import com.studybuddy.core.domain.model.PointSource
 import com.studybuddy.core.domain.model.conjugation.ConjugationPerson
@@ -133,15 +132,17 @@ class SpeakViewModel @Inject constructor(
     }
 
     private fun playForm() {
-        val stage = _state.value.stage ?: return
-        ttsManager.speak(stage.verb.display(stage.tense, _state.value.person), Locale.FRENCH)
+        val state = _state.value
+        val stage = state.stage ?: return
+        if (state.phase == SpeakPhase.RECORDING || state.phase == SpeakPhase.PROCESSING) return
+        ttsManager.speak(stage.verb.display(stage.tense, state.person), Locale.FRENCH)
     }
 
     // Permission is verified via hasAudioPermission before reaching the call.
     @Suppress("MissingPermission")
     private fun startRecording() {
         val current = _state.value
-        if (current.phase == SpeakPhase.RECORDING) return
+        if (current.phase !in setOf(SpeakPhase.IDLE, SpeakPhase.ENCOURAGE)) return
         if (!current.hasAudioPermission) {
             viewModelScope.launch { _effects.emit(SpeakEffect.RequestAudioPermission) }
             return
@@ -161,16 +162,11 @@ class SpeakViewModel @Inject constructor(
         _state.update { it.copy(phase = SpeakPhase.PROCESSING) }
 
         viewModelScope.launch {
-            if (current.whisperScoring) {
-                scoreWithWhisper(stage, current.person, samples)
-            } else {
-                // No scoring model: require that the child actually spoke, so a
-                // silent tap can never pass, then accept generously.
-                if (heardSpeech(samples)) {
-                    onSpokenWell(PointValues.CONJUGATION_FORM_ECHOED)
-                } else {
-                    encourage()
-                }
+            when {
+                // A silent or empty clip must never score, even if the model guesses a phrase.
+                !heardSpeech(samples) -> encourage()
+                current.whisperScoring -> scoreWithWhisper(stage, current.person, samples)
+                else -> onSpokenWell(PointValues.CONJUGATION_FORM_ECHOED)
             }
         }
     }
@@ -180,14 +176,9 @@ class SpeakViewModel @Inject constructor(
         person: ConjugationPerson,
         samples: FloatArray,
     ) {
-        // No loudness gate here: whisper + similarity decide. Gating on RMS
-        // would falsely reject a quiet-but-correct utterance.
-        val expected = stage.verb.display(stage.tense, person)
-        val result = whisperEngine.transcribe(samples = samples, language = "fr", initialPrompt = expected)
-        val similarity = result.getOrNull()
-            ?.let { PronunciationChecker.similarity(expected, it.text) }
-            ?: 0f
-        if (similarity >= PASS_THRESHOLD) {
+        // Supplying the answer as a decoding prompt can bias recognition of very short phrases.
+        val result = whisperEngine.transcribe(samples = samples, language = "fr", initialPrompt = "")
+        if (stage.matchesSpokenForm(person, result.getOrNull()?.text.orEmpty())) {
             onSpokenWell(PointValues.CONJUGATION_FORM_SPOKEN)
         } else {
             encourage()
@@ -293,9 +284,6 @@ class SpeakViewModel @Inject constructor(
     }
 
     private companion object {
-        /** Generous on purpose: hearing the child try matters more than precision. */
-        const val PASS_THRESHOLD = 0.5f
-
         /** Minimum windowed RMS loudness that counts as "the child spoke". */
         const val SPEECH_RMS_THRESHOLD = 0.015f
 

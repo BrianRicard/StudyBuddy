@@ -2,14 +2,12 @@ package com.studybuddy.feature.conjugation.write
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -43,7 +41,8 @@ import com.studybuddy.core.ui.components.StudyBuddyButton
 import com.studybuddy.core.ui.components.praiseRes
 import com.studybuddy.core.ui.theme.StudyBuddyTheme
 import com.studybuddy.feature.conjugation.components.StepProgressBar
-import com.studybuddy.feature.conjugation.components.TenseBadge
+import com.studybuddy.feature.conjugation.R
+import com.studybuddy.feature.conjugation.components.VerbPrompt
 
 @Composable
 fun WriteScreen(
@@ -107,43 +106,27 @@ private fun WriteContent(
                 total = state.total,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(24.dp))
-            Text(
-                text = stringResource(CoreUiR.string.conjugation_write_instruction),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Spacer(Modifier.height(12.dp))
+            VerbPrompt(
+                infinitive = stage.verb.infinitive,
+                tense = stage.tense,
+                cue = stage.verb.cue(stage.tense, state.person),
+                solvedForm = state.input.takeIf { isCorrect },
+                afterMistake = state.attemptsOnCurrent > 0,
+                onReplay = { onIntent(WriteIntent.Replay) },
             )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = stage.verb.infinitive,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Spacer(Modifier.height(6.dp))
-            TenseBadge(tense = stage.tense)
-            Spacer(Modifier.height(20.dp))
-
-            // Show the elided pronoun ("j'" for j'ai/j'aime), fused to the field
-            // so the child never reads wrong French like "je ai".
-            val isElided = stage.verb.display(stage.tense, state.person).startsWith("j'")
+            Spacer(Modifier.height(12.dp))
             CorrectAnswerAnimation(isCorrect = isCorrect) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = if (isElided) "j'" else state.person.pronoun,
-                        style = MaterialTheme.typography.headlineMedium,
-                    )
-                    Spacer(Modifier.width(if (isElided) 2.dp else 12.dp))
-                    OutlinedTextField(
-                        value = state.input,
-                        onValueChange = { onIntent(WriteIntent.InputChanged(it)) },
-                        label = { Text(stringResource(CoreUiR.string.conjugation_answer_field)) },
-                        singleLine = true,
-                        enabled = !isCorrect,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { onIntent(WriteIntent.Submit) }),
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                OutlinedTextField(
+                    value = state.input,
+                    onValueChange = { onIntent(WriteIntent.InputChanged(it)) },
+                    label = { Text(stringResource(R.string.verb_answer)) },
+                    singleLine = true,
+                    enabled = !isCorrect,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { onIntent(WriteIntent.Submit) }),
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
 
             Spacer(Modifier.height(16.dp))

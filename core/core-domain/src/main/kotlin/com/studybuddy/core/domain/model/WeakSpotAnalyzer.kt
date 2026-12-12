@@ -126,7 +126,7 @@ object WeakSpotAnalyzer {
         return WeakSpotInsight(
             id = "weak_french_verbs",
             category = WeakSpotCategory.FRENCH_VERBS,
-            targetMode = LearningMode.VERB_QUEST,
+            targetMode = LearningMode.ATELIER,
             focusItems = weakest.map { it.first },
             severity = severity,
         )

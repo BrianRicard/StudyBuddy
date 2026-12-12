@@ -68,7 +68,7 @@ class TrophyRoomViewModel @Inject constructor(
                     progressSummary(profileId, day, pointsRepository, parentPlanRepository),
                     dicteeRepository.getListsForProfile(profileId),
                     getConjugationPath(profileId),
-                    readingRepository.getAllResults(),
+                    readingRepository.getAllResults(profileId),
                 ) { progress, dicteeLists, conjPath, readingResults ->
                     CoreSnapshot(
                         totalStars = progress.totalStars,

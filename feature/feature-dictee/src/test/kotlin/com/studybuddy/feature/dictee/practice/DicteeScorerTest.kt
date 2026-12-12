@@ -11,6 +11,35 @@ import org.junit.jupiter.params.provider.CsvSource
 class DicteeScorerTest {
 
     @Test
+    fun `strict grading accepts typographic apostrophes and canonical accents`() {
+        assertTrue(DicteeScorer.scoreWord("aujourd’hui", "aujourd'hui", "fr").isCorrect)
+        assertTrue(DicteeScorer.scoreWord("café", "cafe\u0301", "fr").isCorrect)
+    }
+
+    @Test
+    fun `optional accents accept missing accents while strict grading points out the letter`() {
+        val lenient = DicteeScorer.scoreWord("école", "ecole", "fr", accentStrict = false)
+        assertTrue(lenient.isCorrect)
+        assertTrue(lenient.scoredLetters.all { it.status == LetterStatus.CORRECT })
+        assertEquals(5, lenient.starRating)
+        val partial = DicteeScorer.scoreWord("école", "ecol", "fr", accentStrict = false)
+        assertEquals(4, partial.starRating)
+        assertFalse(partial.isCorrect)
+        val strict = DicteeScorer.scoreWord("école", "ecole", "fr", accentStrict = true)
+        assertFalse(strict.isCorrect)
+        assertEquals(LetterStatus.ACCENT_WRONG, strict.scoredLetters.first().status)
+    }
+
+    @Test
+    fun `one letter wrong in a long word earns partial feedback only`() {
+        val word = "anticonstitutionnellement"
+        val grade = DicteeScorer.scoreWord(word, word.dropLast(1), "fr", accentStrict = false)
+        assertTrue(grade.similarity > 0.95f)
+        assertFalse(grade.isCorrect)
+        assertEquals(4, grade.starRating)
+    }
+
+    @Test
     fun `perfect match returns 5 stars and isCorrect true`() {
         val result = DicteeScorer.scoreWord("maison", "maison", "fr")
         assertEquals(5, result.starRating)
@@ -72,7 +101,7 @@ class DicteeScorerTest {
     @ParameterizedTest
     @CsvSource(
         "1.0, 5",
-        "0.95, 5",
+        "0.95, 4",
         "0.80, 4",
         "0.60, 3",
         "0.35, 2",

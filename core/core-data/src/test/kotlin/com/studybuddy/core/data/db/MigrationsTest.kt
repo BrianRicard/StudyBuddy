@@ -360,6 +360,18 @@ class MigrationsTest {
         assertTrue(sql.any { it.contains("clubhouse_rooms") && it.contains("ON DELETE CASCADE") })
     }
 
+    @Test
+    fun `reading score migration preserves existing rows without inventing an owner`() {
+        val sql = mutableListOf<String>()
+        val db = mockk<SupportSQLiteDatabase>()
+        every { db.execSQL(capture(sql)) } returns Unit
+        Migrations.MIGRATION_9_10.migrate(db)
+        assertTrue(sql.size == 2)
+        val column = "ALTER TABLE reading_results ADD COLUMN profileId TEXT REFERENCES profiles(id)"
+        assertTrue(sql.first().startsWith(column))
+        assertTrue(sql.last().contains("ON reading_results (profileId, passageId, score)"))
+    }
+
     private fun getMigration78Sql(): List<String> {
         val statements = mutableListOf<String>()
         val sqlSlot = slot<String>()

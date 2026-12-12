@@ -13,9 +13,14 @@ fun String.matchesWord(
     target: String,
     strict: Boolean = false,
 ): Boolean {
-    if (strict) return this.trim().equals(target.trim(), ignoreCase = true)
-    return normalize(this) == normalize(target)
+    val answer = normalizedSpelling()
+    val expected = target.normalizedSpelling()
+    return if (strict) answer == expected else normalize(answer) == normalize(expected)
 }
+
+/** Text entry and dictation may use composed accents or a typographic apostrophe. */
+fun String.normalizedSpelling(): String =
+    Normalizer.normalize(trim().lowercase().replace('’', '\'').replace('ʼ', '\''), Normalizer.Form.NFC)
 
 /**
  * Strips diacritical marks from a string using Unicode NFD normalization.

@@ -87,6 +87,17 @@ class ClubhouseContractTest {
     }
 
     @Test
+    fun `an assigned math lab opens that lab directly from the clubhouse`() {
+        val task = PlanTask("money", "kid", 6, LearningMode.MONEY_LAB, 1, Instant.fromEpochMilliseconds(0))
+        val plan = TodayPlan(listOf(PlanTaskProgress(task, 0)), false)
+        val data = HomeState(todayPlan = plan).snapshot()
+
+        assertEquals("moneyLab", data.getValue("next").jsonPrimitive.content)
+        assertEquals(HomeIntent.NavigateToLab(MathLab.MONEY), clubhouseIntent("moneyLab"))
+        MathLab.entries.forEach { assertEquals(HomeIntent.NavigateToLab(it), clubhouseIntent(it.key)) }
+    }
+
+    @Test
     fun `tables homework shows the parent target and routes to multiplication practice`() {
         val tables = PlanTask("a", "kid", 6, LearningMode.TABLES, 2, Instant.fromEpochMilliseconds(0))
         val homework = DailyHomework.forDay(LocalDate(2026, 12, 12), listOf(tables), mapOf(LearningMode.TABLES to 1))

@@ -1,5 +1,6 @@
 package com.studybuddy.core.domain.model.grammar
 
+import kotlin.random.Random
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -76,5 +77,34 @@ class FrenchGrammarEngineTest {
         assertEquals(entries[0], decoded["hom_a_1"])
         assertEquals(entries[1], decoded["plu_4"])
         assertEquals(emptyMap<String, GrammarCardProgress>(), GrammarMasteryCodec.decode("malformed"))
+    }
+
+    @Test
+    fun `session options use all three answer positions without modifying the bank`() {
+        val category = GrammarCategory.PLURALS_AGREEMENT
+        val bank = FrenchGrammarEngine.questionsFor(category)
+        val original = bank.associate { it.id to it.options.toList() }
+        val session = FrenchGrammarEngine.selectSession(category, emptyMap(), 42L, bank.size, Random(42))
+
+        assertEquals(setOf(0, 1, 2), session.map { it.options.indexOf(it.correctAnswer) }.toSet())
+        session.forEach { question ->
+            assertEquals(original.getValue(question.id).sorted(), question.options.sorted())
+        }
+        assertEquals(original, FrenchGrammarEngine.questionsFor(category).associate { it.id to it.options })
+    }
+
+    @Test
+    fun `ces and ses have pointing or ownership clues and localized tips`() {
+        val cards = FrenchGrammarEngine.allQuestions.filter { it.id.startsWith("hom_ces_") }
+        assertEquals(6, cards.size)
+        cards.forEach { card ->
+            val hints = if (card.correctAnswer.equals("ces", ignoreCase = true)) {
+                listOf("-ci", "-là")
+            } else {
+                listOf("propres", "les yeux du hibou")
+            }
+            assertTrue(hints.any { it in card.sentenceWithBlank }, card.id)
+            assertEquals(card.trickHintFr, card.trickForLocale("fr_CA"))
+        }
     }
 }

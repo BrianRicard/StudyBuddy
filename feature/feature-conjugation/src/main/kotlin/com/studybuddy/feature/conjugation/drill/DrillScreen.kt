@@ -18,7 +18,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -37,6 +36,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -61,10 +61,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studybuddy.core.common.constants.PointValues
 import com.studybuddy.core.domain.model.srs.LeitnerSchedule
 import com.studybuddy.core.ui.R as CoreUiR
-import com.studybuddy.core.ui.components.StudyBuddyCard
 import com.studybuddy.core.ui.components.praiseRes
 import com.studybuddy.core.ui.theme.StudyBuddyTheme
 import com.studybuddy.core.ui.theme.TimeoutAmber
+import com.studybuddy.feature.conjugation.R
+import com.studybuddy.feature.conjugation.components.VerbPrompt
 import com.studybuddy.shared.ink.HandwritingCanvas
 
 private val ACCENTS = listOf("é", "è", "ê", "ë", "à", "â", "ç", "î", "ï", "ô", "û", "ù")
@@ -163,35 +164,14 @@ private fun DrillBody(
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        StudyBuddyCard(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = stringResource(CoreUiR.string.drill_prompt_title),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Spacer(Modifier.height(4.dp))
-                AssistChip(
-                    onClick = {},
-                    label = { Text(card.tense.displayName) },
-                )
-                IconButton(
-                    onClick = { onIntent(DrillIntent.Replay) },
-                    modifier = Modifier.size(72.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                        contentDescription = stringResource(CoreUiR.string.drill_replay),
-                        modifier = Modifier.size(48.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
-        }
+        VerbPrompt(
+            infinitive = card.verb.infinitive,
+            tense = card.tense,
+            cue = card.cue,
+            solvedForm = state.input.takeIf { state.isResolved },
+            afterMistake = state.wrongAttempts > 0,
+            onReplay = { onIntent(DrillIntent.Replay) },
+        )
 
         Spacer(Modifier.height(12.dp))
         InputModeTabs(state = state, onIntent = onIntent)
@@ -199,7 +179,9 @@ private fun DrillBody(
 
         when (state.inputMode) {
             DrillInputMode.KEYBOARD -> KeyboardInput(state = state, onIntent = onIntent)
-            DrillInputMode.STYLUS -> StylusInput(state = state, onIntent = onIntent)
+            DrillInputMode.STYLUS -> key(state.index, state.isCopyMode) {
+                StylusInput(state = state, onIntent = onIntent)
+            }
         }
 
         Spacer(Modifier.height(12.dp))
@@ -231,11 +213,13 @@ private fun InputModeTabs(
         SingleChoiceSegmentedButtonRow {
             SegmentedButton(
                 selected = state.inputMode == DrillInputMode.KEYBOARD,
+                enabled = !state.isResolved,
                 onClick = { onIntent(DrillIntent.SetInputMode(DrillInputMode.KEYBOARD)) },
                 shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
             ) { Text(stringResource(CoreUiR.string.drill_tab_keyboard)) }
             SegmentedButton(
                 selected = state.inputMode == DrillInputMode.STYLUS,
+                enabled = !state.isResolved,
                 onClick = { onIntent(DrillIntent.SetInputMode(DrillInputMode.STYLUS)) },
                 shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
             ) { Text(stringResource(CoreUiR.string.drill_tab_stylus)) }
@@ -250,6 +234,11 @@ private fun InputModeTabs(
         )
     }
 }
+
+internal fun TextFieldValue.insertAccent(accent: String): TextFieldValue = TextFieldValue(
+    text = text.replaceRange(selection.min, selection.max, accent),
+    selection = TextRange(selection.min + accent.length),
+)
 
 @Composable
 private fun KeyboardInput(
@@ -274,7 +263,7 @@ private fun KeyboardInput(
                 onIntent(DrillIntent.InputChanged(it.text))
             },
             enabled = !state.isResolved,
-            placeholder = { Text(stringResource(CoreUiR.string.drill_input_hint)) },
+            label = { Text(stringResource(R.string.verb_answer)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { onIntent(DrillIntent.Submit) }),
@@ -287,17 +276,8 @@ private fun KeyboardInput(
             ACCENTS.forEach { accent ->
                 AssistChip(
                     onClick = {
-                        val selection = fieldValue.selection
-                        val newText = fieldValue.text.replaceRange(
-                            selection.start,
-                            selection.end,
-                            accent,
-                        )
-                        fieldValue = TextFieldValue(
-                            text = newText,
-                            selection = TextRange(selection.start + accent.length),
-                        )
-                        onIntent(DrillIntent.InputChanged(newText))
+                        fieldValue = fieldValue.insertAccent(accent)
+                        onIntent(DrillIntent.InputChanged(fieldValue.text))
                     },
                     enabled = !state.isResolved,
                     label = { Text(accent, style = MaterialTheme.typography.titleMedium) },
@@ -319,7 +299,9 @@ private fun StylusInput(
                 .fillMaxWidth()
                 .height(240.dp),
             recognizedText = state.input,
-            referenceWord = state.currentCard?.prompt.orEmpty(),
+            referenceWord = state.currentCard?.cue?.acceptedForms?.firstOrNull {
+                it.equals(state.input.trim(), ignoreCase = true)
+            }.orEmpty(),
             onInkReady = { ink -> onIntent(DrillIntent.RecognizeInk(ink)) },
             onClear = { onIntent(DrillIntent.InputChanged("")) },
             onUndo = { ink ->
@@ -353,7 +335,7 @@ private fun FeedbackArea(state: DrillState) {
 
         DrillFeedback.AccentGlow -> FeedbackText(stringResource(CoreUiR.string.drill_accent_glow))
         DrillFeedback.ElisionGlow -> FeedbackText(stringResource(CoreUiR.string.drill_elision_glow))
-        DrillFeedback.ListenAgain -> FeedbackText(stringResource(CoreUiR.string.drill_listen_again))
+        DrillFeedback.ListenAgain -> FeedbackText(stringResource(R.string.verb_wrong_person))
 
         is DrillFeedback.Locate -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
             FeedbackText(stringResource(CoreUiR.string.drill_locate))
@@ -393,13 +375,6 @@ private fun FeedbackArea(state: DrillState) {
                     text = stringResource(CoreUiR.string.drill_points_chip, feedback.pointsEarned),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.primary,
-                )
-            }
-            feedback.twin?.let { twin ->
-                Text(
-                    text = stringResource(CoreUiR.string.drill_twin_note, twin),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

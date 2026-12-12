@@ -29,4 +29,7 @@ enum class PointSource {
 
     /** Stars the parent took back in exchange for a real-world reward. Always negative. */
     REDEMPTION,
+
+    DAILY_MIX,
+    GRAMMAR,
 }

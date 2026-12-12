@@ -254,8 +254,7 @@ class PoemDetailViewModel @Inject constructor(
                 createdAt = Clock.System.now(),
             )
             saveReadingSessionUseCase(session)
-            val wordCount = poem.lines.joinToString(" ")
-                .split(WHITESPACE_REGEX).count { it.isNotBlank() }
+            val wordCount = _state.value.words.count { it.isSpokenWord }
             val reward = rewardCalculator.calculate(
                 RewardInput.PoemReward(
                     starRating = 3,
@@ -379,7 +378,7 @@ class PoemDetailViewModel @Inject constructor(
                 saveReadingSessionUseCase(session)
 
                 // Award points via RewardCalculator
-                val wordCount = _state.value.words.size
+                val wordCount = _state.value.words.count { it.isSpokenWord }
                 val reward = rewardCalculator.calculate(
                     RewardInput.PoemReward(
                         starRating = poemScore.starRating,

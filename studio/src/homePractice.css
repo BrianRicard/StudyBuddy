@@ -48,6 +48,12 @@
     background: #e0f7ee;
     color: #106457;
 }
+.homePractice #practiceClue {
+    text-align: center;
+    font-weight: 850;
+    font-size: 15px;
+    color: #106457;
+}
 .homePractice .practiceTools button,
 .homePractice .practiceKeys button {
     border-radius: 13px;

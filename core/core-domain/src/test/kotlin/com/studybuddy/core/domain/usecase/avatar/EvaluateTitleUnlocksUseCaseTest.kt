@@ -61,6 +61,17 @@ class EvaluateTitleUnlocksUseCaseTest {
     }
 
     @Test
+    fun `grammar still counts as French practice for the polyglot title`() = runTest {
+        every { pointsRepository.getPointsForProfile("p1") } returns flowOf(
+            listOf(pointEvent(PointSource.GRAMMAR, 10, dayOffset = 0)),
+        )
+
+        val result = useCase("p1")
+
+        assertEquals(1, result[EvaluateTitleUnlocksUseCase.TITLE_POLYGLOT]!!.current)
+    }
+
+    @Test
     fun `rising star unlocks from lifetime earned stars even after spending balance`() = runTest {
         val events = listOf(
             pointEvent(PointSource.MATH, 120, dayOffset = 0),

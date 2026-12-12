@@ -2,6 +2,7 @@ package com.studybuddy.feature.home.dailymix
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.studybuddy.core.common.locale.SupportedLocale
 import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.PointSource
 import com.studybuddy.core.domain.model.dailymix.DailyMixCard
@@ -95,22 +96,24 @@ class DailyMixViewModel @Inject constructor(
             val dueVerbs = runCatching {
                 atelierReviewRepository.getReviews(profileId).first()
                     .filter { it.dueAt <= now || it.box == 0 }
-                    .sortedBy { it.box }
-                    .map { it.verbId }
+                    .sortedWith(compareBy({ it.box }, { it.dueAt }))
             }.getOrDefault(emptyList())
 
+            val locale = runCatching { settingsRepository.getAppLocale().first() }.getOrDefault("en")
+            val language = SupportedLocale.fromCode(locale)
             val dueWords = runCatching {
-                getWordGarden(profileId).first().dueEntries.map { it.word.word }
+                getWordGarden(profileId).first().dueEntries
+                    .filter { SupportedLocale.normalizedTag(it.language).substringBefore('-') == language.code }
+                    .map { it.word.word }
             }.getOrDefault(emptyList())
 
             val grammarJson = runCatching {
                 settingsRepository.getGrammarProgressJson(profileId).first()
             }.getOrDefault("[]")
-            val locale = runCatching { settingsRepository.getAppLocale().first() }.getOrDefault("en")
 
             val cards = DailyMixEngine.buildSession(
                 dueMathFacts = dueMath,
-                dueVerbIds = dueVerbs,
+                dueVerbs = dueVerbs,
                 dueSpellingWords = dueWords,
                 grammarProgress = GrammarMasteryCodec.decode(grammarJson),
                 locale = locale,
@@ -168,10 +171,10 @@ class DailyMixViewModel @Inject constructor(
                 profileId = profileId,
                 basePoints = totalAward,
                 streak = 0,
-                source = PointSource.PLAN_BONUS,
+                source = PointSource.DAILY_MIX,
                 reason = "Daily Mix Quest: ${current.correctCount}/${current.totalCards}",
             )
-            recordSession(profileId = profileId, mode = LearningMode.SPEED_MATH)
+            recordSession(profileId = profileId, mode = LearningMode.DAILY_MIX)
         }
     }
 

@@ -3,6 +3,8 @@ package com.studybuddy.feature.poems
 import app.cash.turbine.test
 import com.studybuddy.core.domain.model.Poem
 import com.studybuddy.core.domain.model.PoemSource
+import com.studybuddy.core.domain.repository.SettingsRepository
+import com.studybuddy.core.domain.repository.StudyActivity
 import com.studybuddy.core.domain.usecase.poem.DeleteUserPoemUseCase
 import com.studybuddy.core.domain.usecase.poem.GetFavouritePoemsUseCase
 import com.studybuddy.core.domain.usecase.poem.GetPoemsUseCase
@@ -15,6 +17,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -31,6 +34,8 @@ import org.junit.jupiter.api.Test
 class PoemsViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
+    private val settings: SettingsRepository = mockk()
+    private val language = MutableStateFlow("en")
     private val getPoemsUseCase: GetPoemsUseCase = mockk()
     private val getFavouritePoemsUseCase: GetFavouritePoemsUseCase = mockk()
     private val getUserPoemsUseCase: GetUserPoemsUseCase = mockk()
@@ -52,6 +57,10 @@ class PoemsViewModelTest {
     @BeforeEach
     fun setup() {
         Dispatchers.setMain(testDispatcher)
+        every { settings.getStudyLanguage(StudyActivity.POEMS) } returns language
+        coEvery { settings.setStudyLanguage(StudyActivity.POEMS, any()) } coAnswers {
+            language.value = secondArg()
+        }
         every { getPoemsUseCase("en") } returns flowOf(testPoems)
         every { getFavouritePoemsUseCase(any()) } returns flowOf(emptyList())
         every { getUserPoemsUseCase(any()) } returns flowOf(emptyList())
@@ -72,6 +81,7 @@ class PoemsViewModelTest {
         refreshPoemsUseCase = refreshPoemsUseCase,
         toggleFavouriteUseCase = toggleFavouriteUseCase,
         deleteUserPoemUseCase = deleteUserPoemUseCase,
+        settingsRepository = settings,
     )
 
     @Test
@@ -104,6 +114,7 @@ class PoemsViewModelTest {
         viewModel.onIntent(PoemsIntent.SelectLanguage("fr"))
         advanceUntilIdle()
 
+        coVerify { settings.setStudyLanguage(StudyActivity.POEMS, "fr") }
         assertEquals("fr", viewModel.state.value.selectedLanguage)
         assertEquals(frenchPoems, viewModel.state.value.poems)
     }
@@ -168,5 +179,24 @@ class PoemsViewModelTest {
 
         viewModel.onIntent(PoemsIntent.SelectTab(PoemsTab.FAVOURITES))
         assertEquals(favPoems, viewModel.state.value.displayPoems)
+    }
+
+    @Test
+    fun `French poems load first and old language emissions cannot replace a new selection`() = runTest {
+        language.value = "fr_CA"
+        val frenchPoems = MutableStateFlow(listOf(testPoems.first().copy(id = "fr", language = "fr")))
+        every { getPoemsUseCase("fr") } returns frenchPoems
+        val vm = createViewModel()
+        advanceUntilIdle()
+
+        assertEquals("fr", vm.state.value.selectedLanguage)
+        assertEquals(frenchPoems.value, vm.state.value.poems)
+        coVerify(exactly = 0) { refreshPoemsUseCase("en") }
+
+        vm.onIntent(PoemsIntent.SelectLanguage("en"))
+        advanceUntilIdle()
+        frenchPoems.value = emptyList()
+        advanceUntilIdle()
+        assertEquals(testPoems, vm.state.value.poems)
     }
 }

@@ -426,6 +426,20 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `assigned lab shortcuts keep the selected lab through navigation`() = runHomeTest {
+        setupDefaultMocks()
+        val viewModel = createViewModel()
+        runCurrent()
+
+        viewModel.effects.test {
+            MathLab.entries.forEach { lab ->
+                viewModel.onIntent(HomeIntent.NavigateToLab(lab))
+                assertEquals(HomeEffect.OpenLab(lab), awaitItem())
+            }
+        }
+    }
+
+    @Test
     fun `navigate to poems emits OpenPoems effect`() = runHomeTest {
         setupDefaultMocks()
         val viewModel = createViewModel()

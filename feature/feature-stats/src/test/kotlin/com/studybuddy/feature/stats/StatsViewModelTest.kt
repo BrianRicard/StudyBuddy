@@ -538,7 +538,7 @@ class StatsViewModelTest {
         val viewModel = createViewModel()
         runCurrent()
         val modes = viewModel.state.value.weakSpots.map { it.targetMode }.toSet()
-        assertEquals(setOf(LearningMode.TABLES, LearningMode.VERB_QUEST), modes)
+        assertEquals(setOf(LearningMode.TABLES, LearningMode.ATELIER), modes)
         assertFalse(LearningMode.TABLES in viewModel.state.value.plannedModesToday)
 
         tasks.value = listOf(speed.copy(mode = LearningMode.TABLES))

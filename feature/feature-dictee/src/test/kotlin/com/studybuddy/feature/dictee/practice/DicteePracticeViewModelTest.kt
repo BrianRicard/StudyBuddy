@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.google.mlkit.vision.digitalink.Ink
 import com.studybuddy.core.common.practice.PracticeDrafts
+import com.studybuddy.core.common.practice.PracticeKey
 import com.studybuddy.core.domain.model.DicteeList
 import com.studybuddy.core.domain.model.DicteeWord
 import com.studybuddy.core.domain.model.InputMode
@@ -25,6 +26,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -355,6 +357,8 @@ class DicteePracticeViewModelTest {
         coVerify(exactly = 1) {
             recordSession.practice("default", LearningMode.DICTEE, "list1", 2, 3, listOf("maison"), true)
         }
+        coVerify(exactly = 1) { dicteeRepository.recordAttempt("default", "w1", false) }
+        coVerify(exactly = 1) { dicteeRepository.recordAttempt("default", "w1", true) }
         assertNull(drafts.latest("default", 0, "dictee", null))
     }
 
@@ -377,11 +381,153 @@ class DicteePracticeViewModelTest {
         viewModel.onIntent(DicteePracticeIntent.NextWord)
         repeat(testWords.size - 1) { viewModel.onIntent(DicteePracticeIntent.SkipWord) }
         advanceUntilIdle()
+        assertTrue(viewModel.state.value.revisitingSkipped)
+        assertEquals(false, viewModel.state.value.isComplete)
+        viewModel.onIntent(DicteePracticeIntent.SkipWord)
+        assertTrue(viewModel.state.value.mayFinishAsPractice)
+        // A delayed tap on Later cannot trigger the explicit end action.
+        viewModel.onIntent(DicteePracticeIntent.SkipWord)
+        assertEquals(false, viewModel.state.value.isComplete)
+        viewModel.onIntent(DicteePracticeIntent.FinishAsPractice)
+        advanceUntilIdle()
         assertTrue(viewModel.state.value.isComplete)
         assertEquals(false, viewModel.state.value.attemptedEveryWord)
         coVerify(exactly = 1) {
             recordSession.practice("default", LearningMode.DICTEE, "list1", 1, 1, listOf("chat", "école"), false)
         }
+    }
+
+    @Test
+    fun `a deferred word can be resumed before and after reordering without losing a miss or paying twice`() = runTest {
+        val drafts = PracticeDrafts()
+        val first = createViewModel(drafts = drafts)
+        advanceUntilIdle()
+        first.onIntent(DicteePracticeIntent.SkipWord)
+        assertNotNull(drafts.latest("default", 0, "dictee", "list1"))
+        val second = createViewModel(drafts = drafts)
+        advanceUntilIdle()
+        assertEquals("chat", second.state.value.currentWord?.word)
+        for (word in listOf("cha", "école")) {
+            second.onIntent(DicteePracticeIntent.UpdateInput(word))
+            second.onIntent(DicteePracticeIntent.CheckAnswer)
+            advanceUntilIdle()
+            second.onIntent(DicteePracticeIntent.NextWord)
+        }
+        coVerify(exactly = 0) { recordSession.practice(any(), any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { awardPointsUseCase(any(), any(), any(), any(), any()) }
+        val last = createViewModel(drafts = drafts)
+        advanceUntilIdle()
+        assertTrue(last.state.value.revisitingSkipped)
+        assertEquals("maison", last.state.value.currentWord?.word)
+        assertEquals(listOf(0), last.state.value.mistakes)
+        last.onIntent(DicteePracticeIntent.UpdateInput("maison"))
+        last.onIntent(DicteePracticeIntent.CheckAnswer)
+        advanceUntilIdle()
+        repeat(2) { last.onIntent(DicteePracticeIntent.NextWord) }
+        advanceUntilIdle()
+        coVerify(exactly = 1) {
+            recordSession.practice("default", LearningMode.DICTEE, "list1", 2, 3, listOf("chat"), true)
+        }
+        coVerify(exactly = 1) { awardPointsUseCase(any(), any(), any(), any(), any()) }
+        assertNull(drafts.latest("default", 0, "dictee", "list1"))
+    }
+
+    @Test
+    fun `old skipped drafts regain Continue and only actual errors appear in review`() = runTest {
+        val drafts = PracticeDrafts()
+        val slot = PracticeKey("default", 0, drafts.today(), "dictee", "LIST", "list1")
+        val old = """
+            {
+                "words":[{"id":"w1","spelling":"maison"},{"id":"w2","spelling":"chat"},{"id":"w3","spelling":"école"}],
+                "index":2,"mode":"KEYBOARD","input":"",
+                "answers":[{"text":"","mode":"KEYBOARD"},{"text":"cha","mode":"KEYBOARD"}],
+                "mistakes":[0,1],"retried":false,"listened":false,"streak":0,"tiles":[],"slots":[]
+            }
+        """.trimIndent()
+        drafts.save(slot, false, old)
+        val restored = createViewModel(drafts = drafts)
+        advanceUntilIdle()
+        assertTrue(restored.state.value.resumed)
+        assertEquals(slot, drafts.latest("default", 0, "dictee", "list1"))
+        assertEquals(listOf(1), restored.state.value.mistakes)
+        for (word in listOf("école", "maison")) {
+            assertEquals(word, restored.state.value.currentWord?.word)
+            restored.onIntent(DicteePracticeIntent.UpdateInput(word))
+            restored.onIntent(DicteePracticeIntent.CheckAnswer)
+            advanceUntilIdle()
+            restored.onIntent(DicteePracticeIntent.NextWord)
+        }
+        advanceUntilIdle()
+        coVerify(exactly = 1) {
+            recordSession.practice("default", LearningMode.DICTEE, "list1", 2, 3, listOf("chat"), true)
+        }
+    }
+
+    @Test
+    fun `submitted words keep their accent policy on resume and new exercises follow settings`() = runTest {
+        every { getPracticeWordsUseCase("list1") } returns flowOf(testWords.reversed())
+        val drafts = PracticeDrafts()
+        val first = createViewModel(drafts = drafts)
+        advanceUntilIdle()
+        first.onIntent(DicteePracticeIntent.UpdateInput("ecole"))
+        first.onIntent(DicteePracticeIntent.CheckAnswer)
+        advanceUntilIdle()
+        assertEquals(true, first.state.value.feedback?.isCorrect)
+
+        every { settingsRepository.isAccentStrict() } returns flowOf(true)
+        val resumed = createViewModel(drafts = drafts)
+        val strict = createViewModel()
+        advanceUntilIdle()
+        assertEquals(first.state.value.feedback, resumed.state.value.feedback)
+        strict.onIntent(DicteePracticeIntent.UpdateInput("ecole"))
+        strict.onIntent(DicteePracticeIntent.CheckAnswer)
+        advanceUntilIdle()
+        assertEquals(false, strict.state.value.feedback?.isCorrect)
+    }
+
+    @Test
+    fun `Canadian French gives sentence context and a silent device still permits typing`() = runTest {
+        every { dicteeRepository.getList("list1") } returns flowOf(testList.copy(language = "fr_CA"))
+        every { getPracticeWordsUseCase("list1") } returns flowOf(
+            listOf(testWords[0].copy(word = "leurs"), testWords[1].copy(word = "leur"), testWords[2]),
+        )
+        val voice = MutableStateFlow<TtsState>(TtsState.Ready)
+        every { ttsManager.state } returns voice
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.homeworkList)
+        assertEquals("Les enfants rangent ___ deux livres.", viewModel.state.value.spellingClue)
+        viewModel.onIntent(DicteePracticeIntent.PlayWord)
+        verify { ttsManager.speak(match { it.contains("leurs deux livres") }, Locale.CANADA_FRENCH, any()) }
+        voice.value = TtsState.Error("Voice unavailable")
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.isInputEnabled)
+        viewModel.onIntent(DicteePracticeIntent.SkipWord)
+        assertEquals("Les enfants rangent ___ unique livre.", viewModel.state.value.spellingClue)
+        assertEquals(false, viewModel.state.value.canAnswer)
+    }
+
+    @Test
+    fun `skipping every word offers a way out without stars rewards or session credit`() = runTest {
+        val drafts = PracticeDrafts()
+        val first = createViewModel(drafts = drafts)
+        advanceUntilIdle()
+        repeat(testWords.size) { first.onIntent(DicteePracticeIntent.SkipWord) }
+        val resumed = createViewModel(drafts = drafts)
+        advanceUntilIdle()
+        assertTrue(resumed.state.value.revisitingSkipped)
+        repeat(testWords.size - 1) { resumed.onIntent(DicteePracticeIntent.SkipWord) }
+        assertTrue(resumed.state.value.mayFinishAsPractice)
+        resumed.onIntent(DicteePracticeIntent.FinishAsPractice)
+        advanceUntilIdle()
+        assertTrue(resumed.state.value.isComplete)
+        assertNull(resumed.state.value.feedback)
+        assertEquals(0, resumed.state.value.averageStars)
+        assertEquals(0, resumed.state.value.sessionScore)
+        assertEquals(false, resumed.state.value.homeworkCredit)
+        coVerify(exactly = 0) { recordSession.practice(any(), any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { awardPointsUseCase(any(), any(), any(), any(), any()) }
+        assertNull(drafts.latest("default", 0, "dictee", "list1"))
     }
 
     @Test
@@ -420,11 +566,8 @@ class DicteePracticeViewModelTest {
         viewModel.onIntent(DicteePracticeIntent.CheckAnswer)
         advanceUntilIdle()
 
-        coVerify {
-            dicteeRepository.updateWord(
-                match { it.id == "w1" && it.attempts == 1 && it.correctCount == 1 },
-            )
-        }
+        coVerify(exactly = 1) { dicteeRepository.recordAttempt("default", "w1", true) }
+        coVerify(exactly = 0) { dicteeRepository.updateWord(any()) }
     }
 
     @Test

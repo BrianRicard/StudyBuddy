@@ -1,7 +1,7 @@
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { withCompletedHomework } from './completedHomework.mjs'
+import { readSavedRoom, withCompletedHomework } from './completedHomework.mjs'
 
 const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8')
 const browser = await chromium.launch({
@@ -26,7 +26,7 @@ try {
     await withCompletedHomework(page)
     await page.goto('https://garden.invalid/')
     const tap = (selector) => page.locator(selector).tap()
-    const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('studybuddy-studio-v1')))
+    const saved = () => readSavedRoom(page)
     const go = () => tap('nav [data-view=garden]')
     const pick = (id) => tap('aside [data-pick=' + id + ']')
     const act = (id) => tap('aside [data-garden=' + id + ']')

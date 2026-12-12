@@ -35,4 +35,6 @@ data class WordInfo(
     val wordIndex: Int,
     val globalIndex: Int,
     val state: WordState = WordState.UNREAD,
-)
+) {
+    val isSpokenWord: Boolean get() = text.any(Char::isLetterOrDigit)
+}

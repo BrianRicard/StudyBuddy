@@ -3,9 +3,19 @@ package com.studybuddy.core.domain.repository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 
+enum class StudyActivity {
+    READING,
+    POEMS,
+}
+
 interface SettingsRepository {
     fun getAppLocale(): Flow<String>
     suspend fun setAppLocale(locale: String)
+
+    /** The active child's language choice for this activity defaults to the app language. */
+    fun getStudyLanguage(activity: StudyActivity): Flow<String> = getAppLocale()
+    suspend fun setStudyLanguage(activity: StudyActivity, language: String) {}
+
     fun isAccentStrict(): Flow<Boolean>
     suspend fun setAccentStrict(strict: Boolean)
     fun isSoundEnabled(): Flow<Boolean>

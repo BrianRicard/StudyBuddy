@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.domain.model.Difficulty
 import com.studybuddy.core.domain.model.Operator
+import com.studybuddy.core.domain.usecase.math.GenerateProblemUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,6 +18,8 @@ data class NumberRangePreset(
     val max: Int,
 )
 
+data class NumberRangeInput(val min: String, val max: String)
+
 data class MathSetupState(
     val selectedOperators: Set<Operator> = setOf(Operator.PLUS, Operator.MINUS),
     val numberRangeMin: Int = AppConstants.MIN_NUMBER_RANGE,
@@ -25,6 +28,7 @@ data class MathSetupState(
     val timerSeconds: Int = DEFAULT_TIMER_SECONDS,
     val problemCount: Int = DEFAULT_PROBLEM_COUNT,
     val difficulty: Difficulty = Difficulty.ADAPTIVE,
+    val invalidRange: NumberRangeInput? = null,
 ) {
     companion object {
         const val DEFAULT_RANGE_MAX = 20
@@ -38,6 +42,7 @@ sealed interface MathSetupIntent {
     data class SelectMultiplicationPreset(val min: Int, val max: Int) : MathSetupIntent
     data class SetRangeMin(val min: Int) : MathSetupIntent
     data class SetRangeMax(val max: Int) : MathSetupIntent
+    data class EditRange(val input: NumberRangeInput) : MathSetupIntent
     data class SelectRangePreset(val min: Int, val max: Int) : MathSetupIntent
     data object SelectCustomRange : MathSetupIntent
     data class SetTimer(val seconds: Int) : MathSetupIntent
@@ -59,14 +64,29 @@ class MathSetupViewModel @Inject constructor() : ViewModel() {
                     numberRangeMin = intent.min,
                     numberRangeMax = intent.max,
                     isCustomRange = false,
+                    invalidRange = null,
                 )
             }
             is MathSetupIntent.SetRangeMin -> setRangeMin(intent.min)
             is MathSetupIntent.SetRangeMax -> setRangeMax(intent.max)
+            is MathSetupIntent.EditRange -> editRange(intent.input)
             is MathSetupIntent.SelectRangePreset -> selectPreset(intent.min, intent.max)
             is MathSetupIntent.SelectCustomRange -> _state.update { it.copy(isCustomRange = true) }
             is MathSetupIntent.SetTimer -> setTimer(intent.seconds)
             is MathSetupIntent.SetProblemCount -> setProblemCount(intent.count)
+        }
+    }
+
+    private fun editRange(input: NumberRangeInput) {
+        // Keep a partial entry (e.g. "1" while typing "120") out of the slider and preview.
+        val min = input.min.toIntOrNull()
+        val max = input.max.toIntOrNull()
+        _state.update { current ->
+            if (min == null || max == null || min < 0 || min >= max || max > GenerateProblemUseCase.MAX_OPERAND) {
+                current.copy(invalidRange = input)
+            } else {
+                current.copy(numberRangeMin = min, numberRangeMax = max, invalidRange = null)
+            }
         }
     }
 
@@ -87,15 +107,15 @@ class MathSetupViewModel @Inject constructor() : ViewModel() {
 
     private fun setRangeMin(min: Int) {
         _state.update { current ->
-            val clamped = min.coerceIn(0, current.numberRangeMax - 1)
-            current.copy(numberRangeMin = clamped)
+            val clamped = GenerateProblemUseCase.supportedRange(min..current.numberRangeMax).first
+            current.copy(numberRangeMin = clamped, invalidRange = null)
         }
     }
 
     private fun setRangeMax(max: Int) {
         _state.update { current ->
-            val clamped = max.coerceAtLeast(current.numberRangeMin + 1)
-            current.copy(numberRangeMax = clamped)
+            val clamped = max.coerceIn(current.numberRangeMin + 1, GenerateProblemUseCase.MAX_OPERAND)
+            current.copy(numberRangeMax = clamped, invalidRange = null)
         }
     }
 
@@ -103,7 +123,7 @@ class MathSetupViewModel @Inject constructor() : ViewModel() {
         min: Int,
         max: Int,
     ) {
-        _state.update { it.copy(numberRangeMin = min, numberRangeMax = max, isCustomRange = false) }
+        _state.update { it.copy(numberRangeMin = min, numberRangeMax = max, isCustomRange = false, invalidRange = null) }
     }
 
     private fun setTimer(seconds: Int) {

@@ -1,12 +1,14 @@
 package com.studybuddy.feature.math.challenge
 
 import androidx.lifecycle.viewModelScope
+import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.MathProblem
 import com.studybuddy.core.domain.model.Operator
 import com.studybuddy.core.domain.usecase.math.GenerateProblemUseCase
 import com.studybuddy.core.domain.usecase.plan.RecordSessionUseCase
 import com.studybuddy.shared.points.AwardPointsUseCase
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +32,7 @@ class MathChallengeViewModelTest {
     private val testDispatcher = StandardTestDispatcher()
     private val generateProblem: GenerateProblemUseCase = mockk()
     private val awardPoints: AwardPointsUseCase = mockk()
+    private val recordSession = mockk<RecordSessionUseCase>(relaxed = true)
 
     private fun createProblem(
         a: Int = 3,
@@ -67,7 +70,7 @@ class MathChallengeViewModelTest {
     private fun createViewModel(): MathChallengeViewModel = MathChallengeViewModel(
         generateProblem,
         awardPoints,
-        mockk<RecordSessionUseCase>(relaxed = true),
+        recordSession,
         com.studybuddy.shared.points.RewardCalculator(),
     )
 
@@ -318,8 +321,8 @@ class MathChallengeViewModelTest {
         assertEquals(1.0f, MathChallengeState(streak = 0).multiplier)
         assertEquals(1.0f, MathChallengeState(streak = 4).multiplier)
         assertEquals(1.5f, MathChallengeState(streak = 5).multiplier)
-        assertEquals(2.0f, MathChallengeState(streak = 10).multiplier)
-        assertEquals(3.0f, MathChallengeState(streak = 20).multiplier)
+        assertEquals(1.5f, MathChallengeState(streak = 10).multiplier)
+        assertEquals(1.5f, MathChallengeState(streak = 20).multiplier)
     }
 
     @Test
@@ -440,8 +443,8 @@ class MathChallengeViewModelTest {
         val vm = createViewModel()
         val eq = FallingEquation(id = 0, problem = createProblem(), yProgress = 0.3f)
 
-        val scoreL1 = vm.calculateScore(eq, level = 1, multiplier = 1.0f)
-        val scoreL5 = vm.calculateScore(eq, level = 5, multiplier = 1.0f)
+        val scoreL1 = vm.calculateScore(eq, MathChallengeState(level = 1))
+        val scoreL5 = vm.calculateScore(eq, MathChallengeState(level = 5))
 
         // Level 5 should score higher due to level bonus (+3 per level)
         assertEquals(
@@ -459,9 +462,9 @@ class MathChallengeViewModelTest {
         val eqMid = FallingEquation(id = 1, problem = createProblem(), yProgress = 0.55f)
         val eqDanger = FallingEquation(id = 2, problem = createProblem(), yProgress = 0.75f)
 
-        val scoreSafe = vm.calculateScore(eqSafe, level = 1, multiplier = 1.0f)
-        val scoreMid = vm.calculateScore(eqMid, level = 1, multiplier = 1.0f)
-        val scoreDanger = vm.calculateScore(eqDanger, level = 1, multiplier = 1.0f)
+        val scoreSafe = vm.calculateScore(eqSafe, MathChallengeState(level = 1))
+        val scoreMid = vm.calculateScore(eqMid, MathChallengeState(level = 1))
+        val scoreDanger = vm.calculateScore(eqDanger, MathChallengeState(level = 1))
 
         assertTrue(scoreDanger > scoreMid, "danger zone should score more than mid")
         assertTrue(scoreMid > scoreSafe, "mid zone should score more than safe")
@@ -470,15 +473,14 @@ class MathChallengeViewModelTest {
     }
 
     @Test
-    fun `calculateScore caps multiplier at 1_5x`() = runTest(testDispatcher) {
+    fun `award matches the displayed multiplier even at a long streak`() = runTest(testDispatcher) {
         val vm = createViewModel()
         val eq = FallingEquation(id = 0, problem = createProblem(), yProgress = 0.3f)
-
-        val scoreCapped = vm.calculateScore(eq, level = 1, multiplier = 1.5f)
-        val scoreHighMult = vm.calculateScore(eq, level = 1, multiplier = 3.0f)
-
-        // Both should be the same because multiplier caps at 1.5x
-        assertEquals(scoreCapped, scoreHighMult)
+        val base = vm.calculateScore(eq, MathChallengeState())
+        for (streak in listOf(0, 5, 10, 20, 30)) {
+            val state = MathChallengeState(streak = streak)
+            assertEquals((base * state.multiplier).toInt(), vm.calculateScore(eq, state))
+        }
 
         vm.viewModelScope.cancel()
     }
@@ -523,7 +525,38 @@ class MathChallengeViewModelTest {
 
         assertTrue(vm.state.value.isGameOver, "game should be over after losing all lives")
         assertEquals(0, vm.state.value.lives)
+        coVerify(exactly = 0) { awardPoints(any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { recordSession(any(), any()) }
 
+        vm.viewModelScope.cancel()
+    }
+
+    @Test
+    fun `a wrong answer counts as practice and restarting resets attempts`() = runTest(testDispatcher) {
+        val vm = createViewModel()
+        advanceTimeBy(spawnTimeMs)
+        vm.onIntent(MathChallengeIntent.DigitEntered(3))
+        vm.onIntent(MathChallengeIntent.Submit)
+        advanceTimeBy(60_000)
+        assertTrue(vm.state.value.isGameOver)
+        assertEquals(0, vm.state.value.equationsSolved)
+        vm.onIntent(MathChallengeIntent.PlayAgain)
+        advanceTimeBy(60_000)
+        assertTrue(vm.state.value.isGameOver)
+        coVerify(exactly = 1) { recordSession("default", LearningMode.MATH_CHALLENGE) }
+        coVerify(exactly = 1) { awardPoints(any(), any(), any(), any(), any()) }
+        vm.viewModelScope.cancel()
+    }
+
+    @Test
+    fun `submitting before an equation appears gives no credit`() = runTest(testDispatcher) {
+        val vm = createViewModel()
+        vm.onIntent(MathChallengeIntent.DigitEntered(3))
+        vm.onIntent(MathChallengeIntent.Submit)
+        advanceTimeBy(60_000)
+        assertTrue(vm.state.value.isGameOver)
+        coVerify(exactly = 0) { awardPoints(any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { recordSession(any(), any()) }
         vm.viewModelScope.cancel()
     }
 }

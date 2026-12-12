@@ -59,7 +59,6 @@ sealed interface DrillFeedback {
 
     data class Correct(
         val pointsEarned: Int,
-        val twin: String?,
         val praiseSeed: Int,
     ) : DrillFeedback
 }
@@ -98,7 +97,7 @@ data class DrillState(
 ) {
     val currentCard: AtelierCard? get() = cards.getOrNull(index)
     val total: Int get() = cards.size
-    val isCopyMode: Boolean get() = feedback is DrillFeedback.Copy
+    val isCopyMode: Boolean get() = wrongAttempts >= 3 && !isResolved
     val isResolved: Boolean get() = feedback is DrillFeedback.Correct
 
     /**
@@ -141,6 +140,9 @@ class DrillViewModel @Inject constructor(
     private val _state = MutableStateFlow(DrillState())
     val state: StateFlow<DrillState> = _state.asStateFlow()
 
+    // Recognition can finish out of order, even after switching tools, clearing or advancing.
+    private var inkRequest = 0L
+
     /** Cards already requeued once — a card never loops the session twice. */
     private val requeuedKeys = mutableSetOf<Triple<String, ConjugationTense, String>>()
 
@@ -166,12 +168,18 @@ class DrillViewModel @Inject constructor(
 
     fun onIntent(intent: DrillIntent) {
         when (intent) {
-            is DrillIntent.InputChanged -> _state.update {
-                it.copy(input = intent.value, inkFailed = false)
+            is DrillIntent.InputChanged -> {
+                if (_state.value.isResolved) return
+                inkRequest++
+                _state.update { it.copy(input = intent.value, inkFailed = false, isRecognizingInk = false) }
             }
 
-            is DrillIntent.SetInputMode -> _state.update {
-                it.copy(inputMode = intent.mode, input = "", inkFailed = false)
+            is DrillIntent.SetInputMode -> {
+                if (_state.value.inputMode == intent.mode || _state.value.isResolved) return
+                inkRequest++
+                _state.update {
+                    it.copy(inputMode = intent.mode, input = "", inkFailed = false, isRecognizingInk = false)
+                }
             }
 
             is DrillIntent.RecognizeInk -> recognizeInk(intent.ink)
@@ -180,7 +188,10 @@ class DrillViewModel @Inject constructor(
             DrillIntent.Next -> next()
             DrillIntent.PlayAgain -> {
                 requeuedKeys.clear()
-                _state.value = DrillState(inputMode = _state.value.inputMode)
+                inkRequest++
+                val old = _state.value
+                _state.value = DrillState(inputMode = old.inputMode, isInkModelReady = old.isInkModelReady)
+                if (!old.isInkModelReady) prepareInkRecognizer()
                 loadSession()
             }
         }
@@ -205,7 +216,7 @@ class DrillViewModel @Inject constructor(
     private fun submit() {
         val current = _state.value
         val card = current.currentCard ?: return
-        if (current.isResolved || current.input.isBlank()) return
+        if (current.isResolved || current.isRecognizingInk || current.input.isBlank()) return
 
         if (current.isCopyMode) {
             submitCopy(card)
@@ -214,8 +225,7 @@ class DrillViewModel @Inject constructor(
 
         val result = checkAnswer(current.input, card)
         when (result.verdict) {
-            DrillVerdict.CORRECT -> resolve(card, twin = null)
-            DrillVerdict.CORRECT_TWIN -> resolve(card, twin = result.twin)
+            DrillVerdict.CORRECT -> resolve(card, result.expected)
             DrillVerdict.ACCENT_MISS -> _state.update { it.copy(feedback = DrillFeedback.AccentGlow) }
             DrillVerdict.ELISION_MISS -> _state.update { it.copy(feedback = DrillFeedback.ElisionGlow) }
             DrillVerdict.WRONG_PRONOUN -> {
@@ -235,8 +245,15 @@ class DrillViewModel @Inject constructor(
         val feedback = when {
             attempts == 1 -> DrillFeedback.Locate(matchedPrefixLength)
             attempts == 2 -> {
-                ttsManager.speak(expected, Locale.FRENCH, speed = SLOW_SPEECH_RATE)
-                DrillFeedback.Hint(skeleton(expected, matchedPrefixLength))
+                speakCurrent(slow = true)
+                val card = _state.value.currentCard ?: return
+                val prefix = card.cue.withSubject("")
+                val typedLength = if (_state.value.input.trimStart().lowercase().replace('’', '\'').startsWith(prefix)) {
+                    matchedPrefixLength - prefix.length
+                } else {
+                    matchedPrefixLength
+                }
+                DrillFeedback.Hint(prefix + skeleton(expected, typedLength))
             }
 
             else -> DrillFeedback.Copy(expected)
@@ -252,19 +269,19 @@ class DrillViewModel @Inject constructor(
     }
 
     private fun submitCopy(card: AtelierCard) {
-        val verdict = checkAnswer(_state.value.input, card).verdict
-        when (verdict) {
-            DrillVerdict.CORRECT -> resolve(card, twin = null)
+        val result = checkAnswer(_state.value.input, card)
+        when (result.verdict) {
+            DrillVerdict.CORRECT -> resolve(card, result.expected)
             DrillVerdict.ACCENT_MISS -> _state.update { it.copy(feedback = DrillFeedback.AccentGlow) }
             DrillVerdict.ELISION_MISS -> _state.update { it.copy(feedback = DrillFeedback.ElisionGlow) }
             // Still copying: keep the model answer on screen, no further penalty.
-            else -> _state.update { it.copy(feedback = DrillFeedback.Copy(card.prompt)) }
+            else -> _state.update { it.copy(feedback = DrillFeedback.Copy(card.cue.answer)) }
         }
     }
 
     private fun resolve(
         card: AtelierCard,
-        twin: String?,
+        answer: String,
     ) {
         val current = _state.value
         val firstTry = current.wrongAttempts == 0
@@ -284,15 +301,15 @@ class DrillViewModel @Inject constructor(
         }
         val points = base + stylusBonus
 
-        ttsManager.speak(card.prompt, Locale.FRENCH)
+        inkRequest++
+        ttsManager.speak(card.cue.withSubject(answer), Locale.FRENCH)
         _state.update {
             it.copy(
                 feedback = DrillFeedback.Correct(
                     pointsEarned = points,
-                    twin = twin,
                     praiseSeed = it.resolvedCount,
                 ),
-                input = card.prompt,
+                input = answer,
                 sessionPoints = it.sessionPoints + points,
                 firstTryCount = it.firstTryCount + if (firstTry && !bonusLap) 1 else 0,
                 resolvedCount = it.resolvedCount + 1,
@@ -353,6 +370,7 @@ class DrillViewModel @Inject constructor(
         // Without the phase guard a fast double-tap on the last card runs
         // finish() twice and awards the session bonus again.
         if (current.phase != DrillPhase.DRILLING || !current.isResolved) return
+        inkRequest++
         if (current.index + 1 >= current.cards.size) {
             finish()
             return
@@ -381,7 +399,7 @@ class DrillViewModel @Inject constructor(
                 source = PointSource.CONJUGATION,
                 reason = "Atelier drill session complete (${mode.name})",
             )
-            recordSession(profileId = activeId, mode = LearningMode.VERB_QUEST)
+            recordSession(profileId = activeId, mode = LearningMode.ATELIER)
         }
         _state.update {
             it.copy(sessionPoints = it.sessionPoints + PointValues.CONJUGATION_DRILL_SESSION_COMPLETE)
@@ -389,38 +407,41 @@ class DrillViewModel @Inject constructor(
     }
 
     private fun recognizeInk(ink: Ink) {
+        val current = _state.value
+        if (current.phase != DrillPhase.DRILLING || current.isResolved ||
+            current.inputMode != DrillInputMode.STYLUS
+        ) return
+        val request = ++inkRequest
         _state.update { it.copy(isRecognizingInk = true, inkFailed = false) }
         viewModelScope.launch {
             val result = inkRecognitionManager.recognize(ink)
+            if (request != inkRequest) return@launch
             _state.update {
                 it.copy(
                     isRecognizingInk = false,
-                    input = result.getOrNull()?.lowercase() ?: it.input,
+                    input = result.getOrNull()?.lowercase().orEmpty(),
                     inkFailed = result.isFailure,
                 )
             }
         }
     }
 
-    private fun speakCurrent() {
-        val card = _state.value.currentCard ?: return
-        ttsManager.speak(card.prompt, Locale.FRENCH)
+    private fun speakCurrent(slow: Boolean = false) {
+        val state = _state.value
+        val card = state.currentCard ?: return
+        val text = if (state.isResolved) {
+            card.cue.withSubject(state.input)
+        } else {
+            card.spokenClue
+        }
+        if (slow) ttsManager.speak(text, Locale.FRENCH, speed = SLOW_SPEECH_RATE)
+        else ttsManager.speak(text, Locale.FRENCH)
     }
 
-    /**
-     * The expected answer with everything after the trusted part blanked:
-     * pronoun plus one letter always shows, and whatever prefix the child
-     * already had right stays visible — "nous allons" → "nous all___".
-     */
-    private fun skeleton(
-        expected: String,
-        matchedPrefixLength: Int,
-    ): String {
-        val pronounEnd = expected.indexOfFirst { it == ' ' || it == '\'' } + 1
-        val keep = maxOf(matchedPrefixLength, (pronounEnd + 1).coerceAtMost(expected.length))
-        return expected
-            .mapIndexed { i, c -> if (i < keep || c == ' ' || c == '\'') c else '_' }
-            .joinToString("")
+    /** Keep at least one letter hidden, including single-letter forms like "a". */
+    private fun skeleton(expected: String, matchedPrefixLength: Int): String {
+        val keep = maxOf(matchedPrefixLength, 1).coerceAtMost(expected.lastIndex)
+        return expected.mapIndexed { i, c -> if (i < keep || c == ' ') c else '_' }.joinToString("")
     }
 
     override fun onCleared() {

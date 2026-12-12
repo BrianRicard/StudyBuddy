@@ -2,6 +2,7 @@ package com.studybuddy.feature.poems.detail
 
 import androidx.annotation.StringRes
 import com.studybuddy.core.common.PronunciationChecker
+import com.studybuddy.core.common.spokenWords
 import com.studybuddy.core.ui.R as CoreUiR
 
 /**
@@ -59,31 +60,19 @@ object PoemScorer {
         words: List<WordInfo>,
         transcribedText: String,
     ): PoemScore {
-        val spokenWords = transcribedText
-            .split(WHITESPACE_REGEX)
-            .filter { it.isNotBlank() }
-            .map { it.trim() }
-            .filterNot { it.lowercase() in FILLER_WORDS }
+        val expected = words.filter { it.isSpokenWord }
+        val expectedTexts = expected.map { it.text }
+        val spoken = spokenWords(transcribedText, expectedTexts, FILLER_WORDS)
+        val aligned = scoreAlignment(expected, spoken, alignWords(expectedTexts, spoken))
 
-        if (spokenWords.isEmpty()) {
-            val skippedWords = words.map { it.copy(state = WordState.SKIPPED) }
-            return PoemScore(
-                scoredWords = skippedWords,
-                overallAccuracy = 0f,
-                completeness = 0f,
-                starRating = 1,
-                encouragementResId = CoreUiR.string.poems_score_practice_more,
-            )
+        // Keep display and tap indices intact even for standalone French punctuation.
+        val results = aligned.iterator()
+        val scoredWords = words.map {
+            if (it.isSpokenWord) results.next() else it.copy(state = WordState.UNREAD)
         }
-
-        val expectedTexts = words.map { it.text }
-        val alignment = alignWords(expectedTexts, spokenWords)
-        val scoredWords = scoreAlignment(words, spokenWords, alignment)
-
-        val attempted = scoredWords.count { it.state != WordState.SKIPPED }
-        val correct = scoredWords.count { it.state == WordState.CORRECT }
-        val completeness = if (words.isNotEmpty()) attempted.toFloat() / words.size else 0f
-        val accuracy = if (attempted > 0) correct.toFloat() / words.size else 0f
+        val denominator = aligned.size.coerceAtLeast(1)
+        val completeness = aligned.count { it.state != WordState.SKIPPED }.toFloat() / denominator
+        val accuracy = aligned.count { it.state == WordState.CORRECT }.toFloat() / denominator
 
         val starRating = computeStars(accuracy)
         val encouragement = encouragementForStars(starRating)
@@ -223,6 +212,4 @@ object PoemScorer {
             else -> CoreUiR.string.poems_score_practice_more
         }
     }
-
-    private val WHITESPACE_REGEX = Regex("\\s+")
 }

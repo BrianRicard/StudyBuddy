@@ -330,6 +330,20 @@ object Migrations {
         }
     }
 
+    /** Older scores have no recorded owner. Preserve them without attributing them to a sibling. */
+    val MIGRATION_9_10 = object : Migration(9, 10) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "ALTER TABLE reading_results ADD COLUMN profileId TEXT " +
+                    "REFERENCES profiles(id) ON UPDATE NO ACTION ON DELETE CASCADE",
+            )
+            db.execSQL(
+                "CREATE INDEX index_reading_results_profileId_passageId_score " +
+                    "ON reading_results (profileId, passageId, score)",
+            )
+        }
+    }
+
     /** Mirrors LeitnerSchedule.MAX_BOX; migrations must not depend on app code. */
     private const val TOP_BOX = 4
 }

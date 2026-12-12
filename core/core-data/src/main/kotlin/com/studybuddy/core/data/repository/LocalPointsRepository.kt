@@ -65,7 +65,12 @@ class LocalPointsRepository @Inject constructor(
     private fun PointEventEntity.toDomain() = PointEvent(
         id = id,
         profileId = profileId,
-        source = runCatching { PointSource.valueOf(source) }.getOrDefault(PointSource.MATH),
+        // Old builds logged the Daily Mix under PLAN_BONUS. Keep today's real plan bonus available.
+        source = if (source == PointSource.PLAN_BONUS.name && reason.startsWith("Daily Mix Quest: ")) {
+            PointSource.DAILY_MIX
+        } else {
+            runCatching { PointSource.valueOf(source) }.getOrDefault(PointSource.MATH)
+        },
         points = points,
         reason = reason,
         timestamp = Instant.fromEpochMilliseconds(timestamp),

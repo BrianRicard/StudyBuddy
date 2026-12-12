@@ -369,6 +369,7 @@ class ReadingDetailViewModel @Inject constructor(
             runCatching {
                 readingRepository.saveResult(
                     ReadingResult(
+                        profileId = activeId,
                         passageId = passage.id,
                         score = 1,
                         totalQuestions = 1,
@@ -415,10 +416,6 @@ class ReadingDetailViewModel @Inject constructor(
         private const val AMPLITUDE_UPDATE_MS = 100L
         private const val CUSTOM_READING_STARS = 10
 
-        fun splitSentences(text: String): List<String> {
-            return text.split(Regex("(?<=[.!?])\\s+"))
-                .map { it.trim() }
-                .filter { it.isNotEmpty() }
-        }
+        fun splitSentences(text: String): List<String> = ReadingPassage.splitSentences(text)
     }
 }

@@ -3,6 +3,7 @@ package com.studybuddy.feature.conjugation.boss
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.studybuddy.core.common.constants.PointValues
+import com.studybuddy.core.domain.model.conjugation.ConjugationStages
 import com.studybuddy.core.domain.model.conjugation.ConjugationStep
 import com.studybuddy.core.domain.repository.ConjugationRepository
 import com.studybuddy.core.domain.repository.StepResultOutcome
@@ -215,5 +216,18 @@ class BossViewModelTest {
         assertEquals("lion", createViewModel(stageId = "dire").state.value.stage?.bossCharacterId)
         assertTrue(createViewModel(stageId = "avoir_imparfait").state.value.isFinalStage)
         assertTrue(createViewModel(stageId = "vouloir_conditionnel").state.value.isFinalStage)
+    }
+
+    @Test
+    fun `shield strikes have one valid answer for the displayed subject and tense`() {
+        ConjugationStages.all.forEach { stage ->
+            val viewModel = createViewModel(stage.id)
+            viewModel.state.value.shieldStrikes.forEach { strike ->
+                val cue = stage.verb.cue(stage.tense, strike.person)
+                assertTrue(strike.prompt.contains(cue.blank, ignoreCase = true))
+                assertEquals(cue.answer, strike.correctForm)
+                assertEquals(1, strike.options.count { it in cue.acceptedForms })
+            }
+        }
     }
 }

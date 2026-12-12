@@ -85,6 +85,7 @@ private fun buildVerb(
             CONDITIONNEL to conditionnelFromFutur(futurMap),
         ),
         bossSentences = bossSentences,
+        usesEtreAuxiliary = usesEtreAuxiliary,
     )
 }
 

@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.domain.model.StreakAndChestEngine
+import com.studybuddy.core.domain.repository.StudyActivity
 import java.io.File
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -152,5 +153,23 @@ class PerProfileSettingsIsolationTest {
         assertEquals(StreakAndChestEngine.STARTER_STREAK_FREEZES, repo.getStreakFreezeCount().first())
         assertFalse(repo.isDyslexiaModeEnabled().first())
         assertNull(repo.getWeeklyChestClaimedWeek().first())
+    }
+
+    @Test
+    fun `study languages follow the app until a child chooses a language for an activity`() = runTest(
+        UnconfinedTestDispatcher(),
+    ) {
+        val (repo, _) = createRepo(this, "study_languages")
+        repo.setAppLocale("fr-CA")
+        assertEquals("fr-CA", repo.getStudyLanguage(StudyActivity.READING).first())
+        repo.setStudyLanguage(StudyActivity.READING, "de")
+        assertEquals("fr-CA", repo.getStudyLanguage(StudyActivity.POEMS).first())
+
+        repo.setActiveProfileId("sibling")
+        assertEquals("fr-CA", repo.getStudyLanguage(StudyActivity.READING).first())
+        repo.setStudyLanguage(StudyActivity.POEMS, "en")
+        repo.setActiveProfileId(AppConstants.DEFAULT_PROFILE_ID)
+        assertEquals("de", repo.getStudyLanguage(StudyActivity.READING).first())
+        assertEquals("fr-CA", repo.getStudyLanguage(StudyActivity.POEMS).first())
     }
 }

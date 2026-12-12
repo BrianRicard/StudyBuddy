@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "passages": [
     {
       "id": "de_t1_animals_01",
@@ -36,7 +36,7 @@
           ],
           "correctAnswer": "1",
           "explanation": "„Er war so weit vorne, dass er sich hingelegt und geschlafen hat.“",
-          "evidenceSentenceIndex": 4
+          "evidenceSentenceIndex": 3
         },
         {
           "type": "TRUE_FALSE",
@@ -44,7 +44,7 @@
           "options": null,
           "correctAnswer": "true",
           "explanation": "„Als der Hase aufgewacht ist, war die Schildkröte schon im Ziel.“",
-          "evidenceSentenceIndex": 6
+          "evidenceSentenceIndex": 5
         }
       ]
     },
@@ -83,7 +83,7 @@
           ],
           "correctAnswer": "2",
           "explanation": "„Der Junge hat um Hilfe gerufen, aber niemand ist gekommen.“",
-          "evidenceSentenceIndex": 6
+          "evidenceSentenceIndex": 7
         },
         {
           "type": "TRUE_FALSE",
@@ -91,15 +91,15 @@
           "options": null,
           "correctAnswer": "false",
           "explanation": "„Sie haben gedacht, er lügt wieder.“",
-          "evidenceSentenceIndex": 7
+          "evidenceSentenceIndex": 8
         },
         {
           "type": "FIND_IN_TEXT",
-          "questionText": "Finde den Satz, in dem die Leute dem Jungen nicht mehr glauben.",
+          "questionText": "Finde den Satz, der sagt, was die Leute beim letzten Hilferuf gedacht haben.",
           "options": null,
-          "correctAnswer": "7",
+          "correctAnswer": "8",
           "explanation": "„Sie haben gedacht, er lügt wieder.“",
-          "evidenceSentenceIndex": 7
+          "evidenceSentenceIndex": 8
         }
       ]
     },
@@ -152,9 +152,9 @@
           "type": "FIND_IN_TEXT",
           "questionText": "Finde den Satz, in dem die Landmaus erklärt, warum sie nach Hause geht.",
           "options": null,
-          "correctAnswer": "6",
-          "explanation": "„Ich gehe lieber nach Hause. Dort ist es sicher, auch wenn das Essen einfacher ist.“",
-          "evidenceSentenceIndex": 6
+          "correctAnswer": "7",
+          "explanation": "„Dort ist es sicher, auch wenn das Essen einfacher ist.“",
+          "evidenceSentenceIndex": 7
         }
       ]
     },

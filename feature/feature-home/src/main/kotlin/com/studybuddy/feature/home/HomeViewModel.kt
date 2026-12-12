@@ -137,6 +137,7 @@ sealed interface HomeIntent {
     data object NavigateToMath : HomeIntent
     data object NavigateToTables : HomeIntent
     data object NavigateToMathLabs : HomeIntent
+    data class NavigateToLab(val lab: MathLab) : HomeIntent
     data object NavigateToMathChallenge : HomeIntent
     data object NavigateToPoems : HomeIntent
     data object NavigateToReading : HomeIntent
@@ -171,6 +172,7 @@ sealed interface HomeEffect {
     data object OpenMath : HomeEffect
     data object OpenTables : HomeEffect
     data object OpenMathLabs : HomeEffect
+    data class OpenLab(val lab: MathLab) : HomeEffect
     data object OpenMathChallenge : HomeEffect
     data object OpenPoems : HomeEffect
     data object OpenReading : HomeEffect
@@ -239,6 +241,7 @@ class HomeViewModel @Inject constructor(
                 HomeIntent.NavigateToMath -> _effects.emit(HomeEffect.OpenMath)
                 HomeIntent.NavigateToTables -> _effects.emit(HomeEffect.OpenTables)
                 HomeIntent.NavigateToMathLabs -> _effects.emit(HomeEffect.OpenMathLabs)
+                is HomeIntent.NavigateToLab -> _effects.emit(HomeEffect.OpenLab(intent.lab))
                 HomeIntent.NavigateToMathChallenge -> _effects.emit(HomeEffect.OpenMathChallenge)
                 HomeIntent.NavigateToPoems -> _effects.emit(HomeEffect.OpenPoems)
                 HomeIntent.NavigateToReading -> _effects.emit(HomeEffect.OpenReading)
@@ -652,9 +655,11 @@ class HomeViewModel @Inject constructor(
     @StringRes
     private fun modeNameFor(source: PointSource): Int = when (source) {
         PointSource.DICTEE -> CoreUiR.string.mode_dictee
-        PointSource.MATH -> CoreUiR.string.mode_math
+        PointSource.MATH -> CoreUiR.string.home_source_math
+        PointSource.DAILY_MIX -> CoreUiR.string.daily_mix_title
+        PointSource.GRAMMAR -> CoreUiR.string.grammar_workshop_title
         PointSource.READING -> CoreUiR.string.nav_reading
-        PointSource.CONJUGATION -> CoreUiR.string.mode_conjugation
+        PointSource.CONJUGATION -> CoreUiR.string.nav_conjugation
         PointSource.POEMS -> CoreUiR.string.mode_poems
         PointSource.CHALLENGE -> CoreUiR.string.mode_math_challenge
         PointSource.PURCHASE -> CoreUiR.string.rewards_title

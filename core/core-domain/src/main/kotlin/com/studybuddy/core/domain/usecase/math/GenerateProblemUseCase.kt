@@ -16,86 +16,38 @@ class GenerateProblemUseCase @Inject constructor() {
         currentStreak: Int,
     ): MathProblem {
         require(operators.isNotEmpty()) { "At least one operator must be selected" }
-
-        val adaptedRange = if (difficulty == Difficulty.ADAPTIVE) {
-            val expansion = currentStreak / 5
-            range.first..(range.last + expansion).coerceAtMost(AppConstants.MAX_NUMBER_RANGE)
+        val bounds = supportedRange(range)
+        // Cap automatic expansion at 100. A child explicitly practising larger numbers keeps that range.
+        val upper = if (difficulty == Difficulty.ADAPTIVE && bounds.last < AppConstants.MAX_NUMBER_RANGE) {
+            (bounds.last + currentStreak.coerceAtLeast(0) / 5).coerceAtMost(AppConstants.MAX_NUMBER_RANGE)
         } else {
-            range
+            bounds.last
         }
 
-        val operator = operators.random()
-        return generateForOperator(operator, adaptedRange, difficulty)
-    }
-
-    private fun generateForOperator(
-        operator: Operator,
-        range: IntRange,
-        difficulty: Difficulty,
-    ): MathProblem = when (operator) {
-        Operator.PLUS -> generateAddition(range, difficulty)
-        Operator.MINUS -> generateSubtraction(range, difficulty)
-        Operator.MULTIPLY -> generateMultiplication(range, difficulty)
-        Operator.DIVIDE -> generateDivision(range, difficulty)
-        Operator.POWER -> generatePower()
-    }
-
-    private fun generateAddition(
-        range: IntRange,
-        difficulty: Difficulty,
-    ): MathProblem {
-        var a: Int
-        var b: Int
-        do {
-            a = range.random()
-            b = range.random()
-        } while (isTrivial(a, b, Operator.PLUS, difficulty))
-        return MathProblem(a, b, Operator.PLUS, a + b)
-    }
-
-    private fun generateSubtraction(
-        range: IntRange,
-        difficulty: Difficulty,
-    ): MathProblem {
-        var a: Int
-        var b: Int
-        do {
-            a = range.random()
-            b = range.random()
-            if (a < b) {
-                val temp = a
-                a = b
-                b = temp
-            }
-        } while (isTrivial(a, b, Operator.MINUS, difficulty))
-        return MathProblem(a, b, Operator.MINUS, a - b)
-    }
-
-    private fun generateMultiplication(
-        range: IntRange,
-        difficulty: Difficulty,
-    ): MathProblem {
-        var a: Int
-        var b: Int
-        do {
-            a = range.random()
-            b = range.random()
-        } while (isTrivial(a, b, Operator.MULTIPLY, difficulty))
-        return MathProblem(a, b, Operator.MULTIPLY, a * b)
-    }
-
-    private fun generateDivision(
-        range: IntRange,
-        difficulty: Difficulty,
-    ): MathProblem {
-        var a: Int
-        var b: Int
-        do {
-            b = (range.first.coerceAtLeast(1)..range.last).random()
-            val multiplier = range.random().coerceAtLeast(1)
-            a = b * multiplier
-        } while (isTrivial(a, b, Operator.DIVIDE, difficulty))
-        return MathProblem(a, b, Operator.DIVIDE, a / b)
+        // Draw directly from legal values. On 0..1, basic facts such as 0 × 1 are the only choices.
+        val op = operators.random()
+        if (op == Operator.POWER) return generatePower()
+        val simple = difficulty == Difficulty.EASY || upper < 2
+        val minimum = when {
+            simple -> 0
+            op == Operator.MULTIPLY -> 2
+            else -> 1
+        }
+        val numbers = bounds.first.coerceAtLeast(minimum)..upper
+        if (op == Operator.DIVIDE) {
+            val divisors = bounds.first.coerceAtLeast(if (simple) 1 else 2)..upper
+            val divisor = divisors.random()
+            val quotient = numbers.random()
+            return MathProblem(divisor * quotient, divisor, op, quotient)
+        }
+        val a = numbers.random()
+        val b = numbers.random()
+        return when (op) {
+            Operator.PLUS -> MathProblem(a, b, op, a + b)
+            Operator.MINUS -> MathProblem(maxOf(a, b), minOf(a, b), op, kotlin.math.abs(a - b))
+            Operator.MULTIPLY -> MathProblem(a, b, op, a * b)
+            else -> error("Unexpected operator")
+        }
     }
 
     private fun generatePower(): MathProblem {
@@ -105,19 +57,13 @@ class GenerateProblemUseCase @Inject constructor() {
         return MathProblem(base, exponent, Operator.POWER, result)
     }
 
-    private fun isTrivial(
-        a: Int,
-        b: Int,
-        operator: Operator,
-        difficulty: Difficulty,
-    ): Boolean {
-        if (difficulty == Difficulty.EASY) return false
-        return when (operator) {
-            Operator.PLUS -> a == 0 || b == 0
-            Operator.MINUS -> b == 0
-            Operator.MULTIPLY -> a == 0 || b == 0 || a == 1 || b == 1
-            Operator.DIVIDE -> b == 1 || a == 0
-            Operator.POWER -> false
+    companion object {
+        // Even the largest product must fit the six-digit answer pad.
+        const val MAX_OPERAND = 999
+
+        fun supportedRange(range: IntRange): IntRange {
+            val max = range.last.coerceIn(1, MAX_OPERAND)
+            return range.first.coerceIn(0, max - 1)..max
         }
     }
 }

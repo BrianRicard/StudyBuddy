@@ -1,6 +1,7 @@
 package com.studybuddy.feature.reading.detail
 
 import com.studybuddy.core.common.PronunciationChecker
+import com.studybuddy.core.common.spokenWords
 import kotlin.math.roundToInt
 
 /**
@@ -87,11 +88,8 @@ object ReadingFluencyScorer {
             )
         }
 
-        val spokenWords = transcribedText
-            .split(WHITESPACE_REGEX)
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .filterNot { it.lowercase() in FILLER_WORDS }
+        val expectedTexts = expectedWords.map { it.text }
+        val spokenWords = spokenWords(transcribedText, expectedTexts, FILLER_WORDS)
 
         if (spokenWords.isEmpty()) {
             val missedWords = expectedWords.map { it.copy(status = FluencyWordStatus.MISSED) }
@@ -105,7 +103,7 @@ object ReadingFluencyScorer {
             )
         }
 
-        val alignment = alignWords(expectedWords.map { it.text }, spokenWords)
+        val alignment = alignWords(expectedTexts, spokenWords)
         val scoredWords = expectedWords.mapIndexed { idx, word ->
             val matchedIndex = alignment[idx]
             val status = if (matchedIndex < 0) {
@@ -144,7 +142,9 @@ object ReadingFluencyScorer {
         sentences.forEachIndexed { sentenceIndex, sentence ->
             sentence.split(WHITESPACE_REGEX)
                 .filter { it.isNotBlank() }
-                .forEachIndexed { wordIndex, token ->
+                .forEachIndexed word@{ wordIndex, token ->
+                    // Filter after indexing so highlighting still matches the displayed sentence.
+                    if (token.none(Char::isLetterOrDigit)) return@word
                     list.add(
                         FluencyWord(
                             sentenceIndex = sentenceIndex,

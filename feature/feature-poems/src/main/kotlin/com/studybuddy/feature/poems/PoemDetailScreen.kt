@@ -627,7 +627,9 @@ private fun PoemLines(
                         textStyle = poemTextStyle,
                         onClick = {
                             focusedLineIndex = index
-                            lineWords.firstOrNull()?.let { onIntent(PoemDetailIntent.TapWord(it.globalIndex)) }
+                            lineWords.firstOrNull { it.isSpokenWord }?.let {
+                                onIntent(PoemDetailIntent.TapWord(it.globalIndex))
+                            }
                         },
                     )
                 }

@@ -313,21 +313,22 @@ class BossViewModel @Inject constructor(
         val verb = stage.verb
         val tense = stage.tense
         return persons.map { person ->
-            val correct = verb.form(tense, person)
+            val cue = verb.cue(tense, person)
+            val correct = cue.answer
             val distractors = mutableListOf<String>()
             if (stage.chapter != QuestChapter.CHAPTER_1_PRESENT) {
                 ConjugationTense.entries
                     .filter { it != tense }
-                    .map { verb.form(it, person) }
+                    .map { verb.cue(it, person).answer }
                     .distinct()
-                    .filter { it != correct }
+                    .filterNot { it in cue.acceptedForms }
                     .shuffled(random)
                     .firstOrNull()
                     ?.let { distractors.add(it) }
             }
-            val sameTense = verb.tenses.getValue(tense).values
+            val sameTense = ConjugationPerson.entries.map { verb.cue(tense, it).answer }
                 .distinct()
-                .filter { it != correct && it !in distractors }
+                .filter { it !in cue.acceptedForms && it !in distractors }
                 .shuffled(random)
             for (candidate in sameTense) {
                 if (distractors.size >= SHIELD_OPTION_COUNT - 1) break
@@ -336,15 +337,12 @@ class BossViewModel @Inject constructor(
             if (distractors.size < SHIELD_OPTION_COUNT - 1) {
                 verb.tenses.values.flatMap { it.values }
                     .distinct()
-                    .filter { it != correct && it !in distractors }
+                    .filter { it !in cue.acceptedForms && it !in distractors }
                     .shuffled(random)
                     .take(SHIELD_OPTION_COUNT - 1 - distractors.size)
                     .forEach { distractors.add(it) }
             }
-            val prompt = stage.buildContextSentence(person) ?: run {
-                val pronoun = if (verb.display(tense, person).startsWith("j'")) "j'" else person.pronoun
-                if (pronoun.endsWith("'")) "${pronoun}___" else "$pronoun ___"
-            }
+            val prompt = stage.buildContextSentence(person) ?: cue.blank
             BossShieldStrike(
                 person = person,
                 tense = tense,

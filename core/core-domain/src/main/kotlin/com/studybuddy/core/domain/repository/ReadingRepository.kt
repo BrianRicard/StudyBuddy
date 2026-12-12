@@ -15,7 +15,7 @@ interface ReadingRepository {
 
     suspend fun getBestResult(passageId: String): ReadingResult?
 
-    fun getAllResults(): Flow<List<ReadingResult>>
+    fun getAllResults(profileId: String): Flow<List<ReadingResult>>
 
     suspend fun isNextTierUnlocked(
         currentTier: Int,

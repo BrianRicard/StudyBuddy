@@ -16,7 +16,7 @@ const icon = (shape, size = 19) =>
 
 // Only use an explicitly local French voice. A picture and a spelling peek
 // keep the same words playable offline, with no voice pack or muted audio.
-function setupSpeech(button, sound, getWord, hint, signal) {
+function setupSpeech(button, sound, getWord, hint, signal, onVoiceChanged) {
     const synth = window.speechSynthesis
     if (!synth || !window.SpeechSynthesisUtterance) return () => {}
     let pending
@@ -26,7 +26,10 @@ function setupSpeech(button, sound, getWord, hint, signal) {
         synth.cancel()
     }
     const voice = () => synth.getVoices().find((v) => v.localService && /^fr(?:[-_]|$)/i.test(v.lang))
-    const update = () => { button.hidden = !voice() }
+    const update = () => {
+        button.hidden = !voice()
+        onVoiceChanged()
+    }
     synth.addEventListener('voiceschanged', update, { signal })
     update()
     button.addEventListener('click', () => {
@@ -48,6 +51,7 @@ function setupSpeech(button, sound, getWord, hint, signal) {
             if (pending === request) {
                 pending = null
                 button.hidden = true
+                onVoiceChanged()
                 hint('Tap Peek to see the word.')
             }
         }
@@ -74,6 +78,7 @@ export function startPractice({ id, host, sound, react, chime, completed, onProg
             </div>
             <div id="practicePrompt" class="practiceCard" data-practice-prompt aria-live="polite"></div>
             ${spelling ? `
+                <div id="practiceClue" hidden></div>
                 <div class="practiceTools">
                     <button type="button" data-listen hidden>${icon(Volume2)} Listen</button>
                     <button type="button" data-peek></button>
@@ -81,7 +86,7 @@ export function startPractice({ id, host, sound, react, chime, completed, onProg
             <label for="practiceAnswer">${spelling ? 'Spell the French word' : 'What is the product?'}</label>
             <input name="answer" id="practiceAnswer" type="text" autocapitalize="none" autocorrect="off"
                 autocomplete="off" spellcheck="false"
-                aria-describedby="practiceProgress practicePrompt practiceFeedback"
+                aria-describedby="practiceProgress practicePrompt ${spelling ? 'practiceClue ' : ''}practiceFeedback"
                 ${spelling ? 'lang="fr" maxlength="18"' : 'inputmode="numeric" maxlength="3"'} enterkeyhint="go" />
             ${spelling ? `<div class="practiceKeys" lang="fr">${accents.map((letter) =>
                 '<button type="button" data-accent="' + letter + '">' + letter + '</button>').join('')}</div>` : ''}
@@ -94,14 +99,26 @@ export function startPractice({ id, host, sound, react, chime, completed, onProg
     const prompt = find('[data-practice-prompt]')
     const feedback = find('[data-feedback]')
     const peek = find('[data-peek]')
+    const listen = find('[data-listen]')
+    const clue = find('#practiceClue')
     const current = () => cards[index]
     const stop = spelling
-        ? setupSpeech(find('[data-listen]'), sound, () => current().answer, showHint, signal)
+        ? setupSpeech(listen, sound, () => current().answer, showHint, signal, updateClue)
         : () => {}
 
     function showHint(message) {
         feedback.classList.remove('correct')
         feedback.textContent = message
+    }
+
+    // A picture alone may have several names (vélo or bicyclette). Narrow the
+    // target before the first attempt when a spoken prompt is unavailable.
+    function updateClue() {
+        if (!spelling) return
+        const silent = !sound() || listen.hidden
+        clue.hidden = !silent || peek.getAttribute('aria-pressed') === 'true'
+        const { answer } = current()
+        clue.textContent = clue.hidden ? '' : 'Starts with “' + answer[0] + '” · ' + answer.length + ' letters'
     }
 
     function showPrompt(reveal = false) {
@@ -110,6 +127,7 @@ export function startPractice({ id, host, sound, react, chime, completed, onProg
             prompt.innerHTML = icon(pictures[card.prompt], 34) +
                 (reveal ? '<span lang="fr">' + card.answer + '</span>' : '<span>' + card.prompt + '</span>')
             peek.setAttribute('aria-pressed', String(reveal))
+            updateClue()
             peek.innerHTML = reveal ? icon(EyeOff) + ' Hide' : icon(Eye) + ' Peek'
         } else {
             prompt.textContent = card.prompt + ' = ?'
@@ -131,7 +149,10 @@ export function startPractice({ id, host, sound, react, chime, completed, onProg
         stop()
         host.replaceChildren()
     }
-    cleanup.mute = stop
+    cleanup.soundChanged = () => {
+        if (!sound()) stop()
+        updateClue()
+    }
     cleanup.id = id
     cleanup.resume = (answered) => {
         if (answered <= index) return

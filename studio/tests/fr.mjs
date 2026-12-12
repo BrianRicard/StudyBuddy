@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { dailyPractice } from '../src/practiceRounds.js'
-import { frenchClues } from '../src/fr.js'
+import { frenchClues, frenchText } from '../src/fr.js'
+import { quickPractice } from '../src/quickPractice.js'
 import { localDay } from '../src/homework.js'
 
 const documentHtml = await readFile(process.env.CLUBHOUSE_DIST
@@ -31,18 +32,29 @@ try {
         assert.equal(await page.locator('html').getAttribute('lang'), 'fr')
         assert.equal(await text('nav [data-view=room]'), 'Ma chambre')
     }
+    const morning = new Date(2026, 6, 7, 9) // The final word is vélo.
+    await page.clock.setFixedTime(morning)
     await open()
     assert.equal(await text('aside h1'), 'Mes devoirs du jour')
     assert.equal(await page.locator('#audio').getAttribute('aria-label'), 'Couper le son')
     await click('#audio')
     assert.equal(await page.locator('#audio').getAttribute('aria-label'), 'Activer le son')
     await click('aside [data-homework=dictee]')
-    const [{ prompt, answer }] = dailyPractice('dictee')
+    const words = dailyPractice('dictee', morning)
+    const [{ prompt, answer }] = words
     assert.equal(await text('#practicePrompt'), frenchClues[prompt])
+    assert.equal(await text('#practiceClue'), `Commence par « ${answer[0]} » · ${answer.length} lettres`)
     await page.fill('#practiceAnswer', 'Garden')
     assert.equal(await page.inputValue('#practiceAnswer'), 'Garden')
     await click('[data-peek]')
     assert.equal(await text('#practicePrompt'), answer)
+    assert(await page.locator('#practiceClue').isHidden())
+    for (const card of words.slice(0, 2)) {
+        await page.fill('#practiceAnswer', card.answer)
+        await page.press('#practiceAnswer', 'Enter')
+    }
+    assert.equal(await text('#practicePrompt'), 'Deux roues et des pédales')
+    assert.equal(await text('#practiceClue'), 'Commence par « v » · 4 lettres')
     await click('#modal [data-action=close]')
     await click('nav [data-view=studio]')
     assert.equal(await text('aside h1'), 'Mon avatar')
@@ -58,7 +70,7 @@ try {
         window.ClubhouseAndroid = {
             snapshot: () => JSON.stringify(data), ready() {}, setBuddy() {}, setSound() {},
         }
-    }, localDay())
+    }, localDay(morning))
     await open()
     assert.equal(await text('#greeting'), 'Salut, Garden !')
     assert.equal(await text('.assignmentLabel'), 'My room')
@@ -82,6 +94,14 @@ try {
     await click('aside [data-pick=water]')
     assert.equal(await text('aside h1'), 'Vers le bas')
     await click('nav [data-view=room]')
+    await click('.pin.books')
+    assert.equal(await text('#modal [data-launch=atelier]'), 'L’Atelier des Verbes')
+    await click('#modal [data-practice=books]')
+    const quiz = quickPractice('books', 0, morning)
+    assert.equal(await text('#modal p:first-of-type'), frenchText(quiz.question))
+    await click(`[data-answer=books][data-index="${quiz.options.indexOf(quiz.correct)}"]`)
+    assert.equal(await text('#title'), 'Bonne réponse !')
+    await click('#modal .primary')
     await click('.pin.tv')
     await click('[data-action=arcade]')
     assert.equal(await text('.arc-picker h1'), 'Salle de jeux')

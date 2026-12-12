@@ -218,7 +218,7 @@
     <string name="math_custom">Personnalisé</string>
     <string name="math_range_min">Min</string>
     <string name="math_range_max">Max</string>
-    <string name="math_custom_range_tip">Utilise les champs texte pour les nombres au-dessus de 200</string>
+    <string name="math_custom_range_tip">Choisis deux nombres entre 0 et %1$d. Mets le plus petit en premier.</string>
     <string name="math_time_limit">Limite de temps</string>
     <string name="math_preview">Aperçu</string>
     <string name="math_progress">%d sur %d</string>
@@ -777,8 +777,8 @@
         <item quantity="other">%d séances de calcul</item>
     </plurals>
     <plurals name="plan_task_verb_quest">
-        <item quantity="one">%d séance de conjugaison</item>
-        <item quantity="other">%d séances de conjugaison</item>
+        <item quantity="one">%d victoire contre le boss de la Quête des Verbes</item>
+        <item quantity="other">%d victoires contre le boss de la Quête des Verbes</item>
     </plurals>
     <plurals name="plan_task_poems">
         <item quantity="one">%d poème</item>

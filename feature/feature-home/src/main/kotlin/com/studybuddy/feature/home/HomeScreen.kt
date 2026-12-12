@@ -134,6 +134,7 @@ fun HomeScreen(
                 HomeEffect.OpenMath -> onNavigateToMath()
                 HomeEffect.OpenTables -> onNavigateToTables()
                 HomeEffect.OpenMathLabs -> onNavigateToMathLabs()
+                is HomeEffect.OpenLab -> onNavigateToHomework(effect.lab.route)
                 HomeEffect.OpenMathChallenge -> onNavigateToMathChallenge()
                 HomeEffect.OpenPoems -> onNavigateToPoems()
                 HomeEffect.OpenReading -> onNavigateToReading()
@@ -1012,7 +1013,7 @@ private fun PointSource.visuals(): SourceVisuals = when (this) {
     PointSource.MATH -> SourceVisuals(CoreUiR.drawable.ic_subject_math, SubjectMath)
     PointSource.POEMS -> SourceVisuals(CoreUiR.drawable.ic_subject_poems, SubjectPoems)
     PointSource.READING -> SourceVisuals(CoreUiR.drawable.ic_subject_reading, SubjectReading)
-    PointSource.CONJUGATION -> SourceVisuals(CoreUiR.drawable.ic_subject_verbs, SubjectVerbs)
+    PointSource.GRAMMAR, PointSource.CONJUGATION -> SourceVisuals(CoreUiR.drawable.ic_subject_verbs, SubjectVerbs)
     PointSource.CHALLENGE -> SourceVisuals(CoreUiR.drawable.ic_subject_arcade, SubjectArcade)
     PointSource.DAILY_LOGIN -> SourceVisuals(CoreUiR.drawable.ic_streak_flame, StreakOrange)
     // A gift is the parent handing stars over; a redemption is the parent taking them
@@ -1020,7 +1021,7 @@ private fun PointSource.visuals(): SourceVisuals = when (this) {
     PointSource.GIFT -> SourceVisuals(CoreUiR.drawable.ic_gift_trade, PointsGold)
     PointSource.REDEMPTION -> SourceVisuals(CoreUiR.drawable.ic_gift_trade, SpentRed)
     PointSource.PURCHASE -> SourceVisuals(CoreUiR.drawable.ic_gift_trade, SpentRed)
-    PointSource.PLAN_BONUS -> SourceVisuals(CoreUiR.drawable.ic_milestone_star, PointsGold)
+    PointSource.DAILY_MIX, PointSource.PLAN_BONUS -> SourceVisuals(CoreUiR.drawable.ic_milestone_star, PointsGold)
 }
 
 @Composable

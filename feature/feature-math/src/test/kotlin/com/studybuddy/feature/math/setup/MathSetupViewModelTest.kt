@@ -120,7 +120,7 @@ class MathSetupViewModelTest {
     }
 
     @Test
-    fun `set range max updates state with no hard upper limit`() = runTest {
+    fun `custom ranges above 100 are supported`() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
@@ -190,5 +190,50 @@ class MathSetupViewModelTest {
         advanceUntilIdle()
 
         assertEquals(50, viewModel.state.value.problemCount)
+    }
+
+    @Test
+    fun `the multiplication preview uses both requested factors above twelve`() {
+        val vm = createViewModel()
+        vm.onIntent(MathSetupIntent.SelectMultiplicationPreset(2, 12))
+        vm.onIntent(MathSetupIntent.SelectCustomRange)
+        vm.onIntent(MathSetupIntent.SetRangeMax(20))
+        vm.onIntent(MathSetupIntent.SetRangeMin(13))
+        val problems = generateSampleProblems(vm.state.value)
+        assertEquals(3, problems.size)
+        for (problem in problems) {
+            assertEquals(Operator.MULTIPLY, problem.operator)
+            assertTrue(problem.operandA in 13..20 && problem.operandB in 13..20)
+            assertEquals(problem.operandA * problem.operandB, problem.correctAnswer)
+        }
+    }
+
+    @Test
+    fun `custom maximum keeps even the largest product on the keypad`() {
+        val vm = createViewModel()
+        vm.onIntent(MathSetupIntent.SetRangeMax(Int.MAX_VALUE))
+        vm.onIntent(MathSetupIntent.SetRangeMin(Int.MAX_VALUE))
+        assertEquals(999, vm.state.value.numberRangeMax)
+        assertEquals(998, vm.state.value.numberRangeMin)
+    }
+
+    @Test
+    fun `editing either bound keeps incomplete digits until a valid pair is ready`() {
+        val vm = createViewModel()
+        vm.onIntent(MathSetupIntent.SelectCustomRange)
+        for (text in listOf("", "1", "12", "1200", "2147483648")) {
+            val input = NumberRangeInput("101", text)
+            vm.onIntent(MathSetupIntent.EditRange(input))
+            assertEquals(input, vm.state.value.invalidRange)
+            assertEquals(20, vm.state.value.numberRangeMax)
+        }
+        vm.onIntent(MathSetupIntent.EditRange(NumberRangeInput("101", "120")))
+        assertEquals(null, vm.state.value.invalidRange)
+        assertEquals(101, vm.state.value.numberRangeMin)
+        assertEquals(120, vm.state.value.numberRangeMax)
+        vm.onIntent(MathSetupIntent.EditRange(NumberRangeInput("100", "100")))
+        vm.onIntent(MathSetupIntent.SelectRangePreset(1, 10))
+        assertEquals(null, vm.state.value.invalidRange)
+        assertEquals(10, vm.state.value.numberRangeMax)
     }
 }

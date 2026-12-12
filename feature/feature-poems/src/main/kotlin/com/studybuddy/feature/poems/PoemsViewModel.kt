@@ -2,7 +2,10 @@ package com.studybuddy.feature.poems
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.studybuddy.core.common.locale.SupportedLocale
 import com.studybuddy.core.domain.model.Poem
+import com.studybuddy.core.domain.repository.SettingsRepository
+import com.studybuddy.core.domain.repository.StudyActivity
 import com.studybuddy.core.domain.usecase.poem.DeleteUserPoemUseCase
 import com.studybuddy.core.domain.usecase.poem.GetFavouritePoemsUseCase
 import com.studybuddy.core.domain.usecase.poem.GetPoemsUseCase
@@ -11,6 +14,8 @@ import com.studybuddy.core.domain.usecase.poem.RefreshPoemsUseCase
 import com.studybuddy.core.domain.usecase.poem.ToggleFavouriteUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -18,7 +23,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -78,6 +85,7 @@ class PoemsViewModel @Inject constructor(
     private val refreshPoemsUseCase: RefreshPoemsUseCase,
     private val toggleFavouriteUseCase: ToggleFavouriteUseCase,
     private val deleteUserPoemUseCase: DeleteUserPoemUseCase,
+    private val settingsRepository: SettingsRepository,
     private val activeProfile: com.studybuddy.core.domain.repository.ActiveProfileProvider =
         com.studybuddy.core.domain.repository.ActiveProfileProvider.Default,
 ) : ViewModel() {
@@ -88,13 +96,25 @@ class PoemsViewModel @Inject constructor(
     private val _effects = MutableSharedFlow<PoemsEffect>()
     val effects: SharedFlow<PoemsEffect> = _effects.asSharedFlow()
 
+    private var browseJob: Job? = null
+
     init {
-        onIntent(PoemsIntent.LoadPoems)
+        viewModelScope.launch {
+            settingsRepository.getStudyLanguage(StudyActivity.POEMS)
+                .map { SupportedLocale.fromCode(it).code }
+                .distinctUntilChanged()
+                .collect { language -> loadPoems(language) }
+        }
+        viewModelScope.launch {
+            activeProfile.observeActiveProfileId()
+                .flatMapLatest { profileId -> getUserPoemsUseCase(profileId) }
+                .collect { userPoems -> _state.update { it.copy(userPoems = userPoems) } }
+        }
     }
 
     fun onIntent(intent: PoemsIntent) {
         when (intent) {
-            is PoemsIntent.LoadPoems -> loadPoems()
+            is PoemsIntent.LoadPoems -> loadPoems(state.value.selectedLanguage)
             is PoemsIntent.SelectLanguage -> selectLanguage(intent.language)
             is PoemsIntent.SelectTab -> _state.update { it.copy(selectedTab = intent.tab) }
             is PoemsIntent.OpenPoem -> {
@@ -108,11 +128,14 @@ class PoemsViewModel @Inject constructor(
         }
     }
 
-    private fun loadPoems() {
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true) }
+    private fun loadPoems(language: String) {
+        browseJob?.cancel()
+        browseJob = viewModelScope.launch {
+            _state.update { it.copy(selectedLanguage = language, poems = emptyList(), isLoading = true) }
             try {
-                refreshPoemsUseCase(state.value.selectedLanguage)
+                refreshPoemsUseCase(language)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
                 // Offline — use cached poems
             }
@@ -120,7 +143,7 @@ class PoemsViewModel @Inject constructor(
             // Combine browse poems with favourites so heart icons reflect reality
             activeProfile.observeActiveProfileId().flatMapLatest { profileId ->
                 combine(
-                    getPoemsUseCase(state.value.selectedLanguage),
+                    getPoemsUseCase(language),
                     getFavouritePoemsUseCase(profileId),
                 ) { poems, favs ->
                     val favIds = favs.map { it.id }.toSet()
@@ -133,38 +156,11 @@ class PoemsViewModel @Inject constructor(
                 }
             }
         }
-
-        viewModelScope.launch {
-            activeProfile.observeActiveProfileId()
-                .flatMapLatest { profileId -> getUserPoemsUseCase(profileId) }
-                .collect { userPoems ->
-                    _state.update { it.copy(userPoems = userPoems) }
-                }
-        }
     }
 
     private fun selectLanguage(language: String) {
-        _state.update { it.copy(selectedLanguage = language, isLoading = true) }
         viewModelScope.launch {
-            try {
-                refreshPoemsUseCase(language)
-            } catch (_: Exception) {
-                // Offline
-            }
-
-            activeProfile.observeActiveProfileId().flatMapLatest { profileId ->
-                combine(
-                    getPoemsUseCase(language),
-                    getFavouritePoemsUseCase(profileId),
-                ) { poems, favs ->
-                    val favIds = favs.map { it.id }.toSet()
-                    poems.map { it.copy(isFavourite = it.id in favIds) } to favs
-                }
-            }.collect { (markedPoems, favs) ->
-                _state.update {
-                    it.copy(poems = markedPoems, favourites = favs, isLoading = false)
-                }
-            }
+            settingsRepository.setStudyLanguage(StudyActivity.POEMS, SupportedLocale.fromCode(language).code)
         }
     }
 

@@ -1,0 +1,7 @@
+<resources>
+    <string name="dictee_review_deferred">Termine les mots gardés pour plus tard.</string>
+    <string name="dictee_defer">Plus tard</string>
+    <string name="dictee_end_practice">Finir sans valider</string>
+    <string name="dictee_voice_unavailable">Voix indisponible. Demande à quelqu’un de lire le mot.</string>
+    <string name="dictee_show_word">Voir le mot</string>
+</resources>

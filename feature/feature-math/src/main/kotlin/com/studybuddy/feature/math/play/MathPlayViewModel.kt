@@ -94,6 +94,7 @@ class MathPlayViewModel @Inject constructor(
 
     private var timerJob: Job? = null
     private var problemStartTimeMs: Long = 0L
+    private var previousTimedOut = false
 
     init {
         val operatorsArg: String = checkNotNull(savedStateHandle["operators"])
@@ -104,7 +105,7 @@ class MathPlayViewModel @Inject constructor(
 
         val rangeMin: Int = checkNotNull(savedStateHandle["rangeMin"])
         val rangeMax: Int = checkNotNull(savedStateHandle["rangeMax"])
-        numberRange = rangeMin..rangeMax
+        numberRange = GenerateProblemUseCase.supportedRange(rangeMin..rangeMax)
 
         val timerSeconds: Int = savedStateHandle["timerSeconds"] ?: DEFAULT_TIMER_SECONDS
         timerMs = timerSeconds * 1_000L
@@ -121,8 +122,8 @@ class MathPlayViewModel @Inject constructor(
                 timerTotal = timerMs,
                 timeRemainingMs = timerMs,
                 operatorNames = operatorsArg,
-                rangeMin = rangeMin,
-                rangeMax = rangeMax,
+                rangeMin = numberRange.first,
+                rangeMax = numberRange.last,
             )
         }
 
@@ -160,7 +161,7 @@ class MathPlayViewModel @Inject constructor(
     private fun handleSubmit() {
         val currentState = _state.value
         val problem = currentState.currentProblem ?: return
-        if (currentState.feedback != null || currentState.isComplete) return
+        if (currentState.feedback != null || currentState.isComplete || currentState.isPaused) return
 
         val userAnswerText = currentState.userAnswer.trim()
         if (userAnswerText.isEmpty()) return
@@ -176,13 +177,16 @@ class MathPlayViewModel @Inject constructor(
 
     private fun handleTimeUp() {
         val currentState = _state.value
-        if (currentState.feedback != null || currentState.isComplete) return
+        if (currentState.feedback != null || currentState.isComplete || currentState.isPaused) return
 
         stopTimer()
-        val responseTime = currentState.timerTotal
-        val feedback = Feedback.TimeUp
-
-        processAnswer(feedback, responseTime)
+        // Keep the same question available if the child hasn't started, or has walked away.
+        // Once practice is underway a single timeout still counts as a missed question.
+        if (currentState.problemsCompleted == 0 || previousTimedOut) {
+            _state.update { it.copy(isPaused = true, timeRemainingMs = timerMs) }
+            return
+        }
+        processAnswer(Feedback.TimeUp, currentState.timerTotal)
     }
 
     private fun processAnswer(
@@ -191,6 +195,7 @@ class MathPlayViewModel @Inject constructor(
     ) {
         viewModelScope.launch {
             val currentState = _state.value
+            previousTimedOut = feedback is Feedback.TimeUp
             val isCorrect = feedback is Feedback.Correct
             val newStreak = if (isCorrect) currentState.streak + 1 else 0
             val newCorrectCount = if (isCorrect) currentState.correctCount + 1 else currentState.correctCount
@@ -287,7 +292,13 @@ class MathPlayViewModel @Inject constructor(
     }
 
     private fun handleResume() {
+        val current = _state.value
+        if (!current.isPaused || current.isComplete) return
         _state.update { it.copy(isPaused = false) }
+        if (timerMs > 0 && timerJob == null && current.feedback == null) {
+            problemStartTimeMs = System.currentTimeMillis()
+            startTimer()
+        }
     }
 
     private fun completeSession(

@@ -3,6 +3,8 @@ package com.studybuddy.feature.conjugation.speak
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.studybuddy.core.common.constants.PointValues
+import com.studybuddy.core.domain.model.conjugation.ConjugationPerson
+import com.studybuddy.core.domain.model.conjugation.ConjugationStages
 import com.studybuddy.core.domain.model.conjugation.ConjugationStep
 import com.studybuddy.core.domain.repository.ConjugationRepository
 import com.studybuddy.core.domain.repository.SettingsRepository
@@ -16,6 +18,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -184,6 +187,15 @@ class SpeakViewModelTest {
         advanceUntilIdle()
         assertTrue(viewModel.state.value.whisperScoring)
 
+        every { audioRecorder.stopRecording() } returns silentSamples
+        viewModel.onIntent(SpeakIntent.StartRecording)
+        advanceUntilIdle()
+        viewModel.onIntent(SpeakIntent.StopRecording)
+        advanceUntilIdle()
+        assertEquals(SpeakPhase.ENCOURAGE, viewModel.state.value.phase)
+        coVerify(exactly = 0) { whisperEngine.transcribe(any(), any(), any()) }
+
+        every { audioRecorder.stopRecording() } returns loudSamples
         viewModel.onIntent(SpeakIntent.StartRecording)
         advanceUntilIdle()
         viewModel.onIntent(SpeakIntent.StopRecording)
@@ -254,6 +266,15 @@ class SpeakViewModelTest {
         advanceUntilIdle()
         assertTrue(viewModel.state.value.whisperScoring)
 
+        every { audioRecorder.stopRecording() } returns silentSamples
+        viewModel.onIntent(SpeakIntent.StartRecording)
+        advanceUntilIdle()
+        viewModel.onIntent(SpeakIntent.StopRecording)
+        advanceUntilIdle()
+        assertEquals(SpeakPhase.ENCOURAGE, viewModel.state.value.phase)
+        coVerify(exactly = 0) { whisperEngine.transcribe(any(), any(), any()) }
+
+        every { audioRecorder.stopRecording() } returns loudSamples
         viewModel.onIntent(SpeakIntent.StartRecording)
         advanceUntilIdle()
         viewModel.onIntent(SpeakIntent.StopRecording)
@@ -261,5 +282,54 @@ class SpeakViewModelTest {
 
         assertEquals(SpeakPhase.ENCOURAGE, viewModel.state.value.phase)
         coVerify(exactly = 0) { awardPointsUseCase(any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `speech requires the subject and respects liaison while allowing acoustic twins`() {
+        val etre = ConjugationStages.byId("etre")!!
+        assertTrue(etre.matchesSpokenForm(ConjugationPerson.NOUS, "Nous sommes !"))
+        assertFalse(etre.matchesSpokenForm(ConjugationPerson.NOUS, "vous sommes"))
+        assertFalse(etre.matchesSpokenForm(ConjugationPerson.NOUS, "sommes"))
+        val aimer = ConjugationStages.byId("aimer")!!
+        assertTrue(aimer.matchesSpokenForm(ConjugationPerson.JE, "J’aime."))
+        assertTrue(aimer.matchesSpokenForm(ConjugationPerson.JE, "jaime"))
+        assertFalse(aimer.matchesSpokenForm(ConjugationPerson.JE, "aime"))
+        assertFalse(aimer.matchesSpokenForm(ConjugationPerson.IL_ELLE, "ils aiment"))
+        val aller = ConjugationStages.byId("aller_passe_compose")!!
+        assertTrue(aller.matchesSpokenForm(ConjugationPerson.IL_ELLE, "Elle est allé"))
+        assertTrue(aller.matchesSpokenForm(ConjugationPerson.ILS_ELLES, "elles sont allés"))
+        assertFalse(aller.matchesSpokenForm(ConjugationPerson.IL_ELLE, "il est allé"))
+        assertFalse(aller.matchesSpokenForm(ConjugationPerson.IL_ELLE, "elle sont allées"))
+        assertFalse(aller.matchesSpokenForm(ConjugationPerson.ILS_ELLES, "elles sont parties"))
+        val vouloir = ConjugationStages.byId("vouloir_conditionnel")!!
+        assertTrue(vouloir.matchesSpokenForm(ConjugationPerson.IL_ELLE, "ils voudraient"))
+        assertFalse(vouloir.matchesSpokenForm(ConjugationPerson.IL_ELLE, "ils veulent"))
+    }
+
+    @Test
+    fun `hearing just a verb prompts another attempt without rewarding the wrong answer`() = runTest {
+        every { modelDownloadManager.bestAvailableModel(any()) } returns com.studybuddy.shared.whisper.WhisperModel.TINY
+        every { modelDownloadManager.getModelPath(any()) } returns "/models/tiny.bin"
+        coEvery { whisperEngine.initialize(any()) } returns Result.success(Unit)
+        coEvery { whisperEngine.transcribe(any(), "fr", "") } returnsMany listOf(
+            Result.success(com.studybuddy.shared.whisper.TranscriptionResult("suis", emptyList())),
+            Result.success(com.studybuddy.shared.whisper.TranscriptionResult("Je suis.", emptyList())),
+        )
+        val viewModel = grantedViewModel()
+        advanceUntilIdle()
+        repeat(2) { attempt ->
+            viewModel.onIntent(SpeakIntent.StartRecording)
+            advanceUntilIdle()
+            viewModel.onIntent(SpeakIntent.PlayForm)
+            verify(exactly = 0) { ttsManager.speak(any(), any(), any()) }
+            viewModel.onIntent(SpeakIntent.StopRecording)
+            advanceUntilIdle()
+            if (attempt == 0) {
+                assertEquals(SpeakPhase.ENCOURAGE, viewModel.state.value.phase)
+                coVerify(exactly = 0) { awardPointsUseCase(any(), any(), any(), any(), any()) }
+            }
+        }
+        assertEquals(SpeakPhase.HEARD, viewModel.state.value.phase)
+        coVerify(exactly = 1) { awardPointsUseCase(any(), any(), any(), any(), any()) }
     }
 }

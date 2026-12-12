@@ -50,20 +50,12 @@ data class MathChallengeState(
     val isPaused: Boolean = false,
     val showBombFlash: Boolean = false,
 ) {
-    val multiplier: Float
-        get() = when {
-            streak >= STREAK_3X -> 3.0f
-            streak >= STREAK_2X -> 2.0f
-            streak >= STREAK_1_5X -> 1.5f
-            else -> 1.0f
-        }
+    val multiplier: Float get() = if (streak >= STREAK_1_5X) 1.5f else 1.0f
 
     companion object {
         const val INITIAL_LIVES = 3
         const val INITIAL_BOMBS = 2
         const val STREAK_1_5X = 5
-        const val STREAK_2X = 10
-        const val STREAK_3X = 20
     }
 }
 
@@ -105,7 +97,8 @@ class MathChallengeViewModel @Inject constructor(
     private var gameLoopJob: Job? = null
     private var nextEquationId = 0
     private var ticksSinceLastSpawn = 0
-    private var gameStartTimeMs = System.currentTimeMillis()
+    private var activePlayMs = 0L
+    private var attempted = false
 
     init {
         startGame()
@@ -134,6 +127,7 @@ class MathChallengeViewModel @Inject constructor(
                 val current = _state.value
                 if (current.isGameOver || current.isPaused) continue
 
+                activePlayMs += TICK_MS
                 ticksSinceLastSpawn++
                 val level = (current.equationsSolved / EQUATIONS_PER_LEVEL) + 1
 
@@ -249,7 +243,8 @@ class MathChallengeViewModel @Inject constructor(
 
         val answerInt = current.userAnswer.toIntOrNull()
 
-        if (answerInt != null) {
+        if (answerInt != null && current.equations.isNotEmpty()) {
+            attempted = true
             // Find the bottom-most equation that matches
             val match = current.equations
                 .sortedByDescending { it.yProgress }
@@ -279,7 +274,7 @@ class MathChallengeViewModel @Inject constructor(
             val newConsecutive = current.consecutiveCorrect + 1
             val newSolved = current.equationsSolved + 1
 
-            val points = calculateScore(equation, current.level, current.multiplier)
+            val points = calculateScore(equation, current)
 
             // Life regen after 5 consecutive correct
             var newLives = current.lives
@@ -342,58 +337,59 @@ class MathChallengeViewModel @Inject constructor(
     private fun endGame() {
         gameLoopJob?.cancel()
         viewModelScope.launch {
-            val current = _state.value
-            val timeSurvived = System.currentTimeMillis() - gameStartTimeMs
-
-            val activeId = activeProfile.currentProfileId()
-            try {
-                val reward = rewardCalculator.calculate(
-                    RewardInput.MathChallengeReward(
-                        score = current.score,
-                        solvedCount = current.equationsSolved,
-                        timeSurvivedMs = timeSurvived,
-                        highestLevel = current.level,
-                        longestStreak = current.bestStreak,
-                    ),
-                )
-                awardPoints(
-                    profileId = activeId,
-                    basePoints = reward.totalPoints,
-                    streak = 0,
-                    source = PointSource.MATH,
-                    reason = "Math Challenge: ${current.equationsSolved} solved, level ${current.level}",
-                )
-            } catch (_: Exception) {
-                // Points award failure is not critical
-            }
-            // Outside the points try/catch: a failure here is a different thing, and
-            // burying it under a comment about points is how it would go unnoticed.
-            runCatching {
-                recordSession(profileId = activeId, mode = LearningMode.MATH_CHALLENGE)
-            }
-
+            // A wrong answer is real practice. Simply waiting for every equation to fall isn't.
+            if (attempted) creditRound(_state.value)
             _state.update { it.copy(isGameOver = true) }
             _effects.emit(MathChallengeEffect.GameOver)
+        }
+    }
+
+    private suspend fun creditRound(current: MathChallengeState) {
+        val activeId = activeProfile.currentProfileId()
+        try {
+            val reward = rewardCalculator.calculate(
+                RewardInput.MathChallengeReward(
+                    score = current.score,
+                    solvedCount = current.equationsSolved,
+                    timeSurvivedMs = activePlayMs,
+                    highestLevel = current.level,
+                    longestStreak = current.bestStreak,
+                ),
+            )
+            awardPoints(
+                profileId = activeId,
+                basePoints = reward.totalPoints,
+                streak = 0,
+                source = PointSource.MATH,
+                reason = "Math Challenge: ${current.equationsSolved} solved, level ${current.level}",
+            )
+        } catch (_: Exception) {
+            // Points award failure is not critical
+        }
+        // Outside the points try/catch: a failure here is a different thing, and
+        // burying it under a comment about points is how it would go unnoticed.
+        runCatching {
+            recordSession(profileId = activeId, mode = LearningMode.MATH_CHALLENGE)
         }
     }
 
     private fun restartGame() {
         nextEquationId = 0
         ticksSinceLastSpawn = 0
-        gameStartTimeMs = System.currentTimeMillis()
+        activePlayMs = 0L
+        attempted = false
         _state.value = MathChallengeState()
         startGame()
     }
 
     internal fun calculateScore(
         equation: FallingEquation,
-        level: Int,
-        multiplier: Float,
+        current: MathChallengeState,
     ): Int {
         var base = BASE_POINTS_PER_SOLVE
 
         // Difficulty bonus: +3 per level
-        base += level * LEVEL_SCORE_BONUS
+        base += current.level * LEVEL_SCORE_BONUS
 
         // Proximity bonus: solving near the bottom is worth more
         base += when {
@@ -405,9 +401,7 @@ class MathChallengeViewModel @Inject constructor(
         // Rainbow multiplier
         val rainbowMult = if (equation.isRainbow) RAINBOW_SCORE_MULTIPLIER else 1
 
-        // Streak multiplier (capped at 1.5x instead of 3x to avoid inflation)
-        val cappedMultiplier = multiplier.coerceAtMost(MAX_SCORE_MULTIPLIER)
-        return (base * rainbowMult * cappedMultiplier).toInt()
+        return (base * rainbowMult * current.multiplier).toInt()
     }
 
     // --- Difficulty scaling ---
@@ -463,7 +457,6 @@ class MathChallengeViewModel @Inject constructor(
         const val PROXIMITY_MID = 0.50f
         const val PROXIMITY_HIGH_BONUS = 10
         const val PROXIMITY_MID_BONUS = 5
-        const val MAX_SCORE_MULTIPLIER = 1.5f
         const val RAINBOW_SCORE_MULTIPLIER = 3
         const val RAINBOW_SPEED_FACTOR = 0.7f
         const val RAINBOW_X_SPEED = 0.002f

@@ -246,10 +246,10 @@ class GrammarWorkshopViewModel @Inject constructor(
                 profileId = profileId,
                 basePoints = totalAward,
                 streak = 0,
-                source = PointSource.CONJUGATION,
+                source = PointSource.GRAMMAR,
                 reason = "French Grammar Workshop: ${current.correctCount}/${current.totalRounds}",
             )
-            recordSession(profileId = profileId, mode = LearningMode.VERB_QUEST)
+            recordSession(profileId = profileId, mode = LearningMode.GRAMMAR)
         }
     }
 

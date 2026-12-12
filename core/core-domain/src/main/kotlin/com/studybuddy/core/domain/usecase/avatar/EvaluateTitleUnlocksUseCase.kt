@@ -66,7 +66,7 @@ class EvaluateTitleUnlocksUseCase @Inject constructor(
             dicteeLists
                 .filter { it.masteredCount > 0 && it.language.isNotBlank() }
                 .forEach { add(it.language.trim().lowercase().take(2)) }
-            if (pointEvents.any { it.source == PointSource.CONJUGATION }) {
+            if (pointEvents.any { it.source == PointSource.CONJUGATION || it.source == PointSource.GRAMMAR }) {
                 add("fr")
             }
         }.size

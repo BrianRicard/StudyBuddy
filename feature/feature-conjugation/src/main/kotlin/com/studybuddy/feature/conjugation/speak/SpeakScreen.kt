@@ -132,6 +132,7 @@ private fun SpeakContent(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
+            Text(text = stage.verb.infinitive, style = MaterialTheme.typography.titleLarge)
             TenseBadge(tense = stage.tense)
             Text(
                 text = stage.verb.display(stage.tense, state.person),
@@ -139,7 +140,10 @@ private fun SpeakContent(
                 color = MaterialTheme.colorScheme.primary,
                 textAlign = TextAlign.Center,
             )
-            OutlinedButton(onClick = { onIntent(SpeakIntent.PlayForm) }) {
+            OutlinedButton(
+                onClick = { onIntent(SpeakIntent.PlayForm) },
+                enabled = state.phase != SpeakPhase.RECORDING && state.phase != SpeakPhase.PROCESSING,
+            ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.VolumeUp,
                     contentDescription = null,

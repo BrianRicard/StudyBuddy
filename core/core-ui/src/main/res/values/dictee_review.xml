@@ -1,0 +1,7 @@
+<resources>
+    <string name="dictee_review_deferred">Finish the words you saved for later.</string>
+    <string name="dictee_defer">Later</string>
+    <string name="dictee_end_practice">Finish without credit</string>
+    <string name="dictee_voice_unavailable">Voice unavailable. Ask someone to read the word.</string>
+    <string name="dictee_show_word">Show word</string>
+</resources>

@@ -122,4 +122,31 @@ class PoemScorerTest {
             assertEquals(WordState.CORRECT, it.state, "Umlaut word '${it.text}' should be CORRECT")
         }
     }
+
+    @Test
+    fun `French punctuation is silent but written fillers must be spoken`() {
+        val words = makeWords("«", "Alors,", "viens", "donc", "!", "»")
+        val result = PoemScorer.score(words, "euh alors viens donc")
+
+        assertEquals(1f, result.overallAccuracy)
+        assertEquals(1f, result.completeness)
+        assertEquals(5, result.starRating)
+        assertEquals(words.map { it.globalIndex }, result.scoredWords.map { it.globalIndex })
+        assertEquals(WordState.UNREAD, result.scoredWords.first().state)
+        assertEquals(WordState.CORRECT, result.scoredWords[3].state)
+        assertTrue(PoemScorer.score(words, "alors viens").overallAccuracy < 1f)
+        assertEquals(0f, PoemScorer.score(words, "euh !").completeness)
+    }
+
+    @Test
+    fun `and is counted in English poems`() {
+        val result = PoemScorer.score(makeWords("cats", "and", "dogs"), "cats and dogs")
+        assertEquals(1f, result.overallAccuracy)
+    }
+
+    @Test
+    fun `a contraction transcribed without punctuation is not a filler`() {
+        val result = PoemScorer.score(makeWords("Il", "n'a", "rien."), "il na rien")
+        assertEquals(1f, result.overallAccuracy)
+    }
 }

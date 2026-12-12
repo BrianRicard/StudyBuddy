@@ -56,9 +56,7 @@ data class ConjugationStage(
     /** Builds a French context sentence with a blank for the conjugated form. */
     fun buildContextSentence(person: ConjugationPerson): String? {
         val suffix = contextSuffix ?: return null
-        val display = verb.display(tense, person)
-        val pronoun = if (display.startsWith("j'")) "j'" else person.pronoun
-        val subjectSlot = if (pronoun.endsWith("'")) "${pronoun}___" else "$pronoun ___"
+        val subjectSlot = verb.cue(tense, person).blank
         return if (timeCue != null) {
             "$timeCue $subjectSlot $suffix."
         } else {
@@ -79,7 +77,7 @@ object ConjugationStages {
             bossCharacterId = "frog",
             chapter = QuestChapter.CHAPTER_1_PRESENT,
             timeCue = "Aujourd'hui,",
-            contextSuffix = "très content",
+            contextSuffix = "de bonne humeur",
         ),
         ConjugationStage(
             order = 2,

@@ -1,6 +1,11 @@
 package com.studybuddy.core.domain.model.dailymix
 
+import com.studybuddy.core.domain.model.conjugation.AtelierReview
+import com.studybuddy.core.domain.model.conjugation.ConjugationPerson
+import com.studybuddy.core.domain.model.conjugation.ConjugationTense
+import com.studybuddy.core.domain.model.conjugation.FrenchVerbs
 import kotlin.random.Random
+import kotlinx.datetime.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -11,7 +16,7 @@ class DailyMixEngineTest {
     fun `buildSession creates 8 interleaved cross-subject cards even with empty due pools`() {
         val cards = DailyMixEngine.buildSession(
             dueMathFacts = emptyList(),
-            dueVerbIds = emptyList(),
+            dueVerbs = emptyList(),
             dueSpellingWords = emptyList(),
             grammarProgress = emptyMap(),
             locale = "en",
@@ -32,7 +37,7 @@ class DailyMixEngineTest {
     fun `buildSession prioritizes due math facts and due spelling words`() {
         val cards = DailyMixEngine.buildSession(
             dueMathFacts = listOf(7 to 8, 9 to 6),
-            dueVerbIds = listOf("etre", "avoir"),
+            dueVerbs = listOf(review("etre"), review("avoir")),
             dueSpellingWords = listOf("éléphant", "montagne"),
             grammarProgress = emptyMap(),
             locale = "fr",
@@ -47,5 +52,90 @@ class DailyMixEngineTest {
         val spellingAnswers = cards.filter { it.subject == DailyMixSubject.SPELLING }.map { it.correctAnswer }
         assertTrue("éléphant" in spellingAnswers)
         assertTrue("montagne" in spellingAnswers)
+    }
+
+    private fun review(
+        id: String,
+        tense: ConjugationTense = ConjugationTense.PRESENT,
+        person: ConjugationPerson = ConjugationPerson.JE,
+    ): AtelierReview {
+        val now = Instant.fromEpochMilliseconds(0)
+        return AtelierReview("card", "A", id, tense, person, 0, now, 0, now)
+    }
+
+    private fun mix(
+        verbs: List<AtelierReview> = emptyList(),
+        words: List<String> = emptyList(),
+        locale: String = "fr-CA",
+    ) = DailyMixEngine.buildSession(emptyList(), verbs, words, emptyMap(), locale, 20500, random = Random(7))
+
+    @Test
+    fun `same verb can be due for two different persons or tenses`() {
+        val cards = mix(
+            listOf(review("aller"), review("aller", ConjugationTense.PASSE_COMPOSE, ConjugationPerson.IL_ELLE)),
+        ).filter { it.subject == DailyMixSubject.VERBS }
+        assertEquals("Aujourd’hui, je ___ au parc.", cards.first().prompt)
+        assertEquals("vais", cards.first().correctAnswer)
+        assertEquals("aller · passé composé", cards.last().subPrompt)
+        assertEquals("Hier, elle ___ au parc.", cards.last().prompt)
+        assertEquals("est allée", cards.last().correctAnswer)
+    }
+
+    @Test
+    fun `all scheduled verb cards retain their subject and tense with only one valid choice`() {
+        for (verb in FrenchVerbs.all) {
+            for (tense in ConjugationTense.entries) {
+                for (person in ConjugationPerson.entries) {
+                    val card = mix(listOf(review(verb.id, tense, person))).first { it.subject == DailyMixSubject.VERBS }
+                    val cue = verb.cue(tense, person)
+                    assertEquals("${verb.infinitive} · ${tense.displayName}", card.subPrompt)
+                    assertTrue(", ${cue.blank} " in card.prompt, card.prompt)
+                    assertEquals(4, card.options.distinct().size, card.id)
+                    assertEquals(listOf(cue.answer), card.options.filter { it in cue.acceptedForms }, card.id)
+                    assertEquals(card.explanation, card.prompt.replace("___", card.correctAnswer))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `je elides before vowels in both prompt and feedback`() {
+        for ((id, answer) in mapOf("avoir" to "ai", "aimer" to "aime", "ecouter" to "écoute", "ecrire" to "écris")) {
+            val card = mix(listOf(review(id))).first { it.subject == DailyMixSubject.VERBS }
+            assertTrue(", j'___" in card.prompt)
+            assertTrue(", j'$answer " in card.explanation)
+        }
+    }
+
+    @Test
+    fun `real words that differ by a circumflex get distinct sentence clues`() {
+        val cards = mix(words = listOf("tâche", "tache")).filter { it.subject == DailyMixSubject.SPELLING }
+        assertTrue(cards.first().prompt.contains("ranger"))
+        assertTrue(cards.last().prompt.contains("chocolat"))
+        cards.forEach {
+            assertTrue(it.subPrompt.contains("orthographe"))
+            assertEquals(it.explanation, it.prompt.replace("___", it.correctAnswer))
+        }
+    }
+
+    @Test
+    fun `regional French does not pull English spelling fallbacks`() {
+        for (locale in listOf("fr", "fr_CA", "FR", "fr-FR")) {
+            val cards = mix(locale = locale).filter { it.subject == DailyMixSubject.SPELLING }
+            assertEquals(2, cards.size)
+            assertTrue(cards.all { it.correctAnswer in setOf("fenêtre", "château", "papillon", "aujourd’hui") })
+            assertTrue(cards.all { it.subPrompt.contains("orthographe") })
+        }
+    }
+
+    @Test
+    fun `custom words without a sentence are uniquely identified by their letters`() {
+        val cards = mix(words = listOf("soleil", "soleil", "montagne"))
+            .filter { it.subject == DailyMixSubject.SPELLING }
+        assertEquals(listOf("soleil", "montagne"), cards.map { it.correctAnswer })
+        cards.forEach { card ->
+            val letters = card.prompt.filter { it.isLetter() }.toList().sorted()
+            assertEquals(listOf(card.correctAnswer), card.options.filter { it.toList().sorted() == letters })
+        }
     }
 }

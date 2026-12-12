@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_source_math">Math</string>
+    <plurals name="plan_task_daily_mix">
+        <item quantity="one">%d Daily Mix session</item>
+        <item quantity="other">%d Daily Mix sessions</item>
+    </plurals>
+    <plurals name="plan_task_grammar">
+        <item quantity="one">%d Grammar Workshop session</item>
+        <item quantity="other">%d Grammar Workshop sessions</item>
+    </plurals>
+    <plurals name="plan_task_atelier">
+        <item quantity="one">%d Verb Workshop session</item>
+        <item quantity="other">%d Verb Workshop sessions</item>
+    </plurals>
+    <plurals name="plan_task_fractions_lab">
+        <item quantity="one">%d Fractions Lab session</item>
+        <item quantity="other">%d Fractions Lab sessions</item>
+    </plurals>
+    <plurals name="plan_task_clock_lab">
+        <item quantity="one">%d Clock Lab session</item>
+        <item quantity="other">%d Clock Lab sessions</item>
+    </plurals>
+    <plurals name="plan_task_money_lab">
+        <item quantity="one">%d Canadian Money session</item>
+        <item quantity="other">%d Canadian Money sessions</item>
+    </plurals>
+    <plurals name="plan_task_word_problems_lab">
+        <item quantity="one">%d Word Problems Lab session</item>
+        <item quantity="other">%d Word Problems Lab sessions</item>
+    </plurals>
+    <plurals name="plan_task_geometry_lab">
+        <item quantity="one">%d Geometry &amp; Measurement session</item>
+        <item quantity="other">%d Geometry &amp; Measurement sessions</item>
+    </plurals>
+</resources>

@@ -74,7 +74,7 @@ class MathLabsViewModelsTest {
                 source = PointSource.MATH,
                 reason = any(),
             )
-            recordSessionUseCase(profileId = "default", mode = LearningMode.SPEED_MATH)
+            recordSessionUseCase(profileId = "default", mode = LearningMode.FRACTIONS_LAB)
         }
     }
 
@@ -109,7 +109,7 @@ class MathLabsViewModelsTest {
                 source = PointSource.MATH,
                 reason = any(),
             )
-            recordSessionUseCase(profileId = "default", mode = LearningMode.SPEED_MATH)
+            recordSessionUseCase(profileId = "default", mode = LearningMode.CLOCK_LAB)
         }
     }
 
@@ -143,7 +143,7 @@ class MathLabsViewModelsTest {
                 source = PointSource.MATH,
                 reason = any(),
             )
-            recordSessionUseCase(profileId = "default", mode = LearningMode.SPEED_MATH)
+            recordSessionUseCase(profileId = "default", mode = LearningMode.MONEY_LAB)
         }
     }
 }

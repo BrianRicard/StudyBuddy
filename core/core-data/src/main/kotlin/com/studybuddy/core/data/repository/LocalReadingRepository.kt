@@ -11,10 +11,14 @@ import com.studybuddy.core.domain.model.ReadingQuestion
 import com.studybuddy.core.domain.model.ReadingQuestionType
 import com.studybuddy.core.domain.model.ReadingResult
 import com.studybuddy.core.domain.model.ReadingTheme
+import com.studybuddy.core.domain.repository.ActiveProfileProvider
 import com.studybuddy.core.domain.repository.ReadingRepository
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
@@ -27,25 +31,27 @@ private const val TIER_UNLOCK_ACCURACY = 0.7f
 class LocalReadingRepository @Inject constructor(
     private val readingDao: ReadingDao,
     private val contentLoader: ReadingContentLoader,
+    private val activeProfile: ActiveProfileProvider,
 ) : ReadingRepository {
 
     private val json = Json { ignoreUnknownKeys = true }
     private val dictionaryCache = mutableMapOf<String, List<ReadingDictionaryEntry>>()
 
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     override fun getPassagesByLanguage(language: String): Flow<List<ReadingPassage>> =
-        readingDao.getPassagesByLanguage(language.uppercase()).map { entities ->
-            entities.map { entity ->
-                val questions = readingDao.getQuestionsForPassage(entity.id)
-                val bestResult = readingDao.getBestResultForPassage(entity.id)
-                entity.toDomain(questions, bestResult)
+        activeProfile.observeActiveProfileId().distinctUntilChanged().flatMapLatest { profileId ->
+            readingDao.getPassagesByLanguage(language.uppercase(), profileId).map { rows ->
+                rows.map { row ->
+                    row.passage.toDomain(row.questions.sortedBy { it.questionIndex }, row.bestScore, row.bestTotal)
+                }
             }
         }
 
     override suspend fun getPassageById(id: String): ReadingPassage? {
         val entity = readingDao.getPassageById(id) ?: return null
         val questions = readingDao.getQuestionsForPassage(id)
-        val bestResult = readingDao.getBestResultForPassage(id)
-        return entity.toDomain(questions, bestResult)
+        val bestResult = readingDao.getBestResultForPassage(id, activeProfile.currentProfileId())
+        return entity.toDomain(questions, bestResult?.score, bestResult?.totalQuestions)
     }
 
     override suspend fun saveResult(result: ReadingResult) {
@@ -53,10 +59,10 @@ class LocalReadingRepository @Inject constructor(
     }
 
     override suspend fun getBestResult(passageId: String): ReadingResult? =
-        readingDao.getBestResultForPassage(passageId)?.toDomain()
+        readingDao.getBestResultForPassage(passageId, activeProfile.currentProfileId())?.toDomain()
 
-    override fun getAllResults(): Flow<List<ReadingResult>> =
-        readingDao.getAllResults().map { entities -> entities.map { it.toDomain() } }
+    override fun getAllResults(profileId: String): Flow<List<ReadingResult>> =
+        readingDao.getAllResults(profileId).map { entities -> entities.map { it.toDomain() } }
 
     override suspend fun isNextTierUnlocked(
         currentTier: Int,
@@ -65,8 +71,10 @@ class LocalReadingRepository @Inject constructor(
 
     override suspend fun loadContentIfNeeded(language: String) {
         val content = contentLoader.loadPassages(language)
-        val existingCount = readingDao.getPassageCount(language.uppercase())
-        if (existingCount >= content.passages.size) return
+        // The number of passages can stay the same when we fix a prompt or answer key.
+        val cached = readingDao.getPassagesByLanguage(language.uppercase(), activeProfile.currentProfileId())
+            .first()
+            .associateBy { it.passage.id }
 
         val passageEntities = content.passages.map { passage ->
             ReadingPassageEntity(
@@ -96,7 +104,16 @@ class LocalReadingRepository @Inject constructor(
                 )
             }
         }
-        readingDao.insertPassagesWithQuestions(passageEntities, questionEntities)
+        val questionsByPassage = questionEntities.groupBy { it.passageId }
+        val changed = passageEntities.filter { passage ->
+            val row = cached[passage.id]
+            row == null || row.passage != passage ||
+                row.questions.sortedBy { it.questionIndex } != questionsByPassage[passage.id].orEmpty()
+        }
+        if (changed.isNotEmpty()) {
+            // Replacing only changed bundled passages refreshes their questions, preserving scans and results.
+            readingDao.insertPassagesWithQuestions(changed, changed.flatMap { questionsByPassage[it.id].orEmpty() })
+        }
     }
 
     override fun getDictionaryEntries(language: String): List<ReadingDictionaryEntry> =
@@ -141,7 +158,8 @@ class LocalReadingRepository @Inject constructor(
 
     private fun ReadingPassageEntity.toDomain(
         questions: List<ReadingQuestionEntity>,
-        bestResult: ReadingResultEntity?,
+        bestScore: Int?,
+        bestTotal: Int?,
     ): ReadingPassage = ReadingPassage(
         id = id,
         language = language,
@@ -153,8 +171,8 @@ class LocalReadingRepository @Inject constructor(
         source = source,
         sourceAttribution = sourceAttribution,
         questions = questions.map { it.toDomain() },
-        bestScore = bestResult?.score,
-        bestTotal = bestResult?.totalQuestions,
+        bestScore = bestScore,
+        bestTotal = bestTotal,
     )
 
     private fun ReadingQuestionEntity.toDomain(): ReadingQuestion = ReadingQuestion(
@@ -176,6 +194,7 @@ class LocalReadingRepository @Inject constructor(
     )
 
     private fun ReadingResultEntity.toDomain(): ReadingResult = ReadingResult(
+        profileId = checkNotNull(profileId),
         id = id,
         passageId = passageId,
         score = score,
@@ -188,6 +207,7 @@ class LocalReadingRepository @Inject constructor(
     )
 
     private fun ReadingResult.toEntity(): ReadingResultEntity = ReadingResultEntity(
+        profileId = profileId,
         passageId = passageId,
         score = score,
         totalQuestions = totalQuestions,

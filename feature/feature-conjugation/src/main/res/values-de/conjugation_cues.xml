@@ -1,0 +1,9 @@
+<resources>
+    <string name="verb_instruction">Schreibe nur das fehlende Verb.</string>
+    <string name="verb_answer">Verbform</string>
+    <string name="verb_hear_question">Aufgabe anhören</string>
+    <string name="verb_hear_answer">Antwort anhören</string>
+    <string name="verb_wrong_person">Prüfe das Pronomen und versuche es erneut.</string>
+    <string name="verb_agree_elle">Mit „elle“ und dem Hilfsverb être bekommt das Partizip ein „e“.</string>
+    <string name="verb_agree_elles">Mit „elles“ und dem Hilfsverb être bekommt das Partizip ein „es“.</string>
+</resources>

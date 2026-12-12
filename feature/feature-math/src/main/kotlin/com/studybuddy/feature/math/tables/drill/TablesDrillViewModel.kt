@@ -324,7 +324,7 @@ class TablesDrillViewModel @Inject constructor(
         _state.update {
             it.copy(
                 wrongAttempts = attempts,
-                mistakes = (it.mistakes + fact.prompt).distinct(),
+                mistakes = (it.mistakes + it.currentPrompt).distinct(),
                 feedback = feedback,
                 // Clear the wrong number so the child starts the next try fresh.
                 input = "",

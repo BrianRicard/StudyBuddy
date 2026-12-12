@@ -5,6 +5,8 @@ import com.studybuddy.core.domain.model.HomeworkProgress
 import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.PracticeSession
 import com.studybuddy.core.domain.model.PlanTask
+import com.studybuddy.core.domain.model.PointEvent
+import com.studybuddy.core.domain.model.PointSource
 import com.studybuddy.core.domain.repository.ParentPlanRepository
 import com.studybuddy.core.domain.repository.PointsRepository
 import io.mockk.every
@@ -53,6 +55,31 @@ class GetTodayPlanUseCaseTest {
         assertEquals(DailyHomework(today, HomeworkProgress(2, 1), HomeworkProgress(1, 1)), days[0].homework)
         assertFalse(days[0].isComplete)
         assertEquals(DailyHomework(tomorrow, HomeworkProgress(0, 1), HomeworkProgress(0, 1)), days[1].homework)
+    }
+
+    @Test
+    fun `workshops labs and mixes count only for their own assignments`() = runTest {
+        val plan = mockk<ParentPlanRepository>()
+        val points = mockk<PointsRepository>()
+        val practiced = listOf(
+            LearningMode.GRAMMAR, LearningMode.ATELIER, LearningMode.DAILY_MIX,
+            LearningMode.CLOCK_LAB, LearningMode.FRACTIONS_LAB, LearningMode.MONEY_LAB,
+            LearningMode.WORD_PROBLEMS_LAB, LearningMode.GEOMETRY_LAB,
+        )
+        val assigned = listOf(LearningMode.SPEED_MATH, LearningMode.VERB_QUEST) + practiced
+        val tasks = assigned.map { PlanTask(it.name, "child", 6, it, 1, start) }
+        every { plan.getPlanForDay("child", 6) } returns flowOf(tasks)
+        every { plan.getSessionCounts("child", any(), any()) } returns flowOf(practiced.associateWith { 1 })
+        val mix = PointEvent("mix", "child", PointSource.DAILY_MIX, 30, "Daily Mix Quest: 0/8", start)
+        every { points.getPointsForProfile("child") } returns flowOf(listOf(mix))
+
+        val clock = object : Clock { override fun now() = start }
+        val actual = GetTodayPlanUseCase(plan, points, clock)("child").first()
+
+        assertEquals(listOf(0, 0) + practiced.map { 1 }, actual.tasks.map { it.completedCount })
+        assertEquals(HomeworkProgress(0, 1), actual.homework?.tables)
+        assertFalse(actual.bonusAlreadyAwarded)
+        assertFalse(actual.isComplete)
     }
 
     @Test

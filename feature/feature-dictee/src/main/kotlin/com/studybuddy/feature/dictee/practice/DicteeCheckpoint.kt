@@ -20,12 +20,14 @@ internal data class DicteeCheckpoint(
     val streak: Int,
     val tiles: List<LetterTile>,
     val slots: List<Char?>,
+    val revisitingSkipped: Boolean = false,
+    val version: Int = 1,
 ) {
     @Serializable
     data class Word(val id: String, val spelling: String)
 
     @Serializable
-    data class Answer(val text: String, val mode: InputMode)
+    data class Answer(val text: String, val mode: InputMode, val accentStrict: Boolean = true)
 
     fun restore(
         state: DicteePracticeState,
@@ -37,19 +39,29 @@ internal data class DicteeCheckpoint(
         val ordered = words.map { stored -> byId.getValue(stored.id).also { require(it.word == stored.spelling) } }
         val scores = answers.mapIndexed { i, answer ->
             val word = ordered[i]
-            DicteeScorer.scoreWord(word.word, answer.text, language(word), answer.mode)
+            DicteeScorer.scoreWord(word.word, answer.text, language(word), answer.mode, answer.accentStrict)
         }
         val feedback = scores.getOrNull(index)
+        // V1 saved skips as mistakes. They were never graded and are now deferred.
+        val misses = if (version == 1) {
+            val attempts = mistakes.filterNot { scores.getOrNull(it)?.childAnswer == "" }
+            val incorrect = scores.indices.filter { !scores[it].isCorrect && scores[it].childAnswer.isNotBlank() }
+            (attempts + incorrect).distinct()
+        } else {
+            mistakes
+        }
         return state.copy(
             words = ordered,
             currentIndex = index,
             userInput = input,
             inputMode = mode,
+            recognizedText = input.takeIf { mode == InputMode.HANDWRITING },
+            revisitingSkipped = revisitingSkipped,
             sessionResults = scores,
             feedback = feedback,
             sessionState = if (feedback == null) DicteeSessionState.IDLE else DicteeSessionState.SCORED,
             retriedCurrentWord = retried,
-            mistakes = mistakes,
+            mistakes = misses,
             hasListenedAtLeastOnce = listened,
             streak = streak,
             letterTiles = tiles,
@@ -63,7 +75,8 @@ internal fun DicteePracticeState.snapshot(): String = Json.encodeToString(
     DicteeCheckpoint(
         words.map { DicteeCheckpoint.Word(it.id, it.word) },
         currentIndex, userInput, inputMode,
-        sessionResults.map { DicteeCheckpoint.Answer(it.childAnswer, it.inputMode) },
-        mistakes, retriedCurrentWord, hasListenedAtLeastOnce, streak, letterTiles, answerSlots,
+        sessionResults.map { DicteeCheckpoint.Answer(it.childAnswer, it.inputMode, it.accentStrict) },
+        mistakes, retriedCurrentWord, hasListenedAtLeastOnce, streak, letterTiles, answerSlots, revisitingSkipped,
+        version = 2,
     ),
 )

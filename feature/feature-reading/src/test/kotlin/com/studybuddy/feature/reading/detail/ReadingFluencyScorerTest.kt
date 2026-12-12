@@ -59,4 +59,19 @@ class ReadingFluencyScorerTest {
         assertEquals(5, report.bonusStars)
         assertTrue(report.practiceWords.isNotEmpty())
     }
+
+    @Test
+    fun `silent punctuation keeps word positions and written interjections count`() {
+        val report = ReadingFluencyScorer.scoreSentences(
+            sentences = listOf("Le renard dit : « Oh ! »"),
+            transcribedText = "euh le renard dit oh",
+            durationSeconds = 4f,
+        )
+
+        assertEquals(100, report.accuracyPct)
+        assertEquals(60, report.wordsPerMinute)
+        assertEquals(FluencyWordStatus.UNREAD, report.statusAt(0, 3))
+        assertEquals(FluencyWordStatus.CORRECT, report.statusAt(0, 5))
+        assertTrue(report.practiceWords.isEmpty())
+    }
 }

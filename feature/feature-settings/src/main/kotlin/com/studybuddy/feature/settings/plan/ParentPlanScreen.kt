@@ -692,6 +692,22 @@ private fun LearningMode.visuals(): ModeVisuals = when (this) {
         ModeVisuals(CoreUiR.string.mode_conjugation, CoreUiR.drawable.ic_subject_verbs, SubjectVerbs)
     LearningMode.POEMS -> ModeVisuals(CoreUiR.string.mode_poems, CoreUiR.drawable.ic_subject_poems, SubjectPoems)
     LearningMode.READING -> ModeVisuals(CoreUiR.string.nav_reading, CoreUiR.drawable.ic_subject_reading, SubjectReading)
+    LearningMode.DAILY_MIX ->
+        ModeVisuals(CoreUiR.string.daily_mix_title, CoreUiR.drawable.ic_milestone_star, PointsGold)
+    LearningMode.GRAMMAR ->
+        ModeVisuals(CoreUiR.string.grammar_workshop_title, CoreUiR.drawable.ic_subject_verbs, SubjectVerbs)
+    LearningMode.ATELIER ->
+        ModeVisuals(CoreUiR.string.atelier_title, CoreUiR.drawable.ic_subject_verbs, SubjectVerbs)
+    LearningMode.FRACTIONS_LAB ->
+        ModeVisuals(CoreUiR.string.math_lab_fractions_title, CoreUiR.drawable.ic_subject_math, SubjectMath)
+    LearningMode.CLOCK_LAB ->
+        ModeVisuals(CoreUiR.string.math_lab_clock_title, CoreUiR.drawable.ic_subject_math, SubjectMath)
+    LearningMode.MONEY_LAB ->
+        ModeVisuals(CoreUiR.string.math_lab_money_title, CoreUiR.drawable.ic_subject_math, SubjectMath)
+    LearningMode.WORD_PROBLEMS_LAB ->
+        ModeVisuals(CoreUiR.string.math_lab_word_problems_title, CoreUiR.drawable.ic_subject_math, SubjectMath)
+    LearningMode.GEOMETRY_LAB ->
+        ModeVisuals(CoreUiR.string.math_lab_geometry_title, CoreUiR.drawable.ic_subject_math, SubjectMath)
     LearningMode.MATH_CHALLENGE ->
         ModeVisuals(CoreUiR.string.mode_math_challenge, CoreUiR.drawable.ic_subject_arcade, SubjectArcade)
 }

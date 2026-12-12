@@ -152,7 +152,7 @@ class ClockLabViewModel @Inject constructor(
                 source = PointSource.MATH,
                 reason = "Analog Clock Lab: ${current.correctCount}/${current.totalRounds}",
             )
-            recordSession(profileId = profileId, mode = LearningMode.SPEED_MATH)
+            recordSession(profileId = profileId, mode = LearningMode.CLOCK_LAB)
         }
     }
 

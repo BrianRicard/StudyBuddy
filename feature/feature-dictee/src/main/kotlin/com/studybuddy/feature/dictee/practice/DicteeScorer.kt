@@ -1,9 +1,11 @@
 package com.studybuddy.feature.dictee.practice
 
 import androidx.annotation.StringRes
+import com.studybuddy.core.common.extensions.matchesWord
+import com.studybuddy.core.common.extensions.normalizedSpelling
+import com.studybuddy.core.common.extensions.stripAccents
 import com.studybuddy.core.domain.model.InputMode
 import com.studybuddy.core.ui.R as CoreUiR
-import java.text.Normalizer
 
 /**
  * Status of a single letter in the dictée scoring alignment.
@@ -31,6 +33,7 @@ data class DicteeWordScore(
     val isCorrect: Boolean,
     @StringRes val encouragementResId: Int,
     val inputMode: InputMode,
+    val accentStrict: Boolean = true,
 )
 
 /**
@@ -46,12 +49,23 @@ object DicteeScorer {
         childAnswer: String,
         language: String,
         inputMode: InputMode = InputMode.KEYBOARD,
+        accentStrict: Boolean = true,
     ): DicteeWordScore {
-        val normalizedRef = referenceWord.lowercase().trim()
-        val normalizedAnswer = childAnswer.lowercase().trim()
-
-        val scoredLetters = alignCharacters(normalizedRef, normalizedAnswer)
-        val similarity = normalizedLevenshtein(normalizedRef, normalizedAnswer)
+        val normalizedRef = referenceWord.normalizedSpelling()
+        val normalizedAnswer = childAnswer.normalizedSpelling()
+        val correct = normalizedAnswer.matchesWord(normalizedRef, strict = accentStrict)
+        val scoredLetters = alignCharacters(normalizedRef, normalizedAnswer).map { letter ->
+            if (!accentStrict && letter.status == LetterStatus.ACCENT_WRONG) {
+                letter.copy(status = LetterStatus.CORRECT)
+            } else {
+                letter
+            }
+        }
+        val similarity = when {
+            correct -> 1f
+            accentStrict -> normalizedLevenshtein(normalizedRef, normalizedAnswer)
+            else -> normalizedLevenshtein(normalizedRef.stripAccents(), normalizedAnswer.stripAccents())
+        }
         val starRating = calculateStars(similarity)
         val encouragement = encouragementForStars(starRating)
 
@@ -61,9 +75,10 @@ object DicteeScorer {
             scoredLetters = scoredLetters,
             similarity = similarity,
             starRating = starRating,
-            isCorrect = similarity >= 0.95f,
+            isCorrect = correct,
             encouragementResId = encouragement,
             inputMode = inputMode,
+            accentStrict = accentStrict,
         )
     }
 
@@ -107,8 +122,8 @@ object DicteeScorer {
                     val ansChar = answer[j - 1]
                     val status = when {
                         refChar == ansChar -> LetterStatus.CORRECT
-                        stripAccents(refChar.toString()) ==
-                            stripAccents(ansChar.toString()) -> LetterStatus.ACCENT_WRONG
+                        refChar.toString().stripAccents() == ansChar.toString().stripAccents() ->
+                            LetterStatus.ACCENT_WRONG
                         else -> LetterStatus.WRONG
                     }
                     result.add(
@@ -178,7 +193,7 @@ object DicteeScorer {
 
     internal fun calculateStars(similarity: Float): Int {
         return when {
-            similarity >= 0.95f -> 5
+            similarity == 1f -> 5
             similarity >= 0.80f -> 4
             similarity >= 0.60f -> 3
             similarity >= 0.35f -> 2
@@ -195,10 +210,5 @@ object DicteeScorer {
             2 -> CoreUiR.string.dictee_score_2_stars
             else -> CoreUiR.string.dictee_score_1_star
         }
-    }
-
-    private fun stripAccents(text: String): String {
-        val normalized = Normalizer.normalize(text, Normalizer.Form.NFD)
-        return normalized.replace(Regex("[\\p{InCombiningDiacriticalMarks}]"), "")
     }
 }

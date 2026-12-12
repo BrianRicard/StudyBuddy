@@ -4,12 +4,15 @@ import app.cash.turbine.test
 import com.studybuddy.core.domain.model.ReadingPassage
 import com.studybuddy.core.domain.model.ReadingTheme
 import com.studybuddy.core.domain.repository.ReadingRepository
+import com.studybuddy.core.domain.repository.SettingsRepository
+import com.studybuddy.core.domain.repository.StudyActivity
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -27,6 +30,8 @@ import org.junit.jupiter.api.Test
 class ReadingHomeViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
+    private val settings: SettingsRepository = mockk()
+    private val language = MutableStateFlow("en")
     private val readingRepository: ReadingRepository = mockk()
 
     private val testPassages = listOf(
@@ -59,6 +64,10 @@ class ReadingHomeViewModelTest {
     @BeforeEach
     fun setup() {
         Dispatchers.setMain(testDispatcher)
+        every { settings.getStudyLanguage(StudyActivity.READING) } returns language
+        coEvery { settings.setStudyLanguage(StudyActivity.READING, any()) } coAnswers {
+            language.value = secondArg()
+        }
         coEvery { readingRepository.loadContentIfNeeded(any()) } returns Unit
         every { readingRepository.getPassagesByLanguage("EN") } returns flowOf(testPassages)
         coEvery { readingRepository.isNextTierUnlocked(2, "EN") } returns false
@@ -71,7 +80,7 @@ class ReadingHomeViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel() = ReadingHomeViewModel(readingRepository)
+    private fun createViewModel() = ReadingHomeViewModel(readingRepository, settings)
 
     @Test
     fun `init loads content and sets passages`() = runTest {
@@ -127,6 +136,7 @@ class ReadingHomeViewModelTest {
         vm.onIntent(ReadingHomeIntent.SelectLanguage("FR"))
         advanceUntilIdle()
 
+        coVerify { settings.setStudyLanguage(StudyActivity.READING, "fr") }
         assertEquals("FR", vm.state.value.selectedLanguage)
         assertEquals(1, vm.state.value.passages.size)
         assertEquals("Passage FR", vm.state.value.passages[0].title)
@@ -200,5 +210,18 @@ class ReadingHomeViewModelTest {
         vm.onIntent(ReadingHomeIntent.DeleteScannedPassage("scan_1"))
         advanceUntilIdle()
         coVerify(exactly = 1) { readingRepository.deleteCustomPassage("scan_1") }
+    }
+
+    @Test
+    fun `French Canadian settings open French passages without loading English`() = runTest {
+        language.value = "fr-CA"
+        every { readingRepository.getPassagesByLanguage("FR") } returns flowOf(emptyList())
+        coEvery { readingRepository.isNextTierUnlocked(any(), "FR") } returns false
+        val vm = createViewModel()
+        advanceUntilIdle()
+
+        assertEquals("FR", vm.state.value.selectedLanguage)
+        coVerify(exactly = 0) { readingRepository.loadContentIfNeeded("EN") }
+        coVerify { readingRepository.loadContentIfNeeded("FR") }
     }
 }

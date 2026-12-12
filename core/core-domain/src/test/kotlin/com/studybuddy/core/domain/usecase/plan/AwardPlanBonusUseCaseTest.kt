@@ -12,6 +12,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -60,6 +61,22 @@ class AwardPlanBonusUseCaseTest {
     fun `pays nothing while a task is outstanding`() = runTest {
         assertEquals(0, useCase(PROFILE, plan(done = 1, of = 2), bonusPoints = 40))
         assertTrue(written.isEmpty())
+    }
+
+    @Test
+    fun `the Daily Mix and plan bonus pay independently in either order`() = runTest {
+        val complete = plan(done = 1, of = 1)
+        val mix = PointEvent("mix", PROFILE, PointSource.DAILY_MIX, 30, "Daily Mix Quest: 0/8", Clock.System.now())
+
+        for (mixFirst in listOf(true, false)) {
+            written.clear()
+            if (mixFirst) written += mix
+            assertEquals(50, useCase(PROFILE, complete, bonusPoints = 50))
+            if (!mixFirst) written += mix
+            assertEquals(0, useCase(PROFILE, complete, bonusPoints = 50))
+            assertEquals(80, written.sumOf { it.points })
+            assertEquals(1, written.count { it.source == PointSource.PLAN_BONUS })
+        }
     }
 
     @Test

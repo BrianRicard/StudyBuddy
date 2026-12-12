@@ -53,7 +53,9 @@ class BuildBattleRoundsUseCaseTest {
                 assertEquals(BuildBattleRoundsUseCase.OPTION_COUNT, round.options.size)
                 assertEquals(round.options.size, round.options.toSet().size, "options must be unique")
                 assertTrue(round.correctForm in round.options, "correct form must be an option")
-                assertEquals(round.verb.form(round.tense, round.person), round.correctForm)
+                val cue = round.verb.cue(round.tense, round.person)
+                assertEquals(cue.answer, round.correctForm)
+                assertEquals(1, round.options.count { it in cue.acceptedForms })
             }
         }
     }

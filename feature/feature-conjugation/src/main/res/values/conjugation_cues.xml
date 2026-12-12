@@ -1,0 +1,9 @@
+<resources>
+    <string name="verb_instruction">Write only the missing verb.</string>
+    <string name="verb_answer">Verb form</string>
+    <string name="verb_hear_question">Hear the question</string>
+    <string name="verb_hear_answer">Hear the answer</string>
+    <string name="verb_wrong_person">Check the subject and try again.</string>
+    <string name="verb_agree_elle">With elle and the helper verb être, add e to the past participle.</string>
+    <string name="verb_agree_elles">With elles and the helper verb être, add es to the past participle.</string>
+</resources>

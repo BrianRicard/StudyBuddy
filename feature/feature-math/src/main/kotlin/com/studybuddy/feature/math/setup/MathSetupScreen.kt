@@ -50,6 +50,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studybuddy.core.domain.model.MathProblem
 import com.studybuddy.core.domain.model.Operator
+import com.studybuddy.core.domain.usecase.math.GenerateProblemUseCase
 import com.studybuddy.core.ui.R as CoreUiR
 import com.studybuddy.core.ui.components.StudyBuddyButton
 import com.studybuddy.core.ui.components.StudyBuddyCard
@@ -154,15 +155,14 @@ private fun MathSetupContent(
 
             // Number Range
             NumberRangeSection(
-                rangeMin = state.numberRangeMin,
-                rangeMax = state.numberRangeMax,
-                isCustom = state.isCustomRange,
+                state = state,
                 onSelectPreset = { min, max ->
                     onIntent(MathSetupIntent.SelectRangePreset(min, max))
                 },
                 onSelectCustom = { onIntent(MathSetupIntent.SelectCustomRange) },
                 onMinChange = { onIntent(MathSetupIntent.SetRangeMin(it)) },
                 onMaxChange = { onIntent(MathSetupIntent.SetRangeMax(it)) },
+                onEdit = { onIntent(MathSetupIntent.EditRange(it)) },
             )
 
             // Time Limit
@@ -178,12 +178,13 @@ private fun MathSetupContent(
             )
 
             // Preview
-            PreviewSection(state = state)
+            if (state.invalidRange == null) PreviewSection(state = state)
 
             // Start button
             StudyBuddyButton(
                 text = stringResource(CoreUiR.string.math_start_game),
                 onClick = onStartGame,
+                enabled = state.invalidRange == null,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 24.dp),
@@ -250,14 +251,16 @@ private fun OperatorSection(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun NumberRangeSection(
-    rangeMin: Int,
-    rangeMax: Int,
-    isCustom: Boolean,
+    state: MathSetupState,
     onSelectPreset: (Int, Int) -> Unit,
     onSelectCustom: () -> Unit,
     onMinChange: (Int) -> Unit,
     onMaxChange: (Int) -> Unit,
+    onEdit: (NumberRangeInput) -> Unit,
 ) {
+    val rangeMin = state.numberRangeMin
+    val rangeMax = state.numberRangeMax
+    val isCustom = state.isCustomRange
     SectionCard(title = stringResource(CoreUiR.string.math_number_range)) {
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -287,26 +290,26 @@ private fun NumberRangeSection(
         }
 
         AnimatedVisibility(visible = isCustom) {
+            val input = state.invalidRange ?: NumberRangeInput(rangeMin.toString(), rangeMax.toString())
+            val invalid = state.invalidRange != null
             Column(modifier = Modifier.padding(top = 12.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     OutlinedTextField(
-                        value = rangeMin.toString(),
-                        onValueChange = { value ->
-                            value.toIntOrNull()?.let { onMinChange(it) }
-                        },
+                        value = input.min,
+                        onValueChange = { value -> onEdit(input.copy(min = value)) },
+                        isError = invalid,
                         label = { Text(stringResource(CoreUiR.string.math_range_min)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                     )
                     OutlinedTextField(
-                        value = rangeMax.toString(),
-                        onValueChange = { value ->
-                            value.toIntOrNull()?.let { onMaxChange(it) }
-                        },
+                        value = input.max,
+                        onValueChange = { value -> onEdit(input.copy(max = value)) },
+                        isError = invalid,
                         label = { Text(stringResource(CoreUiR.string.math_range_max)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
@@ -325,9 +328,9 @@ private fun NumberRangeSection(
                     modifier = Modifier.padding(top = 8.dp),
                 )
                 Text(
-                    text = stringResource(CoreUiR.string.math_custom_range_tip),
+                    text = stringResource(CoreUiR.string.math_custom_range_tip, GenerateProblemUseCase.MAX_OPERAND),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (invalid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -392,6 +395,7 @@ private fun PreviewSection(state: MathSetupState) {
         state.selectedOperators,
         state.numberRangeMin,
         state.numberRangeMax,
+        state.difficulty,
     ) {
         generateSampleProblems(state)
     }
@@ -426,45 +430,13 @@ private fun SectionCard(
     }
 }
 
-private fun generateSampleProblems(
+internal fun generateSampleProblems(
     state: MathSetupState,
     count: Int = 3,
 ): List<MathProblem> {
-    val operators = state.selectedOperators.toList().ifEmpty { listOf(Operator.PLUS) }
+    val generate = GenerateProblemUseCase()
     val range = state.numberRangeMin..state.numberRangeMax
-
-    return (1..count).map {
-        val op = operators.random()
-        when (op) {
-            Operator.PLUS -> {
-                val a = range.random()
-                val b = range.random()
-                MathProblem(a, b, op, a + b)
-            }
-            Operator.MINUS -> {
-                val a = range.random()
-                val b = (range.first..a).random()
-                MathProblem(a, b, op, a - b)
-            }
-            Operator.MULTIPLY -> {
-                val a = range.random()
-                val b = (range.first..range.last.coerceAtMost(12)).random()
-                MathProblem(a, b, op, a * b)
-            }
-            Operator.DIVIDE -> {
-                val b = (1..range.last.coerceAtMost(12)).random()
-                val quotient = range.random()
-                MathProblem(b * quotient, b, op, quotient)
-            }
-            Operator.POWER -> {
-                val base = (2..5).random()
-                val exp = (1..3).random()
-                var result = 1
-                repeat(exp) { result *= base }
-                MathProblem(base, exp, op, result)
-            }
-        }
-    }
+    return List(count) { generate(state.selectedOperators, range, state.difficulty, currentStreak = 0) }
 }
 
 @Preview(showBackground = true)

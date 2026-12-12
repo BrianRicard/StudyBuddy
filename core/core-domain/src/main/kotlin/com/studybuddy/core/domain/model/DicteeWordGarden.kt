@@ -57,8 +57,27 @@ object DicteeWordGardenScheduler {
     const val MAX_SESSION_WORDS = 12
     private const val SEED_ACCURACY_THRESHOLD = 0.60f
 
+    // One success sprouts, two grow, then a consistently correct word can bloom.
+    const val MASTERY_MIN_ATTEMPTS = 3
+    const val MASTERY_PERCENT = 80
+
+    fun qualifiesForMastery(attempts: Int, correct: Int) =
+        attempts >= MASTERY_MIN_ATTEMPTS && correct in 0..attempts &&
+            correct.toLong() * 100 >= attempts.toLong() * MASTERY_PERCENT
+
+    fun recordAttempt(word: DicteeWord, correct: Boolean, now: Instant): DicteeWord {
+        val attempts = word.attempts + 1
+        val successes = word.correctCount + if (correct) 1 else 0
+        return word.copy(
+            attempts = attempts,
+            correctCount = successes,
+            mastered = correct && qualifiesForMastery(attempts, successes),
+            lastAttemptAt = now,
+        )
+    }
+
     fun classifyStage(word: DicteeWord): WordGardenStage {
-        if (word.mastered) return WordGardenStage.BLOOMING
+        if (word.mastered && qualifiesForMastery(word.attempts, word.correctCount)) return WordGardenStage.BLOOMING
         val accuracy = if (word.attempts > 0) word.correctCount.toFloat() / word.attempts else 0f
         return when {
             word.correctCount == 0 || accuracy < SEED_ACCURACY_THRESHOLD -> WordGardenStage.SEED

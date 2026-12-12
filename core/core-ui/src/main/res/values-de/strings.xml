@@ -218,7 +218,7 @@
     <string name="math_custom">Eigene</string>
     <string name="math_range_min">Min</string>
     <string name="math_range_max">Max</string>
-    <string name="math_custom_range_tip">Benutze die Textfelder für Zahlen über 200</string>
+    <string name="math_custom_range_tip">Wähle zwei Zahlen von 0 bis %1$d. Gib die kleinere zuerst ein.</string>
     <string name="math_time_limit">Zeitlimit</string>
     <string name="math_preview">Vorschau</string>
     <string name="math_progress">%d von %d</string>
@@ -777,8 +777,8 @@
         <item quantity="other">%d Rechenrunden</item>
     </plurals>
     <plurals name="plan_task_verb_quest">
-        <item quantity="one">%d Verben-Runde</item>
-        <item quantity="other">%d Verben-Runden</item>
+        <item quantity="one">%d Boss-Sieg in der Verben-Quest</item>
+        <item quantity="other">%d Boss-Siege in der Verben-Quest</item>
     </plurals>
     <plurals name="plan_task_poems">
         <item quantity="one">%d Gedicht</item>

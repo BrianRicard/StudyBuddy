@@ -7,3 +7,13 @@ export function withCompletedHomework(page) {
         localStorage.setItem(key, JSON.stringify(room))
     })
 }
+
+// A tap or result screen can precede the storage write. Queue the read behind
+// any pending saves, including the last answer in a round.
+export function readSavedRoom(page) {
+    return page.evaluate(() => {
+        const key = 'studybuddy-studio-v1'
+        const read = () => JSON.parse(localStorage.getItem(key))
+        return navigator.locks ? navigator.locks.request(key, read) : read()
+    })
+}

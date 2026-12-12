@@ -73,15 +73,16 @@ class BuildBattleRoundsUseCase @Inject constructor() {
     ): BattleRound {
         val verb = stage.verb
         val tense = stage.tense
-        val correct = verb.form(tense, person)
+        val cue = verb.cue(tense, person)
+        val correct = cue.answer
         val distractors = mutableListOf<String>()
 
         if (includeCrossTenseDistractor) {
             val crossTenseCandidate = ConjugationTense.entries
                 .filter { it != tense }
-                .map { verb.form(it, person) }
+                .map { verb.cue(it, person).answer }
                 .distinct()
-                .filter { it != correct }
+                .filterNot { it in cue.acceptedForms }
                 .shuffled(random)
                 .firstOrNull()
             if (crossTenseCandidate != null) {
@@ -89,9 +90,9 @@ class BuildBattleRoundsUseCase @Inject constructor() {
             }
         }
 
-        val sameTensePool = verb.tenses.getValue(tense).values
+        val sameTensePool = ConjugationPerson.entries.map { verb.cue(tense, it).answer }
             .distinct()
-            .filter { it != correct && it !in distractors }
+            .filter { it !in cue.acceptedForms && it !in distractors }
             .shuffled(random)
 
         for (candidate in sameTensePool) {
@@ -104,7 +105,7 @@ class BuildBattleRoundsUseCase @Inject constructor() {
             val extraPool = verb.tenses.values
                 .flatMap { it.values }
                 .distinct()
-                .filter { it != correct && it !in distractors }
+                .filter { it !in cue.acceptedForms && it !in distractors }
                 .shuffled(random)
             for (candidate in extraPool) {
                 if (distractors.size >= OPTION_COUNT - 1) break

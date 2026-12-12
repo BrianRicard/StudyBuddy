@@ -5,6 +5,7 @@ import app.cash.turbine.test
 import com.studybuddy.core.domain.model.PointSource
 import com.studybuddy.core.domain.model.ReadingPassage
 import com.studybuddy.core.domain.model.ReadingTheme
+import com.studybuddy.core.domain.repository.ActiveProfileProvider
 import com.studybuddy.core.domain.repository.ReadingRepository
 import com.studybuddy.core.domain.usecase.points.AwardPointsUseCase
 import com.studybuddy.shared.points.RewardCalculator
@@ -13,6 +14,7 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -80,6 +82,9 @@ class ReadingResultsViewModelTest {
         rewardCalculator = rewardCalculator,
         awardPointsUseCase = awardPointsUseCase,
         recordSession = mockk(relaxed = true),
+        activeProfile = object : ActiveProfileProvider {
+            override fun observeActiveProfileId() = flowOf("child-b")
+        },
     )
 
     @Test
@@ -94,8 +99,8 @@ class ReadingResultsViewModelTest {
         assertEquals("Test Passage", state.passageTitle)
         assertTrue(state.pointsEarned > 0)
 
-        coVerify { readingRepository.saveResult(any()) }
-        coVerify { awardPointsUseCase(any(), any(), any(), eq(PointSource.READING), any()) }
+        coVerify { readingRepository.saveResult(match { it.profileId == "child-b" }) }
+        coVerify { awardPointsUseCase(eq("child-b"), any(), any(), eq(PointSource.READING), any()) }
     }
 
     @Test

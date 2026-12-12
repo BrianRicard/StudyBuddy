@@ -78,7 +78,8 @@ class PracticeDrafts(
     @Synchronized
     fun save(key: PracticeKey, eligible: Boolean, data: String) {
         refresh()
-        if (key.day != today() || entries[key]?.data == data) return
+        val previous = entries[key]
+        if (key.day != today() || (previous != null && previous.data == data && previous.eligible == eligible)) return
         val entry = Entry(clock.now().toEpochMilliseconds(), eligible, data)
         entries[key] = entry
         prefs?.edit()?.putString(Json.encodeToString(key), Json.encodeToString(entry))?.apply()

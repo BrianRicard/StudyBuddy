@@ -87,6 +87,7 @@ class ReadingResultsViewModel @Inject constructor(
 
     private fun calculateAndSaveResults() {
         viewModelScope.launch {
+            val activeId = activeProfile.currentProfileId()
             val passage = readingRepository.getPassageById(passageId)
             val rewardResult = rewardCalculator.calculate(
                 RewardInput.ReadingReward(
@@ -98,6 +99,7 @@ class ReadingResultsViewModel @Inject constructor(
             )
 
             val result = ReadingResult(
+                profileId = activeId,
                 passageId = passageId,
                 score = score,
                 totalQuestions = totalQuestions,
@@ -109,7 +111,6 @@ class ReadingResultsViewModel @Inject constructor(
             )
             readingRepository.saveResult(result)
 
-            val activeId = activeProfile.currentProfileId()
             awardPointsUseCase(
                 profileId = activeId,
                 basePoints = rewardResult.totalPoints,

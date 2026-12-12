@@ -1,0 +1,9 @@
+<resources>
+    <string name="verb_instruction">Écris seulement le verbe qui manque.</string>
+    <string name="verb_answer">Verbe conjugué</string>
+    <string name="verb_hear_question">Écouter la consigne</string>
+    <string name="verb_hear_answer">Écouter la réponse</string>
+    <string name="verb_wrong_person">Regarde le pronom et essaie encore.</string>
+    <string name="verb_agree_elle">Avec « elle » et le verbe être, ajoute un « e » au participe passé.</string>
+    <string name="verb_agree_elles">Avec « elles » et le verbe être, ajoute « es » au participe passé.</string>
+</resources>

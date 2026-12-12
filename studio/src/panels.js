@@ -414,13 +414,23 @@ const subjects = {
             dictee: 'Dictation',
             wordGarden: 'Word garden',
             conjugation: 'Conjugation',
-            atelier: 'Word workshop',
+            atelier: 'Verb Workshop',
             grammar: 'Grammar',
         },
     ],
     tv: ['Buddy Arcade', 'Three mini-games', {}],
 }
-const names = { dailyMix: 'Daily mix', ...Object.assign({}, ...Object.values(subjects).map((row) => row[2])) }
+const names = {
+    dailyMix: 'Daily mix',
+    fractionsLab: 'Fractions',
+    clockLab: 'Clock lab',
+    moneyLab: 'Canadian money',
+    wordProblemsLab: 'Word problems',
+    geometryLab: 'Geometry',
+    ...Object.assign({}, ...Object.values(subjects).map((row) => row[2])),
+    math: 'Speed Math',
+    conjugation: 'Beat the Verb Quest boss',
+}
 export function launchList(id) {
     return (
         '<div class="launchList">' +

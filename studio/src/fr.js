@@ -1,3 +1,4 @@
+import { quickFrench } from './quickPractice.js'
 import { gardenFrench } from './frGarden.js'
 import { collectionFrench } from './frCollection.js'
 
@@ -15,6 +16,7 @@ export const frenchClues = {
 const phrases = {
     ...collectionFrench,
     ...gardenFrench,
+    ...quickFrench,
     Views: 'Lieux',
     'My room': 'Ma chambre',
     'Avatar studio': 'Mon avatar',
@@ -40,6 +42,7 @@ const phrases = {
     'Auto roam': 'Balade libre',
     'Auto roam pauses when motion is reduced.': 'La balade est en pause quand les animations sont réduites.',
     'Interactive room. Choose an activity.': 'Chambre interactive. Choisis une activité.',
+    'Not enough stars. The balance changed in another tab.': 'Il manque des étoiles. Le solde a changé dans un autre onglet.',
     'New stars for your clubhouse!': 'De nouvelles étoiles pour ton club !',
     '3D avatar. Drag to rotate.': 'Avatar 3D. Fais glisser pour tourner.',
     'Arrange your room.': 'Aménage ta chambre.',
@@ -91,6 +94,13 @@ const phrases = {
     'All done! Play again for fun.': 'Tout est fait ! Rejoue pour le plaisir.',
     'Quick practice': 'Exercice éclair',
     'Daily mix': 'Défis du jour',
+    'Speed Math': 'Calcul mental',
+    'Beat the Verb Quest boss': 'Bats le boss de la Quête des Verbes',
+    Fractions: 'Fractions',
+    'Clock lab': 'Labo Horloge',
+    'Canadian money': 'Monnaie canadienne',
+    'Word problems': 'Problèmes en histoires',
+    Geometry: 'Géométrie et mesure',
     'Numbers & puzzles': 'Nombres et énigmes',
     'Math practice': 'Exercices de maths',
     'Times tables': 'Multiplications',
@@ -104,30 +114,19 @@ const phrases = {
     Dictation: 'Dictée',
     'Word garden': 'Jardin des mots',
     Conjugation: 'Conjugaison',
-    'Word workshop': 'Atelier des mots',
+    'Verb Workshop': 'L’Atelier des Verbes',
     Grammar: 'Grammaire',
     'Three mini-games': 'Trois mini-jeux',
     'Decorate room': 'Décorer',
     'Quick math': 'Calcul rapide',
     'A little addition': 'Une petite addition',
-    'Bunny has 8 berries. Fox brings 5 more. How many berries are there?':
-        'Lapin a 8 baies. Renard en apporte 5 de plus. Combien y en a-t-il en tout ?',
     'Story time': 'Petite histoire',
     'Read a tiny tale': 'Lis un petit conte',
-    'Fox tucked a book under the blue pillow. Bunny found it at bedtime. Where was the book?':
-        'Renard a glissé un livre sous l’oreiller bleu. Lapin l’a trouvé au coucher. Où était le livre ?',
-    'Under the pillow': 'Sous l’oreiller',
-    'On the shelf': 'Sur l’étagère',
-    'In a bag': 'Dans un sac',
     'Word wizard': 'Mot mystère',
     'Find the missing letter': 'Trouve la lettre manquante',
-    'Fill in the missing letter to spell the name of a pet with long ears.  B U _ N Y':
-        'Trouve la lettre manquante. Cet animal a de longues oreilles.  L A P I _',
     'Pattern play': 'Suites logiques',
     'Complete a sequence': 'Complète la suite',
     'What comes next?': 'Quelle est la suite ?',
-    'Moon, Star, Star, Moon, Star, Star, Moon, what comes next?':
-        'Lune, étoile, étoile, lune, étoile, étoile, lune. Quelle est la suite ?',
     Practiced: 'Déjà fait',
     'Almost! Try another one.': 'Presque ! Essaie une autre réponse.',
     'You got it!': 'Bonne réponse !',
@@ -192,6 +191,11 @@ const specialBuddies = {
 const label = (text) => Object.hasOwn(phrases, text) ? phrases[text] : text
 const stars = (n) => n + (Number(n) === 1 ? ' étoile' : ' étoiles')
 const messages = [
+    [/^Bunny has (\d+) berries\. Fox brings (\d+) more\. How many berries are there\?$/, (a, b) =>
+        'Lapin a ' + a + ' baies. Renard en apporte ' + b + ' de plus. Combien y en a-t-il en tout ?'],
+    [/^Starts with “(.)” · (\d+) letters$/, (letter, count) => 'Commence par « ' + letter + ' » · ' + count + ' lettres'],
+    [/^((?:(?:Moon|Star|Sun), )+)what comes next\?$/, (sequence) =>
+        sequence.slice(0, -2).split(', ').map(label).join(', ') + '. Quelle est la suite ?'],
     [/^(\d+) more stars$/, (n) => 'Encore ' + stars(n)],
     [/^\+(\d+) stars for your room!$/, (n) => '+' + stars(n) + ' pour ta chambre !'],
     [/^You earned (\d+) stars!$/, (n) => 'Tu as gagné ' + stars(n) + ' !'],

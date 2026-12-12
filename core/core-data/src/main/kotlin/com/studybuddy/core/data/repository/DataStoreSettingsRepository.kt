@@ -12,6 +12,7 @@ import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.common.constants.PointValues
 import com.studybuddy.core.domain.model.StreakAndChestEngine
 import com.studybuddy.core.domain.repository.SettingsRepository
+import com.studybuddy.core.domain.repository.StudyActivity
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -239,6 +240,16 @@ class DataStoreSettingsRepository internal constructor(
     // endregion
 
     // region Per-profile settings
+
+    override fun getStudyLanguage(activity: StudyActivity): Flow<String> = dataStore.data.map { prefs ->
+        prefs[scopedStringKey(activeId(prefs), "language_${activity.name}")] ?: prefs[Keys.APP_LOCALE] ?: "en"
+    }
+
+    override suspend fun setStudyLanguage(activity: StudyActivity, language: String) {
+        dataStore.edit { prefs ->
+            prefs[scopedStringKey(activeId(prefs), "language_${activity.name}")] = language
+        }
+    }
 
     override fun isDicteeSeeded(profileId: String): Flow<Boolean> = dataStore.data.map { prefs ->
         readScopedBool(prefs, profileId, "dictee_seeded", Keys.DICTEE_SEEDED, false)

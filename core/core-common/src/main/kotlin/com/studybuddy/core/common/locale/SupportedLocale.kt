@@ -13,6 +13,23 @@ enum class SupportedLocale(val code: String, val displayName: String, val javaLo
     ;
 
     companion object {
-        fun fromCode(code: String): SupportedLocale = entries.firstOrNull { it.code == code } ?: ENGLISH
+        private fun parse(code: String): Locale = Locale.forLanguageTag(code.trim().replace('_', '-'))
+
+        fun fromCode(code: String): SupportedLocale {
+            val language = parse(code).language
+            return entries.firstOrNull { it.code == language } ?: ENGLISH
+        }
+
+        /** Preserve the region of supported voices. A list may use e.g. FR, fr_CA or fr-CA. */
+        fun voiceLocale(code: String): Locale {
+            val locale = parse(code)
+            return locale.takeIf { entries.any { entry -> entry.code == locale.language } } ?: Locale.ENGLISH
+        }
+
+        /** Keep any unsupported import labels intact rather than mislabelling a list as English. */
+        fun normalizedTag(code: String): String {
+            val locale = parse(code)
+            return if (entries.any { it.code == locale.language }) locale.toLanguageTag() else code.trim()
+        }
     }
 }

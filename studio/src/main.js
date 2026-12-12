@@ -52,7 +52,9 @@ import { challenges, restore, reward, price, equip, today, syncEarnings } from '
 import { soundBank } from './audio.js'
 import './style.css'
 import './homework.css'
-import { finishPractice, homework, mergePractice } from './homework.js'
+import { finishPractice, homework } from './homework.js'
+import { browserRoom } from './browserSave.js'
+import { quickPractice } from './quickPractice.js'
 import { startPractice } from './homePractice.js'
 import { localizeClubhouse } from './i18n.js'
 import { createGarden } from './garden/garden.js'
@@ -83,12 +85,10 @@ if (profile) {
     $('#profile').innerHTML = icon(Users)
 }
 let currentDay = today()
+const saveBrowser = !android && browserRoom(s, storageKey, () => currentDay, onRoomChange)
 function save() {
-    try {
-        if (!android) mergePractice(s, JSON.parse(localStorage.getItem(storageKey)), currentDay)
-    } catch {
-        // A damaged browser save must not prevent a new save.
-    }
+    renderWallet()
+    if (saveBrowser) return saveBrowser()
     const serialized = JSON.stringify({ ...s, day: currentDay })
     if (android?.saveRoom && serialized !== lastSavedRoom && android.saveRoom(serialized)) {
         lastSavedRoom = serialized
@@ -98,6 +98,8 @@ function save() {
     } catch {
         /* still playable */
     }
+}
+function renderWallet() {
     $('#balance').innerHTML = star + s.stars + '<span class="sr"> stars</span>'
     $('#audio').innerHTML = icon(s.sound ? Volume2 : VolumeX, 21)
     $('#audio').setAttribute('aria-label', s.sound ? 'Mute sounds' : 'Enable sounds')
@@ -187,10 +189,8 @@ const iconButton = (name, i, label) =>
     '</button>'
 function setSound(enabled, notify = true) {
     s.sound = enabled
-    if (!enabled) {
-        sound.stop()
-        practiceCleanup?.mute()
-    }
+    if (!enabled) sound.stop()
+    practiceCleanup?.soundChanged()
     if (notify) android?.setSound(enabled)
     save()
     chime()
@@ -440,6 +440,7 @@ function beginActivity(id) {
     if (matchMedia('(max-width:820px)').matches) window.scrollTo(0, 0)
 }
 function closeQuestion(persist = true) {
+    activeQuestion = null
     practiceCleanup?.()
     practiceCleanup = null
     modal.close()
@@ -594,8 +595,13 @@ function startHomework(id) {
         })
     })
 }
+let activeQuestion
+const attempts = new Map()
 function ask(id) {
-    const c = challenges[id]
+    const count = attempts.get(id) ?? 0
+    const c = { ...challenges[id], ...quickPractice(id, count) }
+    attempts.set(id, count + 1)
+    activeQuestion = { id, ...c }
     if (activities[id] && !activity) beginActivity(id)
     const prize = s.done.includes(id) ? icon(Check, 16) + ' Practiced' : star + '+' + c.bonus
     const header = activity
@@ -624,12 +630,14 @@ function ask(id) {
 }
 function answer(b) {
     const id = b.dataset.answer
-    if (Number(b.dataset.index) !== challenges[id].answer) {
+    if (activeQuestion?.id !== id) return
+    if (activeQuestion.options[Number(b.dataset.index)] !== activeQuestion.correct) {
         $('#result').textContent = 'Almost! Try another one.'
         stage.react('think')
         chime([330, 392])
         return
     }
+    activeQuestion = null
     const earned = reward(s, id)
     if (activity) save()
     else draw()
@@ -696,6 +704,7 @@ function choose(key, id, buying = false) {
 function checkDay() {
     if (currentDay !== today()) {
         currentDay = today()
+        attempts.clear()
         s.done = []
         s.homeworkDone = []
         s.practiceProgress = {}
@@ -722,28 +731,23 @@ function back() {
     else return false
     return true
 }
+function onRoomChange({ homework, wallet, rejected }) {
+    if (!stage) return
+    if (wallet || rejected) renderWallet()
+    if (homework && practiceCleanup) {
+        const id = practiceCleanup.id
+        if (s.homeworkDone.includes(id)) closeQuestion(false)
+        else practiceCleanup.resume(s.practiceProgress[id] || 0)
+    }
+    if (homework) refreshHomework(false)
+    if (rejected) toast('Not enough stars. The balance changed in another tab.')
+    if ((wallet || rejected) && !activity && view !== 'garden' && panel !== 'floor' && !arcade &&
+        (rejected || panel !== 'arrange')) draw(false)
+}
 if (stage) {
     window.clubhouseBack = back
     window.clubhouseUpdate = updateProfile
-    if (!android) window.addEventListener('storage', (event) => {
-        if (event.key !== storageKey || !event.newValue) return
-        checkDay()
-        let saved
-        try {
-            saved = JSON.parse(event.newValue)
-        } catch {
-            return
-        }
-        if (!mergePractice(s, saved, currentDay)) return
-        if (practiceCleanup) {
-            const id = practiceCleanup.id
-            if (s.homeworkDone.includes(id)) closeQuestion(false)
-            else practiceCleanup.resume(s.practiceProgress[id] || 0)
-        }
-        // Merely receiving progress must not write this tab's older room
-        // over purchases or decorations made in the active tab.
-        refreshHomework(false)
-    })
+    if (!android) window.addEventListener('storage', checkDay)
     setInterval(checkDay, 15000)
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) checkDay()

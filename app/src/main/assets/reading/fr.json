@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "passages": [
     {
       "id": "fr_t1_animals_01",
@@ -91,15 +91,15 @@
           "options": null,
           "correctAnswer": "false",
           "explanation": "Non, quand le corbeau a ouvert le bec pour chanter, le fromage est tombé et le renard l'a pris.",
-          "evidenceSentenceIndex": 5
+          "evidenceSentenceIndex": 6
         },
         {
           "type": "FIND_IN_TEXT",
-          "questionText": "Trouve la phrase où le renard fait un compliment au corbeau.",
+          "questionText": "Trouve la phrase où le renard fait un compliment sur la voix du corbeau.",
           "options": null,
-          "correctAnswer": "2",
-          "explanation": "Le renard dit « Comme tu es beau ! Ta voix doit être magnifique. » pour flatter le corbeau.",
-          "evidenceSentenceIndex": 2
+          "correctAnswer": "3",
+          "explanation": "Le renard dit au corbeau : « Ta voix doit être magnifique. »",
+          "evidenceSentenceIndex": 3
         }
       ]
     },
@@ -138,7 +138,7 @@
           ],
           "correctAnswer": "2",
           "explanation": "« Un chasseur courageux a chassé le loup et a sauvé tout le monde. »",
-          "evidenceSentenceIndex": 7
+          "evidenceSentenceIndex": 6
         },
         {
           "type": "TRUE_FALSE",

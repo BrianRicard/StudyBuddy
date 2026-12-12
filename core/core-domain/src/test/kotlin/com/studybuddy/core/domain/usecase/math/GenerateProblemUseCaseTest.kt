@@ -60,4 +60,41 @@ class GenerateProblemUseCaseTest {
         val maxOperand = problems.maxOf { maxOf(it.operandA, it.operandB) }
         assertTrue(maxOperand > 10, "Adaptive should expand range beyond 10, max was $maxOperand")
     }
+
+    @Test
+    fun `the smallest custom range yields answerable facts for every difficulty`() {
+        for (difficulty in Difficulty.entries) {
+            repeat(25) {
+                val multiplication = useCase(setOf(Operator.MULTIPLY), 0..1, difficulty, 0)
+                assertTrue(multiplication.operandA in 0..1 && multiplication.operandB in 0..1)
+                assertEquals(multiplication.operandA * multiplication.operandB, multiplication.correctAnswer)
+                val division = useCase(setOf(Operator.DIVIDE), 0..1, difficulty, 0)
+                assertEquals(1, division.operandB)
+                assertEquals(division.operandA, division.correctAnswer)
+            }
+        }
+    }
+
+    @Test
+    fun `automatic expansion never truncates a larger custom range`() {
+        for (streak in listOf(0, 5, 25)) {
+            repeat(20) {
+                val problem = useCase(setOf(Operator.PLUS), 101..120, Difficulty.ADAPTIVE, streak)
+                assertTrue(problem.operandA in 101..120 && problem.operandB in 101..120)
+                assertEquals(problem.operandA + problem.operandB, problem.correctAnswer)
+            }
+        }
+    }
+
+    @Test
+    fun `restored bounds always leave room for a divisor and a six digit product`() {
+        val stale = listOf(0..0, -100..0, 55..13, 1_000..Int.MAX_VALUE)
+        for (range in stale) {
+            val product = useCase(setOf(Operator.MULTIPLY), range, Difficulty.ADAPTIVE, Int.MAX_VALUE)
+            assertTrue(product.correctAnswer in 0..999_999)
+            val division = useCase(setOf(Operator.DIVIDE), range, Difficulty.ADAPTIVE, 0)
+            assertTrue(division.operandB > 0)
+            assertEquals(division.operandA, division.correctAnswer * division.operandB)
+        }
+    }
 }

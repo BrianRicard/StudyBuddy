@@ -1,0 +1,7 @@
+<resources>
+    <string name="dictee_review_deferred">Übe jetzt die zurückgestellten Wörter.</string>
+    <string name="dictee_defer">Später</string>
+    <string name="dictee_end_practice">Ohne Wertung beenden</string>
+    <string name="dictee_voice_unavailable">Keine Stimme verfügbar. Bitte jemanden, dir das Wort vorzulesen.</string>
+    <string name="dictee_show_word">Wort zeigen</string>
+</resources>

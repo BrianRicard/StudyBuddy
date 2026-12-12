@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { frenchText, frenchClues } from '../src/fr.js'
+import { quickPractice } from '../src/quickPractice.js'
 import { dailyPractice } from '../src/practiceRounds.js'
 import { roundsFor } from '../src/arcadeRules.js'
 import { snack } from '../src/arcadeArt.js'
@@ -15,11 +16,22 @@ test('French room names, outfits, descriptions and reading challenges', () => {
             if (text && !shared.has(text)) assert.notEqual(frenchText(text), text)
         }
     }
-    for (const { title, sub, question } of Object.values(challenges)) {
-        for (const text of [title, sub, question]) assert.notEqual(frenchText(text), text)
+    for (const [id, { title, sub }] of Object.entries(challenges)) {
+        for (const text of [title, sub]) assert.notEqual(frenchText(text), text)
+        for (let i = 0; i < 8; i++) {
+            const { question, options, pattern } = quickPractice(id, i)
+            assert.notEqual(frenchText(question), question, question)
+            if (id === 'bed' || id === 'tv') {
+                for (const text of options) assert.notEqual(frenchText(text), text, text)
+            }
+            if (pattern) {
+                const label = frenchText(pattern.join(', ') + ', what comes next?')
+                assert.equal(label, pattern.map(frenchText).join(', ') + '. Quelle est la suite ?')
+            }
+        }
     }
-    assert.match(frenchText(challenges.books.question), /L A P I _/)
-    assert.equal(challenges.books.options[challenges.books.answer], 'N')
+    assert.equal(frenchText('Verb Workshop'), 'L’Atelier des Verbes')
+    assert.equal(frenchText('Starts with “v” · 4 letters'), 'Commence par « v » · 4 lettres')
     assert.equal(frenchText('Previewing Egg light on the wardrobe'), 'Aperçu · Veilleuse œuf sur l’armoire')
     assert.equal(frenchText('cat at the bed. Turn page'), 'Chat au lit. Tourner la page')
     assert.equal(frenchText('Unknown new string'), 'Unknown new string')

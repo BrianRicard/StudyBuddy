@@ -5,7 +5,6 @@ import com.studybuddy.core.domain.model.conjugation.ConjugationPerson
 import com.studybuddy.core.domain.model.conjugation.ConjugationTense
 import com.studybuddy.core.domain.model.conjugation.FrenchVerbs
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -29,6 +28,12 @@ class CheckDrillAnswerUseCaseTest {
 
     @ParameterizedTest
     @CsvSource(
+        "etre, PRESENT, JE, suis",
+        "avoir, PRESENT, JE, ai",
+        "aller, PASSE_COMPOSE, JE, suis allée",
+        "aller, PASSE_COMPOSE, IL_ELLE, est allée",
+        "venir, PASSE_COMPOSE, ILS_ELLES, sont venues",
+        "partir, PASSE_COMPOSE, NOUS, sommes parties",
         "etre, PRESENT, JE, je suis",
         "etre, PRESENT, JE, 'Je  Suis'",
         "aimer, PRESENT, JE, j'aime",
@@ -50,24 +55,26 @@ class CheckDrillAnswerUseCaseTest {
     @CsvSource(
         // Présent, 1st group: chante/chantent are acoustic twins.
         "chanter, PRESENT, IL_ELLE, ils chantent",
+        "chanter, PRESENT, IL_ELLE, elle chante",
+        "aller, PASSE_COMPOSE, IL_ELLE, il est allé",
         "chanter, PRESENT, ILS_ELLES, il chante",
         "jouer, PRESENT, IL_ELLE, ils jouent",
         // voit/voient too.
         "voir, PRESENT, IL_ELLE, ils voient",
-        // Imparfait: -ait/-aient are twins for every verb.
+        // Liaison makes these distinguishable by ear as well.
+        "aimer, PRESENT, IL_ELLE, ils aiment",
         "etre, IMPARFAIT, IL_ELLE, ils étaient",
         "finir, IMPARFAIT, ILS_ELLES, il finissait",
         "chanter, IMPARFAIT, IL_ELLE, ils chantaient",
     )
-    fun `acoustic twins are accepted`(
+    fun `a visible pronoun disambiguates singular and plural`(
         verbId: String,
         tense: ConjugationTense,
         person: ConjugationPerson,
         input: String,
     ) {
         val result = check(input, card(verbId, tense, person))
-        assertEquals(DrillVerdict.CORRECT_TWIN, result.verdict)
-        assertEquals(input, result.twin)
+        assertEquals(DrillVerdict.WRONG_PRONOUN, result.verdict)
     }
 
     @ParameterizedTest
@@ -87,8 +94,7 @@ class CheckDrillAnswerUseCaseTest {
         input: String,
     ) {
         val result = check(input, card(verbId, tense, person))
-        assertTrue(result.verdict != DrillVerdict.CORRECT_TWIN, "$input must not be a twin")
-        assertNull(result.twin)
+        assertEquals(DrillVerdict.WRONG_PRONOUN, result.verdict)
     }
 
     @ParameterizedTest
@@ -163,21 +169,62 @@ class CheckDrillAnswerUseCaseTest {
     }
 
     @Test
-    fun `expected display answer is always returned`() {
+    fun `expected answer for a blank excludes the subject`() {
         val result = check("n'importe quoi", card("aller", ConjugationTense.FUTUR, ConjugationPerson.JE))
-        assertEquals("j'irai", result.expected)
+        assertEquals("irai", result.expected)
     }
 
     @Test
-    fun `twins never fire for je tu nous vous`() {
-        listOf(
-            ConjugationPerson.JE,
-            ConjugationPerson.TU,
-            ConjugationPerson.NOUS,
-            ConjugationPerson.VOUS,
-        ).forEach { person ->
-            val result = check("ils chantaient", card("chanter", ConjugationTense.IMPARFAIT, person))
-            assertTrue(result.verdict != DrillVerdict.CORRECT_TWIN, "$person must have no twin")
+    fun `every visible question accepts its verb without requiring a repeated pronoun`() {
+        for (verb in FrenchVerbs.all) for (tense in ConjugationTense.entries) {
+            ConjugationPerson.entries.forEach { person ->
+                val card = card(verb.id, tense, person)
+                val cue = card.cue
+                assertEquals(cue.phrase, cue.blank.replace("___", cue.answer))
+                assertTrue("/" !in cue.subject)
+                cue.acceptedForms.forEach { form ->
+                    assertEquals(DrillVerdict.CORRECT, check(form, card).verdict)
+                    assertEquals(DrillVerdict.CORRECT, check(cue.withSubject(form), card).verdict)
+                    assertEquals(form, check(form, card).expected)
+                }
+            }
         }
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "aller, IL_ELLE, est allé",
+        "aller, IL_ELLE, est allées",
+        "venir, ILS_ELLES, sont venus",
+        "partir, ILS_ELLES, sont partie",
+        "partir, NOUS, sommes partie",
+        "avoir, JE, ai eue",
+        "aller, JE, sont allées",
+    )
+    fun `wrong agreement and number cannot earn credit`(verb: String, person: ConjugationPerson, input: String) {
+        val card = card(verb, ConjugationTense.PASSE_COMPOSE, person)
+        assertTrue(check(input, card).verdict != DrillVerdict.CORRECT)
+    }
+
+    @Test
+    fun `reviews alternate third person agreement in the question audio and grading`() {
+        val feminine = card("aller", ConjugationTense.PASSE_COMPOSE, ConjugationPerson.IL_ELLE)
+        val masculine = feminine.copy(box = 1)
+        assertEquals("elle ___", feminine.cue.blank)
+        assertEquals("elle est allée", feminine.prompt)
+        assertEquals("Conjugue le verbe aller au passé composé avec le pronom elle au singulier.", feminine.spokenClue)
+        assertEquals("il ___", masculine.cue.blank)
+        assertEquals("il est allé", masculine.prompt)
+        assertEquals("Conjugue le verbe aller au passé composé avec le pronom il au singulier.", masculine.spokenClue)
+        assertEquals(DrillVerdict.CORRECT, check("est allé", masculine).verdict)
+        assertEquals(DrillVerdict.WRONG, check("est allée", masculine).verdict)
+        assertEquals(DrillVerdict.WRONG, check("est allé", feminine).verdict)
+        assertEquals(feminine.cue, feminine.copy(box = 2).cue)
+
+        val plural = feminine.copy(person = ConjugationPerson.ILS_ELLES)
+        assertEquals("elles sont allées", plural.prompt)
+        assertTrue(plural.spokenClue.contains("elles au pluriel"))
+        assertEquals("ils sont allés", plural.copy(box = 1).prompt)
+        assertEquals(DrillVerdict.WRONG, check("sont allées", plural.copy(box = 1)).verdict)
     }
 }

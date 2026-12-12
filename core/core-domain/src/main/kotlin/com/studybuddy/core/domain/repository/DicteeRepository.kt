@@ -14,6 +14,7 @@ interface DicteeRepository {
     suspend fun deleteList(listId: String)
     suspend fun addWord(word: DicteeWord)
     suspend fun updateWord(word: DicteeWord)
+    suspend fun recordAttempt(profileId: String, wordId: String, correct: Boolean)
     suspend fun deleteWord(wordId: String)
     suspend fun seedDefaultLists(profileId: String)
     suspend fun sync()

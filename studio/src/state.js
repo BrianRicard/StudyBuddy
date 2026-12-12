@@ -10,40 +10,10 @@ import { upgrades } from './environment.js'
 import { defaultLayout, restoreLayout } from './layout.js'
 
 export const challenges = {
-    desk: {
-        title: 'Quick math',
-        sub: 'A little addition',
-        question: 'Bunny has 8 berries. Fox brings 5 more. How many berries are there?',
-        equation: '8 + 5',
-        options: ['12', '13', '15'],
-        answer: 1,
-        bonus: 15,
-    },
-    bed: {
-        title: 'Story time',
-        sub: 'Read a tiny tale',
-        question: 'Fox tucked a book under the blue pillow. Bunny found it at bedtime. Where was the book?',
-        options: ['Under the pillow', 'On the shelf', 'In a bag'],
-        answer: 0,
-        bonus: 20,
-    },
-    books: {
-        title: 'Word wizard',
-        sub: 'Find the missing letter',
-        question: 'Fill in the missing letter to spell the name of a pet with long ears.  B U _ N Y',
-        options: ['M', 'L', 'N'],
-        answer: 2,
-        bonus: 15,
-    },
-    tv: {
-        title: 'Pattern play',
-        sub: 'Complete a sequence',
-        question: 'What comes next?',
-        pattern: ['Moon', 'Star', 'Star', 'Moon', 'Star', 'Star', 'Moon'],
-        options: ['Moon', 'Star', 'Sun'],
-        answer: 1,
-        bonus: 10,
-    },
+    desk: { title: 'Quick math', sub: 'A little addition', bonus: 15 },
+    bed: { title: 'Story time', sub: 'Read a tiny tale', bonus: 20 },
+    books: { title: 'Word wizard', sub: 'Find the missing letter', bonus: 15 },
+    tv: { title: 'Pattern play', sub: 'Complete a sequence', bonus: 10 },
 }
 export const collections = {
     theme: [
@@ -84,14 +54,23 @@ const prizes = new Map([
     ...Object.entries(challenges).map(([id, c]) => [id, c.bonus]),
     ...games.map((g) => [g.id, g.bonus]),
 ])
-const inventory = new Set(
-    Object.values(catalog)
-        .flat()
-        .concat(keepsakes)
-        .filter((item) => item.price)
-        .concat(gardenGifts)
-        .map((item) => item.id),
-)
+export const gardenPrize = 15
+const inventory = new Map([
+    ...Object.values(catalog).flat().concat(keepsakes).filter((item) => item.price)
+        .map((item) => [item.id, item.price]),
+    ...gardenGifts.map((item) => [item.id, -gardenPrize]),
+])
+
+// A first unlock changes the wallet once. Garden gifts earn stars instead of
+// costing them. Replaying a purchase from a second browser tab uses this too.
+export function unlock(s, id) {
+    if (s.owned.includes(id)) return true
+    const cost = inventory.get(id)
+    if (cost === undefined || cost > s.stars) return false
+    s.owned.push(id)
+    s.stars -= cost
+    return true
+}
 export const defaults = () => ({
     garden: readGarden(),
     layout: { ...defaultLayout },
@@ -158,11 +137,7 @@ export function price(s, key, id) {
 }
 export function equip(s, key, id) {
     const cost = price(s, key, id)
-    if (s.stars < cost) return false
-    if (cost) {
-        s.stars -= cost
-        s.owned.push(id)
-    }
+    if (!Number.isFinite(cost) || (cost && !unlock(s, id))) return false
     if (key !== 'keepsake') s[key] = id
     if (key === 'animal') {
         for (const [slot, items] of Object.entries(wardrobe)) {
@@ -173,17 +148,13 @@ export function equip(s, key, id) {
 }
 
 // Award a keepsake and stars once per species, across plots and calendar days.
-export const gardenPrize = 15
 export function answerGarden(state, choice) {
     const { plots, active } = state.garden
     const plot = plots[active]
     if (!progress(plot, choice)) return false
     if (plot.step === finished) {
         const gift = gardenGifts.find((item) => item.kind === plot.kind)
-        if (!state.owned.includes(gift.id)) {
-            state.owned.push(gift.id)
-            state.stars += gardenPrize
-        }
+        unlock(state, gift.id)
     }
     return true
 }

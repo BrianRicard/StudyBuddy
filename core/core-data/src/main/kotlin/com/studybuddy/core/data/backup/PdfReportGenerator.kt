@@ -175,7 +175,7 @@ class PdfReportGenerator @Inject constructor(
             .map { it.toDomain() }
         val atelierReviews = database.atelierReviewDao().getReviewsForProfile(profileId).first()
             .mapNotNull { it.toDomainOrNull() }
-        val readingsCompleted = database.readingDao().getAllResults().first()
+        val readingsCompleted = database.readingDao().getAllResults(profileId).first()
             .map { it.passageId }
             .distinct()
             .size
@@ -222,7 +222,7 @@ class PdfReportGenerator @Inject constructor(
             totalPoints = totalPoints,
             dicteeLists = dicteeLists.size,
             totalWords = profileWords.size,
-            masteredWords = profileWords.count { it.mastered },
+            masteredWords = wordGarden.bloomingCount,
             mathSessions = mathSessions.size,
             avgMathAccuracy = avgAccuracy,
             bloomingTablesCount = bloomingTables,

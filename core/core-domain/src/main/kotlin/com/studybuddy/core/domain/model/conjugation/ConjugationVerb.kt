@@ -22,6 +22,7 @@ data class ConjugationVerb(
     val group: VerbGroup,
     val tenses: Map<ConjugationTense, Map<ConjugationPerson, String>>,
     val bossSentences: List<String> = emptyList(),
+    val usesEtreAuxiliary: Boolean = false,
 ) {
 
     /** Present-tense forms — the Verb Quest shorthand. */
@@ -47,9 +48,61 @@ data class ConjugationVerb(
     fun display(
         tense: ConjugationTense,
         person: ConjugationPerson,
+    ): String = cue(tense, person).phrase
+
+    /** Read the exercise aloud before the attempt, leaving the answer for the child. */
+    fun spokenClue(
+        tense: ConjugationTense,
+        person: ConjugationPerson,
+        question: ConjugationCue = cue(tense, person),
     ): String {
-        val form = form(tense, person)
-        val pronoun = person.spokenPronoun
-        return if (pronoun == "je" && form.first() in VOWELS) "j'$form" else "$pronoun $form"
+        val subject = question.subject
+        val pronoun = if (subject == "j'") "je" else subject
+        val number = when (person) {
+            ConjugationPerson.IL_ELLE -> " au singulier"
+            ConjugationPerson.ILS_ELLES -> " au pluriel"
+            else -> ""
+        }
+        val tenseClue = if (tense == ConjugationTense.IMPARFAIT) "à l'imparfait" else "au ${tense.displayName}"
+        return "Conjugue le verbe $infinitive $tenseClue avec le pronom $pronoun$number."
     }
+
+    /** Use a single stated subject in every question. The roster still has six stable person keys. */
+    fun cue(
+        tense: ConjugationTense,
+        person: ConjugationPerson,
+        alternateSubject: Boolean = false,
+    ): ConjugationCue {
+        val base = form(tense, person)
+        val agrees = tense == ConjugationTense.PASSE_COMPOSE && usesEtreAuxiliary
+        val useFeminine = agrees != alternateSubject
+        val subject = when {
+            person == ConjugationPerson.JE && base.first() in VOWELS -> "j'"
+            useFeminine && person == ConjugationPerson.IL_ELLE -> "elle"
+            useFeminine && person == ConjugationPerson.ILS_ELLES -> "elles"
+            else -> person.spokenPronoun
+        }
+        if (!agrees) return ConjugationCue(subject, listOf(base))
+
+        // For the current être verbs the feminine suffix is -e, before plural -s.
+        val plural = person == ConjugationPerson.NOUS || person == ConjugationPerson.VOUS ||
+            person == ConjugationPerson.ILS_ELLES
+        val feminine = if (plural) base.removeSuffix("s") + "es" else base + "e"
+        val forms = when (person) {
+            ConjugationPerson.IL_ELLE, ConjugationPerson.ILS_ELLES -> listOf(if (useFeminine) feminine else base)
+            // Vous can address a group or a single person politely.
+            ConjugationPerson.VOUS -> listOf(base, feminine, base.removeSuffix("s"), feminine.removeSuffix("s"))
+            else -> listOf(base, feminine)
+        }
+        return ConjugationCue(subject, forms)
+    }
+}
+
+/** Keep visible clues, spoken prompts and marking consistent, including j’ and agreement. */
+data class ConjugationCue(val subject: String, val acceptedForms: List<String>) {
+    val answer: String get() = acceptedForms.first()
+    val phrase: String get() = withSubject(answer)
+    val blank: String get() = withSubject("___")
+
+    fun withSubject(form: String): String = if (subject.endsWith("'")) subject + form else "$subject $form"
 }

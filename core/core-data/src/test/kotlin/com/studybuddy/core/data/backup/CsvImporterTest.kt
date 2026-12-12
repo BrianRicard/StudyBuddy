@@ -199,6 +199,26 @@ class CsvImporterTest {
     inner class ImportWordListsMergeDedupe {
 
         @Test
+        fun `French regional variants merge and equivalent spellings do not duplicate words`() =
+            kotlinx.coroutines.test.runTest {
+                val dao = io.mockk.mockk<com.studybuddy.core.data.db.dao.DicteeDao>(relaxed = true)
+                val db = io.mockk.mockk<com.studybuddy.core.data.db.StudyBuddyDatabase>()
+                io.mockk.every { db.dicteeDao() } returns dao
+                io.mockk.coEvery { dao.getAllLists() } returns emptyList()
+                io.mockk.coEvery { dao.getAllWords() } returns emptyList()
+                val csv = listOf(
+                    "List,Language,Word",
+                    "Unité,fr_CA,aujourd’hui",
+                    "Unité,FR-CA,aujourd'hui",
+                    "Unité,fr-CA,café",
+                    "Unité,fr_CA,cafe\u0301",
+                ).joinToString("\n")
+                assertEquals(2, CsvImporter(db).importWordLists(csv, "child"))
+                io.mockk.coVerify(exactly = 1) { dao.insertList(match { it.language == "fr-CA" }) }
+                io.mockk.coVerify(exactly = 2) { dao.insertWord(any()) }
+            }
+
+        @Test
         fun `re-importing an existing list merges new words without duplicating list or existing words`() =
             kotlinx.coroutines.test.runTest {
                 val dao = io.mockk.mockk<com.studybuddy.core.data.db.dao.DicteeDao>(relaxed = true)

@@ -18,6 +18,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
 
+/** Some devices provide a generic French voice but no separate Canadian voice. */
+internal fun selectSpeechLanguage(preferred: Locale, select: (Locale) -> Int): Boolean {
+    if (select(preferred) >= TextToSpeech.LANG_AVAILABLE) return true
+    val generic = Locale.forLanguageTag(preferred.language)
+    return preferred != generic && select(generic) >= TextToSpeech.LANG_AVAILABLE
+}
+
 @Singleton
 class TtsManager @Inject constructor(@ApplicationContext private val context: Context) {
     private var tts: TextToSpeech? = null
@@ -84,7 +91,11 @@ class TtsManager @Inject constructor(@ApplicationContext private val context: Co
         speed: Float = SPEED_NORMAL,
     ) {
         val engine = tts ?: return
-        engine.language = locale
+        if (!selectSpeechLanguage(locale, engine::setLanguage)) {
+            stop()
+            _state.value = TtsState.Error("Voice unavailable for ${locale.toLanguageTag()}")
+            return
+        }
         engine.setSpeechRate(speed)
         val id = UUID.randomUUID().toString()
         synchronized(this) {

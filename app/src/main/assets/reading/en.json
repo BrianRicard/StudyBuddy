@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "passages": [
     {
       "id": "en_t1_animals_01",
@@ -36,7 +36,7 @@
           ],
           "correctAnswer": "2",
           "explanation": "\"He was so far ahead that he stopped to take a nap.\"",
-          "evidenceSentenceIndex": 4
+          "evidenceSentenceIndex": 3
         },
         {
           "type": "TRUE_FALSE",
@@ -44,7 +44,7 @@
           "options": null,
           "correctAnswer": "true",
           "explanation": "Yes, \"the tortoise had already crossed the finish line\" before the hare woke up.",
-          "evidenceSentenceIndex": 6
+          "evidenceSentenceIndex": 5
         }
       ]
     },
@@ -125,7 +125,7 @@
           ],
           "correctAnswer": "1",
           "explanation": "\"Whoever could make the traveller take off his coat would win.\"",
-          "evidenceSentenceIndex": 3
+          "evidenceSentenceIndex": 2
         },
         {
           "type": "MULTIPLE_CHOICE",
@@ -138,7 +138,7 @@
           ],
           "correctAnswer": "2",
           "explanation": "\"The traveller just wrapped his coat tighter.\"",
-          "evidenceSentenceIndex": 5
+          "evidenceSentenceIndex": 4
         },
         {
           "type": "TRUE_FALSE",
@@ -146,15 +146,15 @@
           "options": null,
           "correctAnswer": "false",
           "explanation": "No, \"The Sun won\" because the traveller took off his coat when the Sun shone warmly.",
-          "evidenceSentenceIndex": 8
+          "evidenceSentenceIndex": 7
         },
         {
           "type": "FIND_IN_TEXT",
           "questionText": "Find the sentence that tells the lesson of the story.",
           "options": null,
-          "correctAnswer": "9",
+          "correctAnswer": "8",
           "explanation": "\"Kindness works better than force.\"",
-          "evidenceSentenceIndex": 9
+          "evidenceSentenceIndex": 8
         }
       ]
     },

@@ -4,12 +4,14 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
 import com.studybuddy.core.domain.model.Feedback
+import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.MathProblem
 import com.studybuddy.core.domain.model.Operator
 import com.studybuddy.core.domain.model.PointSource
 import com.studybuddy.core.domain.usecase.math.CheckAnswerUseCase
 import com.studybuddy.core.domain.usecase.math.GenerateProblemUseCase
 import com.studybuddy.core.domain.usecase.math.SaveMathSessionUseCase
+import com.studybuddy.core.domain.usecase.plan.RecordSessionUseCase
 import com.studybuddy.shared.points.AwardPointsUseCase
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -42,6 +44,8 @@ class MathPlayViewModelTest {
     private val checkAnswer: CheckAnswerUseCase = mockk()
     private val saveMathSession: SaveMathSessionUseCase = mockk(relaxed = true)
     private val awardPoints: AwardPointsUseCase = mockk(relaxed = true)
+
+    private val sessions = mockk<RecordSessionUseCase>(relaxed = true)
 
     private var lastViewModel: MathPlayViewModel? = null
 
@@ -95,7 +99,7 @@ class MathPlayViewModelTest {
             generateProblem = generateProblem,
             checkAnswer = checkAnswer,
             saveMathSession = saveMathSession,
-            recordSession = mockk(relaxed = true),
+            recordSession = sessions,
             awardPoints = awardPoints,
             rewardCalculator = com.studybuddy.shared.points.RewardCalculator(),
             savedStateHandle = savedStateHandle,
@@ -513,5 +517,43 @@ class MathPlayViewModelTest {
         }
 
         viewModel.viewModelScope.cancel()
+    }
+
+    @Test
+    fun `unattended speed math pauses before an empty round can pay out`() = runTest {
+        val vm = createViewModel(problemCount = 5, timerSeconds = 15)
+        advanceTimeBy(100_000)
+        assertTrue(vm.state.value.isPaused)
+        assertFalse(vm.state.value.isComplete)
+        assertEquals(0, vm.state.value.problemsCompleted)
+        assertEquals(15_000L, vm.state.value.timeRemainingMs)
+        coVerify(exactly = 0) { awardPoints(any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { saveMathSession(any()) }
+        coVerify(exactly = 0) { sessions(any(), any()) }
+        vm.onIntent(MathPlayIntent.Resume)
+        advanceTimeBy(1_100)
+        assertFalse(vm.state.value.isPaused)
+        assertTrue(vm.state.value.timeRemainingMs in 1..14_999L)
+        vm.viewModelScope.cancel()
+    }
+
+    @Test
+    fun `wrong answers are genuine attempts but abandoning the keypad pauses the round`() = runTest {
+        val vm = createViewModel(problemCount = 3, timerSeconds = 15)
+        vm.onIntent(MathPlayIntent.DigitEntered(3))
+        vm.onIntent(MathPlayIntent.Submit)
+        advanceTimeBy(60_000)
+        assertTrue(vm.state.value.isPaused)
+        assertEquals(2, vm.state.value.problemsCompleted)
+        coVerify(exactly = 0) { sessions(any(), any()) }
+        vm.onIntent(MathPlayIntent.Resume)
+        vm.onIntent(MathPlayIntent.DigitEntered(3))
+        vm.onIntent(MathPlayIntent.Submit)
+        advanceTimeBy(2_500)
+        assertTrue(vm.state.value.isComplete)
+        assertEquals(0, vm.state.value.correctCount)
+        coVerify(exactly = 1) { sessions("default", LearningMode.SPEED_MATH) }
+        coVerify(exactly = 1) { awardPoints(any(), any(), any(), any(), any()) }
+        vm.viewModelScope.cancel()
     }
 }

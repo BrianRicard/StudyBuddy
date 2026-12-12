@@ -44,6 +44,9 @@ data class DicteePracticeState(
     val sessionScore: Int = 0,
     val mistakes: List<Int> = emptyList(),
     val resumed: Boolean = false,
+    val revisitingSkipped: Boolean = false,
+    val spellingClue: String? = null,
+    val speechUnavailable: Boolean = false,
     val french: Boolean = true,
     val homeworkCredit: Boolean? = null,
     val streak: Int = 0,
@@ -69,11 +72,13 @@ data class DicteePracticeState(
         sessionResults.all { it.childAnswer.isNotBlank() }
     val totalWords: Int get() = words.size
     val homeworkList: Boolean get() = french && isHomeworkList(words)
-    val isInputEnabled: Boolean get() = hasListenedAtLeastOnce &&
+    val mayFinishAsPractice: Boolean get() = revisitingSkipped && currentIndex == words.lastIndex
+    val canAnswer: Boolean get() = hasListenedAtLeastOnce || speechUnavailable
+    val isInputEnabled: Boolean get() = canAnswer &&
         sessionState != DicteeSessionState.CHECKING &&
         sessionState != DicteeSessionState.SCORED
     val averageStars: Int get() {
-        if (sessionResults.isEmpty()) return 0
+        if (sessionResults.none { it.childAnswer.isNotBlank() }) return 0
         val avg = sessionResults.map { it.starRating }.average()
         return kotlin.math.ceil(avg).toInt().coerceIn(1, 5)
     }
@@ -96,6 +101,7 @@ sealed interface DicteePracticeIntent {
     data object NextWord : DicteePracticeIntent
     data object RetryWord : DicteePracticeIntent
     data object SkipWord : DicteePracticeIntent
+    data object FinishAsPractice : DicteePracticeIntent
     data class HandwritingRecognized(val text: String) : DicteePracticeIntent
     data class RecognizeInk(val ink: Ink) : DicteePracticeIntent
 

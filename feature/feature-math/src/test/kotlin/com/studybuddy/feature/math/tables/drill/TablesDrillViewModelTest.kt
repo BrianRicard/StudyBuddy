@@ -474,6 +474,26 @@ class TablesDrillViewModelTest {
     }
 
     @Test
+    fun `a division miss reaches the parent report as the displayed division`() = runTest {
+        val vm = createViewModel(style = "DIVISION")
+        advanceUntilIdle()
+        val prompt = vm.state.value.currentPrompt
+        assertTrue("÷" in prompt)
+        vm.type(99)
+        vm.onIntent(TablesDrillIntent.Submit)
+        vm.answerCurrentCorrectly()
+        vm.onIntent(TablesDrillIntent.Next)
+        repeat(10) {
+            vm.answerCurrentCorrectly()
+            vm.onIntent(TablesDrillIntent.Next)
+        }
+        advanceUntilIdle()
+        coVerify(exactly = 1) {
+            recordSession.practice("default", LearningMode.TABLES, "7", 9, 10, listOf(prompt), false)
+        }
+    }
+
+    @Test
     fun `division alone does not count as multiplication homework`() = runTest {
         val viewModel = createViewModel(style = "DIVISION")
         advanceUntilIdle()
@@ -647,6 +667,8 @@ class TablesDrillViewModelTest {
         )
         assertEquals(fact.table, strategy.table)
         assertEquals(fact.product, strategy.product)
+
+        assertEquals(listOf(fact.divisionPrompt), viewModel.state.value.mistakes)
 
         // Entering the multiplicand resolves the division card cleanly.
         viewModel.type(fact.multiplicand)

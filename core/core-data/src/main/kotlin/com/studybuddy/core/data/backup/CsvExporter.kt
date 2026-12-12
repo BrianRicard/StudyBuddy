@@ -1,6 +1,7 @@
 package com.studybuddy.core.data.backup
 
 import com.studybuddy.core.data.db.StudyBuddyDatabase
+import com.studybuddy.core.data.mapper.toDomain
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -15,7 +16,8 @@ class CsvExporter @Inject constructor(private val database: StudyBuddyDatabase) 
 
         lists.forEach { list ->
             val wordsInList = allWords.filter { it.listId == list.id }
-            wordsInList.forEach { word ->
+            wordsInList.forEach { stored ->
+                val word = stored.toDomain()
                 sb.appendLine(
                     "${escapeCsv(list.title)},${list.language},${escapeCsv(word.word)}," +
                         "${word.mastered},${word.attempts},${word.correctCount}",

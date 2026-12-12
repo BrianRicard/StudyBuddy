@@ -218,7 +218,7 @@
     <string name="math_custom">Custom</string>
     <string name="math_range_min">Min</string>
     <string name="math_range_max">Max</string>
-    <string name="math_custom_range_tip">Use the text fields for numbers above 200</string>
+    <string name="math_custom_range_tip">Choose two numbers from 0 to %1$d. Put the smaller one first.</string>
     <string name="math_time_limit">Time Limit</string>
     <string name="math_preview">Preview</string>
     <string name="math_progress">%d of %d</string>
@@ -778,8 +778,8 @@
         <item quantity="other">%d Speed Math sessions</item>
     </plurals>
     <plurals name="plan_task_verb_quest">
-        <item quantity="one">%d Verb Quest session</item>
-        <item quantity="other">%d Verb Quest sessions</item>
+        <item quantity="one">%d Verb Quest boss win</item>
+        <item quantity="other">%d Verb Quest boss wins</item>
     </plurals>
     <plurals name="plan_task_poems">
         <item quantity="one">%d poem</item>

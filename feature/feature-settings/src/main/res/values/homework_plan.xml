@@ -18,7 +18,7 @@
     <string name="plan_list_rules">Lists need at least three different French words. Try every word for credit.</string>
     <string name="plan_no_list">Add a French list with at least three different words in Dictée.</string>
     <string name="plan_extra">Extra activities</string>
-    <string name="plan_extra_help">These activities count toward the bonus. They don’t lock the Garden or Arcade.</string>
+    <string name="plan_extra_help">Only the activity you choose counts toward each goal. For Verb Quest, win a boss battle. These goals earn a bonus and never lock the Garden or Arcade.</string>
     <string name="plan_copy">Copy %1$s to every day</string>
     <string name="plan_reset">Restore defaults for %1$s</string>
     <string name="plan_custom_bonus">Earn extra stars for finishing all custom tasks and extra activities. Default sessions don’t count toward the bonus.</string>

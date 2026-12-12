@@ -1,10 +1,27 @@
 package com.studybuddy.shared.tts
 
+import java.util.Locale
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class TtsManagerTest {
+
+    @Test
+    fun `regional voice falls back to French without selecting English`() {
+        val calls = mutableListOf<Locale>()
+        val available = selectSpeechLanguage(Locale.CANADA_FRENCH) { locale ->
+            calls += locale
+            if (locale == Locale.FRENCH) 0 else -2
+        }
+        assertTrue(available)
+        assertEquals(listOf(Locale.CANADA_FRENCH, Locale.FRENCH), calls)
+        assertFalse(selectSpeechLanguage(Locale.FRANCE) { -1 })
+        calls.clear()
+        assertTrue(selectSpeechLanguage(Locale.CANADA_FRENCH) { calls += it; 1 })
+        assertEquals(listOf(Locale.CANADA_FRENCH), calls)
+    }
 
     @Test
     fun `initial state is Initializing`() {

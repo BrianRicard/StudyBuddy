@@ -15,4 +15,12 @@ enum class LearningMode {
     POEMS,
     READING,
     MATH_CHALLENGE,
+    DAILY_MIX,
+    GRAMMAR,
+    ATELIER,
+    FRACTIONS_LAB,
+    CLOCK_LAB,
+    MONEY_LAB,
+    WORD_PROBLEMS_LAB,
+    GEOMETRY_LAB,
 }

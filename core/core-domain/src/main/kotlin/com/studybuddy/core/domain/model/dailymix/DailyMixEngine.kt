@@ -1,10 +1,17 @@
 package com.studybuddy.core.domain.model.dailymix
 
+import com.studybuddy.core.common.extensions.normalizedSpelling
+import com.studybuddy.core.common.locale.SupportedLocale
+import com.studybuddy.core.domain.model.conjugation.AtelierCard
+import com.studybuddy.core.domain.model.conjugation.AtelierReview
 import com.studybuddy.core.domain.model.conjugation.ConjugationPerson
 import com.studybuddy.core.domain.model.conjugation.ConjugationTense
 import com.studybuddy.core.domain.model.conjugation.FrenchVerbs
+import com.studybuddy.core.domain.model.conjugation.sentence
+import com.studybuddy.core.domain.model.frenchSpellingClue
 import com.studybuddy.core.domain.model.grammar.FrenchGrammarEngine
 import com.studybuddy.core.domain.model.grammar.GrammarCardProgress
+import java.text.Normalizer
 import kotlin.random.Random
 
 enum class DailyMixSubject {
@@ -37,23 +44,35 @@ object DailyMixEngine {
     private data class SpellingQuickItem(
         val correct: String,
         val distractors: List<String>,
-        val hint: String,
+        val sentence: String,
     )
 
-    private val fallbackSpellingPool = listOf(
-        SpellingQuickItem("château", listOf("châtau", "chateau", "châteaux"), "châ • teau"),
-        SpellingQuickItem("papillon", listOf("papilon", "pappillon", "papilyon"), "pa • pil • lon"),
-        SpellingQuickItem("aujourd'hui", listOf("aujourdhui", "aujord'hui", "aujour'dhui"), "au • jour • d'hui"),
-        SpellingQuickItem("fenêtre", listOf("fenetre", "fenaître", "fenêttre"), "fe • nê • tre"),
-        SpellingQuickItem("beautiful", listOf("beutiful", "beautifull", "bueatiful"), "beau • ti • ful"),
-        SpellingQuickItem("because", listOf("becuase", "becouse", "beacuse"), "be • cause"),
-        SpellingQuickItem("friend", listOf("freind", "frend", "friand"), "i before e: fri-end"),
-        SpellingQuickItem("together", listOf("togeather", "togather", "toogether"), "to • ge • ther"),
+    private val fallbackSpelling = mapOf(
+        SupportedLocale.FRENCH to listOf(
+            SpellingQuickItem("château", listOf("châtau", "chateau", "châteaux"), "Le roi habite dans un ___."),
+            SpellingQuickItem("papillon", listOf("papilon", "pappillon", "papilyon"), "Le ___ vole de fleur en fleur."),
+            SpellingQuickItem(
+                "aujourd’hui", listOf("aujourdhui", "aujord’hui", "aujour’dhui"), "Hier, il pleuvait. Et ___ ?",
+            ),
+            SpellingQuickItem("fenêtre", listOf("fenetre", "fenaître", "fenêttre"), "J’ouvre la ___ pour aérer."),
+        ),
+        SupportedLocale.ENGLISH to listOf(
+            SpellingQuickItem("beautiful", listOf("beutiful", "beautifull", "bueatiful"), "What a ___ rainbow!"),
+            SpellingQuickItem("because", listOf("becuase", "becouse", "beacuse"), "I smile ___ I am happy."),
+            SpellingQuickItem("friend", listOf("freind", "frend", "friand"), "I play with my best ___."),
+            SpellingQuickItem("together", listOf("togeather", "togather", "toogether"), "We can read this book ___."),
+        ),
+        SupportedLocale.GERMAN to listOf(
+            SpellingQuickItem("Schule", listOf("Schuhle", "Schulle", "Schulhe"), "Ich gehe zur ___."),
+            SpellingQuickItem("Fahrrad", listOf("Farrad", "Fahrad", "Fahrrat"), "Ich fahre mit dem ___."),
+            SpellingQuickItem("Blume", listOf("Bluhme", "Blumme", "Blome"), "Die Biene sitzt auf der ___."),
+            SpellingQuickItem("Freund", listOf("Freunt", "Fruend", "Froind"), "Er ist mein bester ___."),
+        ),
     )
 
     fun buildSession(
         dueMathFacts: List<Pair<Int, Int>>,
-        dueVerbIds: List<String>,
+        dueVerbs: List<AtelierReview>,
         dueSpellingWords: List<String>,
         grammarProgress: Map<String, GrammarCardProgress>,
         locale: String,
@@ -61,10 +80,11 @@ object DailyMixEngine {
         count: Int = DEFAULT_MIX_SIZE,
         random: Random = Random.Default,
     ): List<DailyMixCard> {
-        val mathCards = buildMathCards(dueMathFacts, desired = 2, random = random)
-        val grammarCards = buildGrammarCards(grammarProgress, locale, todayEpochDay, desired = 2)
-        val verbCards = buildVerbCards(dueVerbIds, desired = 2, random = random)
-        val spellingCards = buildSpellingCards(dueSpellingWords, desired = 2, random = random)
+        val language = SupportedLocale.fromCode(locale)
+        val mathCards = buildMathCards(dueMathFacts, language, desired = 2, random = random)
+        val grammarCards = buildGrammarCards(grammarProgress, language.code, todayEpochDay, 2, random)
+        val verbCards = buildVerbCards(dueVerbs, desired = 2, random = random)
+        val spellingCards = buildSpellingCards(dueSpellingWords, language, desired = 2, random = random)
 
         // Interleave subjects so every tap feels varied and playful
         val buckets = listOf(mathCards, grammarCards, verbCards, spellingCards)
@@ -80,16 +100,12 @@ object DailyMixEngine {
 
     private fun buildMathCards(
         dueFacts: List<Pair<Int, Int>>,
+        language: SupportedLocale,
         desired: Int,
         random: Random,
     ): List<DailyMixCard> {
-        val chosen = dueFacts.take(desired).toMutableList()
-        while (chosen.size < desired) {
-            val a = random.nextInt(3, 10)
-            val b = random.nextInt(3, 10)
-            val pair = a to b
-            if (pair !in chosen) chosen.add(pair)
-        }
+        val fallback = (3..9).flatMap { a -> (3..9).map { b -> a to b } }
+        val chosen = (dueFacts + fallback.shuffled(random)).distinct().take(desired)
         return chosen.mapIndexed { idx, (a, b) ->
             val ans = a * b
             val options = linkedSetOf(ans)
@@ -105,7 +121,11 @@ object DailyMixEngine {
                 subject = DailyMixSubject.MATH,
                 badgeEmoji = "🧮",
                 prompt = "$a × $b = ?",
-                subPrompt = "Math Garden",
+                subPrompt = when (language) {
+                    SupportedLocale.FRENCH -> "Tables de multiplication"
+                    SupportedLocale.GERMAN -> "Einmaleins"
+                    SupportedLocale.ENGLISH -> "Times tables"
+                },
                 options = options.map { it.toString() }.shuffled(random),
                 correctAnswer = ans.toString(),
                 explanation = "$a × $b = $ans",
@@ -118,12 +138,14 @@ object DailyMixEngine {
         locale: String,
         todayEpochDay: Long,
         desired: Int,
+        random: Random,
     ): List<DailyMixCard> {
         val selected = FrenchGrammarEngine.selectSession(
             category = null,
             progressMap = progress,
             todayEpochDay = todayEpochDay,
             count = desired,
+            random = random,
         )
         return selected.map { q ->
             DailyMixCard(
@@ -140,126 +162,96 @@ object DailyMixEngine {
     }
 
     private fun buildVerbCards(
-        dueVerbIds: List<String>,
+        dueVerbs: List<AtelierReview>,
         desired: Int,
         random: Random,
     ): List<DailyMixCard> {
-        val allVerbs = FrenchVerbs.all
-        if (allVerbs.isEmpty()) return emptyList()
-        val picked = dueVerbIds
-            .mapNotNull { id -> allVerbs.firstOrNull { it.id == id } }
-            .distinctBy { it.id }
-            .take(desired)
-            .toMutableList()
-        while (picked.size < desired) {
-            val candidate = allVerbs.random(random)
-            if (picked.none { it.id == candidate.id }) picked.add(candidate)
-        }
-        val personLabels = mapOf(
-            ConjugationPerson.JE to "Je",
-            ConjugationPerson.TU to "Tu",
-            ConjugationPerson.IL_ELLE to "Il / Elle",
-            ConjugationPerson.NOUS to "Nous",
-            ConjugationPerson.VOUS to "Vous",
-            ConjugationPerson.ILS_ELLES to "Ils / Elles",
-        )
-        return picked.mapIndexed { idx, verb ->
-            val presentMap = verb.tenses[ConjugationTense.PRESENT].orEmpty()
-            val person = ConjugationPerson.entries.random(random)
-            val correct = presentMap[person] ?: presentMap.values.first()
-            val pronoun = personLabels[person] ?: "Je"
-            val opts = linkedSetOf(correct)
-            presentMap.values.filter { it != correct }.shuffled(random).forEach { form ->
-                if (opts.size < 4) opts.add(form)
+        // Two persons or tenses of the same verb are separate review items.
+        val picked = dueVerbs.mapNotNull { review ->
+            val verb = FrenchVerbs.byId(review.verbId) ?: return@mapNotNull null
+            AtelierCard(verb, review.tense, review.person, review.box, isNew = false)
+        }.distinctBy { Triple(it.verb.id, it.tense, it.person) }.take(desired).toMutableList()
+        FrenchVerbs.all.filter { verb -> picked.none { it.verb == verb } }
+            .shuffled(random).take(desired - picked.size).forEach { verb ->
+                val person = ConjugationPerson.entries.random(random)
+                picked.add(AtelierCard(verb, ConjugationTense.PRESENT, person, box = 0, isNew = true))
             }
-            val altPresent = allVerbs.random(random).tenses[ConjugationTense.PRESENT].orEmpty().values
-            altPresent.forEach { form ->
-                if (opts.size < 4) opts.add(form)
-            }
+
+        return picked.map { card ->
+            val cue = card.cue
+            val verb = card.verb
+            val otherForms = ConjugationPerson.entries.map { verb.cue(card.tense, it).answer }
+            // Some verbs have fewer than four distinct forms. Fill with other tenses
+            // of this verb, excluding all legitimate gender/number variants.
+            val alternatives = (otherForms.distinct().shuffled(random) +
+                ConjugationTense.entries.map { verb.cue(it, card.person).answer })
+                .distinct().filterNot { it in cue.acceptedForms }.take(3)
             DailyMixCard(
-                id = "mix_verb_${idx}_${verb.id}_${person.name}",
+                id = "mix_verb_${verb.id}_${card.tense.name}_${card.person.name}",
                 subject = DailyMixSubject.VERBS,
                 badgeEmoji = "🗣️",
-                prompt = "$pronoun ___ (${verb.infinitive})",
-                subPrompt = "Présent",
-                options = opts.toList().shuffled(random),
-                correctAnswer = correct,
-                explanation = "$pronoun $correct (${verb.infinitive})",
+                prompt = cue.sentence(verb.infinitive, card.tense),
+                subPrompt = "${verb.infinitive} · ${card.tense.displayName}",
+                options = (alternatives + cue.answer).shuffled(random),
+                correctAnswer = cue.answer,
+                explanation = cue.sentence(verb.infinitive, card.tense, cue.answer),
             )
         }
     }
 
     private fun buildSpellingCards(
         dueWords: List<String>,
+        language: SupportedLocale,
         desired: Int,
         random: Random,
     ): List<DailyMixCard> {
-        val cards = mutableListOf<DailyMixCard>()
-        val cleanDue = dueWords.map { it.trim() }.filter { it.length >= 4 }.distinct().take(desired)
-        cleanDue.forEachIndexed { idx, word ->
-            val distractors = generateSpellingDistractors(word)
-            val options = (listOf(word) + distractors).distinct().take(4).shuffled(random)
-            cards.add(
-                DailyMixCard(
-                    id = "mix_spell_due_$idx",
-                    subject = DailyMixSubject.SPELLING,
-                    badgeEmoji = "📝",
-                    prompt = "Pick the right spelling:",
-                    subPrompt = "Word Garden",
-                    options = options,
-                    correctAnswer = word,
-                    explanation = word,
-                ),
+        val instruction = when (language) {
+            SupportedLocale.FRENCH -> "Choisis la bonne orthographe."
+            SupportedLocale.GERMAN -> "Wähle die richtige Schreibweise."
+            SupportedLocale.ENGLISH -> "Choose the correct spelling."
+        }
+        val due = dueWords.map { Normalizer.normalize(it.trim(), Normalizer.Form.NFC) }
+            .filter { word -> word.count { it.isLetter() } >= 4 }
+            .distinctBy { it.normalizedSpelling() }.take(desired)
+        val cards = due.map { word ->
+            val clue = if (language == SupportedLocale.FRENCH) frenchSpellingClue(word) else null
+            val letters = word.indices.filter { word[it].isLetter() }
+            val middle = letters[letters.size / 2]
+            val variants = linkedSetOf<String>()
+            if (clue != null) {
+                // An unaccented form can be another word (tâche / tache).
+                val unaccented = Normalizer.normalize(word, Normalizer.Form.NFD)
+                    .filterNot { it.category == CharCategory.NON_SPACING_MARK }
+                variants.add(unaccented)
+            }
+            variants.add(word.removeRange(middle, middle + 1))
+            variants.add(word.replaceRange(middle, middle + 1, word[middle].toString().repeat(2)))
+            variants.add(word.removeRange(letters[1], letters[1] + 1))
+            variants.add(word + word[letters.last()])
+            variants.remove(word)
+            // A parent-supplied word may have no clue. Use a letter bank rather than
+            // asking the child to guess between two equally valid spellings.
+            val prompt = clue ?: word.toList().shuffled(random).joinToString(" · ")
+            SpellingQuickItem(word, variants.take(3), prompt)
+        }
+        val fallbacks = fallbackSpelling.getValue(language)
+            .filterNot { item -> due.any { it.normalizedSpelling() == item.correct.normalizedSpelling() } }
+            .shuffled(random)
+        return (cards + fallbacks).take(desired).mapIndexed { index, item ->
+            DailyMixCard(
+                id = "mix_spell_$index",
+                subject = DailyMixSubject.SPELLING,
+                badgeEmoji = "📝",
+                prompt = item.sentence,
+                subPrompt = if ("___" in item.sentence) instruction else when (language) {
+                    SupportedLocale.FRENCH -> "Quel mot utilise exactement ces lettres ?"
+                    SupportedLocale.GERMAN -> "Welches Wort verwendet genau diese Buchstaben?"
+                    SupportedLocale.ENGLISH -> "Which word uses exactly these letters?"
+                },
+                options = (item.distractors + item.correct).shuffled(random),
+                correctAnswer = item.correct,
+                explanation = if ("___" in item.sentence) item.sentence.replace("___", item.correct) else item.correct,
             )
         }
-        val fallbacks = fallbackSpellingPool.shuffled(random)
-        var fIdx = 0
-        while (cards.size < desired && fIdx < fallbacks.size) {
-            val item = fallbacks[fIdx++]
-            val opts = (listOf(item.correct) + item.distractors).distinct().take(4).shuffled(random)
-            cards.add(
-                DailyMixCard(
-                    id = "mix_spell_fb_${item.correct}",
-                    subject = DailyMixSubject.SPELLING,
-                    badgeEmoji = "📝",
-                    prompt = "Pick the right spelling:",
-                    subPrompt = item.hint,
-                    options = opts,
-                    correctAnswer = item.correct,
-                    explanation = "${item.correct} (${item.hint})",
-                ),
-            )
-        }
-        return cards
-    }
-
-    private fun generateSpellingDistractors(word: String): List<String> {
-        val variants = linkedSetOf<String>()
-        // 1. Strip accents if any
-        val stripped = word
-            .replace('é', 'e').replace('è', 'e').replace('ê', 'e')
-            .replace('à', 'a').replace('â', 'a').replace('ô', 'o')
-            .replace('î', 'i').replace('û', 'u').replace('ç', 'c')
-        if (stripped != word) variants.add(stripped)
-        // 2. Swap two adjacent inner letters
-        if (word.length >= 4) {
-            val mid = word.length / 2
-            val chars = word.toCharArray()
-            val tmp = chars[mid - 1]
-            chars[mid - 1] = chars[mid]
-            chars[mid] = tmp
-            val swapped = String(chars)
-            if (swapped != word) variants.add(swapped)
-        }
-        // 3. Double a consonant or drop a letter
-        if (word.length >= 4) {
-            val dropped = word.removeRange(word.length - 2, word.length - 1)
-            if (dropped != word) variants.add(dropped)
-            val doubled = word.substring(0, 2) + word[1] + word.substring(2)
-            if (doubled != word) variants.add(doubled)
-        }
-        if (variants.size < 3) variants.add("${word}s")
-        if (variants.size < 3) variants.add("${word}e")
-        return variants.take(3)
     }
 }

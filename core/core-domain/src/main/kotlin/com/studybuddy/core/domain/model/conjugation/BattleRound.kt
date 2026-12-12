@@ -20,9 +20,6 @@ data class BattleRound(
     val tense: ConjugationTense = ConjugationTense.PRESENT,
     val contextSentence: String? = null,
 ) {
-    val correctForm: String get() = verb.form(tense, person)
-
-    /** Pronoun as shown in the prompt, elided for JE where needed ("j' ___"). */
-    val promptPronoun: String
-        get() = if (verb.display(tense, person).startsWith("j'")) "j'" else person.pronoun
+    val correctForm: String get() = verb.cue(tense, person).answer
+    val promptPronoun: String get() = verb.cue(tense, person).subject
 }

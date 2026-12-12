@@ -18,7 +18,7 @@
     <string name="plan_list_rules">La liste doit contenir au moins trois mots français différents. Il faut essayer chaque mot pour valider la dictée.</string>
     <string name="plan_no_list">Ajoute une liste de français avec au moins trois mots différents dans Dictée.</string>
     <string name="plan_extra">Activités supplémentaires</string>
-    <string name="plan_extra_help">Ces activités comptent pour le bonus. Elles ne bloquent ni le jardin ni la salle d’arcade.</string>
+    <string name="plan_extra_help">Seule l’activité choisie compte pour chaque objectif. Pour la Quête des Verbes, il faut battre le boss. Ces objectifs donnent droit au bonus sans bloquer le jardin ni la salle d’arcade.</string>
     <string name="plan_copy">Copier %1$s sur tous les jours</string>
     <string name="plan_reset">Rétablir les valeurs par défaut pour %1$s</string>
     <string name="plan_custom_bonus">Terminer tous les devoirs personnalisés et les activités supplémentaires rapporte des étoiles. Les séances par défaut ne comptent pas pour ce bonus.</string>

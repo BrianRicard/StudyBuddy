@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.mlkit.vision.digitalink.Ink
+import com.studybuddy.core.common.extensions.normalizedSpelling
 import com.studybuddy.core.common.locale.SupportedLocale
 import com.studybuddy.core.common.practice.PracticeDrafts
 import com.studybuddy.core.common.practice.PracticeKey
@@ -13,6 +14,8 @@ import com.studybuddy.core.domain.model.Difficulty
 import com.studybuddy.core.domain.model.InputMode
 import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.PointSource
+import com.studybuddy.core.domain.model.frenchSpellingClue
+import com.studybuddy.core.domain.model.frenchSpellingPrompt
 import com.studybuddy.core.domain.model.isHomeworkLanguage
 import com.studybuddy.core.domain.repository.DicteeRepository
 import com.studybuddy.core.domain.repository.ProfileRepository
@@ -100,9 +103,14 @@ class DicteePracticeViewModel @Inject constructor(
         val slot = key ?: return
         val current = state.value
         if (isFinishing || current.currentWord == null) return
-        if (current.sessionResults.isEmpty() && current.userInput.isBlank() && current.mistakes.isEmpty()) return
-        val noSkips = current.sessionResults.all { it.childAnswer.isNotBlank() }
-        drafts.save(slot, current.homeworkList && noSkips, current.snapshot())
+        if (current.sessionResults.isEmpty() && current.userInput.isBlank() &&
+            current.mistakes.isEmpty() && !current.revisitingSkipped
+        ) {
+            if (drafts.load(slot) != null) drafts.clear(slot)
+            return
+        }
+        // A skipped word is deferred until the end. This round can still earn credit.
+        drafts.save(slot, current.homeworkList, current.snapshot())
     }
 
     init {
@@ -111,6 +119,7 @@ class DicteePracticeViewModel @Inject constructor(
     }
 
     fun onIntent(intent: DicteePracticeIntent) {
+        if (key == null || isFinishing || state.value.sessionState == DicteeSessionState.CHECKING) return
         when (intent) {
             is DicteePracticeIntent.PlayWord -> playCurrentWord(
                 if (isSlowReadAloud) TtsManager.SPEED_SLOW else TtsManager.SPEED_NORMAL,
@@ -134,7 +143,8 @@ class DicteePracticeViewModel @Inject constructor(
             is DicteePracticeIntent.CheckAnswer -> checkAnswer()
             is DicteePracticeIntent.NextWord -> nextWord()
             is DicteePracticeIntent.RetryWord -> retryWord()
-            is DicteePracticeIntent.SkipWord -> skipWord()
+            is DicteePracticeIntent.SkipWord -> if (!state.value.mayFinishAsPractice) skipWord()
+            is DicteePracticeIntent.FinishAsPractice -> if (state.value.mayFinishAsPractice) skipWord()
             is DicteePracticeIntent.HandwritingRecognized -> {
                 _state.update {
                     it.copy(
@@ -223,7 +233,14 @@ class DicteePracticeViewModel @Inject constructor(
                     drafts.clear(slot)
                 }
             }
-            _state.update { it.copy(french = it.words.all { word -> isHomeworkLanguage(getCurrentLanguage(word)) }) }
+            _state.update {
+                it.copy(
+                    french = it.words.all { word -> isHomeworkLanguage(getCurrentLanguage(word)) },
+                    spellingClue = clueFor(it.currentWord),
+                )
+            }
+            // Re-index older drafts whose skipped words previously hid Continue.
+            if (state.value.resumed && state.value.sessionResults.any { it.childAnswer.isBlank() }) checkpoint()
             if (dysgraphiaMode && !_state.value.resumed && _state.value.words.isNotEmpty()) {
                 _state.update { current ->
                     setupLetterTiles(current.copy(inputMode = InputMode.LETTER_TILES))
@@ -280,28 +297,30 @@ class DicteePracticeViewModel @Inject constructor(
         _state.update { it.copy(words = words) }
     }
 
+    private fun clueFor(word: DicteeWord?): String? = word
+        ?.takeIf { isHomeworkLanguage(getCurrentLanguage(it)) }
+        ?.let { frenchSpellingClue(it.word) }
+
     private fun observeTtsState() {
         viewModelScope.launch {
             ttsManager.state.collect { ttsState ->
                 val wasPlaying = _state.value.isPlaying
-                val isNowPlaying = ttsState is TtsState.Speaking
+                val isNowPlaying = ttsState is TtsState.Speaking && state.value.replayCount > 0
                 _state.update {
                     it.copy(
                         isPlaying = isNowPlaying,
                         sessionState = when {
+                            it.sessionState == DicteeSessionState.CHECKING -> DicteeSessionState.CHECKING
+                            it.feedback != null -> DicteeSessionState.SCORED
                             isNowPlaying -> DicteeSessionState.LISTENING
                             wasPlaying && !isNowPlaying &&
                                 it.sessionState == DicteeSessionState.LISTENING -> {
-                                // Audio finished, return to idle (input now enabled)
-                                if (it.feedback != null) {
-                                    DicteeSessionState.SCORED
-                                } else {
-                                    DicteeSessionState.IDLE
-                                }
+                                DicteeSessionState.IDLE
                             }
                             else -> it.sessionState
                         },
                         hasListenedAtLeastOnce = it.hasListenedAtLeastOnce || isNowPlaying,
+                        speechUnavailable = ttsState is TtsState.Error && it.replayCount > 0,
                     )
                 }
             }
@@ -310,18 +329,17 @@ class DicteePracticeViewModel @Inject constructor(
 
     private fun playCurrentWord(speed: Float) {
         val word = _state.value.currentWord ?: return
-        val langCode = if (isChallengeMode || isWordGardenMode) {
-            listLanguageMap[word.listId] ?: listLanguage
-        } else {
-            listLanguage
-        }
-        val locale = SupportedLocale.fromCode(langCode).javaLocale
+        val langCode = getCurrentLanguage(word)
+        val locale = SupportedLocale.voiceLocale(langCode)
+        val prompt = if (isHomeworkLanguage(langCode)) frenchSpellingPrompt(word.word) else word.word
         _state.update {
             it.copy(
                 replayCount = it.replayCount + 1,
             )
         }
-        ttsManager.speak(word.word, locale, speed)
+        ttsManager.speak(prompt, locale, speed)
+        // A repeated identical Error may be conflated by the engine's StateFlow.
+        if (ttsManager.state.value is TtsState.Error) _state.update { it.copy(speechUnavailable = true) }
     }
 
     private fun switchInputMode(mode: InputMode) {
@@ -350,14 +368,14 @@ class DicteePracticeViewModel @Inject constructor(
 
     private fun setupLetterTiles(state: DicteePracticeState): DicteePracticeState {
         val word = state.currentWord ?: return state
-        val letters = word.word.lowercase().toList()
+        val letters = word.word.normalizedSpelling().toList()
         // Add 2-3 distractor letters
         val distractors = generateDistractors(letters, count = minOf(3, letters.size / 2 + 1))
         val allLetters = (letters + distractors).shuffled()
         val tiles = allLetters.mapIndexed { index, letter ->
             LetterTile(letter = letter, originalIndex = index)
         }
-        val slots = List<Char?>(word.word.length) { null }
+        val slots = List<Char?>(letters.size) { null }
         return state.copy(letterTiles = tiles, answerSlots = slots)
     }
 
@@ -396,7 +414,7 @@ class DicteePracticeViewModel @Inject constructor(
         _state.update { currentState ->
             val tiles = currentState.letterTiles.toMutableList()
             val slots = currentState.answerSlots.toMutableList()
-            val removedChar = slots[slotIndex] ?: return@update currentState
+            val removedChar = slots.getOrNull(slotIndex) ?: return@update currentState
 
             slots[slotIndex] = null
 
@@ -433,16 +451,13 @@ class DicteePracticeViewModel @Inject constructor(
                 childAnswer = input,
                 language = getCurrentLanguage(word),
                 inputMode = currentState.inputMode,
+                accentStrict = isAccentStrict,
             )
 
-            if (score.isCorrect) {
-                handleCorrect(word, score)
-            } else {
-                handleIncorrect(word, score)
-            }
-
+            dicteeRepository.recordAttempt(sessionProfileId, word.id, score.isCorrect)
             _state.update {
                 it.copy(
+                    streak = if (score.isCorrect) it.streak + 1 else 0,
                     feedback = score,
                     sessionState = DicteeSessionState.SCORED,
                     sessionResults = it.sessionResults + score,
@@ -454,40 +469,10 @@ class DicteePracticeViewModel @Inject constructor(
         }
     }
 
-    private suspend fun handleCorrect(
-        word: DicteeWord,
-        score: DicteeWordScore,
-    ) {
-        val currentState = _state.value
-        val newStreak = currentState.streak + 1
-
-        val updatedWord = word.copy(
-            attempts = word.attempts + 1,
-            correctCount = word.correctCount + 1,
-            mastered = (word.correctCount + 1).toFloat() / (word.attempts + 1) >= 0.8f,
-            lastAttemptAt = kotlinx.datetime.Clock.System.now(),
-        )
-        dicteeRepository.updateWord(updatedWord)
-
-        _state.update { it.copy(streak = newStreak) }
-    }
-
-    private suspend fun handleIncorrect(
-        word: DicteeWord,
-        score: DicteeWordScore,
-    ) {
-        val updatedWord = word.copy(
-            attempts = word.attempts + 1,
-            lastAttemptAt = kotlinx.datetime.Clock.System.now(),
-        )
-        dicteeRepository.updateWord(updatedWord)
-        _state.update { it.copy(streak = 0) }
-    }
-
     /** Guards the one-shot session ending; see [nextWord]. */
     private var isFinishing = false
 
-    private fun nextWord() {
+    private fun nextWord(finishAsPractice: Boolean = false) {
         val currentState = _state.value
         if (currentState.currentWord == null) return
         val nextIndex = currentState.currentIndex + 1
@@ -495,43 +480,66 @@ class DicteePracticeViewModel @Inject constructor(
         if (currentState.sessionResults.size != nextIndex) return
 
         if (nextIndex >= currentState.words.size) {
+            if (currentState.homeworkList && !finishAsPractice && !currentState.attemptedEveryWord) {
+                // Keep completed answers paired with their words, then present just the
+                // skipped ones. A deferral by itself is not a failed spelling attempt.
+                val results = currentState.sessionResults
+                val (answered, deferred) = results.indices.partition { results[it].childAnswer.isNotBlank() }
+                val order = answered + deferred
+                val resumed = currentState.copy(
+                    words = order.map { currentState.words[it] },
+                    sessionResults = answered.map { results[it] },
+                    mistakes = order.indices.filter { order[it] in currentState.mistakes },
+                    revisitingSkipped = true,
+                )
+                presentWord(resumed, answered.size)
+                return
+            }
             // Set synchronously, before the coroutine: the terminal `_state.update`
             // only runs after two suspending repository calls, so a double-tap on
             // the last word would otherwise award the session — and record it
             // against the parent's plan — twice.
             if (isFinishing) return
+            val slot = key ?: return
             isFinishing = true
-            val slot = requireNotNull(key)
             drafts.clear(slot)
             viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
                 withContext(NonCancellable) { finish(currentState, slot) }
                 _effects.emit(DicteePracticeEffect.NavigateToResults)
             }
         } else {
-            _state.update {
-                it.copy(
-                    currentIndex = nextIndex,
-                    userInput = "",
-                    feedback = null,
-                    retriedCurrentWord = false,
-                    hintVisible = false,
-                    recognizedText = null,
-                    recognitionErrorResId = null,
-                    hasListenedAtLeastOnce = false,
-                    replayCount = 0,
-                    sessionState = DicteeSessionState.IDLE,
-                    letterTiles = emptyList(),
-                    answerSlots = emptyList(),
-                )
-            }
-            // Setup letter tiles if that mode is active
-            if (_state.value.inputMode == InputMode.LETTER_TILES) {
-                _state.update { setupLetterTiles(it) }
-            }
+            presentWord(currentState, nextIndex)
         }
     }
 
+    private fun presentWord(current: DicteePracticeState, index: Int) {
+        val next = current.copy(
+            currentIndex = index,
+            spellingClue = clueFor(current.words[index]),
+            userInput = "",
+            feedback = null,
+            retriedCurrentWord = index in current.mistakes,
+            hintVisible = false,
+            recognizedText = null,
+            recognitionPending = false,
+            recognitionErrorResId = null,
+            isPlaying = false,
+            hasListenedAtLeastOnce = false,
+            speechUnavailable = false,
+            replayCount = 0,
+            sessionState = DicteeSessionState.IDLE,
+            letterTiles = emptyList(),
+            answerSlots = emptyList(),
+        )
+        _state.value = if (next.inputMode == InputMode.LETTER_TILES) setupLetterTiles(next) else next
+    }
+
     private suspend fun finish(currentState: DicteePracticeState, slot: PracticeKey) {
+        val attempted = currentState.sessionResults.count { it.childAnswer.isNotBlank() }
+        if (attempted == 0) {
+            showSummary(awarded = 0, counted = false)
+            return
+        }
         // Award points for the full session via RewardCalculator
         val correctCount = currentState.sessionResults.count { it.isCorrect }
         val totalWords = currentState.sessionResults.size
@@ -567,16 +575,21 @@ class DicteePracticeViewModel @Inject constructor(
             correct = currentState.sessionResults.indices.count {
                 currentState.sessionResults[it].isCorrect && it !in currentState.mistakes
             },
-            attempted = currentState.sessionResults.count { it.childAnswer.isNotBlank() },
-            review = currentState.mistakes.map { currentState.words[it] }
-                .filter { isHomeworkLanguage(getCurrentLanguage(it)) }
+            attempted = attempted,
+            review = currentState.words.filterIndexed { index, _ ->
+                index in currentState.mistakes || currentState.sessionResults[index].childAnswer.isBlank()
+            }.filter { isHomeworkLanguage(getCurrentLanguage(it)) }
                 .map { it.word },
             eligible = currentState.attemptedEveryWord && currentState.homeworkList && slot.day == drafts.today(),
         )
 
+        showSummary(awarded, counted)
+    }
+
+    private fun showSummary(awarded: Int, counted: Boolean) {
         _state.update {
             it.copy(
-                currentIndex = currentState.words.size,
+                currentIndex = it.words.size,
                 homeworkCredit = counted,
                 feedback = null,
                 retriedCurrentWord = false,
@@ -634,11 +647,10 @@ class DicteePracticeViewModel @Inject constructor(
         _state.update {
             it.copy(
                 sessionResults = it.sessionResults + skipScore,
-                mistakes = (it.mistakes + it.currentIndex).distinct(),
                 streak = 0,
             )
         }
-        nextWord()
+        nextWord(finishAsPractice = current.mayFinishAsPractice)
     }
 
     private fun getCurrentLanguage(word: DicteeWord): String {

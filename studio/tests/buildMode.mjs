@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { readFile } from 'node:fs/promises'
-import { withCompletedHomework } from './completedHomework.mjs'
+import { readSavedRoom, withCompletedHomework } from './completedHomework.mjs'
 
 const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8')
 const browser = await chromium.launch({
@@ -27,7 +27,7 @@ try {
     const tap = (selector) => page.locator(selector).first().tap()
     const act = (key) => tap('[data-action=' + key + ']')
     const tool = (key) => tap('[data-floor=' + key + ']')
-    const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('studybuddy-studio-v1')))
+    const saved = () => readSavedRoom(page)
     await act('decorate')
     await act('floor')
     const area = await page.locator('#canvas').boundingBox()

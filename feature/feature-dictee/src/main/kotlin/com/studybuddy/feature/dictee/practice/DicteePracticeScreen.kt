@@ -86,6 +86,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.studybuddy.core.common.extensions.normalizedSpelling
 import com.studybuddy.core.domain.model.DicteeWord
 import com.studybuddy.core.domain.model.InputMode
 import com.studybuddy.core.ui.R as CoreUiR
@@ -402,13 +403,13 @@ private fun PracticeWordExpanded(
                     .padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (state.hasListenedAtLeastOnce &&
+                if (state.canAnswer &&
                     state.sessionState != DicteeSessionState.SCORED
                 ) {
                     InputModeSelector(
                         currentMode = state.inputMode,
                         onModeSelected = { onIntent(DicteePracticeIntent.SwitchInputMode(it)) },
-                        enabled = state.feedback == null,
+                        enabled = state.isInputEnabled,
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -577,23 +578,52 @@ private fun SlowReplayAndHint(
         }
     }
 
-    Spacer(modifier = Modifier.height(16.dp))
+    if (state.feedback != null) return
 
+    if (state.revisitingSkipped) {
+        Text(
+            text = stringResource(CoreUiR.string.dictee_review_deferred),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    }
+    state.spellingClue?.let { clue ->
+        Text(
+            text = clue,
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 12.dp),
+        )
+    }
+    if (state.speechUnavailable) {
+        Text(
+            text = stringResource(CoreUiR.string.dictee_voice_unavailable),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    }
+
+    Spacer(modifier = Modifier.height(12.dp))
+
+    val copyMode = state.speechUnavailable && state.spellingClue == null
     AnimatedVisibility(visible = state.hintVisible) {
-        val word = state.currentWord
-        if (word != null) {
-            val maskedWord = "${word.word.first()}" + "_".repeat(word.word.length - 1)
+        val word = state.currentWord?.word.orEmpty()
+        val spelling = word.normalizedSpelling()
+        if (spelling.isNotBlank()) {
+            val masked = spelling.take(1) + "_".repeat(spelling.length - 1)
             Text(
-                text = stringResource(CoreUiR.string.dictee_hint_format, maskedWord, word.word.length),
+                text = if (copyMode) word else stringResource(CoreUiR.string.dictee_hint_format, masked, spelling.length),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
 
-    if (!state.hintVisible && state.feedback == null && state.hasListenedAtLeastOnce) {
+    if (!state.hintVisible && state.canAnswer) {
         OutlinedButton(onClick = { onIntent(DicteePracticeIntent.ShowHint) }) {
-            Text(stringResource(CoreUiR.string.dictee_show_hint))
+            Text(stringResource(if (copyMode) CoreUiR.string.dictee_show_word else CoreUiR.string.dictee_show_hint))
         }
     }
 }
@@ -604,12 +634,12 @@ private fun InputSection(
     onIntent: (DicteePracticeIntent) -> Unit,
     canvasHeight: androidx.compose.ui.unit.Dp = AdaptiveDimensDefaults.current().canvasHeight,
 ) {
-    if (state.hasListenedAtLeastOnce) {
+    if (state.canAnswer) {
         val accessibility = LocalAccessibilityConfig.current
         InputModeSelector(
             currentMode = state.inputMode,
             onModeSelected = { onIntent(DicteePracticeIntent.SwitchInputMode(it)) },
-            enabled = state.feedback == null,
+            enabled = state.isInputEnabled,
         )
 
         if (accessibility.dysgraphiaMode && state.inputMode == InputMode.LETTER_TILES) {
@@ -762,10 +792,21 @@ private fun CheckSkipButtons(
             Text(stringResource(CoreUiR.string.dictee_check))
         }
         OutlinedButton(
-            onClick = { onIntent(DicteePracticeIntent.SkipWord) },
-            modifier = Modifier.weight(0.5f),
+            onClick = {
+                onIntent(
+                    if (state.mayFinishAsPractice) DicteePracticeIntent.FinishAsPractice
+                    else DicteePracticeIntent.SkipWord,
+                )
+            },
+            enabled = state.isInputEnabled,
+            modifier = Modifier.weight(if (state.mayFinishAsPractice) 1f else 0.75f),
         ) {
-            Text(stringResource(CoreUiR.string.dictee_skip))
+            val label = when {
+                state.mayFinishAsPractice -> CoreUiR.string.dictee_end_practice
+                state.homeworkList -> CoreUiR.string.dictee_defer
+                else -> CoreUiR.string.dictee_skip
+            }
+            Text(stringResource(label), textAlign = TextAlign.Center)
         }
     }
 }
@@ -994,8 +1035,9 @@ private fun ScoredLetterCard(scored: ScoredLetter) {
         else -> TextDecoration.None
     }
 
+    // Keep showing the conventional spelling when a missing accent is accepted.
     val displayChar = when (scored.status) {
-        LetterStatus.MISSING -> scored.referenceCharacter?.toString() ?: "_"
+        LetterStatus.CORRECT, LetterStatus.MISSING -> scored.referenceCharacter?.toString() ?: "_"
         LetterStatus.EXTRA -> scored.character?.toString() ?: ""
         else -> scored.character?.toString() ?: "_"
     }
@@ -1120,7 +1162,7 @@ private fun SessionSummaryContent(
         }
 
         // Words to practice
-        val missedWords = state.sessionResults.filter { !it.isCorrect }
+        val missedWords = state.sessionResults.filterIndexed { index, score -> !score.isCorrect || index in state.mistakes }
         if (missedWords.isNotEmpty()) {
             Spacer(modifier = Modifier.height(16.dp))
             Text(

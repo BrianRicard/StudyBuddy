@@ -2,20 +2,24 @@ package com.studybuddy.feature.reading.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.studybuddy.core.common.locale.SupportedLocale
 import com.studybuddy.core.domain.model.ReadingPassage
 import com.studybuddy.core.domain.model.ReadingTheme
 import com.studybuddy.core.domain.repository.ReadingRepository
+import com.studybuddy.core.domain.repository.SettingsRepository
+import com.studybuddy.core.domain.repository.StudyActivity
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -58,6 +62,7 @@ sealed interface ReadingHomeEffect {
 @HiltViewModel
 class ReadingHomeViewModel @Inject constructor(
     private val readingRepository: ReadingRepository,
+    private val settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ReadingHomeState())
@@ -66,10 +71,13 @@ class ReadingHomeViewModel @Inject constructor(
     private val _effects = MutableSharedFlow<ReadingHomeEffect>()
     val effects: SharedFlow<ReadingHomeEffect> = _effects.asSharedFlow()
 
-    private var loadJob: Job? = null
-
     init {
-        loadLanguageContent(_state.value.selectedLanguage)
+        viewModelScope.launch {
+            settingsRepository.getStudyLanguage(StudyActivity.READING)
+                .map { SupportedLocale.fromCode(it).code.uppercase() }
+                .distinctUntilChanged()
+                .collectLatest { language -> loadLanguageContent(language) }
+        }
     }
 
     fun onIntent(intent: ReadingHomeIntent) {
@@ -107,7 +115,7 @@ class ReadingHomeViewModel @Inject constructor(
         val cleanBody = body.trim()
         if (cleanBody.isEmpty()) return
 
-        val normalizedLang = language.uppercase(Locale.ROOT).ifBlank { _state.value.selectedLanguage }
+        val normalizedLang = SupportedLocale.fromCode(language.ifBlank { _state.value.selectedLanguage }).code.uppercase()
         val cleanTitle = title.trim().ifBlank {
             cleanBody.lineSequence().firstOrNull()?.take(MAX_FALLBACK_TITLE_CHARS)?.trim().orEmpty()
                 .ifBlank { DEFAULT_SCANNED_TITLE }
@@ -137,27 +145,23 @@ class ReadingHomeViewModel @Inject constructor(
     }
 
     private fun selectLanguage(language: String) {
-        _state.update { it.copy(selectedLanguage = language, isLoading = true) }
-        loadLanguageContent(language)
+        viewModelScope.launch {
+            settingsRepository.setStudyLanguage(StudyActivity.READING, SupportedLocale.fromCode(language).code)
+        }
     }
 
-    private fun loadLanguageContent(language: String) {
-        loadJob?.cancel()
-        loadJob = viewModelScope.launch {
-            _state.update { it.copy(isLoading = true) }
-            readingRepository.loadContentIfNeeded(language)
-            val unlockedTiers = calculateUnlockedTiers(language)
-            _state.update { it.copy(unlockedTiers = unlockedTiers) }
+    private suspend fun loadLanguageContent(language: String) {
+        _state.update { it.copy(selectedLanguage = language, passages = emptyList(), isLoading = true) }
+        readingRepository.loadContentIfNeeded(language)
+        val unlockedTiers = calculateUnlockedTiers(language)
+        _state.update { it.copy(unlockedTiers = unlockedTiers) }
 
-            readingRepository.getPassagesByLanguage(language).collect { passages ->
-                val withLocks = passages.map { passage ->
-                    val locked = !passage.isUserScanned && passage.tier !in _state.value.unlockedTiers
-                    passage.copy(isLocked = locked)
-                }
-                _state.update {
-                    it.copy(passages = withLocks, isLoading = false)
-                }
+        readingRepository.getPassagesByLanguage(language).collect { passages ->
+            val withLocks = passages.map { passage ->
+                val locked = !passage.isUserScanned && passage.tier !in unlockedTiers
+                passage.copy(isLocked = locked)
             }
+            _state.update { it.copy(passages = withLocks, isLoading = false) }
         }
     }
 

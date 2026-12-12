@@ -524,4 +524,15 @@ class FrenchVerbsTest {
             }
         }
     }
+
+    @Test
+    fun `context sentences match the person in the lesson and elide je before a vowel`() {
+        assertEquals("Aujourd'hui, nous ___ de bonne humeur.", ConjugationStages.byId("etre")!!.buildContextSentence(NOUS))
+        assertEquals("Maintenant, j'___ un grand sourire.", ConjugationStages.byId("avoir")!!.buildContextSentence(JE))
+        assertEquals("J'___ les belles histoires.", ConjugationStages.byId("aimer")!!.buildContextSentence(JE))
+        val stage = ConjugationStages.byId("aller_passe_compose")!!
+        assertEquals("Hier, elle ___ au grand château.", stage.buildContextSentence(IL_ELLE))
+        assertEquals("elle est allée", stage.verb.display(stage.tense, IL_ELLE))
+        assertEquals("elles sont allées", stage.verb.display(stage.tense, ILS_ELLES))
+    }
 }

@@ -1,6 +1,8 @@
 package com.studybuddy.core.data.backup
 
 import com.studybuddy.core.common.constants.AppConstants
+import com.studybuddy.core.common.extensions.normalizedSpelling
+import com.studybuddy.core.common.locale.SupportedLocale
 import com.studybuddy.core.data.db.StudyBuddyDatabase
 import com.studybuddy.core.data.db.entity.DicteeListEntity
 import com.studybuddy.core.data.db.entity.DicteeWordEntity
@@ -54,7 +56,7 @@ class CsvImporter @Inject constructor(private val database: StudyBuddyDatabase) 
         for (row in rows) {
             if (row.size < 3) continue
             val listTitle = row[0].trim()
-            val language = row[1].trim()
+            val language = SupportedLocale.normalizedTag(row[1])
             val word = row[2].trim()
             if (listTitle.isBlank() || word.isBlank()) continue
             if (word.length > AppConstants.MAX_WORD_LENGTH) continue
@@ -73,12 +75,12 @@ class CsvImporter @Inject constructor(private val database: StudyBuddyDatabase) 
         val existingListsByKey = dao.getAllLists()
             .filter { it.profileId == profileId }
             .associateBy {
-                Pair(it.title.trim().lowercase(), it.language.trim().lowercase())
+                Pair(it.title.trim().lowercase(), SupportedLocale.normalizedTag(it.language).lowercase())
             }
         val existingWordsByListId = dao.getAllWords()
             .groupBy { it.listId }
             .mapValues { (_, listWords) ->
-                listWords.map { it.word.trim().lowercase() }.toMutableSet()
+                listWords.map { it.word.normalizedSpelling() }.toMutableSet()
             }
 
         var importedCount = 0
@@ -106,7 +108,7 @@ class CsvImporter @Inject constructor(private val database: StudyBuddyDatabase) 
 
             val seenWords = existingWordsByListId[listId] ?: mutableSetOf()
             for (parsedWord in bucket.words) {
-                val normalizedWord = parsedWord.word.lowercase()
+                val normalizedWord = parsedWord.word.normalizedSpelling()
                 if (normalizedWord in seenWords) continue
                 seenWords.add(normalizedWord)
                 dao.insertWord(

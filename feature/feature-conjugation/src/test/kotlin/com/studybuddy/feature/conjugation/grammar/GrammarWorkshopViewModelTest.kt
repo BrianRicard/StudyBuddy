@@ -101,11 +101,11 @@ class GrammarWorkshopViewModelTest {
                 profileId = any(),
                 basePoints = 100,
                 streak = 0,
-                source = PointSource.CONJUGATION,
+                source = PointSource.GRAMMAR,
                 reason = any(),
             )
         }
-        coVerify(exactly = 1) { recordSession(profileId = any(), mode = LearningMode.VERB_QUEST) }
+        coVerify(exactly = 1) { recordSession(profileId = any(), mode = LearningMode.GRAMMAR) }
         coVerify(atLeast = 1) { settingsRepository.setGrammarProgressJson(any(), any()) }
     }
 }

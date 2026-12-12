@@ -1,5 +1,7 @@
 package com.studybuddy.core.domain.model.grammar
 
+import com.studybuddy.core.common.locale.SupportedLocale
+import kotlin.random.Random
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -35,10 +37,10 @@ data class GrammarQuestion(
     val fullSentence: String
         get() = sentenceWithBlank.replace("___", correctAnswer)
 
-    fun trickForLocale(locale: String): String = when (locale.lowercase()) {
-        "fr" -> trickHintFr
-        "de" -> trickHintDe
-        else -> trickHintEn
+    fun trickForLocale(locale: String): String = when (SupportedLocale.fromCode(locale)) {
+        SupportedLocale.FRENCH -> trickHintFr
+        SupportedLocale.GERMAN -> trickHintDe
+        SupportedLocale.ENGLISH -> trickHintEn
     }
 }
 
@@ -534,7 +536,7 @@ object FrenchGrammarEngine {
             "hom_ces_1",
             GrammarCategory.HOMOPHONES,
             "ces / ses",
-            "Lucas a oublié ___ patins à la maison.",
+            "Lucas a oublié ___ propres patins à la maison.",
             listOf("ces", "ses"),
             "ses",
             TRICK_CES,
@@ -543,7 +545,7 @@ object FrenchGrammarEngine {
             "hom_ces_2",
             GrammarCategory.HOMOPHONES,
             "ces / ses",
-            "Regarde ___ fleurs dans le parc !",
+            "Regarde ___ fleurs-ci dans le parc !",
             listOf("ces", "ses"),
             "ces",
             TRICK_CES,
@@ -552,7 +554,7 @@ object FrenchGrammarEngine {
             "hom_ces_3",
             GrammarCategory.HOMOPHONES,
             "ces / ses",
-            "Le hibou ouvre ___ grands yeux la nuit.",
+            "Pour dire « les yeux du hibou », on peut dire « ___ yeux ».",
             listOf("ces", "ses"),
             "ses",
             TRICK_CES,
@@ -561,7 +563,7 @@ object FrenchGrammarEngine {
             "hom_ces_4",
             GrammarCategory.HOMOPHONES,
             "ces / ses",
-            "À qui appartiennent ___ billes ici ?",
+            "À qui appartiennent ___ billes-là ?",
             listOf("ces", "ses"),
             "ces",
             TRICK_CES,
@@ -570,7 +572,7 @@ object FrenchGrammarEngine {
             "hom_ces_5",
             GrammarCategory.HOMOPHONES,
             "ces / ses",
-            "Chloé range ___ livres dans sa chambre.",
+            "Chloé range ___ propres livres.",
             listOf("ces", "ses"),
             "ses",
             TRICK_CES,
@@ -579,7 +581,7 @@ object FrenchGrammarEngine {
             "hom_ces_6",
             GrammarCategory.HOMOPHONES,
             "ces / ses",
-            "___ montagnes là-bas sont très hautes.",
+            "___ montagnes-là sont très hautes.",
             listOf("Ces", "Ses"),
             "Ces",
             TRICK_CES,
@@ -1039,6 +1041,7 @@ object FrenchGrammarEngine {
         progressMap: Map<String, GrammarCardProgress>,
         todayEpochDay: Long,
         count: Int = DEFAULT_SESSION_SIZE,
+        random: Random = Random.Default,
     ): List<GrammarQuestion> {
         val pool = questionsFor(category)
         if (pool.isEmpty() || count <= 0) return emptyList()
@@ -1048,14 +1051,17 @@ object FrenchGrammarEngine {
             p != null && (p.box == 0 || p.nextReviewEpochDay <= todayEpochDay)
         }.sortedBy { q -> progressMap[q.id]?.box ?: 0 }
 
-        val unseen = pool.filter { q -> q.id !in progressMap }.shuffled()
+        val unseen = pool.filter { q -> q.id !in progressMap }.shuffled(random)
 
         val scheduled = pool.filter { q ->
             val p = progressMap[q.id]
             p != null && p.box > 0 && p.nextReviewEpochDay > todayEpochDay
         }.sortedBy { q -> progressMap[q.id]?.nextReviewEpochDay ?: Long.MAX_VALUE }
 
-        return (due + unseen + scheduled).take(count.coerceAtMost(pool.size))
+        // Shuffle once when building the session. A retry uses the same card and button order.
+        return (due + unseen + scheduled).take(count).map { question ->
+            question.copy(options = question.options.shuffled(random))
+        }
     }
 
     fun recordAnswer(

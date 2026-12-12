@@ -130,7 +130,7 @@ class GeometryLabViewModel @Inject constructor(
                 source = PointSource.MATH,
                 reason = "Geometry & Measurement Lab: ${current.correctCount}/${current.totalRounds}",
             )
-            recordSession(profileId = profileId, mode = LearningMode.SPEED_MATH)
+            recordSession(profileId = profileId, mode = LearningMode.GEOMETRY_LAB)
         }
     }
 

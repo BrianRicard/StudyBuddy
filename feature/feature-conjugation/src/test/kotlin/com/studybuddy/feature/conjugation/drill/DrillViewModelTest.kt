@@ -1,7 +1,10 @@
 package com.studybuddy.feature.conjugation.drill
 
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.SavedStateHandle
 import com.studybuddy.core.common.constants.PointValues
+import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.conjugation.AtelierReview
 import com.studybuddy.core.domain.model.conjugation.ConjugationPerson
 import com.studybuddy.core.domain.model.conjugation.ConjugationTense
@@ -11,6 +14,7 @@ import com.studybuddy.core.domain.repository.PointsRepository
 import com.studybuddy.core.domain.usecase.conjugation.BuildDrillSessionUseCase
 import com.studybuddy.core.domain.usecase.conjugation.CheckDrillAnswerUseCase
 import com.studybuddy.core.domain.usecase.conjugation.GetAtelierSessionUseCase
+import com.studybuddy.core.domain.usecase.plan.RecordSessionUseCase
 import com.studybuddy.core.domain.usecase.points.AwardPointsUseCase
 import com.studybuddy.shared.ink.InkRecognitionManager
 import com.studybuddy.shared.tts.TtsManager
@@ -24,10 +28,12 @@ import io.mockk.slot
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.Instant
@@ -45,6 +51,7 @@ class DrillViewModelTest {
 
     private val reviewRepository: AtelierReviewRepository = mockk()
     private val pointsRepository: PointsRepository = mockk()
+    private val recordSession: RecordSessionUseCase = mockk(relaxed = true)
     private val ttsManager: TtsManager = mockk(relaxed = true)
     private val inkRecognitionManager: InkRecognitionManager = mockk()
 
@@ -107,11 +114,11 @@ class DrillViewModelTest {
         awardPointsUseCase = AwardPointsUseCase(pointsRepository),
         ttsManager = ttsManager,
         inkRecognitionManager = inkRecognitionManager,
-        recordSession = mockk(relaxed = true),
+        recordSession = recordSession,
     )
 
     private fun DrillViewModel.answerCurrentCorrectly() {
-        val prompt = state.value.currentCard!!.prompt
+        val prompt = state.value.currentCard!!.cue.answer
         onIntent(DrillIntent.InputChanged(prompt))
         onIntent(DrillIntent.Submit)
     }
@@ -125,6 +132,9 @@ class DrillViewModelTest {
         assertEquals(DrillPhase.DRILLING, state.phase)
         assertEquals(6, state.total)
         assertTrue(state.cards.all { it.verb.id == "etre" })
+        val card = state.currentCard!!
+        verify { ttsManager.speak(card.verb.spokenClue(card.tense, card.person), any(), any()) }
+        verify(exactly = 0) { ttsManager.speak(card.prompt, any(), any()) }
     }
 
     @Test
@@ -145,6 +155,7 @@ class DrillViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
+        viewModel.onIntent(DrillIntent.SetInputMode(DrillInputMode.STYLUS))
         viewModel.onIntent(DrillIntent.RecognizeInk(mockk()))
         advanceUntilIdle()
 
@@ -231,7 +242,7 @@ class DrillViewModelTest {
         val copy = viewModel.state.value.feedback
         assertTrue(copy is DrillFeedback.Copy)
         assertEquals("", viewModel.state.value.input)
-        assertEquals(viewModel.state.value.currentCard!!.prompt, (copy as DrillFeedback.Copy).correct)
+        assertEquals(viewModel.state.value.currentCard!!.cue.answer, (copy as DrillFeedback.Copy).correct)
     }
 
     @Test
@@ -320,6 +331,7 @@ class DrillViewModelTest {
         )
         assertEquals(6, recordedAnswers.size)
         assertTrue(recordedAnswers.all { it.second })
+        coVerify(exactly = 1) { recordSession(any(), LearningMode.ATELIER) }
     }
 
     @Test
@@ -449,10 +461,9 @@ class DrillViewModelTest {
         viewModel.onIntent(DrillIntent.Submit)
 
         val state = viewModel.state.value
-        assertTrue(
-            state.feedback is DrillFeedback.ListenAgain || state.feedback is DrillFeedback.Correct,
-            "expected a hearing-slip retry, got ${state.feedback}",
-        )
+        assertTrue(state.feedback is DrillFeedback.ListenAgain)
+        assertEquals(0, state.sessionPoints)
+        assertFalse(state.isResolved)
         assertEquals(0, state.wrongAttempts)
     }
 
@@ -475,7 +486,43 @@ class DrillViewModelTest {
         val state = viewModel.state.value
         assertEquals(DrillPhase.DRILLING, state.phase)
         assertEquals(0, state.index)
+        assertTrue(state.isInkModelReady)
         assertEquals(0, state.sessionPoints)
         assertFalse(state.isResolved)
+    }
+
+    @Test
+    fun `an accent replaces a backwards selection and leaves the cursor after the accent`() {
+        val result = TextFieldValue("vous etes", TextRange(6, 5)).insertAccent("ê")
+        assertEquals("vous êtes", result.text)
+        assertEquals(TextRange(6), result.selection)
+    }
+
+    @Test
+    fun `a delayed handwriting result cannot undo clear or overwrite a later card`() = runTest {
+        coEvery { inkRecognitionManager.recognize(any()) } coAnswers {
+            delay(500)
+            Result.success("old")
+        }
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        viewModel.onIntent(DrillIntent.SetInputMode(DrillInputMode.STYLUS))
+        viewModel.onIntent(DrillIntent.RecognizeInk(mockk()))
+        runCurrent()
+        assertTrue(viewModel.state.value.isRecognizingInk)
+        viewModel.onIntent(DrillIntent.InputChanged(""))
+        advanceUntilIdle()
+        assertEquals("", viewModel.state.value.input)
+        assertFalse(viewModel.state.value.isRecognizingInk)
+
+        viewModel.onIntent(DrillIntent.RecognizeInk(mockk()))
+        runCurrent()
+        viewModel.onIntent(DrillIntent.SetInputMode(DrillInputMode.KEYBOARD))
+        viewModel.answerCurrentCorrectly()
+        viewModel.onIntent(DrillIntent.Next)
+        advanceUntilIdle()
+        assertEquals(1, viewModel.state.value.index)
+        assertEquals("", viewModel.state.value.input)
+        assertFalse(viewModel.state.value.isRecognizingInk)
     }
 }

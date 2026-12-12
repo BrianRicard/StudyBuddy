@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 import { once } from 'node:events'
+import { quickPractice } from '../src/quickPractice.js'
 import { withCompletedHomework } from './completedHomework.mjs'
 
 const host = '127.0.0.1'
@@ -33,6 +34,11 @@ try {
     const action = (key) => click('[data-action="' + key + '"]')
     const pick = (id) => click('aside [data-value="' + id + '"]')
     const pin = (id) => click('.pin.' + id)
+    const answer = (id, right = true) => {
+        const { correct, options } = quickPractice(id)
+        const index = (options.indexOf(correct) + (right ? 0 : 1)) % options.length
+        return click(`[data-answer="${id}"][data-index="${index}"]`)
+    }
     const money = async (n) =>
         assert.equal((await page.locator('#balance').innerText()).match(/[0-9]+/)[0], String(n))
     const checkActivity = async (seat, actionLabel) => {
@@ -55,9 +61,9 @@ try {
     await money(20)
     await pin('desk')
     await checkActivity('desk', 'Write')
-    await click('[data-index="0"]')
+    await answer('desk', false)
     assert.match(await page.innerText('#result'), /Try another/)
-    await click('[data-index="1"]')
+    await answer('desk')
     await click('dialog .primary')
     await checkRoom()
     await money(35)
@@ -69,7 +75,7 @@ try {
         if (skip.hidden) throw new Error('Missing Skip walk button')
         skip.click()
     })
-    await click('[data-index="2"]')
+    await answer('books')
     await click('button[aria-label=Close]')
     await money(50)
     await action('decorate')
@@ -128,7 +134,7 @@ try {
     await page.locator('dialog[open]').waitFor()
     assert.equal(await page.innerText('#title'), 'Story time')
     await checkActivity('bed', 'Turn page')
-    await click('[data-index="0"]')
+    await answer('bed')
     await click('button[aria-label=Close]')
     await checkRoom()
     await pin('tv')
@@ -142,7 +148,7 @@ try {
     await checkRoom()
     await pin('tv')
     await click('[data-practice="tv"]')
-    await click('[data-index="1"]')
+    await answer('tv')
     await click('button[aria-label=Close]')
     await money(50)
     await checkRoom()

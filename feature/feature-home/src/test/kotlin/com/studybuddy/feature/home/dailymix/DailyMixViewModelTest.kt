@@ -1,7 +1,11 @@
 package com.studybuddy.feature.home.dailymix
 
+import com.studybuddy.core.domain.model.DicteeList
+import com.studybuddy.core.domain.model.DicteeWord
+import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.PointSource
 import com.studybuddy.core.domain.model.dailymix.DailyMixEngine
+import com.studybuddy.core.domain.model.dailymix.DailyMixSubject
 import com.studybuddy.core.domain.repository.AtelierReviewRepository
 import com.studybuddy.core.domain.repository.DicteeRepository
 import com.studybuddy.core.domain.repository.MathFactsReviewRepository
@@ -21,6 +25,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.Instant
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -81,14 +86,39 @@ class DailyMixViewModelTest {
         assertEquals(DailyMixEngine.DEFAULT_MIX_SIZE, vm.state.value.correctCount)
         val expectedStars = DailyMixEngine.DEFAULT_MIX_SIZE * 10 + DailyMixEngine.COMBO_FINISH_BONUS
         assertEquals(expectedStars, vm.state.value.sessionPoints)
-        coVerify {
+        coVerify(exactly = 1) { planRepo.recordSession("default", LearningMode.DAILY_MIX, any()) }
+        coVerify(exactly = 1) {
             awardPoints(
                 profileId = "default",
                 basePoints = expectedStars,
                 streak = 0,
-                source = PointSource.PLAN_BONUS,
+                source = PointSource.DAILY_MIX,
                 reason = any(),
             )
         }
+    }
+
+    @Test
+    fun `French Mix reviews only French lists including regional tags`() = runTest {
+        every { settingsRepo.getAppLocale() } returns flowOf("fr")
+        val time = Instant.fromEpochMilliseconds(0)
+        val lists = listOf("en", "fr_CA", "FR").map { code ->
+            DicteeList(code, "default", code, code, createdAt = time, updatedAt = time)
+        }
+        every { dicteeRepo.getListsForProfile(any()) } returns flowOf(lists)
+        every { dicteeRepo.getWordsForLists(any()) } returns flowOf(
+            listOf(
+                DicteeWord("a", "en", "tomorrow", attempts = 1),
+                DicteeWord("b", "fr_CA", "tâche", attempts = 1),
+                DicteeWord("c", "FR", "tache", attempts = 1),
+            ),
+        )
+        val vm = DailyMixViewModel(
+            mathRepo, atelierRepo, GetDicteeWordGardenUseCase(dicteeRepo),
+            settingsRepo, awardPoints, RecordSessionUseCase(planRepo),
+        )
+        advanceUntilIdle()
+        val cards = vm.state.value.cards.filter { it.subject == DailyMixSubject.SPELLING }
+        assertEquals(setOf("tâche", "tache"), cards.map { it.correctAnswer }.toSet())
     }
 }

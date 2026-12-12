@@ -168,4 +168,29 @@ class WriteViewModelTest {
             )
         }
     }
+
+    @Test
+    fun `verb only answers are replayed with the actual agreement and the visible subject`() = runTest {
+        val viewModel = createViewModel("aller_passe_compose")
+        fun submit(input: String) {
+            viewModel.onIntent(WriteIntent.InputChanged(input))
+            viewModel.onIntent(WriteIntent.Submit)
+        }
+        viewModel.onIntent(WriteIntent.Replay)
+        verify { ttsManager.speak("Conjugue le verbe aller au passé composé avec le pronom je.", any(), any()) }
+        verify(exactly = 0) { ttsManager.speak("je suis allé", any(), any()) }
+        submit("suis allée")
+        assertEquals("suis allée", viewModel.state.value.input)
+        viewModel.onIntent(WriteIntent.Replay)
+        verify(exactly = 2) { ttsManager.speak("je suis allée", any(), any()) }
+        viewModel.onIntent(WriteIntent.Next)
+        submit("es allée")
+        viewModel.onIntent(WriteIntent.Next)
+        submit("est allé")
+        assertEquals(WriteFeedback.TryAgain, viewModel.state.value.feedback)
+        submit("est allée")
+        assertTrue(viewModel.state.value.feedback is WriteFeedback.Correct)
+        verify { ttsManager.speak("elle est allée", any(), any()) }
+        advanceUntilIdle()
+    }
 }

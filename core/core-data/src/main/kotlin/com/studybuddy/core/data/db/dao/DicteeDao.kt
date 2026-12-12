@@ -4,9 +4,12 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import com.studybuddy.core.data.db.entity.DicteeListEntity
 import com.studybuddy.core.data.db.entity.DicteeWordEntity
+import com.studybuddy.core.domain.model.DicteeWordGardenScheduler.MASTERY_MIN_ATTEMPTS
+import com.studybuddy.core.domain.model.DicteeWordGardenScheduler.MASTERY_PERCENT
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -35,13 +38,36 @@ interface DicteeDao {
     @Update
     suspend fun updateWord(word: DicteeWordEntity)
 
+    @Query(
+        "SELECT w.* FROM dictee_words w JOIN dictee_lists l ON l.id = w.listId " +
+            "WHERE w.id = :wordId AND l.profileId = :profileId",
+    )
+    suspend fun findOwnedWord(profileId: String, wordId: String): DicteeWordEntity?
+
+    // Retrying or reopening a lesson must never overwrite intervening attempts.
+    @Transaction
+    suspend fun recordAttempt(
+        profileId: String,
+        wordId: String,
+        merge: (DicteeWordEntity) -> DicteeWordEntity,
+    ) {
+        val current = findOwnedWord(profileId, wordId) ?: return
+        updateWord(merge(current))
+    }
+
     @Query("DELETE FROM dictee_words WHERE id = :wordId")
     suspend fun deleteWord(wordId: String)
 
     @Query("SELECT COUNT(*) FROM dictee_words WHERE listId = :listId")
     fun getWordCount(listId: String): Flow<Int>
 
-    @Query("SELECT COUNT(*) FROM dictee_words WHERE listId = :listId AND mastered = 1")
+    // Older versions set mastered after a single hit. Apply the garden's current
+    // thresholds to those rows without rewriting a child's imported history.
+    @Query(
+        "SELECT COUNT(*) FROM dictee_words WHERE listId = :listId AND mastered = 1 " +
+            "AND attempts >= $MASTERY_MIN_ATTEMPTS AND correctCount BETWEEN 0 AND attempts " +
+            "AND correctCount * 100 >= attempts * $MASTERY_PERCENT",
+    )
     fun getMasteredCount(listId: String): Flow<Int>
 
     @Query("SELECT * FROM dictee_words WHERE listId IN (:listIds) ORDER BY word ASC")

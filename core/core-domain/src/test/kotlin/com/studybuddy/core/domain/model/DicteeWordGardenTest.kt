@@ -22,6 +22,36 @@ class DicteeWordGardenTest {
     )
 
     @Test
+    fun `a miss then a successful retry keep both observations and stay due for practice`() {
+        val original = DicteeWord("w1", "list-fr", "école")
+        val missed = DicteeWordGardenScheduler.recordAttempt(original, false, now - 1.hours)
+        val corrected = DicteeWordGardenScheduler.recordAttempt(missed, true, now)
+        assertEquals(2, corrected.attempts)
+        assertEquals(1, corrected.correctCount)
+        assertEquals(now, corrected.lastAttemptAt)
+        assertFalse(corrected.mastered)
+        assertEquals(WordGardenStage.SEED, DicteeWordGardenScheduler.classifyStage(corrected))
+        // The legacy flag could remain true after the miss, even at 1/2.
+        assertEquals(WordGardenStage.SEED, DicteeWordGardenScheduler.classifyStage(corrected.copy(mastered = true)))
+    }
+
+    @Test
+    fun `each new attempt recomputes mastery even if the previous row was mastered`() {
+        var word = DicteeWord("w1", "list-fr", "chat")
+        for (stage in listOf(WordGardenStage.SPROUT, WordGardenStage.GROWING, WordGardenStage.BLOOMING)) {
+            word = DicteeWordGardenScheduler.recordAttempt(word, true, now)
+            assertEquals(stage, DicteeWordGardenScheduler.classifyStage(word))
+        }
+        assertTrue(word.mastered)
+        word = DicteeWordGardenScheduler.recordAttempt(word, true, now)
+        word = DicteeWordGardenScheduler.recordAttempt(word, false, now)
+        assertEquals(4, word.correctCount)
+        assertEquals(5, word.attempts)
+        assertFalse(word.mastered)
+        assertTrue(DicteeWordGardenScheduler.recordAttempt(word, true, now).mastered)
+    }
+
+    @Test
     fun `unattempted words are ignored and missed words are immediately due as seeds`() {
         val unattempted = DicteeWord(id = "w0", listId = "list-fr", word = "neuf", attempts = 0)
         val missed = DicteeWord(

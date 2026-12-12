@@ -1,12 +1,15 @@
 package com.studybuddy.core.data.repository
 
 import com.studybuddy.core.data.db.dao.PointsDao
+import com.studybuddy.core.data.db.entity.PointEventEntity
 import com.studybuddy.core.domain.model.LearningMode
+import com.studybuddy.core.domain.model.PointSource
 import com.studybuddy.core.domain.repository.ParentPlanRepository
 import io.mockk.every
 import io.mockk.mockk
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
@@ -24,6 +27,21 @@ class LocalPointsRepositoryTest {
     private val start = LocalDate(2026, 12, 12).atStartOfDayIn(zone)
     private val midnight = LocalDate(2026, 12, 13).atStartOfDayIn(zone)
     private val nextMidnight = LocalDate(2026, 12, 14).atStartOfDayIn(zone)
+
+    @Test
+    fun `older Daily Mix rewards are distinguishable from a real plan bonus after upgrade`() = runTest {
+        val points = mockk<PointsDao>()
+        every { points.getPointsForProfile("child") } returns flowOf(
+            listOf(
+                PointEventEntity("mix", "child", "PLAN_BONUS", 30, "Daily Mix Quest: 0/8", 0L),
+                PointEventEntity("plan", "child", "PLAN_BONUS", 50, "All of today's tasks complete", 1L),
+            ),
+        )
+        val events = LocalPointsRepository(points, mockk()).getPointsForProfile("child").first()
+
+        assertEquals(listOf(PointSource.DAILY_MIX, PointSource.PLAN_BONUS), events.map { it.source })
+        assertEquals(80, events.sumOf { it.points })
+    }
 
     @Test
     fun `home sessions follow the active day's completions without reading the stars ledger`() = runTest {

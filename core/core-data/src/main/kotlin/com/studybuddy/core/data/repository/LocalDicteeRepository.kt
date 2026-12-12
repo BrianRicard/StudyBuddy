@@ -7,6 +7,7 @@ import com.studybuddy.core.data.mapper.toEntity
 import com.studybuddy.core.data.network.BundledDicteeListLoader
 import com.studybuddy.core.domain.model.DicteeList
 import com.studybuddy.core.domain.model.DicteeWord
+import com.studybuddy.core.domain.model.DicteeWordGardenScheduler
 import com.studybuddy.core.domain.repository.DicteeRepository
 import java.util.UUID
 import javax.inject.Inject
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.datetime.Clock
 
 @Singleton
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class LocalDicteeRepository @Inject constructor(
     private val dao: DicteeDao,
     private val bundledDicteeListLoader: BundledDicteeListLoader,
@@ -75,6 +77,12 @@ class LocalDicteeRepository @Inject constructor(
 
     override suspend fun updateWord(word: DicteeWord) {
         dao.updateWord(word.toEntity())
+    }
+
+    override suspend fun recordAttempt(profileId: String, wordId: String, correct: Boolean) {
+        dao.recordAttempt(profileId, wordId) { latest ->
+            DicteeWordGardenScheduler.recordAttempt(latest.toDomain(), correct, Clock.System.now()).toEntity()
+        }
     }
 
     override suspend fun deleteWord(wordId: String) {

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_source_math">Mathe</string>
+    <plurals name="plan_task_daily_mix">
+        <item quantity="one">%d Runde Tages-Mix</item>
+        <item quantity="other">%d Runden Tages-Mix</item>
+    </plurals>
+    <plurals name="plan_task_grammar">
+        <item quantity="one">%d Runde Grammatik-Werkstatt</item>
+        <item quantity="other">%d Runden Grammatik-Werkstatt</item>
+    </plurals>
+    <plurals name="plan_task_atelier">
+        <item quantity="one">%d Runde Verben-Werkstatt</item>
+        <item quantity="other">%d Runden Verben-Werkstatt</item>
+    </plurals>
+    <plurals name="plan_task_fractions_lab">
+        <item quantity="one">%d Runde Bruch-Labor</item>
+        <item quantity="other">%d Runden Bruch-Labor</item>
+    </plurals>
+    <plurals name="plan_task_clock_lab">
+        <item quantity="one">%d Runde Uhrzeit-Labor</item>
+        <item quantity="other">%d Runden Uhrzeit-Labor</item>
+    </plurals>
+    <plurals name="plan_task_money_lab">
+        <item quantity="one">%d Runde Kanadische Münzen</item>
+        <item quantity="other">%d Runden Kanadische Münzen</item>
+    </plurals>
+    <plurals name="plan_task_word_problems_lab">
+        <item quantity="one">%d Runde Textaufgaben-Labor</item>
+        <item quantity="other">%d Runden Textaufgaben-Labor</item>
+    </plurals>
+    <plurals name="plan_task_geometry_lab">
+        <item quantity="one">%d Runde Geometrie &amp; Messen</item>
+        <item quantity="other">%d Runden Geometrie &amp; Messen</item>
+    </plurals>
+</resources>

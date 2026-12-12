@@ -96,7 +96,7 @@ class WeakSpotAnalyzerTest {
         assertEquals(listOf("château"), dicteeInsight.focusItems)
 
         val verbInsight = insights.first { it.category == WeakSpotCategory.FRENCH_VERBS }
-        assertEquals(LearningMode.VERB_QUEST, verbInsight.targetMode)
+        assertEquals(LearningMode.ATELIER, verbInsight.targetMode)
         assertEquals(listOf("aller (futur)"), verbInsight.focusItems)
     }
 }

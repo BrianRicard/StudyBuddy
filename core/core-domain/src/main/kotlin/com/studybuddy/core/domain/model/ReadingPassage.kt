@@ -20,6 +20,10 @@ data class ReadingPassage(
 
     companion object {
         const val SOURCE_USER_SCAN = "USER_SCAN"
+
+        fun splitSentences(text: String): List<String> = text.split(Regex("(?<=[.!?])\\s+"))
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
     }
 }
 
@@ -51,6 +55,7 @@ enum class ReadingTheme {
 }
 
 data class ReadingResult(
+    val profileId: String,
     val id: Long = 0,
     val passageId: String,
     val score: Int,

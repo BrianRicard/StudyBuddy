@@ -18,7 +18,7 @@
     <string name="plan_list_rules">Die Liste braucht mindestens drei verschiedene französische Wörter. Damit das Diktat zählt, muss jedes Wort versucht werden.</string>
     <string name="plan_no_list">Füge unter Diktat eine französische Liste mit mindestens drei verschiedenen Wörtern hinzu.</string>
     <string name="plan_extra">Zusätzliche Übungen</string>
-    <string name="plan_extra_help">Diese Übungen zählen für den Bonus. Der Zugang zum Garten und zur Spielhalle hängt nicht davon ab.</string>
+    <string name="plan_extra_help">Für jedes Ziel zählt nur die gewählte Übung. Für die Verben-Quest musst du den Boss besiegen. Diese Ziele zählen für den Bonus, der Garten und die Spielhalle bleiben davon unabhängig.</string>
     <string name="plan_copy">%1$s für alle Tage übernehmen</string>
     <string name="plan_reset">Standard für %1$s wiederherstellen</string>
     <string name="plan_custom_bonus">Für alle angepassten Aufgaben und zusätzlichen Übungen gibt es zusammen einen Sternenbonus. Standardübungen zählen dafür nicht.</string>

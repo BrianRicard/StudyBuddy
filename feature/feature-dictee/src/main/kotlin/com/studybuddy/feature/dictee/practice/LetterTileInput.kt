@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -66,10 +65,10 @@ fun LetterTileInput(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // Answer slots row
-        Row(
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
+        // Long words and multi-word expressions can span several lines on small screens.
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
             answerSlots.forEachIndexed { index, letter ->
@@ -82,9 +81,6 @@ fun LetterTileInput(
                         }
                     },
                 )
-                if (index < answerSlots.lastIndex) {
-                    Spacer(modifier = Modifier.width(6.dp))
-                }
             }
         }
 
@@ -141,7 +137,7 @@ private fun AnswerSlot(
     ) {
         if (letter != null) {
             Text(
-                text = letter.uppercase(),
+                text = if (letter == ' ') "␣" else letter.uppercase(),
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
@@ -192,7 +188,7 @@ private fun AvailableTile(
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = letter.uppercase(),
+            text = if (letter == ' ') "␣" else letter.uppercase(),
             style = MaterialTheme.typography.titleLarge.copy(
                 fontSize = 22.sp,
                 fontWeight = FontWeight.SemiBold,

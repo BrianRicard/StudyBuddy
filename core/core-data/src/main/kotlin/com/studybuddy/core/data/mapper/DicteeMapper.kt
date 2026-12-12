@@ -4,6 +4,7 @@ import com.studybuddy.core.data.db.entity.DicteeListEntity
 import com.studybuddy.core.data.db.entity.DicteeWordEntity
 import com.studybuddy.core.domain.model.DicteeList
 import com.studybuddy.core.domain.model.DicteeWord
+import com.studybuddy.core.domain.model.DicteeWordGardenScheduler
 import kotlinx.datetime.Instant
 
 fun DicteeListEntity.toDomain(
@@ -33,7 +34,7 @@ fun DicteeWordEntity.toDomain() = DicteeWord(
     id = id,
     listId = listId,
     word = word,
-    mastered = mastered,
+    mastered = mastered && DicteeWordGardenScheduler.qualifiesForMastery(attempts, correctCount),
     attempts = attempts,
     correctCount = correctCount,
     lastAttemptAt = lastAttemptAt?.let { Instant.fromEpochMilliseconds(it) },

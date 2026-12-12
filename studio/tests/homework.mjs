@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
+import { readSavedRoom } from './completedHomework.mjs'
 import { dailyPractice } from '../src/practiceRounds.js'
 
 const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8')
@@ -21,7 +22,7 @@ try {
     await page.clock.setFixedTime(morning)
     await page.goto('https://room.invalid/')
     const tap = (s) => page.locator(s).tap()
-    const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('studybuddy-studio-v1')))
+    const saved = () => readSavedRoom(page)
     const locked = () => page.locator('body').evaluate((el) => el.hasAttribute('data-locked'))
     const input = page.locator('.homePractice [name=answer]')
     const answer = async (value) => {
