@@ -937,7 +937,6 @@ object AvatarCharacterRegistry {
                 hatScale = 0.90f,
                 faceScale = 0.86f,
                 chestScale = 0.80f,
-                supportsHat = false,
             ),
         ),
 

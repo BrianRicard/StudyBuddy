@@ -2,6 +2,14 @@
 
 A fun, animated study aid for kids ages 6-10, built with Kotlin and Jetpack Compose. Features Dictee (spelling practice with TTS and handwriting recognition), Speed Math, Avatar dress-up, and a Rewards Shop.
 
+## Buddy room and avatar pilot
+
+On Android, tap the bed for reading, the desk for math or the TV to choose a game. Tap the floor to walk, tap a destination again to skip the walk, or open any subject directly. The next activity follows the child's plan and due practice.
+
+Each profile starts with a rug and lamp. The bear, flowers, lights and mobile unlock at 30, 80, 160 and 300 lifetime stars. Children can show or hide unlocked decorations without spending shop points.
+
+Bunny, Fox, Dog, Squirrel, Cat and Chef Raccoon have layered 2D animation. All 72 characters remain available. The closet and rewards shop preview accessories before equipping or purchasing. Characters whose original artwork includes fixed headwear keep that restriction.
+
 ## Prerequisites
 
 ### System Requirements

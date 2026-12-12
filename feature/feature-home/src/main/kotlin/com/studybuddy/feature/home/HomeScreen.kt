@@ -4,6 +4,9 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,15 +25,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.Checkroom
 import androidx.compose.material.icons.rounded.EmojiEvents
-import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.SwitchAccount
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -38,17 +38,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -72,11 +74,11 @@ import com.studybuddy.core.ui.adaptive.AdaptiveDimensDefaults
 import com.studybuddy.core.ui.adaptive.LayoutType
 import com.studybuddy.core.ui.adaptive.LocalLayoutType
 import com.studybuddy.core.ui.animation.CelebrationOverlay
-import com.studybuddy.core.ui.components.AvatarTitleBadge
-import com.studybuddy.core.ui.components.CompactThemedAvatarPortrait
 import com.studybuddy.core.ui.components.LoadingState
 import com.studybuddy.core.ui.modifier.animateItemAppearance
 import com.studybuddy.core.ui.modifier.bounceClick
+import com.studybuddy.core.ui.sound.SoundCue
+import com.studybuddy.core.ui.sound.SoundEffectPlayer
 import com.studybuddy.core.ui.theme.CorrectGreen
 import com.studybuddy.core.ui.theme.GRAPHICAL_MIN_RATIO
 import com.studybuddy.core.ui.theme.PointsGold
@@ -185,12 +187,10 @@ private fun HomeContent(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         item { HeaderChips(state, onIntent) }
-                        item { AvatarScene(state, onIntent) }
+                        item { BuddyRoom(state, onIntent) }
                         item { QuestCard(quest, onIntent) }
-                        item {
-                            DailyMixBannerCard(
-                                onClick = { onIntent(HomeIntent.NavigateToDailyMix) },
-                            )
+                        if (quest is HomeQuest.Free) {
+                            item { DailyMixBannerCard(onClick = { onIntent(HomeIntent.NavigateToDailyMix) }) }
                         }
                         state.weeklyChest?.let { chest ->
                             item { WeeklyChestCard(chest = chest, onClaim = { onIntent(HomeIntent.ClaimWeeklyChest) }) }
@@ -204,9 +204,6 @@ private fun HomeContent(
                                 )
                             }
                         }
-                        // Latest lives here on a tablet rather than under the games:
-                        // it fills a column that would otherwise be half empty, and
-                        // keeps the game grid to one screenful.
                         latest(state)
                         item { Spacer(Modifier.height(16.dp)) }
                     }
@@ -217,8 +214,8 @@ private fun HomeContent(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         item { Spacer(Modifier.height(4.dp)) }
+                        games(onIntent)
                         gardens(state, onIntent)
-                        games(state, onIntent)
                         item { Spacer(Modifier.height(16.dp)) }
                     }
                 }
@@ -231,13 +228,12 @@ private fun HomeContent(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     item { HeaderChips(state, onIntent) }
-                    item { AvatarScene(state, onIntent) }
+                    item { BuddyRoom(state, onIntent) }
                     item { QuestCard(quest, onIntent) }
-                    item {
-                        DailyMixBannerCard(
-                            onClick = { onIntent(HomeIntent.NavigateToDailyMix) },
-                        )
+                    if (quest is HomeQuest.Free) {
+                        item { DailyMixBannerCard(onClick = { onIntent(HomeIntent.NavigateToDailyMix) }) }
                     }
+                    games(onIntent)
                     state.weeklyChest?.let { chest ->
                         item { WeeklyChestCard(chest = chest, onClaim = { onIntent(HomeIntent.ClaimWeeklyChest) }) }
                     }
@@ -251,7 +247,6 @@ private fun HomeContent(
                         }
                     }
                     gardens(state, onIntent)
-                    games(state, onIntent)
                     latest(state)
                     item { Spacer(Modifier.height(16.dp)) }
                 }
@@ -354,12 +349,9 @@ private fun LazyListScope.gardens(
     }
 }
 
-private fun LazyListScope.games(
-    state: HomeState,
-    onIntent: (HomeIntent) -> Unit,
-) {
+private fun LazyListScope.games(onIntent: (HomeIntent) -> Unit) {
     item { SectionTitle(stringResource(CoreUiR.string.home_pick_a_game)) }
-    item { GameGrid(state, onIntent, Modifier.animateItemAppearance(0)) }
+    item { GameGrid(onIntent, Modifier.animateItemAppearance(0)) }
 }
 
 private fun LazyListScope.latest(state: HomeState) {
@@ -373,17 +365,15 @@ private fun LazyListScope.latest(state: HomeState) {
 
 // region Header
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HeaderChips(
     state: HomeState,
     onIntent: (HomeIntent) -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (state.dayStreak > 0) {
             CountChip(
@@ -451,14 +441,6 @@ private fun HeaderChips(
                 modifier = Modifier.size(24.dp),
             )
         }
-        IconButton(onClick = { onIntent(HomeIntent.NavigateToRewards) }) {
-            Icon(
-                imageVector = Icons.Rounded.Storefront,
-                contentDescription = stringResource(CoreUiR.string.nav_shop),
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp),
-            )
-        }
         IconButton(onClick = { onIntent(HomeIntent.NavigateToSettings) }) {
             Icon(
                 painter = painterResource(CoreUiR.drawable.ic_settings_gear),
@@ -486,7 +468,7 @@ private fun CountChip(
             .clip(CircleShape)
             .then(if (onClick != null) Modifier.bounceClick(onClick) else Modifier)
             .background(palette.container, CircleShape)
-            .padding(horizontal = 14.dp, vertical = 6.dp),
+            .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
@@ -502,115 +484,6 @@ private fun CountChip(
             fontWeight = FontWeight.Bold,
             color = palette.onContainer,
         )
-    }
-}
-
-/** Polished Hero Banner for ages 8-9: avatar stage, greeting, and quick Wardrobe/Shop pills. */
-@Composable
-private fun AvatarScene(
-    state: HomeState,
-    onIntent: (HomeIntent) -> Unit,
-) {
-    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
-    val avatarSize = minOf(
-        AdaptiveDimensDefaults.current().homeAvatarSize * 0.88f,
-        screenHeight * AVATAR_MAX_SCREEN_FRACTION,
-    )
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.horizontalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.40f),
-                        ),
-                    ),
-                )
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            CompactThemedAvatarPortrait(
-                config = state.avatarConfig,
-                avatarSize = avatarSize,
-                modifier = Modifier.bounceClick { onIntent(HomeIntent.NavigateToAvatar) },
-            )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = stringResource(state.greetingResId),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    text = state.profileName.ifBlank { stringResource(CoreUiR.string.home_brand_title) },
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (!state.avatarConfig.equippedTitle.isNullOrBlank()) {
-                    AvatarTitleBadge(
-                        titleId = state.avatarConfig.equippedTitle,
-                        compact = true,
-                    )
-                }
-                Spacer(Modifier.height(4.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton(
-                        onClick = { onIntent(HomeIntent.NavigateToAvatar) },
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                            horizontal = 10.dp,
-                            vertical = 4.dp,
-                        ),
-                        modifier = Modifier.height(34.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Checkroom,
-                            contentDescription = null,
-                            modifier = Modifier.size(15.dp),
-                        )
-                        Spacer(Modifier.size(4.dp))
-                        Text(
-                            text = stringResource(CoreUiR.string.home_style_avatar),
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                        )
-                    }
-                    FilledTonalButton(
-                        onClick = { onIntent(HomeIntent.NavigateToRewards) },
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                            horizontal = 10.dp,
-                            vertical = 4.dp,
-                        ),
-                        modifier = Modifier.height(34.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Storefront,
-                            contentDescription = null,
-                            modifier = Modifier.size(15.dp),
-                        )
-                        Spacer(Modifier.size(4.dp))
-                        Text(
-                            text = stringResource(CoreUiR.string.nav_shop),
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -720,7 +593,7 @@ private fun QuestCard(
                                 if (quest.fromParent) {
                                     CoreUiR.string.home_quest_plan
                                 } else {
-                                    CoreUiR.string.home_quest_ready
+                                    R.string.room_next
                                 },
                             ),
                             style = MaterialTheme.typography.titleMedium,
@@ -744,13 +617,20 @@ private fun QuestCard(
                     // The Start button goes on the first task still outstanding —
                     // a child given three buttons picks none of them.
                     val firstOutstanding = quest.tasks.indexOfFirst { !it.isDone }
+                    var expanded by rememberSaveable { mutableStateOf(false) }
                     quest.tasks.forEachIndexed { index, task ->
+                        if (!expanded && index != firstOutstanding) return@forEachIndexed
                         Spacer(Modifier.height(10.dp))
                         QuestTaskRow(
                             task = task,
                             showStart = index == firstOutstanding,
                             onIntent = onIntent,
                         )
+                    }
+                    if (quest.tasks.size > 1) {
+                        TextButton(onClick = { expanded = !expanded }) {
+                            Text(stringResource(if (expanded) R.string.room_hide_tasks else R.string.room_show_tasks))
+                        }
                     }
                 }
             }
@@ -901,190 +781,97 @@ private fun FreeChoice() {
 
 // region Games
 
+private data class Game(
+    @androidx.annotation.StringRes val title: Int,
+    @androidx.annotation.StringRes val subtitle: Int,
+    @DrawableRes val icon: Int,
+    val hue: Color,
+    val intent: HomeIntent,
+)
+
+private val games = listOf(
+    Game(
+        CoreUiR.string.nav_reading, CoreUiR.string.label_reading_comprehension,
+        CoreUiR.drawable.ic_subject_reading, SubjectReading, HomeIntent.NavigateToReading,
+    ),
+    Game(
+        CoreUiR.string.mode_math, CoreUiR.string.label_mental_math,
+        CoreUiR.drawable.ic_subject_math, SubjectMath, HomeIntent.NavigateToMath,
+    ),
+    Game(
+        CoreUiR.string.mode_dictee, CoreUiR.string.label_spelling_practice,
+        CoreUiR.drawable.ic_subject_dictee, SubjectDictee, HomeIntent.NavigateToDictee,
+    ),
+    Game(
+        CoreUiR.string.mode_poems, CoreUiR.string.label_reading_poems,
+        CoreUiR.drawable.ic_subject_poems, SubjectPoems, HomeIntent.NavigateToPoems,
+    ),
+    Game(
+        CoreUiR.string.mode_conjugation, CoreUiR.string.label_conjugation,
+        CoreUiR.drawable.ic_subject_verbs, SubjectVerbs, HomeIntent.NavigateToConjugation,
+    ),
+    Game(
+        CoreUiR.string.mode_math_challenge, CoreUiR.string.label_falling_equations,
+        CoreUiR.drawable.ic_subject_arcade, SubjectArcade, HomeIntent.NavigateToMathChallenge,
+    ),
+    Game(
+        CoreUiR.string.home_math_labs_title, CoreUiR.string.home_math_labs_subtitle,
+        CoreUiR.drawable.ic_subject_math, SubjectMath, HomeIntent.NavigateToMathLabs,
+    ),
+    Game(
+        CoreUiR.string.daily_mix_title, R.string.room_mix_hint,
+        CoreUiR.drawable.ic_milestone_star, PointsGold, HomeIntent.NavigateToDailyMix,
+    ),
+)
+
+/** Intrinsic row height lets translated titles and larger type wrap without clipping. */
 @Composable
-private fun GameGrid(
-    state: HomeState,
+internal fun GameGrid(
     onIntent: (HomeIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val cardHeight = gameCardHeight()
-    val tallHeight = cardHeight * 2 + GAME_GAP
-
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(GAME_GAP)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(GAME_GAP)) {
-            GameCard(
-                title = stringResource(CoreUiR.string.nav_reading),
-                subtitle = stringResource(CoreUiR.string.label_reading_comprehension),
-                iconRes = CoreUiR.drawable.ic_subject_reading,
-                hue = SubjectReading,
-                onClick = { onIntent(HomeIntent.NavigateToReading) },
-                modifier = Modifier
-                    .weight(1f)
-                    .height(tallHeight),
-            )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(GAME_GAP),
+        games.chunked(2).forEach { pair ->
+            Row(
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(GAME_GAP),
             ) {
-                GameCard(
-                    title = stringResource(CoreUiR.string.mode_math),
-                    subtitle = stringResource(CoreUiR.string.label_mental_math),
-                    iconRes = CoreUiR.drawable.ic_subject_math,
-                    hue = SubjectMath,
-                    onClick = { onIntent(HomeIntent.NavigateToMath) },
-                    modifier = Modifier.height(cardHeight),
-                )
-                GameCard(
-                    title = stringResource(CoreUiR.string.mode_dictee),
-                    subtitle = stringResource(CoreUiR.string.label_spelling_practice),
-                    iconRes = CoreUiR.drawable.ic_subject_dictee,
-                    hue = SubjectDictee,
-                    onClick = { onIntent(HomeIntent.NavigateToDictee) },
-                    modifier = Modifier.height(cardHeight),
-                )
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(GAME_GAP)) {
-            GameCard(
-                title = stringResource(CoreUiR.string.mode_poems),
-                subtitle = stringResource(CoreUiR.string.label_reading_poems),
-                iconRes = CoreUiR.drawable.ic_subject_poems,
-                hue = SubjectPoems,
-                onClick = { onIntent(HomeIntent.NavigateToPoems) },
-                modifier = Modifier
-                    .weight(1f)
-                    .height(cardHeight),
-            )
-            GameCard(
-                title = stringResource(CoreUiR.string.mode_conjugation),
-                subtitle = stringResource(CoreUiR.string.label_conjugation),
-                iconRes = CoreUiR.drawable.ic_subject_verbs,
-                hue = SubjectVerbs,
-                onClick = { onIntent(HomeIntent.NavigateToConjugation) },
-                modifier = Modifier
-                    .weight(1f)
-                    .height(cardHeight),
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(GAME_GAP)) {
-            GameCard(
-                title = stringResource(CoreUiR.string.mode_math_challenge),
-                subtitle = stringResource(CoreUiR.string.label_falling_equations),
-                iconRes = CoreUiR.drawable.ic_subject_arcade,
-                hue = SubjectArcade,
-                onClick = { onIntent(HomeIntent.NavigateToMathChallenge) },
-                modifier = Modifier
-                    .weight(1f)
-                    .height(cardHeight),
-            )
-            GameCard(
-                title = stringResource(CoreUiR.string.home_math_labs_title),
-                subtitle = stringResource(CoreUiR.string.home_math_labs_subtitle),
-                iconRes = CoreUiR.drawable.ic_subject_math,
-                hue = SubjectMath,
-                onClick = { onIntent(HomeIntent.NavigateToMathLabs) },
-                modifier = Modifier
-                    .weight(1f)
-                    .height(cardHeight),
-            )
-        }
-    }
-}
-
-/**
- * Height of one game card. Every card is fixed-height so the featured card can
- * span exactly two rows, which means the height has to be *computed*: the tile
- * and paddings never move, but the two label lines grow with the system font,
- * and at fontScale 1.3 they would otherwise be clipped off the bottom.
- *
- * The adaptive dimension is the floor — it gives a tablet a roomier card than
- * the labels strictly need.
- */
-@Composable
-private fun gameCardHeight(): Dp {
-    val typography = MaterialTheme.typography
-    val labels = with(LocalDensity.current) {
-        typography.titleSmall.lineHeight.toDp() + typography.bodySmall.lineHeight.toDp()
-    }
-    // The slack absorbs sub-dp rounding in line measurement, which would otherwise
-    // shave the descenders off the subtitle when `needed` wins exactly.
-    val needed = GAME_CARD_PADDING * 2 + GAME_TILE_SIZE + GAME_TILE_GAP + labels + 4.dp
-    return maxOf(AdaptiveDimensDefaults.current().homeGameCardHeight, needed)
-}
-
-@Composable
-private fun GameCard(
-    title: String,
-    subtitle: String,
-    @DrawableRes iconRes: Int,
-    hue: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    badge: Int = 0,
-) {
-    val palette = subjectPalette(hue)
-    val surface = MaterialTheme.colorScheme.surface
-    // The tile sits on plain surface, not on the card's tint, so it needs its own
-    // correction rather than the card's.
-    val tilePalette = SubjectPalette(
-        accent = hue.ensureContrastWith(surface, GRAPHICAL_MIN_RATIO),
-        container = surface,
-        onContainer = palette.onContainer,
-    )
-
-    Card(
-        modifier = modifier.bounceClick(onClick),
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = palette.container),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(GAME_CARD_PADDING),
-            ) {
-                IconTile(
-                    iconRes = iconRes,
-                    palette = tilePalette,
-                    tileSize = GAME_TILE_SIZE,
-                    iconSize = 28.dp,
-                    tintIcon = false,
-                )
-                Spacer(Modifier.height(GAME_TILE_GAP))
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = palette.onContainer,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = palette.onContainer.copy(alpha = 0.75f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (badge > 0) {
-                Surface(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(10.dp),
-                    shape = CircleShape,
-                    color = surface,
-                    shadowElevation = 1.dp,
-                ) {
-                    Text(
-                        text = badge.toString(),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        // The "you have N due" number, so it clears the text bar, not the icon one.
-                        color = hue.ensureContrastWith(surface, TEXT_MIN_RATIO),
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                    )
+                pair.forEach { game ->
+                    val palette = subjectPalette(game.hue)
+                    Card(
+                        modifier = Modifier.weight(1f).fillMaxHeight().bounceClick {
+                            SoundEffectPlayer.play(SoundCue.TAP)
+                            onIntent(game.intent)
+                        },
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(containerColor = palette.container),
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Icon(
+                                painter = painterResource(game.icon),
+                                contentDescription = null,
+                                modifier = Modifier.size(38.dp),
+                                tint = Color.Unspecified,
+                            )
+                            Text(
+                                text = stringResource(game.title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = palette.onContainer,
+                                textAlign = TextAlign.Center,
+                            )
+                            Text(
+                                text = stringResource(game.subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = palette.onContainer,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -1251,11 +1038,7 @@ private fun resolveTimeAgo(timeAgo: TimeAgo): String = when (timeAgo) {
 // endregion
 
 private val GAME_GAP = 11.dp
-private val GAME_CARD_PADDING = 14.dp
-private val GAME_TILE_SIZE = 44.dp
-private val GAME_TILE_GAP = 10.dp
-private const val SCENE_PANE_WEIGHT = 0.42f
-private const val AVATAR_MAX_SCREEN_FRACTION = 0.28f
+private const val SCENE_PANE_WEIGHT = 0.48f
 private const val DONE_LABEL_ALPHA = 0.72f
 
 private val SpentRed = Color(0xFFB24A3A)

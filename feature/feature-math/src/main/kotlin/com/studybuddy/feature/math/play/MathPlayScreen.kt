@@ -45,6 +45,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,8 +68,11 @@ import com.studybuddy.core.ui.animation.CelebrationOverlay as FullScreenCelebrat
 import com.studybuddy.core.ui.components.AvatarCompanionBanner
 import com.studybuddy.core.ui.components.CompanionMood
 import com.studybuddy.core.ui.components.StreakIndicator
+import com.studybuddy.core.ui.sound.SoundCue
+import com.studybuddy.core.ui.sound.SoundEffectPlayer
 import com.studybuddy.core.ui.theme.CorrectGreen
 import com.studybuddy.core.ui.theme.IncorrectRed
+import com.studybuddy.core.ui.theme.LocalSelectedSound
 import com.studybuddy.core.ui.theme.StudyBuddyTheme
 import com.studybuddy.core.ui.theme.TimeoutAmber
 
@@ -91,6 +95,23 @@ fun MathPlayScreen(
     ) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val rewardSound by rememberUpdatedState(LocalSelectedSound.current)
+
+    // Consume one-shot answer events so rotating during feedback cannot replay a sound.
+    LaunchedEffect(viewModel) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                is MathPlayEffect.ShowFeedback -> {
+                    if (!viewModel.state.value.showCelebration) {
+                        val cue = if (effect.feedback == Feedback.Correct) SoundCue.CORRECT else SoundCue.RETRY
+                        SoundEffectPlayer.play(cue)
+                    }
+                }
+                is MathPlayEffect.StreakMilestone -> SoundEffectPlayer.play(rewardSound)
+                MathPlayEffect.GameComplete -> Unit
+            }
+        }
+    }
 
     LaunchedEffect(state.isComplete) {
         if (state.isComplete) {
@@ -222,8 +243,8 @@ internal fun MathPlayContent(
             )
         }
 
-        // Equipped full-screen celebration effect & sound on streak milestones
-        FullScreenCelebrationOverlay(visible = state.showCelebration)
+        // The milestone event already played the selected reward sound.
+        FullScreenCelebrationOverlay(visible = state.showCelebration, playSound = false)
 
         // Streak milestone badge
         AnimatedVisibility(

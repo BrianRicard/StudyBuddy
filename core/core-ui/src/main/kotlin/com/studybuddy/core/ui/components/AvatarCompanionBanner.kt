@@ -1,11 +1,6 @@
 package com.studybuddy.core.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -13,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,7 +19,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -63,47 +56,6 @@ fun AvatarCompanionBanner(
     compact: Boolean = false,
 ) {
     val reducedMotion = isReducedMotionEnabled()
-    val infiniteTransition = rememberInfiniteTransition(label = "companionBounce")
-
-    val bobOffset by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = when (mood) {
-            CompanionMood.IDLE -> -2f
-            CompanionMood.ENCOURAGING -> -2.5f
-            CompanionMood.CHEERING -> -5f
-            CompanionMood.STREAK_FIRE -> -6f
-            CompanionMood.VICTORY -> -7f
-        },
-        animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = when (mood) {
-                    CompanionMood.IDLE -> 1_400
-                    CompanionMood.ENCOURAGING -> 1_100
-                    CompanionMood.CHEERING -> 520
-                    CompanionMood.STREAK_FIRE -> 420
-                    CompanionMood.VICTORY -> 460
-                },
-                easing = FastOutSlowInEasing,
-            ),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "companionOffset",
-    )
-
-    val pulseScale by infiniteTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = when (mood) {
-            CompanionMood.STREAK_FIRE, CompanionMood.VICTORY -> 1.06f
-            CompanionMood.CHEERING -> 1.04f
-            else -> 1f
-        },
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 520, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "companionScale",
-    )
-
     val accentColor by animateColorAsState(
         targetValue = when (mood) {
             CompanionMood.IDLE -> MaterialTheme.colorScheme.primary
@@ -112,7 +64,7 @@ fun AvatarCompanionBanner(
             CompanionMood.ENCOURAGING -> MaterialTheme.colorScheme.secondary
             CompanionMood.VICTORY -> PointsGold
         },
-        animationSpec = tween(durationMillis = 250),
+        animationSpec = tween(durationMillis = if (reducedMotion) 0 else 250),
         label = "companionAccent",
     )
 
@@ -125,9 +77,6 @@ fun AvatarCompanionBanner(
     }
 
     val avatarSize = if (compact) 48.dp else 58.dp
-    val effectiveBob = if (reducedMotion) 0f else bobOffset
-    val effectiveScale = if (reducedMotion) 1f else pulseScale
-
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
@@ -152,9 +101,7 @@ fun AvatarCompanionBanner(
                     config = config,
                     size = avatarSize,
                     showGroundShadow = false,
-                    modifier = Modifier
-                        .offset(y = effectiveBob.dp)
-                        .scale(effectiveScale),
+                    mood = mood,
                 )
             }
             Text(

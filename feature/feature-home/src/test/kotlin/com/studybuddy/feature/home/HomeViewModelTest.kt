@@ -26,9 +26,11 @@ import com.studybuddy.core.domain.usecase.mathfacts.GetTablesGardenUseCase
 import com.studybuddy.core.domain.usecase.plan.AwardPlanBonusUseCase
 import com.studybuddy.core.domain.usecase.plan.GetTodayPlanUseCase
 import com.studybuddy.core.ui.R as CoreUiR
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -56,6 +58,7 @@ class HomeViewModelTest {
     private val testDispatcher = StandardTestDispatcher()
     private val createdViewModels = mutableListOf<HomeViewModel>()
 
+    private val roomDecorStore: RoomDecorStore = mockk(relaxUnitFun = true)
     private val profileRepository: ProfileRepository = mockk()
     private val avatarRepository: AvatarRepository = mockk()
     private val pointsRepository: PointsRepository = mockk()
@@ -78,6 +81,7 @@ class HomeViewModelTest {
     @BeforeEach
     fun setup() {
         Dispatchers.setMain(testDispatcher)
+        coEvery { roomDecorStore.read(any()) } returns RoomDecor.starter
     }
 
     @AfterEach
@@ -138,6 +142,7 @@ class HomeViewModelTest {
     }
 
     private fun createViewModel() = HomeViewModel(
+        roomDecorStore = roomDecorStore,
         profileRepository = profileRepository,
         avatarRepository = avatarRepository,
         pointsRepository = pointsRepository,
@@ -172,6 +177,112 @@ class HomeViewModelTest {
         assertEquals("Test Kid", state.profileName)
         assertEquals(250L, state.totalStars)
         assertFalse(state.isLoading)
+    }
+
+    @Test
+    fun `earned decorations survive spending and placement never spends stars`() = runHomeTest {
+        val now = Clock.System.now()
+        setupDefaultMocks(
+            totalPoints = 0,
+            pointEvents = listOf(
+                pointEvent(PointSource.MATH, 30, 5, now),
+                pointEvent(PointSource.PURCHASE, -20, 3, now),
+                pointEvent(PointSource.REDEMPTION, -10, 1, now),
+            ),
+        )
+        val viewModel = createViewModel()
+        runCurrent()
+        assertEquals(30L, viewModel.state.value.lifetimeStars)
+        viewModel.onIntent(HomeIntent.ToggleDecor(testProfile.id, RoomDecor.BEAR))
+        runCurrent()
+        assertEquals(RoomDecor.starter + RoomDecor.BEAR, viewModel.state.value.roomDecor)
+        assertEquals(0L, viewModel.state.value.totalStars)
+        verify { roomDecorStore.save(testProfile.id, RoomDecor.starter + RoomDecor.BEAR) }
+    }
+
+    @Test
+    fun `locked and stale profile selections cannot change the room`() = runHomeTest {
+        setupDefaultMocks(totalPoints = 0)
+        coEvery { roomDecorStore.read(testProfile.id) } returns setOf(RoomDecor.RUG, RoomDecor.MOBILE)
+        val viewModel = createViewModel()
+        runCurrent()
+        viewModel.onIntent(HomeIntent.ToggleDecor(testProfile.id, RoomDecor.BEAR))
+        viewModel.onIntent(HomeIntent.ToggleDecor("another-child", RoomDecor.LAMP))
+        runCurrent()
+        assertEquals(setOf(RoomDecor.RUG), viewModel.state.value.roomDecor)
+        verify(exactly = 0) { roomDecorStore.save(any(), any()) }
+    }
+
+    @Test
+    fun `switching profiles reloads only that child's earned stars and room`() = runHomeTest {
+        val sibling = testProfile.copy(id = "sibling")
+        setupDefaultMocks(pointEvents = listOf(pointEvent(PointSource.MATH, 30, 1, Clock.System.now())))
+        setupDefaultMocks(profile = sibling, totalPoints = 0)
+        val active = MutableStateFlow(testProfile)
+        every { profileRepository.getActiveProfile() } returns active
+        coEvery { roomDecorStore.read(testProfile.id) } returns setOf(RoomDecor.BEAR)
+        coEvery { roomDecorStore.read(sibling.id) } returns emptySet()
+        val viewModel = createViewModel()
+        runCurrent()
+        assertEquals(setOf(RoomDecor.BEAR), viewModel.state.value.roomDecor)
+        active.value = sibling
+        runCurrent()
+        assertEquals(sibling.id, viewModel.state.value.profileId)
+        assertEquals(0L, viewModel.state.value.lifetimeStars)
+        assertTrue(viewModel.state.value.roomDecor.isEmpty())
+        active.value = testProfile
+        runCurrent()
+        assertEquals(setOf(RoomDecor.BEAR), viewModel.state.value.roomDecor)
+        assertEquals(30L, viewModel.state.value.lifetimeStars)
+    }
+
+    @Test
+    fun `a delayed sibling load hides the previous room and ignores old taps`() = runHomeTest {
+        val sibling = testProfile.copy(id = "sibling")
+        setupDefaultMocks()
+        setupDefaultMocks(profile = sibling)
+        val active = MutableStateFlow(testProfile)
+        every { profileRepository.getActiveProfile() } returns active
+        val pending = CompletableDeferred<Set<RoomDecor>>()
+        coEvery { roomDecorStore.read(sibling.id) } coAnswers { pending.await() }
+        val viewModel = createViewModel()
+        runCurrent()
+        viewModel.onIntent(HomeIntent.OpenProfileSwitcher)
+        runCurrent()
+        active.value = sibling
+        runCurrent()
+        assertTrue(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.showProfileSwitcher)
+        viewModel.onIntent(HomeIntent.ToggleDecor(testProfile.id, RoomDecor.RUG))
+        runCurrent()
+        verify(exactly = 0) { roomDecorStore.save(any(), any()) }
+        pending.complete(setOf(RoomDecor.LAMP))
+        runCurrent()
+        assertFalse(viewModel.state.value.isLoading)
+        assertEquals(setOf(RoomDecor.LAMP), viewModel.state.value.roomDecor)
+    }
+
+    @Test
+    fun `profile data updates preserve room edits and the profile switcher`() = runHomeTest {
+        setupDefaultMocks()
+        val balance = MutableStateFlow(0L)
+        every { pointsRepository.getTotalPoints(testProfile.id) } returns balance
+        val viewModel = createViewModel()
+        runCurrent()
+        balance.value = 75L
+        viewModel.onIntent(HomeIntent.ToggleDecor(testProfile.id, RoomDecor.LAMP))
+        viewModel.onIntent(HomeIntent.OpenProfileSwitcher)
+        runCurrent()
+        assertEquals(75L, viewModel.state.value.totalStars)
+        assertTrue(viewModel.state.value.showProfileSwitcher)
+        assertEquals(setOf(RoomDecor.RUG), viewModel.state.value.roomDecor)
+    }
+
+    @Test
+    fun `empty room survives reload and old placement IDs are ignored`() {
+        assertEquals(RoomDecor.starter, RoomDecor.fromIds(null))
+        assertEquals(emptySet<RoomDecor>(), RoomDecor.fromIds(emptySet()))
+        assertEquals(setOf(RoomDecor.LAMP), RoomDecor.fromIds(setOf("lamp", "old")))
     }
 
     @Test

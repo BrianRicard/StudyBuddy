@@ -5,10 +5,12 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import androidx.annotation.RequiresPermission
+import com.studybuddy.core.common.audio.LessonAudio
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.sqrt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
@@ -43,6 +45,11 @@ class AudioRecorder @Inject constructor() {
      */
     @RequiresPermission(Manifest.permission.RECORD_AUDIO)
     suspend fun startRecording() = withContext(Dispatchers.IO) {
+        LessonAudio.whileRecording { captureSamples() }
+    }
+
+    @RequiresPermission(Manifest.permission.RECORD_AUDIO)
+    private suspend fun captureSamples() {
         val bufferSize = AudioRecord.getMinBufferSize(SAMPLE_RATE, CHANNEL, ENCODING)
             .coerceAtLeast(SAMPLE_RATE * 2) // At least 1 second buffer
 
@@ -61,7 +68,7 @@ class AudioRecorder @Inject constructor() {
         val readBuffer = ShortArray(bufferSize / 2)
         val maxSamples = SAMPLE_RATE * MAX_DURATION_SECONDS
 
-        while (isActive && recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
+        while (currentCoroutineContext().isActive && recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
             val read = recorder.read(readBuffer, 0, readBuffer.size)
             if (read > 0) {
                 synchronized(sampleBuffer) {

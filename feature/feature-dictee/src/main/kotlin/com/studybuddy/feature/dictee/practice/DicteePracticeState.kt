@@ -94,6 +94,7 @@ sealed interface DicteePracticeIntent {
 }
 
 sealed interface DicteePracticeEffect {
+    data class WordScored(val correct: Boolean) : DicteePracticeEffect
     data class ShowPoints(val points: Int) : DicteePracticeEffect
     data object NavigateToResults : DicteePracticeEffect
 }

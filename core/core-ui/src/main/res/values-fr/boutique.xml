@@ -1,0 +1,18 @@
+<resources>
+    <string name="boutique_wear">Porter</string>
+    <string name="boutique_remove">Retirer</string>
+    <string name="boutique_buy_wear">Acheter et porter  ⭐ %d</string>
+    <string name="boutique_more_stars">Il manque %d étoiles</string>
+    <string name="boutique_balance">Dépenser %1$d étoiles et en garder %2$d</string>
+    <string name="boutique_incompatible">Incompatible</string>
+    <string name="boutique_unlocked">%s déverrouillé !</string>
+    <string name="boutique_unlocked_worn">%s déverrouillé et équipé !</string>
+    <string name="boutique_affordable">À ma portée</string>
+    <string name="boutique_compatible">Compatible</string>
+    <string name="boutique_all">Tous les niveaux</string>
+    <string name="boutique_no_results">Change les filtres pour voir plus de récompenses.</string>
+    <string name="boutique_other">Autres récompenses</string>
+    <string name="boutique_failed">Échec de la sauvegarde. Réessaie.</string>
+    <string name="boutique_owned">À moi</string>
+    <string name="boutique_locked">À débloquer</string>
+</resources>

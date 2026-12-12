@@ -3,6 +3,7 @@ package com.studybuddy.shared.tts
 import android.content.Context
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import com.studybuddy.core.common.audio.LessonAudio
 import com.studybuddy.core.common.locale.SupportedLocale
 import com.studybuddy.core.domain.model.VoicePack
 import com.studybuddy.core.domain.model.VoicePackStatus
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.flow
 @Singleton
 class TtsManager @Inject constructor(@ApplicationContext private val context: Context) {
     private var tts: TextToSpeech? = null
+    private var currentUtterance: String? = null
     private val _state = MutableStateFlow<TtsState>(TtsState.Initializing)
     val state: StateFlow<TtsState> = _state.asStateFlow()
 
@@ -40,21 +42,40 @@ class TtsManager @Inject constructor(@ApplicationContext private val context: Co
             }
 
             override fun onDone(utteranceId: String?) {
-                _state.value = TtsState.Ready
+                finish(utteranceId, TtsState.Ready)
+            }
+
+            override fun onStop(
+                utteranceId: String?,
+                interrupted: Boolean,
+            ) {
+                finish(utteranceId, TtsState.Ready)
             }
 
             @Deprecated("Deprecated in API")
             override fun onError(utteranceId: String?) {
-                _state.value = TtsState.Error("TTS playback error")
+                finish(utteranceId, TtsState.Error("TTS playback error"))
             }
 
             override fun onError(
                 utteranceId: String?,
                 errorCode: Int,
             ) {
-                _state.value = TtsState.Error("TTS playback error: $errorCode")
+                finish(utteranceId, TtsState.Error("TTS playback error: $errorCode"))
             }
         })
+    }
+
+    // QUEUE_FLUSH can deliver the previous prompt's completion after a new one starts.
+    @Synchronized
+    private fun finish(
+        utteranceId: String?,
+        state: TtsState,
+    ) {
+        if (utteranceId != currentUtterance) return
+        currentUtterance = null
+        LessonAudio.setSpeaking(false)
+        _state.value = state
     }
 
     fun speak(
@@ -65,17 +86,29 @@ class TtsManager @Inject constructor(@ApplicationContext private val context: Co
         val engine = tts ?: return
         engine.language = locale
         engine.setSpeechRate(speed)
-        _state.value = TtsState.Speaking(text)
-        engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, UUID.randomUUID().toString())
+        val id = UUID.randomUUID().toString()
+        synchronized(this) {
+            currentUtterance = id
+            LessonAudio.setSpeaking(true)
+            _state.value = TtsState.Speaking(text)
+        }
+        val result = try {
+            engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, id)
+        } catch (_: IllegalStateException) {
+            TextToSpeech.ERROR
+        }
+        if (result == TextToSpeech.ERROR) {
+            finish(id, TtsState.Error("TTS playback error"))
+        }
     }
 
     fun stop() {
         tts?.stop()
-        _state.value = TtsState.Ready
+        finish(currentUtterance, TtsState.Ready)
     }
 
     fun release() {
-        tts?.stop()
+        stop()
         tts?.shutdown()
         tts = null
         _state.value = TtsState.Initializing
