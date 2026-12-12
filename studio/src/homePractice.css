@@ -1,0 +1,103 @@
+.homePractice form {
+    display: grid;
+    gap: 10px;
+}
+#modal .homePractice h2 {
+    margin: 0 40px 0 0;
+    line-height: 1.2;
+}
+.homePractice .practiceTrack,
+.homePractice .practiceTrack > div,
+.homePractice .practiceCard,
+.homePractice .practiceTools,
+.homePractice .practiceKeys {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.homePractice .practiceTrack {
+    color: #645584;
+    font-size: 14px;
+    font-weight: 900;
+}
+.homePractice .practiceTrack > div {
+    flex: 1;
+    gap: 5px;
+}
+.homePractice .practiceTrack i {
+    flex: 1;
+    background: #eae4fb;
+    height: 8px;
+    border-radius: 6px;
+}
+.homePractice .practiceTrack .active {
+    background: var(--purple);
+}
+.homePractice .practiceCard {
+    justify-content: center;
+    background: #f3eeff;
+    color: #5635af;
+    border-radius: 20px;
+    min-height: 76px;
+    font-weight: 1000;
+    line-height: 1;
+    font-size: clamp(25px, 2.4vw, 30px);
+    gap: 12px;
+}
+.homePractice .practiceCard:has(svg) {
+    background: #e0f7ee;
+    color: #106457;
+}
+.homePractice .practiceTools button,
+.homePractice .practiceKeys button {
+    border-radius: 13px;
+    flex: 1;
+    background: #f3eefc;
+    color: #563da3;
+    min-height: 44px;
+    font-weight: 900;
+}
+.homePractice .practiceKeys button {
+    font-size: 20px;
+}
+.homePractice label {
+    font-weight: 900;
+}
+.homePractice input {
+    min-width: 0;
+    width: 100%;
+    padding: 8px 12px;
+    border: 2px solid #c9bbef;
+    border-radius: 14px;
+    color: inherit;
+    font: inherit;
+    font-weight: 900;
+    font-size: 22px;
+    user-select: text;
+    -webkit-user-select: text;
+}
+.homePractice input:focus {
+    border-color: var(--purple);
+    outline: 3px solid #efe9ff;
+}
+#modal .homePractice [data-feedback] {
+    color: #814225;
+    min-height: 1.4em;
+    font-size: 15px;
+    font-weight: 850;
+}
+#modal .homePractice .correct {
+    color: #106457;
+}
+.homePractice .primary {
+    margin-top: 0;
+    padding: 12px;
+}
+@media (max-height: 700px), (max-width: 820px) {
+    .homePractice form {
+        gap: 7px;
+    }
+    .homePractice .practiceCard {
+        min-height: 56px;
+    }
+}

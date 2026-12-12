@@ -1,3 +1,4 @@
+import { subjects as homeworkSubjects } from './homework.js'
 import { readGarden, finished, progress } from './garden/lessons.js'
 import { emptyPlans, readPlans } from './plans.js'
 import { keepsakes, gardenGifts } from './keepsakes.js'
@@ -98,6 +99,8 @@ export const defaults = () => ({
     plan: 0,
     plans: emptyPlans(),
     ...Object.fromEntries(Object.entries(catalog).map(([key, items]) => [key, items[0].id])),
+    living: true,
+    homeworkDone: [],
     sound: true,
     done: [],
     owned: [],
@@ -123,6 +126,9 @@ export function restore(data) {
     s.garden = readGarden(data.garden)
     s.layout = restoreLayout(data.layout, s.owned)
     readPlans(s, data)
+    s.living = data.living !== false
+    if (data.day === today() && Array.isArray(data.homeworkDone))
+        s.homeworkDone = homeworkSubjects.filter((id) => data.homeworkDone.includes(id))
     s.sound = data.sound !== false
     return s
 }

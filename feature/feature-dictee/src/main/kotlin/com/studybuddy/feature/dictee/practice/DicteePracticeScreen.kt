@@ -73,6 +73,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -99,6 +100,7 @@ import com.studybuddy.core.ui.animation.isReducedMotionEnabled
 import com.studybuddy.core.ui.components.AvatarCompanionBanner
 import com.studybuddy.core.ui.components.CompanionMood
 import com.studybuddy.core.ui.components.PointsBadge
+import com.studybuddy.core.ui.components.PracticeCompanion
 import com.studybuddy.core.ui.components.StreakIndicator
 import com.studybuddy.core.ui.components.StudyBuddyProgressBar
 import com.studybuddy.core.ui.sound.SoundCue
@@ -128,15 +130,17 @@ fun DicteePracticeScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val rewardSound by rememberUpdatedState(LocalSelectedSound.current)
+    val focusManager = LocalFocusManager.current
 
-    LaunchedEffect(viewModel) {
+    LaunchedEffect(viewModel, focusManager) {
         viewModel.effects.collect { effect ->
             when (effect) {
                 is DicteePracticeEffect.WordScored -> {
                     if (effect.correct) SoundEffectPlayer.play(rewardSound) else SoundEffectPlayer.play(SoundCue.RETRY)
                 }
                 is DicteePracticeEffect.ShowPoints -> { /* Handled by animation in UI */ }
-                is DicteePracticeEffect.NavigateToResults -> onNavigateBack()
+                // isComplete switches to the summary. Leave it visible until Done or Back.
+                is DicteePracticeEffect.NavigateToResults -> focusManager.clearFocus()
             }
         }
     }
@@ -235,7 +239,7 @@ private fun DicteePracticeContent(
     }
 }
 
-// region COMPACT layout — unchanged
+// region COMPACT layout
 
 @Composable
 private fun PracticeWordCompact(
@@ -250,27 +254,6 @@ private fun PracticeWordCompact(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ProgressSection(state = state)
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        val (companionMood, companionMessage) = when {
-            state.sessionState == DicteeSessionState.SCORED && state.feedback?.isCorrect == true &&
-                state.streak >= 3 ->
-                CompanionMood.STREAK_FIRE to stringResource(CoreUiR.string.companion_streak_fire, state.streak)
-            state.sessionState == DicteeSessionState.SCORED && state.feedback?.isCorrect == true ->
-                CompanionMood.CHEERING to stringResource(CoreUiR.string.companion_cheering)
-            state.sessionState == DicteeSessionState.SCORED && state.feedback != null ->
-                CompanionMood.ENCOURAGING to stringResource(CoreUiR.string.companion_encouraging)
-            state.streak >= 3 ->
-                CompanionMood.STREAK_FIRE to stringResource(CoreUiR.string.companion_streak_fire, state.streak)
-            else ->
-                CompanionMood.IDLE to stringResource(CoreUiR.string.companion_ready)
-        }
-        AvatarCompanionBanner(
-            mood = companionMood,
-            message = companionMessage,
-            compact = true,
-        )
 
         Spacer(modifier = Modifier.height(14.dp))
 
@@ -321,7 +304,7 @@ private fun PracticeWordMedium(
         ) {
             ProgressSection(state = state)
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
             SpeakerButton(
                 isPlaying = state.isPlaying,
@@ -382,7 +365,7 @@ private fun PracticeWordExpanded(
             ) {
                 ProgressSection(state = state)
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
                 SpeakerButton(
                     isPlaying = state.isPlaying,
@@ -508,6 +491,14 @@ private fun ProgressSection(state: DicteePracticeState) {
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = 4.dp),
+    )
+    Spacer(modifier = Modifier.height(10.dp))
+    PracticeCompanion(
+        index = state.currentIndex,
+        total = state.totalWords,
+        isCorrect = if (state.sessionState == DicteeSessionState.SCORED) state.feedback?.isCorrect else null,
+        streak = state.streak,
+        retried = state.retriedCurrentWord,
     )
 }
 
@@ -1047,6 +1038,7 @@ private fun SessionSummaryContent(
 ) {
     val layoutType = LocalLayoutType.current
     val useGrid = layoutType != LayoutType.COMPACT
+    val attemptedEveryWord = state.attemptedEveryWord
 
     Column(
         modifier = Modifier
@@ -1061,13 +1053,25 @@ private fun SessionSummaryContent(
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = stringResource(CoreUiR.string.dictee_session_finished, state.listTitle),
+            text = if (attemptedEveryWord) {
+                stringResource(CoreUiR.string.dictee_session_finished, state.listTitle)
+            } else {
+                stringResource(CoreUiR.string.buddy_skipped_words)
+            },
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
         Spacer(modifier = Modifier.height(16.dp))
+
+        AvatarCompanionBanner(
+            mood = if (attemptedEveryWord) CompanionMood.VICTORY else CompanionMood.ENCOURAGING,
+            message = stringResource(
+                if (attemptedEveryWord) CoreUiR.string.companion_victory else CoreUiR.string.buddy_try_again,
+            ),
+        )
+        Spacer(modifier = Modifier.height(12.dp))
 
         if (state.averageStars > 0) {
             AnimatedStarRating(starCount = state.averageStars)

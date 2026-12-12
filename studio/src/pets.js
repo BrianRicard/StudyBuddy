@@ -95,7 +95,7 @@ function follow(id, root) {
     let side = 1
     let initial = true
 
-    return (buddy, t, dt, { active, moving, activity, reduced, preview, expansion, floor }) => {
+    return (buddy, t, dt, { active, petting, moving, activity, reduced, preview, expansion, floor }) => {
         if (preview) {
             root.position.set(0, 0, 0)
             root.rotation.y = 0
@@ -146,10 +146,11 @@ function follow(id, root) {
                 const reach = moving ? 1.17 : 1.05
                 const flutter = flying && !reduced && !moving && !active
                 const beside = (s) => {
-                    const x =
-                        buddy.x + s * (active ? 0.73 : reach * 0.87) + (flutter ? 0.25 * sin(t * 1.4) : 0)
-                    const z =
-                        buddy.z + (active ? 0.35 : -s * reach * 0.45) + (flutter ? 0.16 * cos(t * 2.1) : 0)
+                    // Approach the outstretched paw from the side, so the heart
+                    // stays in view beside the buddy's face in the room camera.
+                    const x = buddy.x + s * (active ? 0.76 : reach * 0.87) + (flutter ? 0.25 * sin(t * 1.4) : 0)
+                    const dz = petting ? -s * 0.26 : active ? 0.35 : -s * reach * 0.45
+                    const z = buddy.z + dz + (flutter ? 0.16 * cos(t * 2.1) : 0)
                     return onDeck ? [clamp(x, -0.5, 1), clamp(z, 3.52, 5)] : roomPoint(floor, x, z)
                 }
                 const distance = ([x, z]) => Math.hypot(x - buddy.x, z - buddy.z)
@@ -161,7 +162,11 @@ function follow(id, root) {
                         point = other
                     }
                 }
-                if (active) yaw -= side * 0.74
+                if (petting) {
+                    // Turn toward the approaching paw while keeping both faces visible.
+                    const toward = Math.atan2(buddy.x - point[0], buddy.z - point[1]) - faceCamera
+                    yaw += 0.6 * Math.atan2(sin(toward), cos(toward))
+                } else if (active) yaw -= side * 0.74
             }
             target.set(point[0], floorHeight(floor, ...point), point[1])
         }
@@ -233,9 +238,14 @@ export function createPet(id) {
         lastTime = time
         const t = reduced ? 0 : time
         const praise = ['pet', 'happy', 'cheer', 'celebrate'].includes(mood)
-        const active = praise || mood === 'inspect'
+        // A companion can show off its own favorite spot while the buddy
+        // looks at the shelf or the plant, even on short idle breaks.
+        if (activity === 'books' && id !== 'kitten') activity = null
+        if (activity === 'plant') activity = id === 'butterfly' ? 'flowers' : null
+        const active = praise || (mood === 'inspect' && !activity)
         const { running, sleeping, airborne } = locate(position, t, tick, {
             active,
+            petting: mood === 'pet',
             moving: walking || mood === 'walk',
             activity,
             reduced,

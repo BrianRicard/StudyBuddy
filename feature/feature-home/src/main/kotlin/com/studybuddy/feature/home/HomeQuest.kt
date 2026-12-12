@@ -146,6 +146,12 @@ private fun LearningMode.visuals(): ModeVisuals = when (this) {
         SubjectDictee,
         HomeIntent.NavigateToDictee,
     )
+    LearningMode.TABLES -> ModeVisuals(
+        CoreUiR.plurals.plan_task_tables,
+        CoreUiR.drawable.ic_subject_math,
+        SubjectMath,
+        HomeIntent.NavigateToTables,
+    )
     LearningMode.SPEED_MATH -> ModeVisuals(
         CoreUiR.plurals.plan_task_speed_math,
         CoreUiR.drawable.ic_subject_math,

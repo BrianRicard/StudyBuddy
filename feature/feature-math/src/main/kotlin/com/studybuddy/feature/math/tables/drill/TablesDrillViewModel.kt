@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.studybuddy.core.common.constants.PointValues
+import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.PointSource
 import com.studybuddy.core.domain.model.mathfacts.FactDrillStyle
 import com.studybuddy.core.domain.model.mathfacts.MathFact
@@ -13,6 +14,7 @@ import com.studybuddy.core.domain.usecase.mathfacts.BuildTablesSessionUseCase
 import com.studybuddy.core.domain.usecase.mathfacts.CheckTablesAnswerUseCase
 import com.studybuddy.core.domain.usecase.mathfacts.TablesMode
 import com.studybuddy.core.domain.usecase.mathfacts.TablesVerdict
+import com.studybuddy.core.domain.usecase.plan.RecordSessionUseCase
 import com.studybuddy.core.domain.usecase.points.AwardPointsUseCase
 import com.studybuddy.shared.tts.TtsManager
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -131,6 +133,7 @@ class TablesDrillViewModel @Inject constructor(
     private val reviewRepository: MathFactsReviewRepository,
     private val awardPointsUseCase: AwardPointsUseCase,
     private val ttsManager: TtsManager,
+    private val recordSession: RecordSessionUseCase,
     private val activeProfile: com.studybuddy.core.domain.repository.ActiveProfileProvider =
         com.studybuddy.core.domain.repository.ActiveProfileProvider.Default,
 ) : ViewModel() {
@@ -150,6 +153,9 @@ class TablesDrillViewModel @Inject constructor(
 
     /** Facts already requeued once, so a card never loops the session twice. */
     private val requeuedFacts = mutableSetOf<MathFact>()
+
+    // A profile switch while a drill is open must not credit the next child.
+    private lateinit var sessionProfileId: String
 
     init {
         loadSession()
@@ -189,9 +195,10 @@ class TablesDrillViewModel @Inject constructor(
             // The session builder rejects unknown tables and the repository can
             // fail; either way the child gets a way out, not a crash.
             val cards = runCatching {
+                sessionProfileId = activeProfile.currentProfileId()
                 buildSession(
                     mode = drillMode,
-                    profileId = activeProfile.currentProfileId(),
+                    profileId = sessionProfileId,
                     now = Clock.System.now(),
                     table = table,
                 )
@@ -328,8 +335,8 @@ class TablesDrillViewModel @Inject constructor(
             }
         }
 
+        val activeId = sessionProfileId
         viewModelScope.launch {
-            val activeId = activeProfile.currentProfileId()
             val outcome = reviewRepository.recordAnswer(
                 profileId = activeId,
                 table = card.fact.table,
@@ -388,9 +395,14 @@ class TablesDrillViewModel @Inject constructor(
                 sessionPoints = it.sessionPoints + PointValues.MATH_FACTS_SESSION_COMPLETE,
             )
         }
+        val activeId = sessionProfileId
+        val practisedMultiplication = _state.value.cardIsDivision.any { !it }
         viewModelScope.launch {
+            if (practisedMultiplication) {
+                recordSession(profileId = activeId, mode = LearningMode.TABLES)
+            }
             awardPointsUseCase(
-                profileId = activeProfile.currentProfileId(),
+                profileId = activeId,
                 basePoints = PointValues.MATH_FACTS_SESSION_COMPLETE,
                 streak = 0,
                 source = PointSource.MATH,

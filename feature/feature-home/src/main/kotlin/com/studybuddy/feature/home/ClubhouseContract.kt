@@ -1,6 +1,9 @@
 package com.studybuddy.feature.home
 
+import com.studybuddy.core.domain.model.DailyHomework
+import com.studybuddy.core.domain.model.HomeworkProgress
 import java.security.MessageDigest
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -52,12 +55,24 @@ internal fun HomeState.clubhouseSnapshot(sound: Boolean, reduced: Boolean): Stri
         put("sound", sound)
         put("reduced", reduced)
         put("earned", lifetimeStars)
+        put("homework", todayPlan?.homework?.asJson() ?: JsonNull)
         put("sessions", sessionsToday)
         put("dailyGoal", dailyGoal)
         put("streak", dayStreak)
         put("chestReady", weeklyChest?.isReadyToClaim == true)
         put("next", launchRoutes.entries.firstOrNull { it.value == next }?.key)
     }.toString()
+}
+
+private fun DailyHomework.asJson() = buildJsonObject {
+    put("day", day.toString())
+    put("dictee", dictee.asJson())
+    put("tables", tables.asJson())
+}
+
+private fun HomeworkProgress.asJson() = buildJsonObject {
+    put("done", done)
+    put("target", target)
 }
 
 /**

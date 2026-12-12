@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { avatars, species, addFeatures } from './species.js'
+import { cheekDepth, cheekWidth, fitTorso, silhouettes, sculptLimbs } from './silhouettes.js'
 import { dance, gesture } from './dances.js'
 import { buildActivity } from './handProps.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -164,13 +165,33 @@ function ear(head, animal, side) {
             0xffd5ab,
         )
     } else if (animal === 'bunny') {
-        bean(node, ivory, 0, 0.218, 0, 0.131, 0.338, 0.101, 0, 0, 28)
-        bean(node, coral, 0, 0.244, 0.056, 0.078, 0.247, 0.055)
+        if (side === -1) {
+            // Bend one tip forwards. The ear root stays attached when a hat spreads the ears.
+            part(
+                node,
+                profile([
+                    [-0.079, 0],
+                    [0.09, 0.122, 0.083],
+                    [0.23, 0.129, 0.1, 0, 0.01],
+                    [0.32, 0.126, 0.105, -0.018, 0.033],
+                    [0.4, 0.109, 0.093, -0.06, 0.077],
+                    [0.434, 0.082, 0.068, -0.101, 0.109],
+                    [0.448, 0, 0, -0.137, 0.13],
+                ]),
+                ivory,
+            )
+            bean(node, coral, -0.014, 0.182, 0.08, 0.074, 0.17, 0.048, 0.111)
+            bean(node, ivory, -0.145, 0.344, 0.147, 0.139, 0.091, 0.087, 0.602, 0, 26)
+        } else {
+            bean(node, ivory, 0, 0.218, 0, 0.131, 0.338, 0.101, 0, 0, 28)
+            bean(node, coral, 0, 0.244, 0.056, 0.078, 0.247, 0.055)
+        }
     }
     return node
 }
 
 function face(head, animal, skin) {
+    const form = silhouettes[animal]
     const fox = animal === 'fox'
     const snout = animal === 'royal_unicorn'
     const muzzle = !['hero_gecko', 'axolotl', 'owl', 'crystal_dragon'].includes(animal)
@@ -195,7 +216,7 @@ function face(head, animal, skin) {
                     : cutoff - 0.004 - (cutoff + 0.996) * sin(((row - 19) * PI) / 34)
         }
         const radius = Math.sqrt(Math.max(0, 1 - y * y))
-        v.setXYZ(i, xn * radius * (1 - 0.128 * y), y, zn * radius)
+        v.setXYZ(i, xn * radius * cheekWidth(form, y), y, zn * radius)
     }
     cheeks.computeVertexNormals()
     // Smooth the UV sphere's shared longitude after changing its silhouette.
@@ -214,32 +235,100 @@ function face(head, animal, skin) {
     const smiles = joint(head, 'Smiles')
     const mouth = joint(head, 'Mouth')
     const grin = joint(head, 'Grin')
+    const {
+        snout: extension,
+        eyes: [eyeWidth, eyeHeight],
+    } = form
+    const noseScale = animal === 'dog' ? 1.54 : fox || animal === 'moon_wolf' ? 1.2 : 1
+    mouth.position.z = grin.position.z = extension
     for (const s of [-1, 1]) {
         const yaw = 0.357 * s
         if (muzzle) {
             const color = snout ? 0xffcee3 : skin.bib || white
-            bean(head, color, 0.065 * s, -0.127, 0.448, 0.116, 0.081, 0.067, 0, 0.12 * s)
+            bean(
+                head,
+                color,
+                0.065 * s,
+                -0.127,
+                0.448,
+                snout ? 0.139 : 0.116,
+                snout ? 0.116 : 0.081 + extension * 0.28,
+                0.067 + extension,
+                0,
+                0.12 * s,
+            )
         }
         if (fox) {
-            bean(head, ivory, 0.225 * s, 0.146, 0.393, 0.056, 0.028, 0.031, 0.18 * s, yaw)
-            bean(head, ivory, 0.449 * s, -0.149, 0.174, 0.152, 0.065, 0.086, 0.22 * s, 0.36 * s)
+            bean(head, ivory, 0.225 * s, 0.146, 0.421, 0.056, 0.028, 0.031, 0.18 * s, yaw)
+            for (let n = 0; n < 2; n++) {
+                const tuft = profile(
+                    [
+                        [-0.089, 0.015],
+                        [0, 0.082, 0.123],
+                        [0.098, 0.046, 0.059],
+                        [0.181, 0],
+                    ],
+                    16,
+                )
+                part(
+                    head,
+                    tuft,
+                    ivory,
+                    (0.451 - n * 0.064) * s,
+                    -0.131 - 0.091 * n,
+                    0.128,
+                    -s * (1.097 + n * 0.21),
+                )
+            }
         }
-        bean(eyes, ink, 0.218 * s, -0.006, 0.449, 0.072, 0.094, 0.027, 0, yaw, 28)
-        bean(eyes, 0x875068, 0.216 * s, -0.056, 0.468, 0.036, 0.022, 0.008, 0, yaw)
-        bean(eyes, white, 0.197 * s, 0.031, 0.482, 0.022, 0.024, 0.01, 0, yaw)
-        bean(eyes, white, 0.242 * s, -0.034, 0.465, 0.009, 0.01, 0.008)
+        bean(eyes, ink, 0.218 * s, -0.006, 0.449, 0.072 * eyeWidth, 0.094 * eyeHeight, 0.027, 0, yaw, 28)
+        bean(
+            eyes,
+            0x875068,
+            0.216 * s,
+            -0.056 * eyeHeight,
+            0.468,
+            0.036 * eyeWidth,
+            0.022 * eyeHeight,
+            0.008,
+            0,
+            yaw,
+        )
+        bean(
+            eyes,
+            white,
+            (0.218 - 0.021 * eyeWidth) * s,
+            0.031 * eyeHeight,
+            0.482,
+            0.022 * eyeWidth,
+            0.024 * eyeHeight,
+            0.01,
+            0,
+            yaw,
+        )
+        bean(
+            eyes,
+            white,
+            (0.218 + 0.024 * eyeWidth) * s,
+            -0.034 * eyeHeight,
+            0.465,
+            0.009 * eyeWidth,
+            0.01 * eyeHeight,
+            0.008,
+        )
         line(smiles, ink, 0.016, [
             [0.157 * s, -0.018, 0.48],
             [0.186 * s, 0.016, 0.469],
             [0.223 * s, 0.023, 0.46],
             [0.279 * s, -0.018, 0.431],
         ])
-        bean(head, coral, 0.334 * s, -0.101, 0.377, 0.078, 0.038, 0.019, 0, 0.6 * s)
+        const blush = cheekDepth(form, 0.334, -0.101)
+        bean(head, coral, 0.334 * s, -0.101, blush, 0.078, 0.038, 0.019, 0, 0.6 * s)
         for (const dx of [-0.018, 0.014]) {
             const x = 0.334 + dx
             line(head, 0xffdacd, 0.004, [
-                [(x - 0.005) * s, -0.109, 0.398 - 0.7 * dx],
-                [(x + 0.005) * s, -0.095, 0.398 - 0.7 * dx],
+                [(x - 0.005) * s, -0.109, blush + 0.021 - 0.7 * dx],
+                [(x + 0.005) * s, -0.095, blush + 0.021 - 0.7 * dx],
             ])
         }
         if (muzzle)
@@ -249,7 +338,7 @@ function face(head, animal, skin) {
                 [0.068 * s, -0.136, 0.518],
                 [0.088 * s, -0.112, 0.516],
             ])
-        else
+        else if (!bill)
             line(mouth, ink, 0.011, [
                 [0, -0.147, 0.472],
                 [0.063 * s, -0.139, 0.47],
@@ -257,11 +346,11 @@ function face(head, animal, skin) {
             ])
     }
     if (muzzle) {
-        bean(head, skin.nose ?? ink, 0, -0.079, 0.507, 0.044, 0.03, 0.025)
-        bean(head, white, -0.011, -0.069, 0.53, 0.01, 0.005, 0.004)
+        bean(head, skin.nose ?? ink, 0, -0.079, 0.507 + extension, 0.044 * noseScale, 0.03 * noseScale, 0.025)
+        bean(head, white, -0.011, -0.069, 0.53 + extension, 0.01, 0.005, 0.004)
         line(head, ink, 0.01, [
-            [0, -0.096, 0.513],
-            [0, -0.114, 0.516],
+            [0, -0.096, 0.513 + extension],
+            [0, -0.114, 0.516 + extension],
         ])
     } else {
         grin.position.z = -0.044
@@ -273,7 +362,8 @@ function face(head, animal, skin) {
 }
 
 function character(parent, animal, skin) {
-    const { fur, paws = ivory } = skin
+    const { fur } = skin
+    const form = silhouettes[animal]
     const legs = [],
         arms = [],
         ears = []
@@ -302,16 +392,16 @@ function character(parent, animal, skin) {
         bean(tail, white, 0, 0.056, -0.075, 0.136, 0.129, 0.133)
     }
     const head = joint(body, 'Head', 0, 0.591)
+    head.scale.set(...form.head)
     const features = face(head, animal, skin)
     for (const s of [-1, 1]) {
         const side = s < 0 ? 'L' : 'R'
         const leg = joint(parent, 'Foot' + side, 0.167 * s, 0.195, 0)
-        bean(leg, skin.arms || fur, 0, -0.063, 0.017, 0.126, 0.125, 0.13)
-        bean(leg, paws, 0, -0.099, 0.058, 0.147, 0.103, 0.177)
+        leg.scale.set(form.feet[0], 1, form.feet[1])
         legs.push(leg)
         const arm = joint(body, 'Arm' + side, 0.266 * s, 0.087, 0.034)
-        bean(arm, skin.arms || fur, 0, -0.108, 0, 0.095, 0.161, 0.098)
-        bean(arm, paws, 0, -0.215, 0.014, 0.095, 0.092, 0.098)
+        sculptLimbs(animal, skin, s, arm, leg, meshKit)
+        arm.scale.set(form.wrist, 1, form.wrist)
         arms.push(arm)
         ears.push(ear(head, animal, s))
     }
@@ -320,7 +410,7 @@ function character(parent, animal, skin) {
     bean(collar, skin.scarf || 0x099b92, 0, 0.078, 0.251, 0.208, 0.072, 0.085)
     bean(collar, ivory, 0, 0.074, 0.323, 0.088, 0.088, 0.026)
     star(collar, 0, 0.074, 0.35, 0.072)
-    const nodes = { body, head, tail, legs, arms, ears, ...features }
+    const nodes = { body, head, tail, legs, arms, ears, collar, ...features }
     return { ...nodes, ...addFeatures(animal, nodes, meshKit) }
 }
 
@@ -465,6 +555,9 @@ export function createBuddy(animal) {
     const avatar = avatars.find((item) => item.id === animal) || avatars[0]
     animal = avatar.id
     const skin = species[animal]
+    const form = silhouettes[animal]
+    const [width, height, depth] = form.torso
+    const neck = 0.102 + 0.46 * (height - 1)
     const [earX, hatX, earY] = skin.ear || [0.273, 0.337, 0.298]
     const root = new THREE.Group()
     root.name = avatar.label.replaceAll(' ', '')
@@ -496,6 +589,8 @@ export function createBuddy(animal) {
         hats.set(name, hat)
     }
     freeze(root, mat)
+    fitTorso(body.getObjectByName('BodyShape'), form.torso)
+    fitTorso(body.getObjectByName('Collar'), form.torso)
     let equipped, wearing
     function setHat(id) {
         if (equipped) equipped.visible = false
@@ -549,7 +644,7 @@ export function createBuddy(animal) {
         const desk = activity === 'desk'
         const reading = activity === 'bed'
         body.position.set(0, 0.36 - 0.023 * sit, (desk ? 0.078 : 0.028) * sit)
-        head.position.y = 0.591 + sit * (0.009 * breath + 0.038 * joy * sin(e * 12))
+        head.position.y = neck + 0.489 * form.head[1] + sit * (0.009 * breath + 0.038 * joy * sin(e * 12))
         tail.position.set(0.12 + 0.093 * sit, -0.133, -0.205 + 0.094 * sit)
         if (sit > 0) {
             const manual = mood === 'wave'
@@ -576,9 +671,9 @@ export function createBuddy(animal) {
             const s = i * 2 - 1
             const arm = arms[i]
             const raised = joy + (i ? wave : 0)
-            arm.position.x = s * (0.266 + 0.041 * raised)
+            arm.position.x = s * (0.266 * width + 0.041 * raised)
             arm.position.z = 0.034 + 0.154 * raised + (i ? 0 : think * 0.19)
-            arm.scale.y = 1 + 0.25 * raised
+            arm.scale.y = height + 0.25 * raised
             arm.rotation.y = 0
             arm.rotation.z =
                 s *
@@ -587,7 +682,7 @@ export function createBuddy(animal) {
                     joy * (1.72 + 0.235 * sin(t * 13)) +
                     (i ? wave * (1.77 + 0.325 * sin(e * 17)) : -think * 1.16))
             arm.rotation.x = -step * s * 0.82 - (i ? wave * 0.27 : think * 1.41)
-            arm.position.y = 0.087 + (i ? 0 : 0.084 * think)
+            arm.position.y = neck - 0.015 + (i ? 0 : 0.084 * think)
             if (sit > 0) {
                 // Solve the shoulder-to-grip rotation in torso space. The paw
                 // centre is 0.215 below the shoulder with a 0.014 forward offset.
@@ -596,13 +691,19 @@ export function createBuddy(animal) {
                 if (prop.restingHand !== i)
                     localHand.applyQuaternion(prop.tool.quaternion).add(prop.tool.position)
                 localHand.sub(body.position).applyQuaternion(inverseBody).sub(arm.position)
-                const reach = Math.sqrt(Math.max(0, localHand.lengthSq() - 0.014 ** 2))
-                paw.set(0, -reach, 0.014)
+                const tip = 0.014 * arm.scale.z
+                const reach = Math.sqrt(Math.max(0, localHand.lengthSq() - tip ** 2))
+                paw.set(0, -reach, tip)
                 aim.setFromUnitVectors(paw.normalize(), localHand.normalize())
                 arm.quaternion.slerp(aim, sit)
                 arm.scale.y += (reach / 0.215 - arm.scale.y) * sit
             }
-            legs[i].position.set(s * 0.167, 0.195 - 0.054 * sit, 0.123 * sit)
+            // Carry the feet forward with the hips to clear the belly as the buddy sits.
+            legs[i].position.set(
+                s * 0.167 * form.feet[0],
+                0.195 - 0.054 * sit,
+                body.position.z + (0.123 + 0.2 * (depth - 1)) * sit,
+            )
             legs[i].rotation.set(
                 s * (0.84 * step + 0.29 * jump) - sit * (1.415 + 0.04 * sin(3 * t + i)),
                 s * 0.17 * sit,
@@ -649,5 +750,5 @@ export function createBuddy(animal) {
         body.userData.poseOutfit?.(sit, t, joy)
     }
     update()
-    return { root, setHat, update }
+    return { root, setHat, update, torso: form.torso }
 }

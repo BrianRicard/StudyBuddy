@@ -486,6 +486,7 @@ private data class ModeVisuals(
 
 private fun LearningMode.visuals(): ModeVisuals = when (this) {
     LearningMode.DICTEE -> ModeVisuals(CoreUiR.string.mode_dictee, CoreUiR.drawable.ic_subject_dictee, SubjectDictee)
+    LearningMode.TABLES -> ModeVisuals(CoreUiR.string.tables_title, CoreUiR.drawable.ic_subject_math, SubjectMath)
     LearningMode.SPEED_MATH -> ModeVisuals(CoreUiR.string.mode_math, CoreUiR.drawable.ic_subject_math, SubjectMath)
     LearningMode.VERB_QUEST ->
         ModeVisuals(CoreUiR.string.mode_conjugation, CoreUiR.drawable.ic_subject_verbs, SubjectVerbs)

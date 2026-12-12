@@ -1,0 +1,11 @@
+<resources>
+    <string name="buddy_ready">Wir schaffen das zusammen!</string>
+    <string name="buddy_focus">Lass dir Zeit. Ich bin da.</string>
+    <string name="buddy_last">Noch eine Aufgabe. Du schaffst das!</string>
+    <string name="buddy_halfway">Schon die Hälfte geschafft!</string>
+    <string name="buddy_try_again">Versuchen wir es noch mal.</string>
+    <string name="buddy_skipped_words">Du hast Wörter übersprungen. Versuch jedes Wort, damit die Hausaufgabe zählt. Fehler sind okay!</string>
+    <string name="buddy_finish">Geschafft! Gib mir fünf!</string>
+    <string name="buddy_persistence">Du bist drangeblieben. Toll!</string>
+    <string name="buddy_high_five">Richtig! Gib mir fünf!</string>
+</resources>

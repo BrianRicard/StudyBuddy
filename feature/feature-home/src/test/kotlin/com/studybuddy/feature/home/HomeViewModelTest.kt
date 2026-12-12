@@ -31,6 +31,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -142,7 +143,7 @@ class HomeViewModelTest {
         every { dicteeRepository.getListsForProfile(profile.id) } returns flowOf(emptyList())
     }
 
-    private fun createViewModel() = HomeViewModel(
+    private fun createViewModel(planClock: Clock = Clock.System) = HomeViewModel(
         roomDecorStore = roomDecorStore,
         profileRepository = profileRepository,
         avatarRepository = avatarRepository,
@@ -151,7 +152,7 @@ class HomeViewModelTest {
         getAtelierGarden = GetAtelierGardenUseCase(atelierReviewRepository),
         getTablesGarden = GetTablesGardenUseCase(mathFactsReviewRepository),
         getWordGarden = GetDicteeWordGardenUseCase(dicteeRepository),
-        getTodayPlan = GetTodayPlanUseCase(planRepository, pointsRepository),
+        getTodayPlan = GetTodayPlanUseCase(planRepository, pointsRepository, planClock),
         awardPlanBonus = AwardPlanBonusUseCase(pointsRepository),
         manageProfiles = com.studybuddy.core.domain.usecase.profile.ManageProfilesUseCase(
             profileRepository = profileRepository,
@@ -166,6 +167,48 @@ class HomeViewModelTest {
         setupDefaultMocks()
         val viewModel = createViewModel()
         assertTrue(viewModel.state.value.isLoading)
+    }
+
+    @Test
+    fun `resuming after sleeping overnight reloads the plan without waiting for the old timer`() = runHomeTest {
+        var time = Clock.System.now() - 1.days
+        val clock = object : Clock {
+            override fun now() = time
+        }
+        setupDefaultMocks(sessionCounts = mapOf(LearningMode.DICTEE to 1, LearningMode.TABLES to 1))
+        val viewModel = createViewModel(clock)
+        runCurrent()
+        val before = requireNotNull(viewModel.state.value.todayPlan?.homework)
+        assertEquals(1, before.tables.done)
+
+        time = Clock.System.now()
+        every { planRepository.getSessionCounts(testProfile.id, any(), any()) } returns flowOf(emptyMap())
+        viewModel.refreshPlanDay()
+        assertEquals(null, viewModel.state.value.todayPlan)
+        runCurrent()
+        val after = requireNotNull(viewModel.state.value.todayPlan?.homework)
+        assertTrue(after.day > before.day)
+        assertEquals(0, after.tables.done)
+        assertEquals(0, after.dictee.done)
+    }
+
+    @Test
+    fun `siblings never see the last child's completed homework while their own plan loads`() = runHomeTest {
+        val sibling = testProfile.copy(id = "sibling")
+        val selected = MutableStateFlow(testProfile)
+        setupDefaultMocks(profile = sibling)
+        setupDefaultMocks(sessionCounts = mapOf(LearningMode.DICTEE to 1, LearningMode.TABLES to 1))
+        every { profileRepository.getActiveProfile() } returns selected
+        every { planRepository.getSessionCounts(sibling.id, any(), any()) } returns emptyFlow()
+
+        val viewModel = createViewModel()
+        runCurrent()
+        assertEquals(1, viewModel.state.value.todayPlan?.homework?.dictee?.done)
+        assertEquals(1, viewModel.state.value.todayPlan?.homework?.tables?.done)
+        selected.value = sibling
+        runCurrent()
+        assertEquals(sibling.id, viewModel.state.value.profileId)
+        assertEquals(null, viewModel.state.value.todayPlan)
     }
 
     @Test

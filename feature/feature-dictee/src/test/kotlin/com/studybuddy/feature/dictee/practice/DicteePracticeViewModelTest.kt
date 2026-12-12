@@ -6,6 +6,7 @@ import com.google.mlkit.vision.digitalink.Ink
 import com.studybuddy.core.domain.model.DicteeList
 import com.studybuddy.core.domain.model.DicteeWord
 import com.studybuddy.core.domain.model.InputMode
+import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.PointSource
 import com.studybuddy.core.domain.model.WordGardenSummary
 import com.studybuddy.core.domain.repository.DicteeRepository
@@ -295,6 +296,48 @@ class DicteePracticeViewModelTest {
         assertNull(state.feedback)
         assertEquals(0, state.sessionResults.size)
         assertEquals(DicteeSessionState.IDLE, state.sessionState)
+        assertTrue(state.retriedCurrentWord)
+
+        viewModel.onIntent(DicteePracticeIntent.UpdateInput("maison"))
+        viewModel.onIntent(DicteePracticeIntent.CheckAnswer)
+        advanceUntilIdle()
+        assertEquals(true, viewModel.state.value.feedback?.isCorrect)
+        assertTrue(viewModel.state.value.retriedCurrentWord)
+        viewModel.onIntent(DicteePracticeIntent.NextWord)
+        advanceUntilIdle()
+        assertEquals(false, viewModel.state.value.retriedCurrentWord)
+    }
+
+    @Test
+    fun `a full attempt including mistakes counts once even with a double tap`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        repeat(testWords.size) {
+            viewModel.onIntent(DicteePracticeIntent.UpdateInput("wrong"))
+            repeat(2) { viewModel.onIntent(DicteePracticeIntent.CheckAnswer) }
+            advanceUntilIdle()
+            coVerify(exactly = 0) { recordSession(any(), any()) }
+            repeat(2) { viewModel.onIntent(DicteePracticeIntent.NextWord) }
+        }
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.isComplete)
+        assertTrue(viewModel.state.value.attemptedEveryWord)
+        coVerify(exactly = 1) { recordSession("default", LearningMode.DICTEE) }
+    }
+
+    @Test
+    fun `skipping words can reach results but does not complete homework`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        viewModel.onIntent(DicteePracticeIntent.UpdateInput("maison"))
+        viewModel.onIntent(DicteePracticeIntent.CheckAnswer)
+        advanceUntilIdle()
+        viewModel.onIntent(DicteePracticeIntent.NextWord)
+        repeat(testWords.size - 1) { viewModel.onIntent(DicteePracticeIntent.SkipWord) }
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.isComplete)
+        assertEquals(false, viewModel.state.value.attemptedEveryWord)
+        coVerify(exactly = 0) { recordSession(any(), any()) }
     }
 
     @Test

@@ -1,4 +1,5 @@
 import { CatmullRomCurve3, ExtrudeGeometry, RingGeometry, Shape, TubeGeometry, Vector3 } from 'three'
+import { cheekDepth, silhouettes } from './silhouettes.js'
 
 export const avatars = [
     { id: 'bunny', label: 'Bunny', price: 0, rarity: 'common', trait: 'Springy hops' },
@@ -24,7 +25,7 @@ const cream = 0xfff5e7,
 // second X coordinate leaves space around the crown of a fitted hat.
 export const species = {
     bunny: { fur: cream, belly: 0xffe4cc, nose: 0xc96776 },
-    fox: { fur: 0xff9447, bib: cream, plume: true, spread: 0.4 },
+    fox: { fur: 0xff9447, bib: cream, paws: 0x703938, plume: true, spread: 0.4 },
     cat: { fur: 0xaaa6de, bib: cream, scarf: 0xff648f, nose: 0xd66881, spread: 0.34 },
     panda: {
         fur: cream,
@@ -93,7 +94,7 @@ export const species = {
 
 // A coat marking conforms to the same cheek profile as the base mesh. Flat
 // decals or extra spheres would stick out when the buddy turns sideways.
-function marking(x, y, width, height, roll, lift) {
+function marking(form, x, y, width, height, roll, lift) {
     const g = new RingGeometry(0.0001, 1, 28, 7)
     const p = g.attributes.position
     const c = Math.cos(roll),
@@ -103,9 +104,7 @@ function marking(x, y, width, height, roll, lift) {
             v = p.getY(i) * height
         const px = x + u * c - v * s,
             py = y + v * c + u * s
-        const ny = py / 0.489,
-            nx = px / (0.576 * (1 - 0.128 * ny))
-        p.setXYZ(i, px, py, 0.486 * Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)) + lift)
+        p.setXYZ(i, px, py, cheekDepth(form, px, py) + lift)
     }
     g.computeVertexNormals()
     return g
@@ -147,13 +146,13 @@ function badge(points) {
 
 export function addFeatures(
     id,
-    { head, ears, body, tail, mouth },
+    { head, ears, body, tail, mouth, collar },
     { joint, part, profile, star, bean, line },
 ) {
     const { fur, bib } = species[id]
     const features = {}
     const patch = (color, x, y, width, height, roll = 0, lift = 0.005) =>
-        part(head, marking(x, y, width, height, roll, lift), color)
+        part(head, marking(silhouettes[id], x, y, width, height, roll, lift), color)
     const dot = (color, x, y, r) => patch(color, x, y, r, r, 0, 0.009)
     function point(node, shade, height, width, depth, x = 0, y = 0, z = 0, sides = 24) {
         const shape = profile(
@@ -178,8 +177,8 @@ export function addFeatures(
             ear = ears[i]
         switch (id) {
             case 'cat':
-                point(ear, fur, 0.305, 0.183, 0.122)
-                point(ear, pink, 0.19, 0.102, 0.056, 0, 0.046, 0.077)
+                point(ear, fur, 0.367, 0.186, 0.122)
+                point(ear, pink, 0.248, 0.102, 0.056, 0, 0.046, 0.077)
                 patch(0x7567b4, side * 0.118, 0.247, 0.033, 0.071, -side * 0.44)
                 for (let j = 0; j < 2; j++) {
                     line(head, 0x60497e, 0.009, [
@@ -202,14 +201,14 @@ export function addFeatures(
                 bean(ear, 0xc58042, side * 0.04, -0.337, 0.108, 0.077, 0.111, 0.048)
                 break
             case 'owl':
-                point(ear, 0x824133, 0.217, 0.153, 0.088)
+                point(ear, 0x824133, 0.298, 0.164, 0.117)
                 patch(0x743d3a, 0.218 * side, 0.007, 0.214, 0.208)
                 patch(cream, 0.218 * side, 0.007, 0.196, 0.19, 0, 0.008)
-                patch(gold, 0.218 * side, -0.006, 0.099, 0.125, 0, 0.011)
+                patch(gold, 0.218 * side, -0.006, 0.131, 0.149, 0, 0.011)
                 patch(cream, 0.294 * side, 0.18, 0.145, 0.038, side * 0.45, 0.013)
                 bean(head, 0xef9952, 0.467 * side, -0.144, 0.136, 0.143, 0.065, 0.076, side * 0.28)
                 for (const y of [-0.075, -0.154])
-                    bean(body, 0xd58443, 0.064 * side, y, 0.294 + y * 0.19, 0.03, 0.043, 0.019, side * 0.52)
+                    bean(collar, 0xd58443, 0.064 * side, y, 0.294 + y * 0.19, 0.03, 0.043, 0.019, side * 0.52)
                 break
             case 'axolotl':
                 for (let n = 0; n < 3; n++) {
@@ -229,8 +228,8 @@ export function addFeatures(
                 dot(cream, 0.356 * side, 0.087, 0.032)
                 break
             case 'hero_gecko':
-                bean(ear, fur, 0, 0.011, 0, 0.122, 0.128, 0.114)
-                bean(ear, 0x249868, 0, 0.042, 0.067, 0.061, 0.061, 0.056)
+                bean(ear, fur, 0, 0.033, 0, 0.169, 0.175, 0.143)
+                bean(ear, 0xdafa80, 0, 0.078, 0.081, 0.078, 0.081, 0.071)
                 patch(0x137974, 0.207 * side, 0.029, 0.229, 0.119, side * 0.216)
                 patch(0xe2fd82, 0.218 * side, -0.004, 0.086, 0.11, 0, 0.009)
                 dot(0xffed8b, 0.424 * side, -0.094, 0.023)
@@ -361,7 +360,7 @@ export function addFeatures(
         case 'dog':
             patch(0x95512f, -0.272, 0.055, 0.174, 0.231, -0.476)
             patch(cream, 0, 0.04, 0.07, 0.158)
-            bean(mouth, 0xff6d8f, 0, -0.153, 0.499, 0.045, 0.054, 0.018)
+            bean(mouth, 0xff6d8f, 0, -0.153, 0.511, 0.045, 0.054, 0.018)
             part(
                 tail,
                 taper(

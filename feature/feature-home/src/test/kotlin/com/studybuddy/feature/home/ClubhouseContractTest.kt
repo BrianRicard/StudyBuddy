@@ -1,11 +1,13 @@
 package com.studybuddy.feature.home
 
+import com.studybuddy.core.domain.model.DailyHomework
 import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.PlanTask
 import com.studybuddy.core.domain.model.PlanTaskProgress
 import com.studybuddy.core.domain.model.TodayPlan
 import com.studybuddy.core.domain.model.WeeklyChestStatus
 import kotlinx.datetime.Instant
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.jsonObject
@@ -80,7 +82,24 @@ class ClubhouseContractTest {
         assertEquals("false", data["sound"].toString())
         assertEquals(name, data.getValue("name").jsonPrimitive.content)
         assertEquals(JsonNull, data["next"])
+        assertEquals(JsonNull, data["homework"])
         assertFalse(data.toString().contains("private"))
+    }
+
+    @Test
+    fun `tables homework shows the parent target and routes to multiplication practice`() {
+        val tables = PlanTask("a", "kid", 6, LearningMode.TABLES, 2, Instant.fromEpochMilliseconds(0))
+        val homework = DailyHomework.forDay(LocalDate(2026, 12, 12), listOf(tables), mapOf(LearningMode.TABLES to 1))
+        val plan = TodayPlan(listOf(PlanTaskProgress(tables, 1)), false, homework)
+        val data = HomeState(todayPlan = plan).snapshot()
+
+        assertEquals("tables", data.getValue("next").jsonPrimitive.content)
+        assertEquals(
+            Json.parseToJsonElement(
+                """{"day":"2026-12-12","dictee":{"done":0,"target":0},"tables":{"done":1,"target":2}}""",
+            ),
+            data["homework"],
+        )
     }
 
     @Test

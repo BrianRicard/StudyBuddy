@@ -27,6 +27,7 @@ import com.studybuddy.core.ui.R as CoreUiR
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
 import javax.inject.Inject
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -35,10 +36,12 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Clock
@@ -206,6 +209,7 @@ class HomeViewModel @Inject constructor(
 
     /** Guard so an auto-consumed freeze token is only written once per missed date. */
     private var lastAutoFrozenDate: String? = null
+    private var todayPlanJob: Job? = null
 
     init {
         observeProfile()
@@ -344,6 +348,7 @@ class HomeViewModel @Inject constructor(
                             it.copy(
                                 profileId = profile.id,
                                 profileCreatedAt = createdAt,
+                                todayPlan = null,
                                 isLoading = true,
                                 showProfileSwitcher = false,
                                 showChestCelebration = false,
@@ -510,6 +515,15 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    // Android pauses coroutine delays during deep sleep. Recheck the date when
+    // the tablet wakes so yesterday's progress cannot unlock today's room.
+    internal fun refreshPlanDay() {
+        val day = state.value.todayPlan?.homework?.day ?: return
+        if (day == Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date) return
+        _state.update { it.copy(todayPlan = null) }
+        observeTodayPlan()
+    }
+
     /**
      * Collected separately for the same reason as [observeTablesGarden], and it also
      * pays the completion bonus.
@@ -518,20 +532,23 @@ class HomeViewModel @Inject constructor(
      * [AwardPlanBonusUseCase] is idempotent per day: the award is itself a points
      * change, which re-emits this flow, which would otherwise pay again forever.
      */
-    @Suppress("OPT_IN_USAGE")
     private fun observeTodayPlan() {
-        viewModelScope.launch {
-            profileRepository.getActiveProfile()
-                .filterNotNull()
-                .flatMapLatest { profile ->
+        todayPlanJob?.cancel()
+        todayPlanJob = viewModelScope.launch {
+            // Subscribe after the profile transition clears the previous child's progress.
+            state.map { it.profileId to it.profileCreatedAt }
+                .distinctUntilChanged()
+                .collectLatest { (profileId, createdAt) ->
+                    if (profileId.isEmpty()) return@collectLatest
                     combine(
-                        getTodayPlan(profile.id),
+                        getTodayPlan(profileId),
                         settingsRepository.getPlanCompletionBonus(),
-                    ) { plan, bonus -> Triple(profile.id, plan, bonus) }
-                }
-                .collect { (profileId, plan, bonus) ->
-                    _state.update { it.copy(todayPlan = plan, planBonusPoints = bonus) }
-                    awardPlanBonus(profileId = profileId, plan = plan, bonusPoints = bonus)
+                    ) { plan, bonus -> plan to bonus }.collect { (plan, bonus) ->
+                        val current = state.value
+                        if (current.profileId != profileId || current.profileCreatedAt != createdAt) return@collect
+                        _state.update { it.copy(todayPlan = plan, planBonusPoints = bonus) }
+                        awardPlanBonus(profileId = profileId, plan = plan, bonusPoints = bonus)
+                    }
                 }
         }
     }

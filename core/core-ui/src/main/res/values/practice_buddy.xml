@@ -1,0 +1,11 @@
+<resources>
+    <string name="buddy_ready">Let’s do this together!</string>
+    <string name="buddy_focus">Take your time. I’m here.</string>
+    <string name="buddy_last">One more. You’ve got this!</string>
+    <string name="buddy_halfway">We’re halfway there!</string>
+    <string name="buddy_try_again">We can try again together.</string>
+    <string name="buddy_skipped_words">You skipped some words. Try every word to finish your homework. Mistakes are okay!</string>
+    <string name="buddy_finish">We did it! High five!</string>
+    <string name="buddy_persistence">You kept trying. Great work!</string>
+    <string name="buddy_high_five">You got it! High five!</string>
+</resources>

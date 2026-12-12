@@ -9,6 +9,7 @@ package com.studybuddy.core.domain.model
  */
 enum class LearningMode {
     DICTEE,
+    TABLES,
     SPEED_MATH,
     VERB_QUEST,
     POEMS,

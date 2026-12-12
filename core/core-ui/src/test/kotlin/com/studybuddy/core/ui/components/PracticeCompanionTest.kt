@@ -1,0 +1,51 @@
+package com.studybuddy.core.ui.components
+
+import androidx.compose.runtime.mutableStateOf
+import com.studybuddy.core.ui.R
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
+
+class PracticeCompanionTest {
+
+    @Test
+    fun `listening and answering stay calm even while on a streak`() {
+        assertEquals(CompanionMood.IDLE, practiceCue(0, 7, null, 0, false).mood)
+        assertEquals(PracticeCue(CompanionMood.IDLE, R.string.buddy_halfway), practiceCue(4, 7, null, 4, false))
+        assertEquals(PracticeCue(CompanionMood.IDLE, R.string.buddy_last), practiceCue(6, 7, null, 6, false))
+    }
+
+    @Test
+    fun `a wrong answer always gets support including on the final card`() {
+        assertEquals(CompanionMood.ENCOURAGING, practiceCue(6, 7, false, 6, true).mood)
+        assertEquals(CompanionMood.ENCOURAGING, practiceCue(0, 1, false, 0, false).mood)
+    }
+
+    @Test
+    fun `cheers distinguish persistence streaks and the final answer`() {
+        assertEquals(CompanionMood.CHEERING, practiceCue(0, 7, true, 1, false).mood)
+        assertEquals(CompanionMood.STREAK_FIRE, practiceCue(2, 7, true, 3, false).mood)
+        assertEquals(
+            PracticeCue(CompanionMood.CHEERING, R.string.buddy_persistence),
+            practiceCue(3, 7, true, 3, true),
+        )
+        assertEquals(CompanionMood.VICTORY, practiceCue(6, 7, true, 7, false).mood)
+    }
+
+    @Test
+    fun `only the active profile may select a known species`() {
+        val selection = mutableStateOf<String?>(null)
+        val companion = ClubhouseCompanion("A", 7, selection)
+        assertNull(companion.portrait)
+        companion.equip("A", 7, "fox")
+        companion.equip("A", 7, null)
+        companion.equip("A", 7, "fake_animal")
+        companion.equip("B", 7, "owl")
+        companion.equip("A", 8, "bunny")
+        assertEquals("fox", selection.value)
+        assertEquals(R.drawable.clubhouse_fox, companion.portrait)
+        companion.equip("A", 7, "crystal_dragon")
+        assertEquals("crystal_dragon", selection.value)
+        assertEquals(R.drawable.clubhouse_crystal_dragon, companion.portrait)
+    }
+}

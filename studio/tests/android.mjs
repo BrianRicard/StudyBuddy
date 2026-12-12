@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { chromium } from 'playwright-core'
+import { withCompletedHomework } from './completedHomework.mjs'
 
 const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8')
 const scripts = Array.from(html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g))
@@ -23,7 +24,15 @@ const browser = await chromium.launch({
 })
 const errors = []
 try {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, hasTouch: true })
+    const page = await browser.newPage({
+        viewport: { width: 1280, height: 800 },
+        deviceScaleFactor: 0.5, // Keep tablet CSS dimensions while limiting SwiftShader's fill cost.
+        hasTouch: true,
+        timezoneId: 'America/Toronto',
+    })
+    page.setDefaultTimeout(90_000)
+    // A completed standalone round must never unlock a native profile.
+    await withCompletedHomework(page)
     page.on('pageerror', (e) => errors.push(e.message))
     page.on('console', (m) => {
         if (m.type() === 'error') errors.push(m.text())
@@ -41,6 +50,7 @@ try {
     await page.addInitScript(() => {
         const first = location.hostname.startsWith('p-a.')
         window.events = []
+        window.buddies = []
         window.data = {
             name: first ? '<b>"Zoe"</b>' : 'Alex',
             earned: first ? 216 : 0,
@@ -50,10 +60,12 @@ try {
             dailyGoal: 4,
             sessions: 1,
             next: 'reading',
+            homework: null,
         }
         window.ClubhouseAndroid = {
             snapshot: () => JSON.stringify(data),
             launch: (id) => events.push(id),
+            setBuddy: (id) => buddies.push(id),
             setSound: (value) => {
                 events.push('sound-' + value)
                 data.sound = value
@@ -70,9 +82,49 @@ try {
     const run = (selector) => page.locator(selector).evaluate((el) => el.click())
     const back = () => page.evaluate(() => window.clubhouseBack())
     const save = () => page.evaluate(() => JSON.parse(localStorage.getItem('studybuddy-studio-v1')))
+    const buddyHistory = () => page.evaluate(() => buddies)
+    const updateHomework = (dictee, tables, day) =>
+        page.evaluate(
+            (homework) => {
+                // Use the browser's local date. Playwright's fake clock also
+                // replaces requestAnimationFrame, which drives the TV camera.
+                homework.day ??= new Date().toLocaleDateString('sv-SE')
+                data.homework = homework
+                window.clubhouseUpdate(structuredClone(data))
+            },
+            { day, dictee: { target: 1, done: dictee }, tables: { target: 2, done: tables } },
+        )
+    const isLocked = () => page.locator('body[data-locked]').isVisible()
     await load('a')
+    assert.deepEqual(await buddyHistory(), ['bunny'])
     assert.equal(await page.innerText('#greeting'), 'Hi, <b>"Zoe"</b>!')
     assert.equal(await page.locator('#greeting b').count(), 0)
+    assert(await isLocked())
+    assert(await page.isVisible('aside .checking'))
+    await updateHomework(1, 2, '2000-01-01')
+    assert(await isLocked())
+    await updateHomework(0, 0)
+    await click('nav [data-view=garden]')
+    assert.equal(await page.getAttribute('body', 'data-view'), 'room')
+    await click('dialog [data-homework=dictee]')
+    assert(await isLocked())
+    await updateHomework(1, 1)
+    assert(await page.isVisible('aside .complete[data-homework=dictee]'))
+    assert.match(await page.innerText('aside [data-homework=tables]'), /1 \/ 2 sessions/)
+    await click('aside [data-homework=tables]')
+    await click('.pin.tv')
+    assert(await page.isVisible('dialog[open] .homeworkPrompt'))
+    assert.equal(await page.getAttribute('#scene', 'data-seat'), null)
+    assert.deepEqual((await save()).homeworkDone, ['dictee', 'tables'])
+    await updateHomework(1, 2)
+    assert(!(await isLocked()))
+    assert(!(await page.isVisible('dialog[open]')))
+    await click('nav [data-view=garden]')
+    assert.equal(await page.getAttribute('body', 'data-view'), 'garden')
+    await updateHomework(1, 1)
+    assert(await isLocked())
+    assert.equal(await page.getAttribute('body', 'data-view'), 'room')
+    await updateHomework(1, 2)
     await click('nav [data-view=garden]')
     await click('[data-seed=radish]')
     await click('[data-garden=plant]')
@@ -103,6 +155,8 @@ try {
     await click('#audio')
     assert.deepEqual(await page.evaluate(() => events), [
         'ready',
+        'dictee',
+        'tables',
         'reading',
         'math',
         'reading',
@@ -124,7 +178,9 @@ try {
     await click('[data-buy=pet]')
     await click('[data-category=animal]')
     await click('[data-value=royal_unicorn]')
+    assert.deepEqual(await buddyHistory(), ['bunny'])
     await click('[data-buy=animal]')
+    assert.deepEqual(await buddyHistory(), ['bunny', 'royal_unicorn'])
     for (const [key, id] of Object.entries({
         hat: 'berry_beret',
         outfit: 'sailor',
@@ -147,13 +203,13 @@ try {
     await click('[data-value=dusk]')
     await click('[data-value=rain]')
     assert(await back())
+    await click('.deckGarden')
+    assert.equal(await page.locator('body').getAttribute('data-view'), 'garden')
+    assert(await back())
     await page.evaluate(() => {
         data.reduced = false
         window.clubhouseUpdate(data)
     })
-    await click('.deckGarden')
-    assert.equal(await page.locator('body').getAttribute('data-view'), 'garden')
-    assert(await back())
     await click('.pin.tv')
     await page.locator('[data-phase=seated]').waitFor()
     await click('[data-action=arcade]')
@@ -166,6 +222,8 @@ try {
     await page.locator('#scene:not([data-seat])').waitFor()
     assert.equal(await back(), false)
     await load('b')
+    assert.deepEqual(await buddyHistory(), ['bunny'])
+    assert(await isLocked())
     assert.deepEqual((await save()).garden.plots, [null, null, null])
     assert.equal((await save()).stars, 20)
     assert.equal((await save()).pet, 'kitten')
@@ -174,6 +232,7 @@ try {
     await click('[data-action=classic]')
     assert.deepEqual(await page.evaluate(() => events), ['ready', 'fallback'])
     await load('a')
+    assert.deepEqual(await buddyHistory(), ['royal_unicorn'])
     const first = await save()
     assert.deepEqual(first.garden.plots[0], { kind: 'radish', step: 1 })
     assert.equal(first.stars, 25)
@@ -189,7 +248,7 @@ try {
     assert.deepEqual(await page.evaluate(() => events), ['fallback'])
     assert.deepEqual(errors, [])
     console.log(
-        'Passed offline bridge, profile isolation, Android routes, reward sync, 3D shopping, expanded room, animated TV camera, back controls and WebGL fallback.',
+        'Passed offline bridge, daily homework locks, buddy sync, profile isolation, Android routes, reward sync, 3D shopping, expanded room, animated TV camera, back controls and WebGL fallback.',
     )
 } finally {
     await browser.close()

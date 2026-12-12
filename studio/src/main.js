@@ -26,6 +26,7 @@ import {
     Trophy,
     Eye,
     BedDouble,
+    LockKeyhole,
 } from 'lucide'
 import { openArcade } from './arcade.js'
 import {
@@ -39,6 +40,7 @@ import {
     studioTitle,
     launchList,
     settingsPanel,
+    homeworkList,
 } from './panels.js'
 import { nativeMotion, reduced } from './motion.js'
 import { createArranger } from './arrange.js'
@@ -48,6 +50,9 @@ import { destinations } from './room.js'
 import { challenges, restore, reward, price, equip, today, syncEarnings } from './state.js'
 import { soundBank } from './audio.js'
 import './style.css'
+import './homework.css'
+import { finishPractice, homework } from './homework.js'
+import { startPractice } from './homePractice.js'
 import { createGarden } from './garden/garden.js'
 
 const $ = (selector) => document.querySelector(selector)
@@ -132,6 +137,7 @@ const stage = makeStage(
         $('#skip').hidden = !id
         for (const pin of pins.children) pin.classList.toggle('walking', pin.dataset.place === id)
     },
+    canVisit,
 )
 const garden =
     stage &&
@@ -167,24 +173,29 @@ const iconButton = (name, i, label) =>
     '</button>'
 function setSound(enabled, notify = true) {
     s.sound = enabled
-    if (!enabled) sound.stop()
+    if (!enabled) {
+        sound.stop()
+        practiceCleanup?.mute()
+    }
     if (notify) android?.setSound(enabled)
     save()
     chime()
 }
 function updateProfile(data) {
     if (!data) return
+    const previous = homework(s, profile)
     profile = data
+    const plan = homework(s, profile)
     nativeMotion(data.reduced)
     if (s.sound !== data.sound) setSound(data.sound, false)
     const amount = syncEarnings(s, data.earned)
-    if (amount) {
-        stage.react('cheer')
+    const unlocked = previous.ready && previous.locked && !plan.locked
+    if (amount || unlocked) {
+        stage.react(unlocked ? 'celebrate' : 'cheer')
         chime([523, 659, 784, 1047], 0.33)
-        toast('+' + amount + ' stars for your room!')
+        toast(unlocked ? 'You did it! Garden and Arcade are open.' : '+' + amount + ' stars for your room!')
     }
-    if (!activity && !modal.open && view === 'room' && panel === 'quests') draw()
-    else save()
+    refreshHomework()
 }
 let dismiss
 function toast(message) {
@@ -199,7 +210,59 @@ function toast(message) {
 function displayState() {
     return preview ? { ...s, [preview.key]: preview.id } : s
 }
+function updateLocks(plan) {
+    stage.living(s.living, plan.locked)
+    if (plan.locked === document.body.hasAttribute('data-locked')) return
+    document.body.toggleAttribute('data-locked', plan.locked)
+    for (const [button, shape, label] of [
+        [nav[2], Sprout, 'Garden'],
+        [gate, Sprout, 'Garden'],
+        [$('.pin.tv'), Gamepad2, 'Games'],
+    ]) {
+        button.querySelector('svg').outerHTML = icon(plan.locked ? LockKeyhole : shape, button === nav[2] ? 20 : 18)
+        button.setAttribute('aria-label', label + (plan.locked ? ' · Finish homework to unlock' : ''))
+    }
+}
+
+function refreshHomework() {
+    const plan = homework(s, profile)
+    updateLocks(plan)
+    if (plan.locked && (view === 'garden' || activity === 'tv')) {
+        arcade?.close()
+        arcade = null
+        openView('room')
+        toast('New homework is ready.')
+    } else if (!activity && view === 'room' && panel === 'quests') draw()
+    else save()
+    if (modal.open && modal.querySelector('.homeworkPrompt')) {
+        if (plan.locked) showHomework(plan)
+        else modal.close()
+    }
+}
+
+function showHomework(plan) {
+    show('<div class="homeworkPrompt">' + intro('locked', 'Homework first') +
+        '<p>Finish today’s practice to open the Garden and Buddy Arcade.</p>' +
+        homeworkList(plan, profile) + '</div>')
+    modal.querySelector('.first')?.focus({ preventScroll: true })
+}
+
+function canVisit(id) {
+    if (id !== 'tv' && id !== 'garden') return true
+    checkDay()
+    const plan = homework(s, profile)
+    if (!plan.locked) return true
+    if (activity) toast('Finish today’s homework first.')
+    else {
+        stage.cancel()
+        showHomework(plan)
+    }
+    return false
+}
+
 function draw() {
+    const plan = homework(s, profile)
+    updateLocks(plan)
     const studio = view === 'studio'
     const arranging = panel === 'arrange'
     const building = panel === 'floor'
@@ -226,7 +289,7 @@ function draw() {
     aside.innerHTML = studio
         ? avatarPanel(s, category, preview)
         : panel === 'quests'
-          ? questPanel(s, profile)
+          ? questPanel(s, profile, plan)
           : decorPanel(s, panel, preview)
     if ($('#greeting')) $('#greeting').textContent = 'Hi, ' + profile.name + '!'
     aside.scrollTop = scroll
@@ -251,7 +314,10 @@ function draw() {
           iconButton('out', ZoomOut, 'Zoom out') +
           iconButton('reset', RotateCcw, 'Reset view') +
           '</div>'
-        : '<div class="hint">' + icon(Hand, 19) + 'Tap furniture to play, or the floor to walk</div>'
+        : '<div class="hint">' + icon(Hand, 19) + 'Tap the floor to walk</div>' +
+          (panel === 'quests' ? '<button class="living" data-action="living" aria-pressed="' +
+              s.living + '" title="Let your buddy explore the room on their own">' +
+              'Auto roam<i aria-hidden="true"></i></button>' : '')
     if (building) {
         toolbar.innerHTML = floorToolbar()
         stage.editor.mount(
@@ -285,6 +351,7 @@ function flags() {
     $('[data-action="spin"]').setAttribute('aria-pressed', turn)
 }
 function openView(name, newPanel = 'quests') {
+    if (name === 'garden' && !canVisit(name)) return
     if (activity) {
         closeQuestion()
         if (name === 'room') return
@@ -316,7 +383,7 @@ const intro = (id, title) =>
     '<div class="symbol ' +
     id +
     '">' +
-    icon(placeIcons[id] || Gift, 30) +
+    icon(id === 'locked' ? LockKeyhole : placeIcons[id] || Gift, 30) +
     '</div><h2 id="title">' +
     title +
     '</h2>'
@@ -339,6 +406,8 @@ function beginActivity(id) {
     if (matchMedia('(max-width:820px)').matches) window.scrollTo(0, 0)
 }
 function closeQuestion() {
+    practiceCleanup?.()
+    practiceCleanup = null
     modal.close()
     if (zooming) {
         zooming = false
@@ -395,7 +464,7 @@ function openStation(id) {
     show(intro(id, { desk: 'Math', bed: 'Reading', books: 'Word games' }[id]) + launchList(id))
 }
 function playGames() {
-    if (zooming || activity !== 'tv') return
+    if (zooming || activity !== 'tv' || !canVisit('tv')) return
     chime([262, 392, 523, 784, 1047], 0.32, 0.074)
     modal.close()
     zooming = true
@@ -423,6 +492,7 @@ function playGames() {
             onSound: chime,
             onWin(id) {
                 checkDay()
+                if (homework(s, profile).locked) return 0
                 const stars = reward(s, id)
                 save()
                 celebrateOnReturn = true
@@ -435,6 +505,41 @@ function playGames() {
                     celebrateOnReturn = false
                     stage.react('celebrate')
                 }
+            },
+        })
+    })
+}
+
+let practiceCleanup
+function startHomework(id) {
+    const plan = homework(s, profile)
+    if (!plan.ready || !plan.tasks.some((task) => task.id === id)) return
+    if (modal.open || activity) closeQuestion()
+    if (view !== 'room' || panel !== 'quests') openView('room')
+    if (android) {
+        stage.cancel()
+        android.launch(id)
+        return
+    }
+    stage.go('desk', null, () => {
+        beginActivity('desk')
+        show('<div class="homePractice"></div>')
+        practiceCleanup = startPractice({
+            id, host: $('.homePractice'), sound: () => s.sound, react: stage.react, chime,
+            onComplete() {
+                practiceCleanup = null
+                checkDay()
+                finishPractice(s, id)
+                const plan = homework(s, profile)
+                updateLocks(plan)
+                save()
+                stage.react('celebrate')
+                chime([523, 659, 784, 1047], 0.48)
+                const next = plan.tasks.find((task) => !task.complete)
+                show(intro('won', 'You did it!') +
+                    '<p>' + (next ? 'One more task to unlock Garden and Arcade.' : 'Garden and Arcade are open!') +
+                    '</p><button class="primary" data-action="close">' + icon(Check) + 'Back to room</button>')
+                burst()
             },
         })
     })
@@ -529,6 +634,7 @@ function choose(key, id, buying = false) {
     }
     if (buying && (preview?.key !== key || preview.id !== id)) return
     if (!equip(s, key, id)) return
+    if (key === 'animal') android?.setBuddy?.(s.animal)
     preview = null
     if (modal.open) modal.close()
     draw()
@@ -541,8 +647,8 @@ function checkDay() {
     if (currentDay !== today()) {
         currentDay = today()
         s.done = []
-        if (activity || view === 'garden') save()
-        else draw()
+        s.homeworkDone = []
+        refreshHomework()
     }
 }
 function back() {
@@ -562,13 +668,14 @@ function back() {
 if (stage) {
     window.clubhouseBack = back
     window.clubhouseUpdate = updateProfile
+    setInterval(checkDay, 15000)
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) checkDay()
     })
     document.addEventListener('keydown', (event) => {
         if (panel === 'arrange' && event.key === 'Escape') arranger.pick(null)
         else if (event.key === 'Escape' && back()) event.preventDefault()
-        if (activity && event.code === 'Space' && !event.target.closest('button')) {
+        if (activity && event.code === 'Space' && !event.target.closest('button,input,textarea')) {
             event.preventDefault()
             if (!event.repeat) perform()
         }
@@ -586,6 +693,15 @@ if (stage) {
         const b = event.target.closest('button')
         if (!b) return
         checkDay()
+        if (b.dataset.homework) return startHomework(b.dataset.homework)
+        if (b.dataset.action === 'living') {
+            s.living = !s.living
+            stage.living(s.living, homework(s, profile).locked)
+            b.setAttribute('aria-pressed', s.living)
+            save()
+            if (s.living && reduced.matches) toast('Auto roam pauses when motion is reduced.')
+            return
+        }
         const { action, place, mood, key, value, buy, answer: id, view: next } = b.dataset
         if (view === 'garden' && garden.handle(b)) return
         if (b.id === 'audio') return setSound(!s.sound)
@@ -679,6 +795,7 @@ if (stage) {
         }
     })
     draw()
+    android?.setBuddy?.(s.animal)
     if (celebrateOnReturn) {
         celebrateOnReturn = false
         stage.react('cheer')

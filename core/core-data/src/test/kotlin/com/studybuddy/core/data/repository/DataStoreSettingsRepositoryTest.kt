@@ -25,7 +25,7 @@ class FakeSettingsRepository : SettingsRepository {
     private val selectedSound = MutableStateFlow("sound_chime")
     private val onboardingComplete = MutableStateFlow(false)
     private val parentPinHash = MutableStateFlow<Int?>(null)
-    private val dicteeSeeded = MutableStateFlow(false)
+    private val dicteeSeeded = mutableMapOf<String, MutableStateFlow<Boolean>>()
     private val whisperModel = MutableStateFlow("")
 
     override fun getAppLocale(): Flow<String> = locale
@@ -64,9 +64,10 @@ class FakeSettingsRepository : SettingsRepository {
     override suspend fun setParentPinHash(hash: Int?) {
         parentPinHash.value = hash
     }
-    override fun isDicteeSeeded(): Flow<Boolean> = dicteeSeeded
-    override suspend fun setDicteeSeeded(seeded: Boolean) {
-        dicteeSeeded.value = seeded
+    override fun isDicteeSeeded(profileId: String): MutableStateFlow<Boolean> =
+        dicteeSeeded.getOrPut(profileId) { MutableStateFlow(false) }
+    override suspend fun setDicteeSeeded(profileId: String, seeded: Boolean) {
+        isDicteeSeeded(profileId).value = seeded
     }
     private val planCompletionBonus = MutableStateFlow(PointValues.DEFAULT_PLAN_COMPLETION_BONUS)
     override fun getPlanCompletionBonus(): Flow<Int> = planCompletionBonus

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Vector3 } from 'three'
-import { createBuddy } from '../src/buddy.js'
+import { avatars, createBuddy } from '../src/buddy.js'
 
 const tools = { desk: 'Pencil', bed: 'Storybook', tv: 'Gamepad' }
 
@@ -12,7 +12,7 @@ function visiblePose(root) {
     return pose
 }
 
-for (const animal of ['bunny', 'fox']) {
+for (const { id: animal } of avatars) {
     test(animal + ' keeps its seat, headwear and grip through seated reactions', () => {
         const { root, setHat, update } = createBuddy(animal)
         const get = (name) => root.getObjectByName(name)

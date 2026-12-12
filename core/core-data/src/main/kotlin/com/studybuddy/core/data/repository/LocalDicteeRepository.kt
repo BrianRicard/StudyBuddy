@@ -1,5 +1,6 @@
 package com.studybuddy.core.data.repository
 
+import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.data.db.dao.DicteeDao
 import com.studybuddy.core.data.mapper.toDomain
 import com.studybuddy.core.data.mapper.toEntity
@@ -88,11 +89,18 @@ class LocalDicteeRepository @Inject constructor(
         // insertList uses ON CONFLICT REPLACE, whose delete cascades to every
         // restored word. Re-seeding over restored data silently wiped all
         // dictée progress (mastered flags, attempts) after a restore.
-        val existingListIds = dao.getAllLists().mapTo(mutableSetOf()) { it.id }
+        val owners = dao.getAllLists().associate { it.id to it.profileId }
         bundledDicteeListLoader.loadFrenchLists().forEach { bundled ->
-            if (bundled.id in existingListIds) return@forEach
+            // Legacy installations may have assigned the original ID to any child.
+            val scopedId = "${bundled.id}_$profileId"
+            if (owners[bundled.id] == profileId || scopedId in owners) return@forEach
+            val listId = if (profileId == AppConstants.DEFAULT_PROFILE_ID && bundled.id !in owners) {
+                bundled.id
+            } else {
+                scopedId
+            }
             val list = DicteeList(
-                id = bundled.id,
+                id = listId,
                 profileId = profileId,
                 title = "Unit ${bundled.unit}: ${bundled.title}",
                 language = bundled.language,
@@ -103,7 +111,7 @@ class LocalDicteeRepository @Inject constructor(
             bundled.words.forEach { word ->
                 val dicteeWord = DicteeWord(
                     id = UUID.randomUUID().toString(),
-                    listId = bundled.id,
+                    listId = listId,
                     word = word,
                 )
                 dao.insertWord(dicteeWord.toEntity())

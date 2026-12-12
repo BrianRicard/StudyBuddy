@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 import { once } from 'node:events'
+import { withCompletedHomework } from './completedHomework.mjs'
 
 const host = '127.0.0.1'
 const server = await preview({ preview: { host, port: 0, open: false } })
@@ -10,7 +11,11 @@ const browser = await chromium.launch({
     args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
 })
 try {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, hasTouch: true })
+    const page = await browser.newPage({
+        viewport: { width: 1280, height: 800 },
+        deviceScaleFactor: 0.5,
+        hasTouch: true,
+    })
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
     page.on('console', (m) => {
@@ -21,6 +26,7 @@ try {
     page.on('request', (req) => {
         if (req.resourceType() !== 'document' && req.url().startsWith('http')) extraRequests.push(req.url())
     })
+    await withCompletedHomework(page)
     await page.goto(url)
     assert.equal(await page.locator('template#licenses').count(), 1)
     const click = (selector) => page.locator(selector).click()
@@ -31,7 +37,7 @@ try {
         assert.equal((await page.locator('#balance').innerText()).match(/[0-9]+/)[0], String(n))
     const checkActivity = async (seat, actionLabel) => {
         const active = page.locator('#scene[data-seat="' + seat + '"][data-phase=seated]')
-        await active.waitFor({ timeout: 15000 })
+        await active.waitFor()
         assert.equal(await page.isVisible('#pins'), false)
         const scene = await active.boundingBox()
         const card = await page.locator('dialog[open]').boundingBox()
@@ -55,8 +61,14 @@ try {
     await click('dialog .primary')
     await checkRoom()
     await money(35)
-    await pin('books')
-    await click('#skip')
+    // Exercise Skip while the walk is still in progress. On a slow renderer
+    // the buddy can arrive before Playwright sees two stable frames.
+    await page.locator('.pin.books').evaluate((books) => {
+        books.click()
+        const skip = document.querySelector('#skip')
+        if (skip.hidden) throw new Error('Missing Skip walk button')
+        skip.click()
+    })
     await click('[data-index="2"]')
     await click('button[aria-label=Close]')
     await money(50)
@@ -92,10 +104,11 @@ try {
     await pick('moon')
     await action('quests')
     await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.locator('body.still').waitFor()
     // Hit the bed mesh itself, away from its label.
     const room = await page.locator('#canvas').boundingBox()
     await page.mouse.click(room.x + room.width * 0.29, room.y + room.height * 0.59)
-    await page.locator('dialog[open]').waitFor({ timeout: 5000 })
+    await page.locator('dialog[open]').waitFor()
     assert.equal(await page.innerText('#title'), 'Story time')
     await checkActivity('bed', 'Turn page')
     await click('[data-index="0"]')
@@ -163,7 +176,7 @@ try {
     await touch.detach()
     await item('bookshelf', 'sprout')
     await page.locator('[data-action=finish]').tap()
-    await page.locator('[data-action=decorate]').waitFor({ timeout: 5000 })
+    await page.locator('[data-action=decorate]').waitFor()
     await pin('closet')
     assert.equal(await page.getAttribute('[data-value=fox]', 'aria-pressed'), 'true')
     await click('[data-category=hat]')

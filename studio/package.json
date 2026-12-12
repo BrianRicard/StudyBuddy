@@ -12,7 +12,8 @@
     "thumbs": "node tools/thumbs.mjs",
     "test:bridge": "npm run build && node tests/android.mjs",
     "test:garden": "npm run build && node tests/garden.mjs",
-        "test:build-mode": "npm run build && node tests/buildMode.mjs"
+    "test:homework": "npm run build && node tests/homework.mjs",
+    "test:build-mode": "npm run build && node tests/buildMode.mjs"
   },
   "dependencies": {
     "@fontsource-variable/nunito": "5.3.1",

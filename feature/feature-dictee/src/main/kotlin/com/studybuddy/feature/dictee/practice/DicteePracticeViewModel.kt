@@ -82,6 +82,7 @@ class DicteePracticeViewModel @Inject constructor(
 
     /** Slow read-aloud preference (dyslexia support). */
     private var isSlowReadAloud = false
+    private lateinit var sessionProfileId: String
 
     init {
         loadPractice()
@@ -170,6 +171,7 @@ class DicteePracticeViewModel @Inject constructor(
 
     private fun loadPractice() {
         viewModelScope.launch {
+            sessionProfileId = activeProfile.currentProfileId()
             val dysgraphiaMode = settingsRepository.isDysgraphiaModeEnabled().first()
             isSlowReadAloud = settingsRepository.isSlowReadAloudEnabled().first()
             isAccentStrict = if (dysgraphiaMode) false else settingsRepository.isAccentStrict().first()
@@ -187,7 +189,7 @@ class DicteePracticeViewModel @Inject constructor(
     }
 
     private suspend fun loadWordGardenSession() {
-        val summary = getDicteeWordGardenUseCase(activeProfile.currentProfileId()).first()
+        val summary = getDicteeWordGardenUseCase(sessionProfileId).first()
         val chosenEntries = (summary.dueEntries.ifEmpty { summary.entries })
             .take(DicteeWordGardenScheduler.MAX_SESSION_WORDS)
         listLanguageMap = chosenEntries.associate { it.word.listId to it.language }
@@ -369,6 +371,7 @@ class DicteePracticeViewModel @Inject constructor(
     private fun checkAnswer() {
         val currentState = _state.value
         val word = currentState.currentWord ?: return
+        if (currentState.sessionState == DicteeSessionState.CHECKING || currentState.feedback != null) return
         val input = currentState.userInput.trim()
         if (input.isBlank()) return
 
@@ -437,7 +440,10 @@ class DicteePracticeViewModel @Inject constructor(
 
     private fun nextWord() {
         val currentState = _state.value
+        if (currentState.currentWord == null) return
         val nextIndex = currentState.currentIndex + 1
+        // Ignore a second Next tap before an answer (or explicit skip) for the new word.
+        if (currentState.sessionResults.size != nextIndex) return
 
         if (nextIndex >= currentState.words.size) {
             // Set synchronously, before the coroutine: the terminal `_state.update`
@@ -466,7 +472,7 @@ class DicteePracticeViewModel @Inject constructor(
                     ),
                 )
 
-                val activeId = activeProfile.currentProfileId()
+                val activeId = sessionProfileId
                 val awarded = awardPointsUseCase(
                     profileId = activeId,
                     basePoints = reward.totalPoints,
@@ -474,12 +480,16 @@ class DicteePracticeViewModel @Inject constructor(
                     source = PointSource.DICTEE,
                     reason = "Dictée session: $correctCount/$totalWords correct",
                 )
-                recordSession(profileId = activeId, mode = LearningMode.DICTEE)
+                // Wrong answers count as practice. A skipped word has an empty answer.
+                if (currentState.attemptedEveryWord) {
+                    recordSession(profileId = activeId, mode = LearningMode.DICTEE)
+                }
 
                 _state.update {
                     it.copy(
                         currentIndex = nextIndex,
                         feedback = null,
+                        retriedCurrentWord = false,
                         sessionState = DicteeSessionState.IDLE,
                         sessionScore = awarded,
                     )
@@ -492,6 +502,7 @@ class DicteePracticeViewModel @Inject constructor(
                     currentIndex = nextIndex,
                     userInput = "",
                     feedback = null,
+                    retriedCurrentWord = false,
                     hintVisible = false,
                     recognizedText = null,
                     recognitionErrorResId = null,
@@ -510,10 +521,12 @@ class DicteePracticeViewModel @Inject constructor(
     }
 
     private fun retryWord() {
+        if (isFinishing || _state.value.feedback == null) return
         _state.update {
             var newState = it.copy(
                 userInput = "",
                 feedback = null,
+                retriedCurrentWord = it.retriedCurrentWord || it.feedback?.isCorrect == false,
                 recognizedText = null,
                 recognitionErrorResId = null,
                 sessionState = DicteeSessionState.IDLE,
@@ -533,7 +546,9 @@ class DicteePracticeViewModel @Inject constructor(
     }
 
     private fun skipWord() {
-        val word = _state.value.currentWord ?: return
+        val current = _state.value
+        if (current.sessionState == DicteeSessionState.CHECKING || current.feedback != null) return
+        val word = current.currentWord ?: return
         val skipScore = DicteeWordScore(
             referenceWord = word.word,
             childAnswer = "",

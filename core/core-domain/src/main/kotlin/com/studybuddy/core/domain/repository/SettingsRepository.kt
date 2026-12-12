@@ -25,8 +25,8 @@ interface SettingsRepository {
     suspend fun setOnboardingComplete(complete: Boolean)
     fun getParentPinHash(): Flow<Int?>
     suspend fun setParentPinHash(hash: Int?)
-    fun isDicteeSeeded(): Flow<Boolean>
-    suspend fun setDicteeSeeded(seeded: Boolean)
+    fun isDicteeSeeded(profileId: String): Flow<Boolean>
+    suspend fun setDicteeSeeded(profileId: String, seeded: Boolean)
     fun getPlanCompletionBonus(): Flow<Int>
     suspend fun setPlanCompletionBonus(points: Int)
     fun getWhisperModel(): Flow<String>

@@ -1,0 +1,11 @@
+<resources>
+    <string name="buddy_ready">On s’y met ensemble !</string>
+    <string name="buddy_focus">Prends ton temps. Je suis là.</string>
+    <string name="buddy_last">Encore un effort, tu y es !</string>
+    <string name="buddy_halfway">On est à mi-chemin !</string>
+    <string name="buddy_try_again">On réessaie ensemble.</string>
+    <string name="buddy_skipped_words">Tu as sauté des mots. Pour finir tes devoirs, essaie chaque mot. Tu as le droit de te tromper !</string>
+    <string name="buddy_finish">On a réussi ! Tape m’en cinq !</string>
+    <string name="buddy_persistence">Tu as persévéré. Bravo !</string>
+    <string name="buddy_high_five">Bravo ! Tape m’en cinq !</string>
+</resources>

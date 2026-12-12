@@ -51,6 +51,7 @@ android {
 
     defaultConfig {
         applicationId = "com.studybuddy.app.clubhouse"
+        manifestPlaceholders["clubhouseLabel"] = "@string/app_name"
     }
 
     buildFeatures {
@@ -70,6 +71,11 @@ android {
         // A separately built, non-debuggable APK that updates the original
         // Clubhouse beta in place on the tablet, preserving its local profiles.
         create("playtest") {
+            // Allow tablets with a differently signed build to keep it and its saves intact.
+            if (providers.gradleProperty("clubhousePreview").orNull == "true") {
+                applicationIdSuffix = ".preview"
+                manifestPlaceholders["clubhouseLabel"] = "Clubhouse Preview"
+            }
             signingConfig = signingConfigs.getByName("debug")
             isDebuggable = false
             isJniDebuggable = false
@@ -99,8 +105,8 @@ android {
 
 androidComponents {
     onVariants(selector().withBuildType("playtest")) { variant ->
-        // A garden playtest must update the furniture build (263), even outside a Git checkout.
-        val code = maxOf(264, (android.defaultConfig.versionCode ?: 0) + 1)
+        // Keep the living buddies build newer than Garden (264), including source archives.
+        val code = maxOf(265, (android.defaultConfig.versionCode ?: 0) + 1)
         variant.outputs.forEach { it.versionCode.set(code) }
     }
     onVariants { variant ->

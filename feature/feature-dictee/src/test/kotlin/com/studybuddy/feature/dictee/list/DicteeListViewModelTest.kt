@@ -69,7 +69,7 @@ class DicteeListViewModelTest {
     @BeforeEach
     fun setup() {
         Dispatchers.setMain(testDispatcher)
-        every { settingsRepository.isDicteeSeeded() } returns flowOf(true)
+        every { settingsRepository.isDicteeSeeded("default") } returns flowOf(true)
         every { getDicteeListsUseCase(any()) } returns flowOf(testLists)
         every { getDicteeWordGardenUseCase(any()) } returns flowOf(WordGardenSummary())
         every { dicteeRepository.getWordsForList("list1") } returns flowOf(testWords)
@@ -339,18 +339,20 @@ class DicteeListViewModelTest {
 
     @Test
     fun `seeds default lists on first launch`() = runTest {
-        every { settingsRepository.isDicteeSeeded() } returns flowOf(false)
+        every { settingsRepository.isDicteeSeeded("default") } returns flowOf(false)
+        every { getDicteeListsUseCase("default") } returns flowOf(emptyList())
 
         createViewModel()
         advanceUntilIdle()
 
-        coVerify { dicteeRepository.seedDefaultLists(any()) }
-        coVerify { settingsRepository.setDicteeSeeded(true) }
+        coVerify(exactly = 1) { dicteeRepository.seedDefaultLists("default") }
+        coVerify { settingsRepository.setDicteeSeeded("default", true) }
     }
 
     @Test
-    fun `skips seeding when already seeded`() = runTest {
-        every { settingsRepository.isDicteeSeeded() } returns flowOf(true)
+    fun `clearing every list does not trigger seeding again`() = runTest {
+        every { settingsRepository.isDicteeSeeded("default") } returns flowOf(true)
+        every { getDicteeListsUseCase("default") } returns flowOf(emptyList())
 
         createViewModel()
         advanceUntilIdle()

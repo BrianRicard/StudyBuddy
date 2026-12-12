@@ -2,9 +2,22 @@
 
 The same Three.js scene runs in a browser and in an Android WebView. The room, mini-games, fonts, and art are included in a single HTML file. No connection is needed for the room. Android supplies the full StudyBuddy lessons. The standalone browser version has shorter practice questions and all three TV games.
 
+## Homework and daily play
+
+By default each child practices **one dictée list and one times-tables drill per local day**. The two cards in the room launch the Android lessons. A child can do them in either order, including from the bookshelf and desk. The Garden and TV arcade open when the required sessions are complete. Tapping a lock brings up the remaining work. Study activities, the wardrobe, pets and decorating stay available.
+
+- In **Profile → Settings → Parent Zone → Daily plan**, choose a weekday and set the number of sessions for **Dictée** and **Times-Tables Garden**. Setting just one of these subjects makes that one the only requirement. With both at zero the default pair applies. Other plan subjects still count toward the plan bonus.
+- In dictée, try every word and finish the list. A wrong answer counts as an attempt. A skipped word leaves the homework unfinished. For tables, finish a drill with multiplication, including a mixed drill with at least one multiplication fact. Division-only and quick practice do not count. The selected animal gives encouragement for retries, streaks and finishing. The Android lesson portrait shows the species without the room accessories.
+- Progress comes from completed sessions for the active profile. Opening a lesson, watching the buddy or visiting a station never earns credit. Each new day starts fresh. Completing homework does not spend stars.
+- The **standalone browser** uses its own daily set of three French words and five multiplication facts. Finish each question with help as needed. **Listen** uses a local French voice when installed. Picture clues, accent keys and **Peek** also work offline. Browser progress stays in that browser.
+
+## Living buddies
+
+After a few quiet seconds in **My room**, the buddy starts visiting furniture and its pet. Look for writing at the desk, a greeting on the rug and reading under the quilt. Visits follow the current layout and keep the camera in place. Once homework is complete the TV joins the routine. Tap the floor or a station to take over. **Auto roam** remembers your preference. Roaming pauses during lessons and editing, when a dialog is open or the app is in the background, and while reduced motion is on.
+
 ## Try it on a Pixel Tablet
 
-1. On the tablet, open the Clubhouse playtest APK from Files and accept Android's install prompt. If prompted, temporarily permit installations from that app. The package is `com.studybuddy.app.clubhouse`. It installs separately from StudyBuddy and starts with its own data.
+1. If your tablet already has a Clubhouse build from another source, use **Clubhouse Preview** for a separate installation with a fresh profile. Keep the original installed to preserve its data. On the tablet, open the desired APK from Files and accept Android's install prompt. If prompted, temporarily permit installations from that app. The standard package is `com.studybuddy.app.clubhouse` and the preview adds `.preview`. Both install separately from StudyBuddy.
 2. Open **StudyBuddy Clubhouse**, create a profile, and turn the tablet to landscape. The large screen is the primary layout. The room also adapts to portrait.
 3. Tap the suggested lesson or a piece of furniture. The buddy walks there. Tap again or choose **Skip walk** to go there immediately. Tap the floor for free movement, including the garden deck after you unlock it.
 4. Open the profile icon for progress, profile switching, trophies, native rewards, settings and **Classic home**. The classic screen offers **3D Clubhouse** to return. The same switch is available if WebGL 2 startup fails and the app opens classic Home.
@@ -23,7 +36,7 @@ In the arcade, **Cloud Hop** uses sums and differences, **Word Picnic** uses pic
 
 ## Explore the garden
 
-Choose **Garden** in the main navigation. If your room has a garden deck, you can also tap its garden sign or planters. The lessons work offline and are free with every room layout.
+After finishing homework, choose **Garden** in the main navigation. If your room has a garden deck, you can also tap its garden sign or planters. The lessons work offline and are free with every room layout.
 
 1. Pick one of three plots and preview a sunflower, climbing pea, pumpkin vine or radish. Select **Plant** to begin. The cutaway shows the root below the soil and the shoot above it.
 2. Tap the watering can, identify the root and help the seedling make sugar. When aphids arrive, find an insect that eats them. An incorrect guess gives a hint. Plants wait for you between sessions.
@@ -69,7 +82,7 @@ For the Pixel Tablet playtest package, run the following command. Omit the arm64
 ./gradlew :app:assemblePlaytest -PclubhouseArm64=true
 ```
 
-The APK is in `app/build/outputs/apk/playtest/`. The playtest uses the development signing key for upgrade compatibility with the first Clubhouse APK. Install updates built with the same key. This variant disables debugging and omits the crash sender and development inspectors.
+The APK is in `app/build/outputs/apk/playtest/`. Android accepts updates signed with the same development key as the installed APK. If the signing keys differ, add `-PclubhousePreview=true` to the build command to install **Clubhouse Preview** alongside the original. Uninstalling deletes local room data. This variant disables debugging and omits the crash sender and development inspectors.
 
 Gradle installs the pinned npm packages if needed, runs the Vite build and copies the single HTML file to `assets/clubhouse/index.html`. No development server or Blender installation is needed on the device. The embedded module is authorized by SHA-256. The host blocks network loading, file and content access, external navigation and arbitrary Android routes.
 
@@ -81,18 +94,21 @@ npm run dev
 npm run build
 npm test
 CHROMIUM_PATH=/usr/bin/chromium npm run smoke
+CHROMIUM_PATH=/usr/bin/chromium npm run test:homework
 CHROMIUM_PATH=/usr/bin/chromium npm run test:bridge
 CHROMIUM_PATH=/usr/bin/chromium npm run test:build-mode
 CHROMIUM_PATH=/usr/bin/chromium npm run test:garden
 ```
 
-Open `dist/index.html` in a WebGL 2 browser or use `npm run preview` if the browser restricts local pages. The smoke test exercises the room, rewards, saved choices, touch layout, reduced motion and fallback. The build mode test exercises touch drags, rejected drops, rotations, colour selection, undo, redo, three saved plans, decoration purchases and the three moved activity stations. The garden test covers hints, pollen dragging, tap alternatives, field guide activities, rewards, reloading and portrait use. The bridge test uses a mock Android interface with two isolated origins and the native content policy. It covers lesson launches, profile names, reward imports, dressing, the garden deck, camera travel and Back. It cannot measure Android WebView performance.
+Open `dist/index.html` in a WebGL 2 browser or use `npm run preview` if the browser restricts local pages. The homework test covers taps, interrupted practice, retries, saved progress, play access and rollover. The smoke test exercises the room, rewards, saved choices, touch layout, reduced motion and fallback. The build mode test exercises touch drags, rejected drops, rotations, colour selection, undo, redo, three saved plans, decoration purchases and the three moved activity stations. The garden test covers hints, pollen dragging, tap alternatives, field guide activities, rewards, reloading and portrait use. The bridge test uses a mock Android interface with two isolated origins and the native content policy. It covers lesson launches, profile names, reward imports, dressing, the garden deck, camera travel and Back. It cannot measure Android WebView performance.
 
 The active characters and equipment are procedural rigs in `src/`. After changing geometry, run `CHROMIUM_PATH=/usr/bin/chromium npm run thumbs` to regenerate the little catalogue images, then rebuild. The [standalone Blender and GLB exports](models/README.md) cover the original Bunny and Fox pilot.
 
 ## Device checks before wider use
 
 - Open the app offline. Verify room rendering, sound, touch targets, gesture navigation, and returning from the background.
+- Repeatedly tap the floor. Check for a tap highlight or text selection. Let the buddy visit the desk, then interrupt a pet greeting by tapping the bed.
+- Try a skipped word, a completed list with a mistake, and a multiplication drill. Check both locks, change the weekday counts in Parent Zone, and recheck them after waking the tablet the next day.
 - Finish an actual native lesson, return to the room and check the stars. Switch profiles twice and verify independent balances, pets and wardrobes.
 - Try both portrait and landscape, plus the tablet taskbar and split-screen. Check the camera transition and frame rate when the room is fully furnished.
 - Verify the classic fallback, the sound switch and reduced motion on the device's current Android System WebView.

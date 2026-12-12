@@ -746,7 +746,7 @@
     <string name="day_sat">Sat</string>
     <string name="day_sun">Sun</string>
     <string name="plan_title">Daily plan</string>
-    <string name="plan_intro">Set what you would like done on each day. Leave a day empty for a rest day.</string>
+    <string name="plan_intro">To unlock the Clubhouse Garden and Arcade, set daily sessions for Dictée, times tables or both. If both are zero, one of each is required. Dictée counts when every word is attempted. A tables drill must include multiplication.</string>
     <string name="plan_copy_to_all">Copy to every day</string>
     <string name="plan_clear_day">Clear this day</string>
     <string name="plan_bonus_title">Bonus for finishing the day</string>
@@ -768,6 +768,10 @@
     <plurals name="plan_task_dictee">
         <item quantity="one">%d Dictée session</item>
         <item quantity="other">%d Dictée sessions</item>
+    </plurals>
+    <plurals name="plan_task_tables">
+        <item quantity="one">%d times tables session</item>
+        <item quantity="other">%d times tables sessions</item>
     </plurals>
     <plurals name="plan_task_speed_math">
         <item quantity="one">%d Speed Math session</item>

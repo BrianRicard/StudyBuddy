@@ -40,6 +40,19 @@ class PerProfileSettingsIsolationTest {
     }
 
     @Test
+    fun `a sibling can seed their own dictee without re-seeding the original child`() = runTest(
+        UnconfinedTestDispatcher(),
+    ) {
+        val (repo, dataStore) = createRepo(this, "dictee")
+        dataStore.edit { it[booleanPreferencesKey("dictee_seeded")] = true }
+        assertTrue(repo.isDicteeSeeded(AppConstants.DEFAULT_PROFILE_ID).first())
+        assertFalse(repo.isDicteeSeeded("sibling").first())
+        repo.setDicteeSeeded("sibling", true)
+        assertTrue(repo.isDicteeSeeded("sibling").first())
+        assertFalse(repo.isDicteeSeeded("another").first())
+    }
+
+    @Test
     fun `siblings keep independent themes, freezes, chests, goals, and dyslexia settings`() = runTest(
         UnconfinedTestDispatcher(),
     ) {

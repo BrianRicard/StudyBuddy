@@ -745,7 +745,7 @@
     <string name="day_sat">Sam</string>
     <string name="day_sun">Dim</string>
     <string name="plan_title">Plan du jour</string>
-    <string name="plan_intro">Choisis ce qui doit être fait chaque jour. Laisse un jour vide pour une journée libre.</string>
+    <string name="plan_intro">Pour débloquer le jardin et les jeux du Clubhouse, choisis le nombre de dictées ou de séances de tables par jour. Si les deux sont à zéro, il faut une séance de chaque. La dictée compte si aucun mot n’est sauté. Un exercice de tables doit inclure des multiplications.</string>
     <string name="plan_copy_to_all">Copier sur tous les jours</string>
     <string name="plan_clear_day">Vider ce jour</string>
     <string name="plan_bonus_title">Bonus de fin de journée</string>
@@ -767,6 +767,10 @@
     <plurals name="plan_task_dictee">
         <item quantity="one">%d dictée</item>
         <item quantity="other">%d dictées</item>
+    </plurals>
+    <plurals name="plan_task_tables">
+        <item quantity="one">%d séance de tables de multiplication</item>
+        <item quantity="other">%d séances de tables de multiplication</item>
     </plurals>
     <plurals name="plan_task_speed_math">
         <item quantity="one">%d séance de calcul</item>

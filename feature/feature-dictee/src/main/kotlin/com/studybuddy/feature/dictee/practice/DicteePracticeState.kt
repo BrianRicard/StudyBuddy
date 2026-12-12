@@ -37,6 +37,7 @@ data class DicteePracticeState(
     val userInput: String = "",
     val inputMode: InputMode = InputMode.KEYBOARD,
     val feedback: DicteeWordScore? = null,
+    val retriedCurrentWord: Boolean = false,
     val sessionResults: List<DicteeWordScore> = emptyList(),
     val sessionScore: Int = 0,
     val streak: Int = 0,
@@ -58,6 +59,8 @@ data class DicteePracticeState(
     val currentWord: DicteeWord? get() = words.getOrNull(currentIndex)
     val progress: Float get() = if (words.isEmpty()) 0f else currentIndex.toFloat() / words.size
     val isComplete: Boolean get() = words.isNotEmpty() && currentIndex >= words.size
+    val attemptedEveryWord: Boolean get() = words.isNotEmpty() && sessionResults.size == words.size &&
+        sessionResults.all { it.childAnswer.isNotBlank() }
     val totalWords: Int get() = words.size
     val isInputEnabled: Boolean get() = hasListenedAtLeastOnce &&
         sessionState != DicteeSessionState.CHECKING &&

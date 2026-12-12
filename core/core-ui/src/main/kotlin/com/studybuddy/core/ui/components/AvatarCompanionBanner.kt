@@ -45,7 +45,8 @@ enum class CompanionMood {
 /**
  * Compact living avatar buddy strip that reacts to the child's live progress with
  * mood-tinted framing, gentle motion (respecting reduced-motion accessibility), and
- * an encouraging speech bubble. Reads [LocalAvatarConfig] automatically.
+ * an encouraging speech bubble. Uses the Clubhouse portrait when available,
+ * otherwise the classic avatar from [LocalAvatarConfig].
  */
 @Composable
 fun AvatarCompanionBanner(
@@ -56,6 +57,9 @@ fun AvatarCompanionBanner(
     compact: Boolean = false,
 ) {
     val reducedMotion = isReducedMotionEnabled()
+    val portrait = LocalClubhouseCompanion.current?.portrait
+    // Leave room for longer translated cues in the tablet's narrow dictée pane.
+    val showBadge = !compact || portrait == null
     val accentColor by animateColorAsState(
         targetValue = when (mood) {
             CompanionMood.IDLE -> MaterialTheme.colorScheme.primary
@@ -97,12 +101,16 @@ fun AvatarCompanionBanner(
                     .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)),
                 contentAlignment = Alignment.Center,
             ) {
-                AvatarComposite(
-                    config = config,
-                    size = avatarSize,
-                    showGroundShadow = false,
-                    mood = mood,
-                )
+                if (portrait != null) {
+                    ClubhousePortrait(portrait, avatarSize, mood, reducedMotion)
+                } else {
+                    AvatarComposite(
+                        config = config,
+                        size = avatarSize,
+                        showGroundShadow = false,
+                        mood = mood,
+                    )
+                }
             }
             Text(
                 text = message,
@@ -113,19 +121,21 @@ fun AvatarCompanionBanner(
                 },
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
+                maxLines = if (showBadge) 2 else 3,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = accentColor.copy(alpha = 0.16f),
-            ) {
-                Text(
-                    text = moodBadge,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                )
+            if (showBadge) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = accentColor.copy(alpha = 0.16f),
+                ) {
+                    Text(
+                        text = moodBadge,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    )
+                }
             }
         }
     }

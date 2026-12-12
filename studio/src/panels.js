@@ -50,6 +50,8 @@ import {
     Zap,
     Grid2x2,
     DoorClosed,
+    LockKeyhole,
+    ClipboardCheck,
     Lamp,
     ArrowUp,
     ArrowRight,
@@ -58,6 +60,7 @@ import {
     Layers,
     RotateCw,
 } from 'lucide'
+import { homeworkArt } from './homeworkArt.js'
 import { catalog, allowed, price, challenges } from './state.js'
 import { pieces, colors } from './floor.js'
 import { games } from './arcadeRules.js'
@@ -463,12 +466,39 @@ export function settingsPanel(profile) {
     )
 }
 
-export function questPanel(s, native) {
+const lessonNames = { dictee: 'Dictée', tables: 'Times tables' }
+export function homeworkList(plan, native) {
+    if (!plan.ready) return '<p role="status" class="checking">Checking today’s lessons…</p>'
+    const first = plan.tasks.find((t) => !t.complete)
+    return '<div class="assignments">' + plan.tasks.map((task) => {
+        const { id, complete, target, done } = task
+        const instructions = native
+            ? id === 'dictee' ? 'Try every word in a list' : 'Finish a multiplication drill'
+            : id === 'dictee' ? 'Spell 3 French words' : 'Solve 5 facts'
+        const progress = target > 1 ? done + ' / ' + target + ' sessions' : instructions
+        return `<button class="assignment${complete ? ' complete' : task === first ? ' first' : ''}" data-homework="${id}">
+            ${homeworkArt(id)}
+            <span>${lessonNames[id]}<small>${complete ? 'Complete!' : progress}</small></span>
+            <i>${icon(complete ? Check : Play, 19)}</i>
+        </button>`
+    }).join('') + '</div>'
+}
+
+function homeworkHeading(plan, native) {
+    const greeting = native ? '<h1 id="greeting"></h1>' : '<h1>Today’s homework</h1>'
+    return `<div class="eyebrow">${icon(ClipboardCheck, 17)}${native ? 'Today’s homework' : 'Daily plan'}
+        <span class="spacer"></span><span class="taskCount">${plan.completed} / ${plan.tasks.length}</span></div>
+        ${greeting}
+        ${homeworkList(plan, native)}
+        <div class="unlockNote">${icon(LockKeyhole, 16)} Finish to open Garden &amp; Arcade</div>`
+}
+
+export function questPanel(s, native, plan) {
     const ids = Object.keys(subjects)
     const done = (id) => s.done.includes(id) || (id === 'tv' && games.some((g) => s.done.includes(g.id)))
     const count = ids.filter(done).length
     const next = Object.hasOwn(names, native?.next) ? native.next : 'dailyMix'
-    const title = native
+    const title = plan.locked ? homeworkHeading(plan, native) : native
         ? '<div class="eyebrow">' +
           icon(Flame, 16) +
           Math.max(0, Number(native.streak) || 0) +
@@ -477,7 +507,8 @@ export function questPanel(s, native) {
               ? Math.max(0, Number(native.sessions) || 0) + ' / ' + Number(native.dailyGoal) + ' today'
               : '') +
           '</div>' +
-          '<h1 id="greeting"></h1><button data-launch="' +
+          '<h1 id="greeting"></h1><div class="homeworkDone">' +
+          icon(Check, 17) + 'Homework done! Garden and Arcade are open.</div><button data-launch="' +
           next +
           '" class="next">' +
           icon(BookMarked, 24) +
@@ -488,13 +519,13 @@ export function questPanel(s, native) {
           '</button>'
         : '<div class="eyebrow">' +
           icon(Sparkles, 17) +
-          'Daily adventure</div><h1>' +
+          'Homework complete</div><h1>' +
           (count === ids.length ? 'You did it!' : 'Today’s quests') +
           '</h1>' +
           '<p>' +
           (count === ids.length
               ? 'All done! Play again for fun.'
-              : 'Play a little, earn stars for your room.') +
+              : 'Garden and Arcade are open!') +
           '</p>' +
           '<div class="progress"><div>' +
           ids.map((_, i) => '<b class="' + (i < count ? 'filled' : '') + '"></b>').join('') +
@@ -503,11 +534,19 @@ export function questPanel(s, native) {
           ' / 4</strong></div>'
     return (
         title +
+        (plan.locked ? '<div class="lessonsLabel">More activities</div>' : '') +
         '<div id="quests">' +
         ids
             .map((id) => {
                 const [title, sub] =
                     native || id === 'tv' ? subjects[id] : [challenges[id].title, challenges[id].sub]
+                if (plan.locked) {
+                    const locked = id === 'tv'
+                    return `<button class="quest ${id}" data-place="${id}">
+                        ${icon(locked ? LockKeyhole : placeIcons[id], 19)}
+                        ${locked ? 'Arcade' : native ? title : challenges[id].title}
+                    </button>`
+                }
                 const gameBonus = games.reduce((n, g) => n + (s.done.includes(g.id) ? 0 : g.bonus), 0)
                 const prize = done(id)
                     ? '<span class="done">' + icon(Check, 16) + 'Done</span>'

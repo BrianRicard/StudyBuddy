@@ -75,6 +75,25 @@ class LocalDicteeRepositorySeedTest {
     }
 
     @Test
+    fun `a sibling gets their own starter words without touching the original list`() = runTest {
+        every { loader.loadFrenchLists() } returns listOf(bundled("fr_dictee_01", "chat"))
+        val original = existingList("fr_dictee_01")
+        coEvery { dao.getAllLists() } returns listOf(original)
+
+        val inserted = slot<DicteeListEntity>()
+        coEvery { dao.insertList(capture(inserted)) } returns Unit
+        repository.seedDefaultLists("sibling")
+        val sibling = inserted.captured
+        assertEquals("sibling", sibling.profileId)
+        assertTrue(sibling.id.startsWith("fr_dictee_") && sibling.id != original.id)
+        coEvery { dao.getAllLists() } returns listOf(original, sibling)
+        repository.seedDefaultLists("sibling")
+
+        coVerify(exactly = 1) { dao.insertList(any()) }
+        coVerify(exactly = 1) { dao.insertWord(match { it.listId == sibling.id && it.word == "chat" }) }
+    }
+
+    @Test
     fun `re-running the seed is a no-op once everything exists`() = runTest {
         every { loader.loadFrenchLists() } returns listOf(bundled("fr_dictee_01", "chat"))
         coEvery { dao.getAllLists() } returns listOf(existingList("fr_dictee_01"))

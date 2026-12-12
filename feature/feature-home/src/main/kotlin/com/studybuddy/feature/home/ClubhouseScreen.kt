@@ -31,6 +31,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +44,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.studybuddy.core.ui.animation.isReducedMotionEnabled
+import com.studybuddy.core.ui.components.LocalClubhouseCompanion
 import com.studybuddy.core.ui.theme.LocalSoundEnabled
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -57,6 +59,7 @@ private class ClubhouseBridge(
     @Volatile var current: String,
     private val profileId: String,
     private val onIntent: (HomeIntent) -> Unit,
+    private val onBuddy: (String?) -> Unit,
     private val onReady: () -> Unit,
     private val onFallback: () -> Unit,
 ) {
@@ -85,6 +88,9 @@ private class ClubhouseBridge(
     fun setSound(enabled: Boolean) = dispatch { onIntent(HomeIntent.SetSound(profileId, enabled)) }
 
     @JavascriptInterface
+    fun setBuddy(species: String?) = dispatch { onBuddy(species) }
+
+    @JavascriptInterface
     fun ready() = dispatch(onReady)
 
     @JavascriptInterface
@@ -100,6 +106,7 @@ internal fun ClubhouseScreen(
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val companion by rememberUpdatedState(LocalClubhouseCompanion.current)
     val snapshot = state.clubhouseSnapshot(LocalSoundEnabled.current, isReducedMotionEnabled())
     var document by remember { mutableStateOf<String?>(null) }
     var browser by remember { mutableStateOf<WebView?>(null) }
@@ -109,6 +116,7 @@ internal fun ClubhouseScreen(
             current = snapshot,
             profileId = state.profileId,
             onIntent = { if (lifecycle.currentState == Lifecycle.State.RESUMED) onIntent(it) },
+            onBuddy = { companion?.equip(state.profileId, state.profileCreatedAt, it) },
             onReady = { ready = true },
             onFallback = onFallback,
         )

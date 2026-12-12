@@ -152,10 +152,10 @@ class DicteeListViewModel @Inject constructor(
     }
 
     private suspend fun seedDefaultListsIfNeeded(profileId: String) {
-        val seeded = settingsRepository.isDicteeSeeded().first()
+        val seeded = settingsRepository.isDicteeSeeded(profileId).first()
         if (!seeded) {
             dicteeRepository.seedDefaultLists(profileId)
-            settingsRepository.setDicteeSeeded(true)
+            settingsRepository.setDicteeSeeded(profileId, true)
         }
     }
 

@@ -2,6 +2,7 @@ import * as T from 'three'
 import { createRoom, destinationsFor, anchorsFor, frameFurniture, furnitureHit } from './room.js'
 import { buildMode } from './buildMode.js'
 import { nearestFree, pathTo } from './routes.js'
+import { createRoutine } from './roaming.js'
 import { createBuddy } from './buddy.js'
 import { activities, aimCamera, aimAtGame, placeBuddy, startVisit, makeQuilt } from './furniture.js'
 import { createWorkbook } from './workbook.js'
@@ -24,7 +25,7 @@ function dispose(group) {
         }
     })
 }
-export function makeStage(canvas, onVisit, onWalking) {
+export function makeStage(canvas, onVisit, onWalking, canVisit = () => true) {
     const gl = canvas.getContext('webgl2', {
         alpha: true,
         antialias: true,
@@ -57,6 +58,10 @@ export function makeStage(canvas, onVisit, onWalking) {
     scene.add(quilt.root, game.root)
     let garden
     let visit = null
+    const routine = createRoutine()
+    let living = true,
+        locked = false,
+        afterDismount = null
     let state
     let pov = null
     let nextIdle = 6,
@@ -221,6 +226,7 @@ export function makeStage(canvas, onVisit, onWalking) {
             hideRoof,
         ].join('/')
         const rebuild = !studio && next !== appearance
+        if (changeView || rebuild || animal !== s.animal || petId !== s.pet) stopRoutine()
         if (rebuild) {
             const old = room
             room = createRoom({ ...s, hideRoof })
@@ -271,7 +277,7 @@ export function makeStage(canvas, onVisit, onWalking) {
         }
         if (studio) rig.root.position.x = pet ? -0.33 : 0
         else if (state.expansion !== 'terrace' && rig.root.position.z > 3) rig.root.position.copy(center)
-        if (!studio && !visit && !walk) {
+        if (!studio && !visit && !walk && !routine.current) {
             const p = rig.root.position
             const [x, z] = nearestFree(s.floor, [p.x, p.z])
             // If an edit enclosed the old position, respawn in the connected aisle.
@@ -279,11 +285,22 @@ export function makeStage(canvas, onVisit, onWalking) {
             if (pathTo(s.floor, start, [x, z]).length) p.copy(goal(x, z))
             else p.copy(goal(...destinations.desk.target))
         }
-        rig.root.scale.setScalar(studio ? 1 : 1.12)
-        rig.root.rotation.y = studio ? yaw : face
+        if (!routine.current) {
+            rig.root.scale.setScalar(studio ? 1 : 1.12)
+            rig.root.rotation.y = studio ? yaw : face
+        }
         layout()
     }
+    function stopRoutine() {
+        afterDismount = null
+        routine.reset(rig?.root)
+    }
+    function takeControl(action) {
+        if (routine.interrupt(rig.root)) afterDismount = action
+        else action()
+    }
     function react(action) {
+        stopRoutine()
         mood = action
         began = t
         nextIdle = t + 6 + ((idleIndex * 7) % 5)
@@ -308,6 +325,7 @@ export function makeStage(canvas, onVisit, onWalking) {
         layout()
     }
     function cancel() {
+        drag = null
         endVisit()
         walk = null
         onWalking(null)
@@ -331,7 +349,7 @@ export function makeStage(canvas, onVisit, onWalking) {
     }
     function finish(skip = true) {
         if (!walk) return
-        const id = walk.id
+        const { id, onArrival } = walk
         const destination = walk.path.at(-1)
         const p = rig.root.position
         if (p.distanceTo(destination) > 0.001) {
@@ -340,6 +358,10 @@ export function makeStage(canvas, onVisit, onWalking) {
         p.copy(destination)
         walk = null
         onWalking(null)
+        if (id && !canVisit(id)) {
+            react('idle')
+            return
+        }
         if (activities[id]) {
             visit = startVisit(id, p, rig.root.rotation.y, state.floor)
             if (skip || reduced.matches) visit.progress = 1
@@ -355,12 +377,18 @@ export function makeStage(canvas, onVisit, onWalking) {
             rig.root.rotation.y = face
             react(id ? 'wave' : 'idle')
         }
-        if (id) onVisit(id)
+        if (onArrival) onArrival(id)
+        else if (id) onVisit(id)
     }
-    function go(id, point) {
-        if (studio || pov || editor.editing()) return
+    function go(id, point, onArrival) {
+        if (studio || garden || pov || editor.editing()) return
+        if (id && !canVisit(id)) return
+        takeControl(() => walkTo(id, point, onArrival))
+    }
+    function walkTo(id, point, onArrival) {
         endVisit()
         if (id && walk?.id === id) {
+            if (onArrival) walk.onArrival = onArrival
             finish()
             return
         }
@@ -368,7 +396,7 @@ export function makeStage(canvas, onVisit, onWalking) {
         const origin = rig.root.position
         const points = pathTo(state.floor, [origin.x, origin.z], [end.x, end.z])
         if (!points.length) return
-        walk = { id, path: points.map(([x, z]) => goal(x, z)) }
+        walk = { id, onArrival, path: points.map(([x, z]) => goal(x, z)) }
         if (reduced.matches) {
             finish()
             return
@@ -389,11 +417,21 @@ export function makeStage(canvas, onVisit, onWalking) {
     function render(dt = 0) {
         if (!rig) return
         if (garden) return garden.render(renderer, canvas, t, reduced.matches)
+        const trip = routine.current
+        const seat = visit || trip?.seat
+        const action = trip?.mood ?? mood
+        if (trip && viewport.dataset.roamPhase !== trip.phase) {
+            viewport.dataset.roam = trip.id
+            viewport.dataset.roamPhase = trip.phase
+        } else if (!trip && viewport.dataset.roam) {
+            delete viewport.dataset.roam
+            delete viewport.dataset.roamPhase
+        }
         // A still pose keeps reactions readable with system animations disabled.
         const time = reduced.matches ? 0.14 : t
-        const elapsed = reduced.matches ? 0.26 : t - began
-        const seated = visit ? placeBuddy(rig.root, visit) : 0
-        rig.update(time, mood, elapsed, visit?.id, seated)
+        const elapsed = reduced.matches ? 0.26 : trip?.elapsed ?? t - began
+        const seated = seat ? placeBuddy(rig.root, seat) : 0
+        rig.update(time, action, elapsed, seat?.id, seated)
         if (!studio) head.rotation.x -= 0.34 * (1 - seated)
         const behindCamera = pov && pov.progress > 0.43
         rig.root.visible = shadow.visible = !behindCamera && !editor.editing()
@@ -403,9 +441,9 @@ export function makeStage(canvas, onVisit, onWalking) {
                 time,
                 dt,
                 position: rig.root.position,
-                mood,
-                activity: visit?.id,
-                walking: !!walk,
+                mood: action,
+                activity: trip?.phase === 'inspecting' ? trip.id : seat?.id,
+                walking: !!walk || trip?.phase === 'walking',
                 reduced: reduced.matches,
                 preview: studio,
                 expansion: state.expansion,
@@ -425,9 +463,11 @@ export function makeStage(canvas, onVisit, onWalking) {
 
         shadow.position.copy(rig.root.position)
         shadow.scale.set(1, 0.76, 1)
-        if (visit) {
-            const { id, start, progress } = visit
-            aimCamera(camera, canvas.width / canvas.height, visit)
+        if (seat) {
+            const { id, start, progress } = seat
+            // A background visit shares the pose and props, never the activity
+            // camera, occlusion cuts or interaction controls.
+            if (visit) aimCamera(camera, canvas.width / canvas.height, visit)
             const landing = T.MathUtils.smoothstep(progress, 0.42, 0.84)
             const radius = 1 - 0.31 * landing
             shadow.scale.set(radius, radius * 0.76, 1)
@@ -437,12 +477,17 @@ export function makeStage(canvas, onVisit, onWalking) {
             if (id === 'desk')
                 workbook.update(
                     seated >= 0.99 ? rig.root.getObjectByName('Pencil') : null,
-                    mood === 'celebrate',
+                    action === 'celebrate',
                 )
-            if (frameFurniture(room, progress > 0.56 ? id : null, camera)) renderer.shadowMap.needsUpdate = true
-            workbook.root.visible = progress <= 0.56 || id === 'desk'
+            if (visit && frameFurniture(room, progress > 0.56 ? id : null, camera)) {
+                renderer.shadowMap.needsUpdate = true
+            }
+            workbook.root.visible = !visit || progress <= 0.56 || id === 'desk'
             game.root.visible = id === 'tv' && progress > 0.56
-            if (game.root.visible) game.update(time, mood, elapsed)
+            if (game.root.visible) game.update(time, action, elapsed)
+        } else {
+            quilt.root.visible = game.root.visible = false
+            workbook.update(null)
         }
         if (pov) aimAtGame(firstPerson, canvas.width / canvas.height, pov.progress, state.floor)
         environment.update({
@@ -457,8 +502,9 @@ export function makeStage(canvas, onVisit, onWalking) {
     }
     function frame(now) {
         requestAnimationFrame(frame)
-        if (editor.editing() || document.hidden || (pov?.progress === 1 && !pov.returning)) return
-        const moving = turn || pov || mood !== 'idle' || (visit && (visit.leaving || visit.progress < 1))
+        if (!rig || editor.editing() || document.hidden || (pov?.progress === 1 && !pov.returning)) return
+        const moving =
+            turn || pov || routine.current || mood !== 'idle' || (visit && (visit.leaving || visit.progress < 1))
         if (now - previous < (moving ? 15 : 32)) return
         const dt = Math.min(0.25, (now - previous) / 1000)
         previous = now
@@ -506,8 +552,18 @@ export function makeStage(canvas, onVisit, onWalking) {
             mood = 'idle'
             if (reduced.matches) render()
         }
-        if (!visit && !walk && !drag && !reduced.matches && !document.querySelector('dialog[open]')) {
-            if (t >= nextIdle) {
+        const free = !visit && !walk && !drag && !reduced.matches && !document.querySelector('dialog[open]')
+        const { view, panel } = document.body.dataset
+        if (free && living && !studio && view === 'room' && panel === 'quests' && mood === 'idle') {
+            routine.step(dt, rig.root, { floor: state.floor, destinations, pet: pet?.root, locked })
+            if (!routine.current && afterDismount) {
+                const resume = afterDismount
+                afterDismount = null
+                resume()
+            }
+        } else if (routine.current && !drag) stopRoutine()
+        if (free && !routine.current && !visit && !walk) {
+            if (studio && t >= nextIdle) {
                 const action = gestures[idleIndex++ % gestures.length]
                 react(!pet && action === 'pet' ? 'look' : action)
             }
@@ -533,6 +589,7 @@ export function makeStage(canvas, onVisit, onWalking) {
     }
     reduced.addEventListener('change', () => {
         if (reduced.matches) {
+            stopRoutine()
             finish()
             if (pov?.returning || visit?.leaving) endVisit()
             if (pov && pov.progress < 1) {
@@ -585,14 +642,18 @@ export function makeStage(canvas, onVisit, onWalking) {
                 return true
             })
         ) {
-            cancel()
-            rig.root.rotation.y = face
-            react('wave')
+            takeControl(() => {
+                cancel()
+                rig.root.rotation.y = face
+                react('wave')
+            })
             return
         }
         if (pet && ray.intersectObject(pet.root, true).length) {
-            cancel()
-            react('pet')
+            takeControl(() => {
+                cancel()
+                react('pet')
+            })
             return
         }
         const hit = ray.intersectObject(room, true)[0]
@@ -601,7 +662,10 @@ export function makeStage(canvas, onVisit, onWalking) {
         if (destinations[id]) return go(id)
         const { x, z, y } = hit.point
         if (state.expansion === 'terrace' && z > 3.5) {
-            if (x < -2.1 && y > 0.22) return onVisit('garden')
+            if (x < -2.1 && y > 0.22) {
+                if (canVisit('garden')) onVisit('garden')
+                return
+            }
             go(null, goal(T.MathUtils.clamp(x, -0.5, 1), T.MathUtils.clamp(z, 3.1, 5)))
         } else if (y < 0.2 || id === 'rug') {
             const pos = ray.ray.intersectPlane(plane, new T.Vector3())
@@ -612,6 +676,11 @@ export function makeStage(canvas, onVisit, onWalking) {
     return {
         editor,
         sync,
+        living(enabled, homeworkLocked) {
+            living = enabled
+            locked = homeworkLocked
+            if (!living || (locked && routine.current?.id === 'tv')) stopRoutine()
+        },
         enterGame,
         garden(model) {
             drag = null

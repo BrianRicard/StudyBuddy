@@ -6,9 +6,11 @@ A fun, animated study aid for kids ages 6-10, built with Kotlin and Jetpack Comp
 
 This development branch builds **StudyBuddy Clubhouse** (`com.studybuddy.app.clubhouse`). It installs alongside StudyBuddy and starts with its own profiles. Complete onboarding and tap a room pin or the next lesson. The 3D home runs from a bundled, offline WebGL 2 page. Android opens the existing Compose lessons, records learning progress and supplies the active profile's study plan and earnings. The tablet navigation rail includes a way back to the room.
 
-Open **Avatar studio** for 12 animated buddies, six pets and 75 wearables. Tap **Decorate room → Build** to move, rotate and recolour eight pieces in three saved layouts. **Gifts** displays miniature decorations and **Shop** upgrades the furniture or adds a garden deck. At the TV, choose **Play mini-games** for three full-screen games.
+The buddy roams the room, writes at the desk, reads in bed and greets its pet. Tap the floor to take over or switch off **Auto roam**. The selected buddy cheers during practice. **Today’s homework** opens the Garden and TV arcade after one completed dictée and one multiplication drill each day. Set custom counts in **Profile → Settings → Parent Zone → Daily plan**.
 
-Open **Garden** to grow four kinds of flowering plants in three saved plots. Explore roots, leaves, garden insects and pollination in 3D. Compare a fern, pine and sunflower in **Field guide → Plant types**. The garden is free to enter. A first harvest for each crop earns a miniature for the room and 15 Clubhouse stars.
+Open **Avatar studio** for 12 animated buddies with distinct shapes, six pets and 75 wearables. Tap **Decorate room → Build** to move, rotate and recolour eight pieces in three saved layouts. **Gifts** displays miniature decorations and **Shop** upgrades the furniture or adds a garden deck. At the TV, choose **Play mini-games** for three full-screen games.
+
+Open **Garden** to grow four kinds of flowering plants in three saved plots. Explore roots, leaves, garden insects and pollination in 3D. Compare a fern, pine and sunflower in **Field guide → Plant types**. The garden opens after homework and costs no stars. A first harvest for each crop earns a miniature for the room and 15 Clubhouse stars.
 
 The profile menu offers **Classic home**. This also opens automatically if the device cannot display the room. Classic keeps the 72-character roster and the layered Android illustrations. Select **3D Clubhouse** there to try the room again. The separate 2D app is maintained on `support/android-2d`.
 

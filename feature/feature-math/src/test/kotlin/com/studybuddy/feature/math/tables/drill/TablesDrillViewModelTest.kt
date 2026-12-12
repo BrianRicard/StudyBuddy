@@ -2,12 +2,15 @@ package com.studybuddy.feature.math.tables.drill
 
 import androidx.lifecycle.SavedStateHandle
 import com.studybuddy.core.common.constants.PointValues
+import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.mathfacts.MathFact
 import com.studybuddy.core.domain.model.mathfacts.MathFactReview
+import com.studybuddy.core.domain.repository.ActiveProfileProvider
 import com.studybuddy.core.domain.repository.MathFactAnswerOutcome
 import com.studybuddy.core.domain.repository.MathFactsReviewRepository
 import com.studybuddy.core.domain.usecase.mathfacts.BuildTablesSessionUseCase
 import com.studybuddy.core.domain.usecase.mathfacts.CheckTablesAnswerUseCase
+import com.studybuddy.core.domain.usecase.plan.RecordSessionUseCase
 import com.studybuddy.core.domain.usecase.points.AwardPointsUseCase
 import com.studybuddy.shared.tts.TtsManager
 import io.mockk.coEvery
@@ -40,6 +43,7 @@ class TablesDrillViewModelTest {
     private val repository: MathFactsReviewRepository = mockk(relaxed = true)
     private val awardPointsUseCase: AwardPointsUseCase = mockk(relaxed = true)
     private val ttsManager: TtsManager = mockk(relaxed = true)
+    private val recordSession: RecordSessionUseCase = mockk(relaxed = true)
 
     @BeforeEach
     fun setup() {
@@ -84,6 +88,7 @@ class TablesDrillViewModelTest {
         mode: String = "TABLE",
         table: String? = "7",
         style: String? = null,
+        profile: ActiveProfileProvider = ActiveProfileProvider.Default,
     ) = TablesDrillViewModel(
         savedStateHandle = SavedStateHandle(
             buildMap {
@@ -97,6 +102,8 @@ class TablesDrillViewModelTest {
         reviewRepository = repository,
         awardPointsUseCase = awardPointsUseCase,
         ttsManager = ttsManager,
+        recordSession = recordSession,
+        activeProfile = profile,
     )
 
     private fun TablesDrillViewModel.type(answer: Int) {
@@ -105,7 +112,7 @@ class TablesDrillViewModelTest {
 
     private fun TablesDrillViewModel.answerCurrentCorrectly() {
         val fact = state.value.currentCard!!.fact
-        type(fact.product)
+        type(if (state.value.isCurrentDivision) fact.multiplicand else fact.product)
         onIntent(TablesDrillIntent.Submit)
     }
 
@@ -413,6 +420,40 @@ class TablesDrillViewModelTest {
     }
 
     @Test
+    fun `a complete mixed review counts once for the child who started it`() = runTest {
+        val profile = mockk<ActiveProfileProvider>()
+        coEvery { profile.currentProfileId() } returns "first"
+        val viewModel = createViewModel(mode = "REVISION", table = null, style = "FACT_FAMILIES", profile = profile)
+        advanceUntilIdle()
+        coEvery { profile.currentProfileId() } returns "sibling"
+
+        repeat(viewModel.state.value.total) {
+            viewModel.answerCurrentCorrectly()
+            advanceUntilIdle()
+            coVerify(exactly = 0) { recordSession(any(), any()) }
+            viewModel.onIntent(TablesDrillIntent.Next)
+            advanceUntilIdle()
+        }
+
+        assertEquals(TablesDrillPhase.RESULTS, viewModel.state.value.phase)
+        coVerify(exactly = 1) { recordSession("first", LearningMode.TABLES) }
+        coVerify(exactly = 0) { recordSession("sibling", any()) }
+    }
+
+    @Test
+    fun `division alone does not count as multiplication homework`() = runTest {
+        val viewModel = createViewModel(style = "DIVISION")
+        advanceUntilIdle()
+        repeat(viewModel.state.value.total) {
+            viewModel.answerCurrentCorrectly()
+            viewModel.onIntent(TablesDrillIntent.Next)
+            advanceUntilIdle()
+        }
+        assertEquals(TablesDrillPhase.RESULTS, viewModel.state.value.phase)
+        coVerify(exactly = 0) { recordSession(any(), any()) }
+    }
+
+    @Test
     fun `finishing twice does not award the session bonus twice`() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
@@ -432,6 +473,7 @@ class TablesDrillViewModelTest {
         }
 
         assertEquals(settled, viewModel.state.value.sessionPoints)
+        coVerify(exactly = 1) { recordSession("default", LearningMode.TABLES) }
         coVerify(exactly = 1) {
             awardPointsUseCase(
                 profileId = any(),

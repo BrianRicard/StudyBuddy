@@ -1,0 +1,78 @@
+package com.studybuddy.core.domain.usecase.plan
+
+import com.studybuddy.core.domain.model.DailyHomework
+import com.studybuddy.core.domain.model.HomeworkProgress
+import com.studybuddy.core.domain.model.LearningMode
+import com.studybuddy.core.domain.model.PlanTask
+import com.studybuddy.core.domain.repository.ParentPlanRepository
+import com.studybuddy.core.domain.repository.PointsRepository
+import io.mockk.every
+import io.mockk.mockk
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.Clock
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.plus
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class GetTodayPlanUseCaseTest {
+    private val today = LocalDate(2026, 12, 12)
+    private val zone = TimeZone.currentSystemDefault()
+    private val start = today.atStartOfDayIn(zone)
+
+    @Test
+    fun `automatic homework resets at local midnight without creating a parent bonus`() = runTest {
+        val tomorrow = today.plus(DatePeriod(days = 1))
+        val midnight = tomorrow.atStartOfDayIn(zone)
+        val nextMidnight = tomorrow.plus(DatePeriod(days = 1)).atStartOfDayIn(zone)
+        val clock = object : Clock {
+            override fun now() = start + testScheduler.currentTime.milliseconds
+        }
+        val plan = mockk<ParentPlanRepository>()
+        val points = mockk<PointsRepository>()
+        every { plan.getPlanForDay("child", any()) } returns flowOf(emptyList())
+        every { points.getPointsForProfile("child") } returns flowOf(emptyList())
+        every { plan.getSessionCounts("child", start, midnight) } returns
+            flowOf(mapOf(LearningMode.DICTEE to 2, LearningMode.TABLES to 1))
+        every { plan.getSessionCounts("child", midnight, nextMidnight) } returns flowOf(emptyMap())
+
+        val days = GetTodayPlanUseCase(plan, points, clock)("child").take(2).toList()
+
+        assertEquals(DailyHomework(today, HomeworkProgress(2, 1), HomeworkProgress(1, 1)), days[0].homework)
+        assertFalse(days[0].isComplete)
+        assertEquals(DailyHomework(tomorrow, HomeworkProgress(0, 1), HomeworkProgress(0, 1)), days[1].homework)
+    }
+
+    @Test
+    fun `speed math alone neither sets nor satisfies multiplication homework`() {
+        val speed = PlanTask("speed", "child", 6, LearningMode.SPEED_MATH, 3, start)
+        val homework = DailyHomework.forDay(today, listOf(speed), mapOf(LearningMode.SPEED_MATH to 3))
+
+        assertEquals(HomeworkProgress(0, 1), homework.dictee)
+        assertEquals(HomeworkProgress(0, 1), homework.tables)
+    }
+
+    @Test
+    fun `parents may choose one or both subjects with independent target counts`() {
+        val dictee = PlanTask("words", "child", 6, LearningMode.DICTEE, 2, start)
+        val tables = PlanTask("tables", "child", 6, LearningMode.TABLES, 3, start)
+        val counts = mapOf(LearningMode.DICTEE to 1, LearningMode.TABLES to 2)
+
+        val justWords = DailyHomework.forDay(today, listOf(dictee), counts)
+        assertEquals(HomeworkProgress(1, 2), justWords.dictee)
+        assertEquals(0, justWords.tables.target)
+        val both = DailyHomework.forDay(today, listOf(dictee, tables), counts)
+        assertEquals(HomeworkProgress(1, 2), both.dictee)
+        assertEquals(HomeworkProgress(2, 3), both.tables)
+    }
+}

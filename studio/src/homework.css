@@ -1,0 +1,201 @@
+/* A WebView can tint the entire tapped canvas, or start selecting the text
+   around it on a second tap. Keep real inputs and keyboard focus native. */
+#play, button, #canvas, #scene {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+#canvas, #play img, button img {
+    -webkit-user-drag: none;
+}
+#canvas {
+    touch-action: pan-y pinch-zoom;
+}
+[data-view='studio'] #canvas, [data-panel='floor'] #canvas {
+    touch-action: none;
+}
+.assignments {
+    display: grid;
+    gap: 12px;
+    margin-top: 18px;
+}
+.assignment {
+    width: 100%;
+    text-align: left;
+    gap: 12px;
+    border-radius: 20px;
+    padding: 9px 14px 9px 9px;
+    background: #f6f3ff;
+    color: #42366b;
+    border: 2px solid #ebe4fc;
+    box-shadow: 0 3px 0 #e0d7f8;
+}
+.assignment .stationery {
+    display: block;
+    width: 54px;
+    height: 54px;
+    padding: 1px;
+    border-radius: 16px;
+    background: #ffffffed;
+}
+.assignment span {
+    font-size: 18px;
+    font-weight: 1000;
+    line-height: 1.15;
+    flex: 1;
+}
+.assignment small {
+    display: block;
+    font-size: 13px;
+    margin-top: 4px;
+    font-weight: 750;
+}
+.assignment i {
+    width: 34px;
+    height: 34px;
+    background: #fff;
+    color: #684aca;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+}
+.assignment:not(.complete) i svg {
+    fill: currentColor;
+    margin-left: 2px;
+}
+.assignment.first {
+    background: linear-gradient(110deg,#805ce6,#6445c4);
+    color: white;
+    border-color: transparent;
+    box-shadow: 0 4px #51349d;
+}
+.assignment.complete {
+    background: #e8faf3;
+    border-color: #c9f1e4;
+    box-shadow: 0 3px 0 #bce8d8;
+    color: #1c7363;
+}
+.assignment.complete i {
+    background: #278775;
+    color: white;
+}
+.taskCount {
+    background: #f2edff;
+    padding: 3px 11px;
+    letter-spacing: .5px;
+    border-radius: 30px;
+    font-size: 14px;
+}
+.lessonsLabel {
+    font-size: 15px;
+    font-weight: 950;
+    margin: 0 0 9px;
+}
+.unlockNote {
+    font-size: 13px;
+    color: #64567c;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    justify-content: center;
+    margin: 18px 0;
+    font-weight: 800;
+}
+.checking {
+    margin: 16px 0;
+}
+[data-locked] #quests {
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    gap: 10px;
+}
+[data-locked] .quest {
+    min-height: 50px;
+    font-size: 15px;
+    font-weight: 900;
+    padding: 8px 10px;
+    gap: 7px;
+    border-radius: 16px;
+}
+[data-locked] .quest > svg {
+    color: var(--ink);
+    margin: 0;
+}
+[data-locked] .pin.tv, [data-locked] .deckGarden {
+    background: #fff9ed;
+}
+[data-locked] nav [data-view='garden'] {
+    color: #746783;
+}
+.living {
+    padding: 9px 14px;
+    border-radius: 25px;
+    font-size: 14px;
+    font-weight: 900;
+    background: #fffefd;
+    box-shadow: 0 3px 0 #39225215;
+    color: #5f5576;
+    min-height: 44px;
+}
+.living[aria-pressed='true'] {
+    background: #f3eeff;
+    color: #5c41b9;
+}
+.living i {
+    display: block;
+    width: 30px;
+    border-radius: 20px;
+    padding: 3px;
+    background: #afa4ba;
+}
+.living i::after {
+    content: '';
+    display: block;
+    background: white;
+    border-radius: 50%;
+    width: 13px;
+    height: 13px;
+}
+.living[aria-pressed='true'] i {
+    background: var(--purple);
+}
+.living[aria-pressed='true'] i::after {
+    margin-left: auto;
+}
+@media (min-width: 821px) and (max-height: 705px), (max-width: 1100px) {
+    .assignment {
+        gap: 8px;
+        padding: 8px;
+    }
+    .assignment .stationery {
+        width: 45px;
+        height: 45px;
+    }
+    .assignment span {
+        font-size: 16px;
+    }
+    [data-locked] .quest {
+        font-size: 14px;
+        padding: 7px 6px;
+        min-height: 43px;
+    }
+    .unlockNote { margin: 14px 0; font-size: 12px; }
+    .assignments { margin-top: 12px; gap: 10px; }
+}
+@media (max-width: 820px) {
+    .living { font-size: 12px; padding: 6px 10px; min-height: 40px; }
+    [data-locked] .homeActions .primary { font-size: 14px; }
+}
+@media (max-width: 400px) {
+    [data-locked] .quest { font-size: 13px; gap: 5px; }
+    [data-locked] aside:has(#quests) { padding: 18px; }
+    .assignment i { width: 28px; height: 28px; }
+}
+.homeworkDone {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: 850;
+    color: #1c7363;
+}

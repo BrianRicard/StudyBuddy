@@ -20,7 +20,8 @@ export const windowView = { x: -0.62, y: 2.5, z: -3.27, width: 2.76, height: 1.9
 
 // A miniature cutaway. Only furniture interaction points enter the walkable space.
 export const destinations = {
-    bed: { label: 'Reading', anchor: [-2.5, 1.48, 1.68], target: [-0.29, 1.55] },
+    // Keep the reading pin near the foot of the bed, clear of the open book.
+    bed: { label: 'Reading', anchor: [-1.32, 1.72, 1.36], target: [-0.29, 1.55] },
     closet: { label: 'Dress up', anchor: spotAnchors.wardrobe, target: [-2.45, -1.05] },
     desk: { label: 'Math', anchor: [-0.32, 1.83, -2.72], target: [0.33, -1.08] },
     tv: { label: 'Games', anchor: [2.64, 2.24, -2.94], target: [1.34, -0.59] },

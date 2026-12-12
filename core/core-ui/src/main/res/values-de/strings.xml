@@ -745,7 +745,7 @@
     <string name="day_sat">Sa</string>
     <string name="day_sun">So</string>
     <string name="plan_title">Tagesplan</string>
-    <string name="plan_intro">Lege fest, was an jedem Tag erledigt werden soll. Ein leerer Tag ist ein freier Tag.</string>
+    <string name="plan_intro">Lege fest, wie viele Runden Diktat und Einmaleins den Garten und die Spielhalle im Clubhouse freischalten. Wähle ein Fach oder beide. Stehen beide auf null, ist je eine Runde nötig. Beim Diktat darf kein Wort ausgelassen werden. Die Rechenrunde muss Malaufgaben enthalten.</string>
     <string name="plan_copy_to_all">Auf alle Tage kopieren</string>
     <string name="plan_clear_day">Diesen Tag leeren</string>
     <string name="plan_bonus_title">Bonus für den ganzen Tag</string>
@@ -767,6 +767,10 @@
     <plurals name="plan_task_dictee">
         <item quantity="one">%d Diktat</item>
         <item quantity="other">%d Diktate</item>
+    </plurals>
+    <plurals name="plan_task_tables">
+        <item quantity="one">%d Einmaleinsrunde</item>
+        <item quantity="other">%d Einmaleinsrunden</item>
     </plurals>
     <plurals name="plan_task_speed_math">
         <item quantity="one">%d Rechenrunde</item>

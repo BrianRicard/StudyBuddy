@@ -29,6 +29,8 @@ import com.studybuddy.core.domain.repository.ProfileRepository
 import com.studybuddy.core.domain.repository.SettingsRepository
 import com.studybuddy.core.ui.adaptive.LayoutType
 import com.studybuddy.core.ui.adaptive.LocalLayoutType
+import com.studybuddy.core.ui.components.LocalClubhouseCompanion
+import com.studybuddy.core.ui.components.rememberClubhouseCompanion
 import com.studybuddy.core.ui.navigation.StudyBuddyRoutes
 import com.studybuddy.core.ui.sound.SoundEffectPlayer
 import com.studybuddy.core.ui.theme.AccessibilityConfig
@@ -111,13 +113,14 @@ class MainActivity : AppCompatActivity() {
             val activeAvatarFlow = remember {
                 profileRepository.getActiveProfile().flatMapLatest { profile ->
                     if (profile != null) {
-                        avatarRepository.getAvatarConfig(profile.id).map { it ?: AvatarConfig.default() }
+                        avatarRepository.getAvatarConfig(profile.id).map { profile to (it ?: AvatarConfig.default()) }
                     } else {
-                        flowOf(AvatarConfig.default())
+                        flowOf(null to AvatarConfig.default())
                     }
                 }
             }
-            val activeAvatarConfig by activeAvatarFlow.collectAsState(initial = AvatarConfig.default())
+            val avatar by activeAvatarFlow.collectAsState(initial = null to AvatarConfig.default())
+            val companion = rememberClubhouseCompanion(if (clubhouse) avatar.first else null)
 
             LaunchedEffect(locale) {
                 val targetLocale = locale ?: return@LaunchedEffect
@@ -144,14 +147,17 @@ class MainActivity : AppCompatActivity() {
                 dysgraphiaMode = dysgraphiaMode,
             )
 
-            CompositionLocalProvider(LocalLayoutType provides layoutType) {
+            CompositionLocalProvider(
+                LocalLayoutType provides layoutType,
+                LocalClubhouseCompanion provides companion,
+            ) {
                 StudyBuddyTheme(
                     themeConfig = themeConfig,
                     accessibilityConfig = accessibilityConfig,
                     selectedEffect = selectedEffect,
                     selectedSound = selectedSound,
                     soundEnabled = soundEnabled,
-                    avatarConfig = activeAvatarConfig,
+                    avatarConfig = avatar.second,
                     clubhouse = clubhouse,
                 ) {
                     // Wait for DataStore to load before deciding start destination

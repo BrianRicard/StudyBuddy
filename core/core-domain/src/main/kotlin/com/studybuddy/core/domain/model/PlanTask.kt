@@ -35,6 +35,8 @@ data class PlanTaskProgress(
 data class TodayPlan(
     val tasks: List<PlanTaskProgress>,
     val bonusAlreadyAwarded: Boolean,
+    /** Separate from the parent bonus so automatic practice never pays a plan bonus. */
+    val homework: DailyHomework? = null,
 ) {
     val isEmpty: Boolean get() = tasks.isEmpty()
     val isComplete: Boolean get() = tasks.isNotEmpty() && tasks.all { it.isDone }

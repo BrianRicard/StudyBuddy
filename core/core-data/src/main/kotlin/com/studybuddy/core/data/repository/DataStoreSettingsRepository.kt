@@ -45,7 +45,6 @@ class DataStoreSettingsRepository internal constructor(
         val APP_LOCALE = stringPreferencesKey("app_locale")
         val ONBOARDING_COMPLETE = booleanPreferencesKey("onboarding_complete")
         val PARENT_PIN_HASH = intPreferencesKey("parent_pin_hash")
-        val DICTEE_SEEDED = booleanPreferencesKey("dictee_seeded")
         val WHISPER_MODEL = stringPreferencesKey("whisper_model")
         val PLAN_COMPLETION_BONUS = intPreferencesKey("plan_completion_bonus")
         val LAST_BACKUP_TIMESTAMP = stringPreferencesKey("last_backup_timestamp")
@@ -57,6 +56,7 @@ class DataStoreSettingsRepository internal constructor(
         val DAILY_REMINDER_MINUTE = intPreferencesKey("daily_reminder_minute")
 
         // Legacy unscoped keys (read as fallback only for DEFAULT_PROFILE_ID)
+        val DICTEE_SEEDED = booleanPreferencesKey("dictee_seeded")
         val ACCENT_STRICT = booleanPreferencesKey("accent_strict")
         val SOUND_ENABLED = booleanPreferencesKey("sound_enabled")
         val DAILY_GOAL = intPreferencesKey("daily_goal")
@@ -186,12 +186,6 @@ class DataStoreSettingsRepository internal constructor(
         }
     }
 
-    override fun isDicteeSeeded(): Flow<Boolean> = dataStore.data.map { it[Keys.DICTEE_SEEDED] ?: false }
-
-    override suspend fun setDicteeSeeded(seeded: Boolean) {
-        dataStore.edit { it[Keys.DICTEE_SEEDED] = seeded }
-    }
-
     override fun getWhisperModel(): Flow<String> = dataStore.data.map { it[Keys.WHISPER_MODEL] ?: "" }
 
     override suspend fun setWhisperModel(modelFileName: String) {
@@ -245,6 +239,14 @@ class DataStoreSettingsRepository internal constructor(
     // endregion
 
     // region Per-profile settings
+
+    override fun isDicteeSeeded(profileId: String): Flow<Boolean> = dataStore.data.map { prefs ->
+        readScopedBool(prefs, profileId, "dictee_seeded", Keys.DICTEE_SEEDED, false)
+    }
+
+    override suspend fun setDicteeSeeded(profileId: String, seeded: Boolean) {
+        dataStore.edit { it[scopedBoolKey(profileId, "dictee_seeded")] = seeded }
+    }
 
     override fun isAccentStrict(): Flow<Boolean> = dataStore.data.map { prefs ->
         readScopedBool(prefs, activeId(prefs), "accent_strict", Keys.ACCENT_STRICT, false)

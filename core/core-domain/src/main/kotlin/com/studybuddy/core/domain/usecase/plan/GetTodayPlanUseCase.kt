@@ -1,5 +1,6 @@
 package com.studybuddy.core.domain.usecase.plan
 
+import com.studybuddy.core.domain.model.DailyHomework
 import com.studybuddy.core.domain.model.PlanTaskProgress
 import com.studybuddy.core.domain.model.PointSource
 import com.studybuddy.core.domain.model.TodayPlan
@@ -41,6 +42,7 @@ class GetTodayPlanUseCase @Inject constructor(
                             PlanTaskProgress(task = task, completedCount = counts[task.mode] ?: 0)
                         },
                         bonusAlreadyAwarded = bonusAwarded,
+                        homework = DailyHomework.forDay(day.date, tasks, counts),
                     )
                 }
             }

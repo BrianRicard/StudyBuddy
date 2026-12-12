@@ -1,4 +1,5 @@
 import { meshKit } from './buddy.js'
+import { fitTorso } from './silhouettes.js'
 import { backpack, glasses, hat, outfit, pin, shoes, sleeves } from './wardrobeShapes.js'
 
 function item(id, label, price = 0, rarity = 'common', animal) {
@@ -114,6 +115,7 @@ function attach(rig, slot, id) {
         const parent = rig.root.getObjectByName(name)
         const node = meshKit.joint(parent, id + (side ? name : ''))
         build(node, id, side)
+        if (name === 'Body') fitTorso(node, rig.torso)
         meshKit.freeze(node, parent.getObjectByName(name + 'Shape').material)
         pieces.push(node)
     }
@@ -143,15 +145,15 @@ export function dress(rig, state) {
         const body = rig.root.getObjectByName('Body')
         const feet = ['FootL', 'FootR'].map((name) => rig.root.getObjectByName(name))
         // The pose solver restores the leg joints before this hook each frame.
-        // Follow the torso's lean to clear the hem, and tuck the pack against
-        // the back when the buddy sits on the chair or leans into the pillow.
+        // Leave extra room for the hem and tuck the pack against the back
+        // when the buddy sits on the chair or leans into the pillow.
         body.userData.poseOutfit = (sit, t, joy) => {
             if (sit && current.outfit.id !== 'none') {
-                for (const foot of feet) foot.position.z += (body.position.z + 0.032) * sit
+                for (const foot of feet) foot.position.z += 0.032 * sit
             }
             const pack = current.backpack.pieces[0]
             if (pack) {
-                pack.scale.z = 1 - sit * 0.26
+                pack.scale.z = rig.torso[2] * (1 - sit * 0.26)
                 pack.userData.flap?.(t, joy)
             }
         }

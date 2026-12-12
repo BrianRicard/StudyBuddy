@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { readFile } from 'node:fs/promises'
+import { withCompletedHomework } from './completedHomework.mjs'
+
 const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8')
 const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium',
@@ -20,6 +22,7 @@ try {
     await page.route('https://clubhouse.invalid/', (route) =>
         route.fulfill({ body: html, contentType: 'text/html;charset=utf-8' }),
     )
+    await withCompletedHomework(page)
     await page.goto('https://clubhouse.invalid/')
     const tap = (selector) => page.locator(selector).first().tap()
     const act = (key) => tap('[data-action=' + key + ']')
