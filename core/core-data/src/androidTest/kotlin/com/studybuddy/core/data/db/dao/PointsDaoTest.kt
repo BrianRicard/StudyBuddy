@@ -4,41 +4,50 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.studybuddy.core.data.db.StudyBuddyDatabase
+import com.studybuddy.core.data.db.entity.PlanActivityEntity
 import com.studybuddy.core.data.db.entity.PointEventEntity
 import com.studybuddy.core.data.db.entity.ProfileEntity
+import com.studybuddy.core.data.repository.LocalParentPlanRepository
+import com.studybuddy.core.data.repository.LocalPointsRepository
 import java.util.UUID
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.Clock
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * Instrumented tests for [PointsDao].
- *
- * Regression test: verifies that [PointsDao.getSessionsToday] returns the
- * COUNT of DICTEE/MATH events, not the SUM of their points.
- */
 @RunWith(AndroidJUnit4::class)
 class PointsDaoTest {
-
     private lateinit var database: StudyBuddyDatabase
-    private lateinit var pointsDao: PointsDao
-    private lateinit var profileDao: ProfileDao
+    private lateinit var repository: LocalPointsRepository
 
-    private val profileId = "test-profile-id"
-    private val startOfDayMs = 1_700_000_000_000L // arbitrary start of day
+    private val zone = TimeZone.currentSystemDefault()
+    private val start = LocalDate(2026, 12, 12).atStartOfDayIn(zone)
+    private val startMs = start.toEpochMilliseconds()
+    private val endMs = LocalDate(2026, 12, 13).atStartOfDayIn(zone).toEpochMilliseconds()
 
     @Before
     fun setup() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        database = Room.inMemoryDatabaseBuilder(context, StudyBuddyDatabase::class.java)
-            .allowMainThreadQueries()
-            .build()
-        pointsDao = database.pointsDao()
-        profileDao = database.profileDao()
+        database = Room.inMemoryDatabaseBuilder(context, StudyBuddyDatabase::class.java).build()
+        repository = LocalPointsRepository(
+            database.pointsDao(),
+            LocalParentPlanRepository(database.planDao()),
+            object : Clock {
+                override fun now() = start
+            },
+        )
+        runBlocking {
+            for (id in listOf("child", "sibling")) {
+                database.profileDao().insert(ProfileEntity(id = id, name = id, createdAt = startMs, updatedAt = startMs))
+            }
+        }
     }
 
     @After
@@ -46,119 +55,53 @@ class PointsDaoTest {
         database.close()
     }
 
-    private suspend fun insertProfile() {
-        profileDao.insert(
-            ProfileEntity(
-                id = profileId,
-                name = "Test User",
-                locale = "en",
-                totalPoints = 0,
-                createdAt = startOfDayMs,
-                updatedAt = startOfDayMs,
-            ),
+    private suspend fun award(timestamp: Long, points: Int) {
+        database.pointsDao().insert(
+            PointEventEntity(UUID.randomUUID().toString(), "child", "MATH", points, "practice", timestamp),
         )
     }
 
-    private fun createPointEvent(
-        source: String,
-        points: Int,
-        timestamp: Long = startOfDayMs + 1000,
-    ) = PointEventEntity(
-        id = UUID.randomUUID().toString(),
-        profileId = profileId,
-        source = source,
-        points = points,
-        reason = "test",
-        timestamp = timestamp,
-    )
-
-    @Test
-    fun getSessionsToday_returnsCountNotSumOfPoints() = runTest {
-        insertProfile()
-
-        // Insert 3 MATH events with varying point values
-        pointsDao.insert(createPointEvent(source = "MATH", points = 50))
-        pointsDao.insert(createPointEvent(source = "MATH", points = 75))
-        pointsDao.insert(createPointEvent(source = "DICTEE", points = 130))
-
-        val sessionsToday = pointsDao.getSessionsToday(
-            profileId = profileId,
-            startOfDayMs = startOfDayMs,
-        ).first()
-
-        // Should be 3 (count of events), NOT 255 (sum of points)
-        assertEquals(
-            "getSessionsToday must return COUNT of events, not SUM of points",
-            3,
-            sessionsToday,
+    private suspend fun finish(
+        mode: String,
+        timestamp: Long = startMs,
+        profileId: String = "child",
+        eligible: Boolean = true,
+    ) {
+        database.planDao().insertActivity(
+            PlanActivityEntity(UUID.randomUUID().toString(), profileId, mode, timestamp, eligible = eligible),
         )
     }
 
     @Test
-    fun getSessionsToday_excludesNonGameSources() = runTest {
-        insertProfile()
+    fun cardAwardsPreserveStarsButOnlyFinishedRoundsCountAsSessions() = runBlocking {
+        repeat(12) { award(startMs, 5) }
+        assertEquals(60, repository.getPointsToday("child").first())
+        assertEquals(0, repository.getSessionsToday("child").first())
 
-        // Insert events with different sources
-        pointsDao.insert(createPointEvent(source = "MATH", points = 50))
-        pointsDao.insert(createPointEvent(source = "DICTEE", points = 100))
-        pointsDao.insert(createPointEvent(source = "DAILY_LOGIN", points = 10))
-        pointsDao.insert(createPointEvent(source = "FIRST_SESSION", points = 20))
-
-        val sessionsToday = pointsDao.getSessionsToday(
-            profileId = profileId,
-            startOfDayMs = startOfDayMs,
-        ).first()
-
-        // Only MATH and DICTEE should be counted
-        assertEquals(
-            "getSessionsToday must only count DICTEE and MATH events",
-            2,
-            sessionsToday,
-        )
+        finish("TABLES")
+        finish("DICTEE", eligible = false)
+        assertEquals(1, repository.getSessionsToday("child").first())
+        finish("DICTEE")
+        assertEquals(2, repository.getSessionsToday("child").first())
+        assertEquals(60L, repository.getTotalPoints("child").first())
     }
 
     @Test
-    fun getSessionsToday_excludesEventsBeforeStartOfDay() = runTest {
-        insertProfile()
+    fun localDayIsStartInclusiveEndExclusiveAndProfileScoped() = runBlocking {
+        finish("TABLES", startMs - 1)
+        finish("TABLES", startMs)
+        finish("READING", endMs - 1)
+        finish("DICTEE", endMs)
+        finish("POEMS", profileId = "sibling")
+        assertEquals(2, repository.getSessionsToday("child").first())
+        assertEquals(1, repository.getSessionsToday("sibling").first())
 
-        // Insert event before start of day
-        pointsDao.insert(
-            createPointEvent(
-                source = "MATH",
-                points = 50,
-                timestamp = startOfDayMs - 1000,
-            ),
-        )
-        // Insert event after start of day
-        pointsDao.insert(
-            createPointEvent(
-                source = "MATH",
-                points = 50,
-                timestamp = startOfDayMs + 1000,
-            ),
-        )
-
-        val sessionsToday = pointsDao.getSessionsToday(
-            profileId = profileId,
-            startOfDayMs = startOfDayMs,
-        ).first()
-
-        assertEquals(
-            "getSessionsToday must only count events from today",
-            1,
-            sessionsToday,
-        )
-    }
-
-    @Test
-    fun getSessionsToday_returnsZeroWhenNoEvents() = runTest {
-        insertProfile()
-
-        val sessionsToday = pointsDao.getSessionsToday(
-            profileId = profileId,
-            startOfDayMs = startOfDayMs,
-        ).first()
-
-        assertEquals(0, sessionsToday)
+        award(startMs - 1, 20)
+        award(startMs, 3)
+        award(endMs - 1, 4)
+        award(endMs, 15)
+        assertEquals(7, repository.getPointsToday("child").first())
+        assertEquals(0, repository.getPointsToday("sibling").first())
+        assertEquals(42L, repository.getTotalPoints("child").first())
     }
 }

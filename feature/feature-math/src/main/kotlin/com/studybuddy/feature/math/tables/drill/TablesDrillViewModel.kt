@@ -4,12 +4,15 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.studybuddy.core.common.constants.PointValues
+import com.studybuddy.core.common.practice.PracticeDrafts
+import com.studybuddy.core.common.practice.PracticeKey
 import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.PointSource
 import com.studybuddy.core.domain.model.mathfacts.FactDrillStyle
 import com.studybuddy.core.domain.model.mathfacts.MathFact
 import com.studybuddy.core.domain.model.mathfacts.TablesCard
 import com.studybuddy.core.domain.repository.MathFactsReviewRepository
+import com.studybuddy.core.domain.repository.ProfileRepository
 import com.studybuddy.core.domain.usecase.mathfacts.BuildTablesSessionUseCase
 import com.studybuddy.core.domain.usecase.mathfacts.CheckTablesAnswerUseCase
 import com.studybuddy.core.domain.usecase.mathfacts.TablesMode
@@ -20,12 +23,17 @@ import com.studybuddy.shared.tts.TtsManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.Locale
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.Clock
+import kotlinx.serialization.json.Json
 
 enum class TablesDrillPhase { LOADING, DRILLING, RESULTS, ERROR }
 
@@ -95,6 +103,9 @@ data class TablesDrillState(
     val firstTryCount: Int = 0,
     val resolvedCount: Int = 0,
     val growths: List<TablesGrowth> = emptyList(),
+    val mistakes: List<String> = emptyList(),
+    val resumed: Boolean = false,
+    val homeworkCredit: Boolean? = null,
 ) {
     val currentCard: TablesCard? get() = cards.getOrNull(index)
     val isCurrentDivision: Boolean get() = cardIsDivision.getOrElse(index) { false }
@@ -134,6 +145,8 @@ class TablesDrillViewModel @Inject constructor(
     private val awardPointsUseCase: AwardPointsUseCase,
     private val ttsManager: TtsManager,
     private val recordSession: RecordSessionUseCase,
+    private val drafts: PracticeDrafts = PracticeDrafts(),
+    private val profiles: ProfileRepository? = null,
     private val activeProfile: com.studybuddy.core.domain.repository.ActiveProfileProvider =
         com.studybuddy.core.domain.repository.ActiveProfileProvider.Default,
 ) : ViewModel() {
@@ -156,6 +169,15 @@ class TablesDrillViewModel @Inject constructor(
 
     // A profile switch while a drill is open must not credit the next child.
     private lateinit var sessionProfileId: String
+    private var key: PracticeKey? = null
+
+    private fun checkpoint() {
+        val slot = key ?: return
+        val current = state.value
+        if (current.phase != TablesDrillPhase.DRILLING) return
+        if (current.resolvedCount == 0 && current.wrongAttempts == 0 && current.input.isEmpty()) return
+        drafts.save(slot, current.cardIsDivision.any { !it }, current.snapshot())
+    }
 
     init {
         loadSession()
@@ -172,11 +194,14 @@ class TablesDrillViewModel @Inject constructor(
             TablesDrillIntent.Replay -> replay()
             TablesDrillIntent.Next -> next()
             TablesDrillIntent.PlayAgain -> {
+                if (state.value.phase == TablesDrillPhase.RESULTS && state.value.homeworkCredit == null) return
+                key?.let(drafts::clear)
                 requeuedFacts.clear()
                 _state.value = TablesDrillState(style = drillStyle)
                 loadSession()
             }
         }
+        checkpoint()
     }
 
     private fun appendDigit(digit: Int) {
@@ -194,8 +219,25 @@ class TablesDrillViewModel @Inject constructor(
         viewModelScope.launch {
             // The session builder rejects unknown tables and the repository can
             // fail; either way the child gets a way out, not a crash.
+            sessionProfileId = activeProfile.currentProfileId()
+            val createdAt = profiles?.getProfile(sessionProfileId)?.first()?.createdAt?.toEpochMilliseconds() ?: 0L
+            val slot = PracticeKey(
+                sessionProfileId, createdAt, drafts.today(), "tables", drillMode.name,
+                table?.takeIf { drillMode == TablesMode.TABLE }?.toString(), drillStyle.name,
+            )
+            key = slot
+            drafts.load(slot)?.let { raw ->
+                val restored = runCatching { Json.decodeFromString<TablesCheckpoint>(raw).restore(drillStyle) }
+                    .getOrNull()
+                if (restored != null) {
+                    requeuedFacts.addAll(restored.cards.drop(restored.plannedTotal).map { it.fact })
+                    _state.value = restored
+                    if (!restored.isResolved) replay()
+                    return@launch
+                }
+                drafts.clear(slot)
+            }
             val cards = runCatching {
-                sessionProfileId = activeProfile.currentProfileId()
                 buildSession(
                     mode = drillMode,
                     profileId = sessionProfileId,
@@ -282,6 +324,7 @@ class TablesDrillViewModel @Inject constructor(
         _state.update {
             it.copy(
                 wrongAttempts = attempts,
+                mistakes = (it.mistakes + fact.prompt).distinct(),
                 feedback = feedback,
                 // Clear the wrong number so the child starts the next try fresh.
                 input = "",
@@ -336,35 +379,46 @@ class TablesDrillViewModel @Inject constructor(
         }
 
         val activeId = sessionProfileId
-        viewModelScope.launch {
-            val outcome = reviewRepository.recordAnswer(
-                profileId = activeId,
-                table = card.fact.table,
-                multiplicand = card.fact.multiplicand,
-                correct = firstTry,
-                now = Clock.System.now(),
-            )
-            val fromBox = outcome.previousBox ?: 0
-            if (outcome.review.box > fromBox) {
-                _state.update {
-                    it.copy(
-                        growths = it.growths + TablesGrowth(
-                            fact = card.fact,
-                            fromBox = fromBox,
-                            toBox = outcome.review.box,
-                        ),
-                    )
-                }
-            }
-            val promptLabel = if (isDivision) card.fact.divisionPrompt else card.fact.prompt
-            awardPointsUseCase(
-                profileId = activeId,
-                basePoints = points,
-                streak = 0,
-                source = PointSource.MATH,
-                reason = "Tables drill: $promptLabel",
-            )
+        // Saving an answer must survive an immediate Back tap.
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            withContext(NonCancellable) { saveAnswer(activeId, card, firstTry, isDivision, points) }
         }
+    }
+
+    private suspend fun saveAnswer(
+        activeId: String,
+        card: TablesCard,
+        firstTry: Boolean,
+        isDivision: Boolean,
+        points: Int,
+    ) {
+        val outcome = reviewRepository.recordAnswer(
+            profileId = activeId,
+            table = card.fact.table,
+            multiplicand = card.fact.multiplicand,
+            correct = firstTry,
+            now = Clock.System.now(),
+        )
+        val fromBox = outcome.previousBox ?: 0
+        if (outcome.review.box > fromBox) {
+            _state.update {
+                it.copy(
+                    growths = it.growths + TablesGrowth(
+                        fact = card.fact,
+                        fromBox = fromBox,
+                        toBox = outcome.review.box,
+                    ),
+                )
+            }
+        }
+        val promptLabel = if (isDivision) card.fact.divisionPrompt else card.fact.prompt
+        awardPointsUseCase(
+            profileId = activeId,
+            basePoints = points,
+            streak = 0,
+            source = PointSource.MATH,
+            reason = "Tables drill: $promptLabel",
+        )
     }
 
     private fun next() {
@@ -395,19 +449,29 @@ class TablesDrillViewModel @Inject constructor(
                 sessionPoints = it.sessionPoints + PointValues.MATH_FACTS_SESSION_COMPLETE,
             )
         }
-        val activeId = sessionProfileId
-        val practisedMultiplication = _state.value.cardIsDivision.any { !it }
-        viewModelScope.launch {
-            if (practisedMultiplication) {
-                recordSession(profileId = activeId, mode = LearningMode.TABLES)
+        val completed = state.value
+        val slot = requireNotNull(key)
+        drafts.clear(slot)
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            withContext(NonCancellable) {
+                val counted = recordSession.practice(
+                    profileId = slot.profileId,
+                    mode = LearningMode.TABLES,
+                    assignment = slot.target,
+                    correct = completed.firstTryCount,
+                    attempted = completed.plannedTotal,
+                    review = completed.mistakes,
+                    eligible = completed.cardIsDivision.any { !it } && slot.day == drafts.today(),
+                )
+                awardPointsUseCase(
+                    profileId = slot.profileId,
+                    basePoints = PointValues.MATH_FACTS_SESSION_COMPLETE,
+                    streak = 0,
+                    source = PointSource.MATH,
+                    reason = "Tables drill session complete (${mode?.name})",
+                )
+                _state.update { it.copy(homeworkCredit = counted) }
             }
-            awardPointsUseCase(
-                profileId = activeId,
-                basePoints = PointValues.MATH_FACTS_SESSION_COMPLETE,
-                streak = 0,
-                source = PointSource.MATH,
-                reason = "Tables drill session complete (${mode?.name})",
-            )
         }
     }
 

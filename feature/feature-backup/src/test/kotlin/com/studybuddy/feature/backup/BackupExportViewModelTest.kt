@@ -59,6 +59,8 @@ class BackupExportViewModelTest {
         autoBackupEnabledFlow.value = false
         autoBackupFrequencyFlow.value = "WEEKLY"
         every { context.contentResolver } returns contentResolver
+        every { contentResolver.openInputStream(mockUri) } answers { """{"version":1}""".byteInputStream() }
+        coEvery { restoreBackupUseCase.validate(any()) } returns Unit
         every { settingsRepository.getLastBackupTimestamp() } returns lastBackupFlow
         coEvery { settingsRepository.setLastBackupTimestamp(any()) } answers {
             lastBackupFlow.value = firstArg()
@@ -196,10 +198,30 @@ class BackupExportViewModelTest {
     }
 
     @Test
+    fun `invalid or unreadable backup never opens confirmation or restores data`() = runTest {
+        coEvery { restoreBackupUseCase.validate(any()) } throws IllegalArgumentException()
+        val viewModel = createViewModel()
+        viewModel.onIntent(BackupExportIntent.StartRestore(mockUri))
+        advanceUntilIdle()
+        assertFalse(viewModel.state.value.showRestoreConfirmDialog)
+        assertNull(viewModel.state.value.pendingRestoreJson)
+        assertEquals(CoreUiR.string.backup_restore_failed, viewModel.state.value.errorResId)
+
+        every { contentResolver.openInputStream(mockUri) } throws SecurityException()
+        viewModel.onIntent(BackupExportIntent.StartRestore(mockUri))
+        advanceUntilIdle()
+        assertFalse(viewModel.state.value.isRestoring)
+        assertFalse(viewModel.state.value.showRestoreConfirmDialog)
+        viewModel.onIntent(BackupExportIntent.ConfirmRestore)
+        advanceUntilIdle()
+        coVerify(exactly = 0) { restoreBackupUseCase(any()) }
+    }
+
+    @Test
     fun `start restore shows confirmation dialog`() = runTest {
         val viewModel = createViewModel()
 
-        viewModel.onIntent(BackupExportIntent.StartRestore("{\"version\":1}"))
+        viewModel.onIntent(BackupExportIntent.StartRestore(mockUri))
         advanceUntilIdle()
 
         val state = viewModel.state.value
@@ -211,7 +233,7 @@ class BackupExportViewModelTest {
     fun `dismiss restore dialog clears state`() = runTest {
         val viewModel = createViewModel()
 
-        viewModel.onIntent(BackupExportIntent.StartRestore("{\"version\":1}"))
+        viewModel.onIntent(BackupExportIntent.StartRestore(mockUri))
         advanceUntilIdle()
 
         viewModel.onIntent(BackupExportIntent.DismissRestoreDialog)
@@ -227,7 +249,7 @@ class BackupExportViewModelTest {
         coEvery { restoreBackupUseCase(any()) } returns Unit
         val viewModel = createViewModel()
 
-        viewModel.onIntent(BackupExportIntent.StartRestore("{\"version\":1}"))
+        viewModel.onIntent(BackupExportIntent.StartRestore(mockUri))
         advanceUntilIdle()
 
         viewModel.effects.test {
@@ -251,7 +273,7 @@ class BackupExportViewModelTest {
         coEvery { restoreBackupUseCase(any()) } throws RuntimeException("corrupt data")
         val viewModel = createViewModel()
 
-        viewModel.onIntent(BackupExportIntent.StartRestore("{\"data\":\"bad\"}"))
+        viewModel.onIntent(BackupExportIntent.StartRestore(mockUri))
         advanceUntilIdle()
 
         viewModel.onIntent(BackupExportIntent.ConfirmRestore)

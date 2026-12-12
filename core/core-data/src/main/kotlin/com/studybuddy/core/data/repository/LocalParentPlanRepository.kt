@@ -5,6 +5,9 @@ import com.studybuddy.core.data.db.entity.PlanActivityEntity
 import com.studybuddy.core.data.db.entity.PlanTaskEntity
 import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.PlanTask
+import com.studybuddy.core.domain.model.PracticeSession
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import com.studybuddy.core.domain.repository.ParentPlanRepository
 import java.util.UUID
 import javax.inject.Inject
@@ -44,6 +47,37 @@ class LocalParentPlanRepository @Inject constructor(private val dao: PlanDao) : 
         ),
     )
 
+    override suspend fun recordPractice(
+        profileId: String,
+        completedAt: Instant,
+        practice: PracticeSession,
+    ) = dao.insertActivity(
+        PlanActivityEntity(
+            id = UUID.randomUUID().toString(),
+            profileId = profileId,
+            mode = practice.mode.name,
+            completedAt = completedAt.toEpochMilliseconds(),
+            assignment = practice.assignment,
+            correct = practice.correct,
+            attempted = practice.attempted,
+            review = Json.encodeToString(practice.review),
+            eligible = practice.eligible,
+        ),
+    )
+
+    override fun getPractice(
+        profileId: String,
+        from: Instant,
+        to: Instant,
+    ): Flow<List<PracticeSession>> =
+        dao.getActivities(profileId, from.toEpochMilliseconds(), to.toEpochMilliseconds()).map { rows ->
+            rows.mapNotNull { row ->
+                val mode = row.mode.toModeOrNull() ?: return@mapNotNull null
+                val review = row.review?.let { runCatching { Json.decodeFromString<List<String>>(it) }.getOrNull() }
+                PracticeSession(mode, row.assignment, row.correct, row.attempted, review.orEmpty(), row.eligible)
+            }
+        }
+
     override fun getSessionCounts(
         profileId: String,
         from: Instant,
@@ -74,6 +108,7 @@ private fun PlanTaskEntity.toDomain(): PlanTask? {
         mode = mode,
         targetCount = targetCount,
         updatedAt = Instant.fromEpochMilliseconds(updatedAt),
+        assignment = assignment,
     )
 }
 
@@ -84,4 +119,5 @@ private fun PlanTask.toEntity() = PlanTaskEntity(
     mode = mode.name,
     targetCount = targetCount,
     updatedAt = updatedAt.toEpochMilliseconds(),
+    assignment = assignment,
 )

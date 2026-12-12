@@ -25,4 +25,5 @@ data class PlanTaskEntity(
     val mode: String,
     val targetCount: Int,
     val updatedAt: Long,
+    val assignment: String? = null,
 )

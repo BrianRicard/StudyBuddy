@@ -3,11 +3,14 @@ package com.studybuddy.feature.dictee.list
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.studybuddy.core.domain.model.DicteeList
+import com.studybuddy.core.domain.model.isHomeworkLanguage
+import com.studybuddy.core.domain.model.isHomeworkList
 import com.studybuddy.core.domain.repository.ActiveProfileProvider
 import com.studybuddy.core.domain.repository.DicteeRepository
 import com.studybuddy.core.domain.repository.SettingsRepository
 import com.studybuddy.core.domain.usecase.dictee.GetDicteeListsUseCase
 import com.studybuddy.core.domain.usecase.dictee.GetDicteeWordGardenUseCase
+import com.studybuddy.core.domain.usecase.plan.RecordSessionUseCase
 import com.studybuddy.core.ui.R as CoreUiR
 import com.studybuddy.core.ui.navigation.StudyBuddyRoutes
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -19,6 +22,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
@@ -31,6 +35,7 @@ class DicteeListViewModel @Inject constructor(
     private val getDicteeWordGardenUseCase: GetDicteeWordGardenUseCase,
     private val dicteeRepository: DicteeRepository,
     private val settingsRepository: SettingsRepository,
+    private val sessions: RecordSessionUseCase,
     private val activeProfile: ActiveProfileProvider = ActiveProfileProvider.Default,
 ) : ViewModel() {
 
@@ -58,7 +63,7 @@ class DicteeListViewModel @Inject constructor(
             is DicteeListIntent.OpenWordGarden -> openWordGarden()
             is DicteeListIntent.EditList -> {
                 viewModelScope.launch {
-                    _effects.emit(DicteeListEffect.NavigateToEdit(intent.listId))
+                    if (canChange(intent.listId)) _effects.emit(DicteeListEffect.NavigateToEdit(intent.listId))
                 }
             }
             is DicteeListIntent.DeleteList -> deleteList(intent.listId)
@@ -136,13 +141,17 @@ class DicteeListViewModel @Inject constructor(
             activeProfile.observeActiveProfileId()
                 .flatMapLatest { id ->
                     seedDefaultListsIfNeeded(id)
-                    getDicteeListsUseCase(id)
+                    combine(getDicteeListsUseCase(id), sessions.assignedLists(id)) { lists, assigned ->
+                        lists to assigned
+                    }
                 }
-                .collect { lists ->
+                .collect { (lists, assigned) ->
                     val items = lists.map { list ->
                         val words = dicteeRepository.getWordsForList(list.id).first()
                         DicteeListItem(
                             list = list,
+                            assigned = list.id in assigned,
+                            practiceOnly = !isHomeworkLanguage(list.language) || !isHomeworkList(words),
                             wordPreview = words.take(WORD_PREVIEW_COUNT).map { it.word },
                         )
                     }
@@ -159,9 +168,18 @@ class DicteeListViewModel @Inject constructor(
         }
     }
 
+    private suspend fun canChange(listId: String): Boolean {
+        val profileId = activeProfile.currentProfileId()
+        if (state.value.items.none { it.list.id == listId && it.list.profileId == profileId }) return false
+        if (listId !in sessions.assignedLists(profileId).first()) return true
+        _effects.emit(DicteeListEffect.ShowToast(CoreUiR.string.practice_protected))
+        return false
+    }
+
     private fun deleteList(listId: String) {
         val item = _state.value.items.find { it.list.id == listId } ?: return
         viewModelScope.launch {
+            if (!canChange(listId)) return@launch
             dicteeRepository.deleteList(listId)
             _effects.emit(DicteeListEffect.ShowUndoSnackbar(item.list))
         }

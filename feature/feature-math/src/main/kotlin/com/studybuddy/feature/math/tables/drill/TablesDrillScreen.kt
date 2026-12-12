@@ -76,7 +76,9 @@ private fun TablesDrillContent(
             TopAppBar(
                 title = {
                     if (state.phase == TablesDrillPhase.DRILLING) {
-                        Text("${(state.index + 1).coerceAtMost(state.plannedTotal)} / ${state.plannedTotal}")
+                        val count = "${(state.index + 1).coerceAtMost(state.plannedTotal)} / ${state.plannedTotal}"
+                        val resumed = stringResource(CoreUiR.string.practice_resumed)
+                        Text(if (state.resumed) "$resumed · $count" else count)
                     } else {
                         Text(stringResource(CoreUiR.string.tables_title))
                     }
@@ -359,6 +361,19 @@ private fun ResultsBody(
                 color = MaterialTheme.colorScheme.tertiary,
                 textAlign = TextAlign.Center,
             )
+            state.homeworkCredit?.let { counted ->
+                Text(
+                    text = stringResource(
+                        when {
+                            counted -> CoreUiR.string.practice_recorded
+                            state.cardIsDivision.all { it } -> CoreUiR.string.practice_division
+                            else -> CoreUiR.string.practice_wrong_target
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center,
+                )
+            }
             Text(
                 text = stringResource(CoreUiR.string.tables_drill_points, state.sessionPoints),
                 style = MaterialTheme.typography.titleLarge,
@@ -390,6 +405,7 @@ private fun ResultsBody(
             Spacer(Modifier.height(8.dp))
             Button(
                 onClick = { onIntent(TablesDrillIntent.PlayAgain) },
+                enabled = state.homeworkCredit != null,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(CoreUiR.string.tables_drill_again)) }
             OutlinedButton(

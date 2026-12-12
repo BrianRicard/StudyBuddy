@@ -104,6 +104,7 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
     clubhouse: Boolean = true,
     onClubhouseChanged: (Boolean) -> Unit = {},
+    onNavigateToHomework: (String) -> Unit = {},
     onNavigateToDictee: () -> Unit = {},
     onNavigateToWordGarden: () -> Unit = {},
     onNavigateToMath: () -> Unit = {},
@@ -163,6 +164,7 @@ fun HomeScreen(
                     state = state,
                     onIntent = viewModel::onIntent,
                     onFallback = { onClubhouseChanged(false) },
+                    onHomework = onNavigateToHomework,
                 )
             }
         } else {

@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
@@ -83,6 +84,9 @@ data class SettingsState(
  * User actions dispatched to the Settings ViewModel.
  */
 sealed interface SettingsIntent {
+    /** Also enforced when an old dialog or delayed click fires after locking. */
+    sealed interface ParentAction : SettingsIntent
+
     data class SetLocale(val locale: String) : SettingsIntent
     data object ToggleSound : SettingsIntent
     data class SetDailyGoal(val goal: Int) : SettingsIntent
@@ -91,28 +95,28 @@ sealed interface SettingsIntent {
     data class SubmitPin(val pin: String) : SettingsIntent
     data class SetNewPin(val pin: String) : SettingsIntent
     data object DismissPinDialog : SettingsIntent
-    data object RequestReset : SettingsIntent
-    data class ConfirmReset(val confirmText: String) : SettingsIntent
+    data object RequestReset : ParentAction
+    data class ConfirmReset(val confirmText: String) : ParentAction
     data object DismissResetDialog : SettingsIntent
     data object NavigateToAvatarCloset : SettingsIntent
     data object NavigateToStats : SettingsIntent
-    data object NavigateToBackup : SettingsIntent
-    data object OpenGiftPoints : SettingsIntent
-    data class ConfirmGiftPoints(val amount: Int) : SettingsIntent
+    data object NavigateToBackup : ParentAction
+    data object OpenGiftPoints : ParentAction
+    data class ConfirmGiftPoints(val amount: Int) : ParentAction
     data object DismissGiftPointsDialog : SettingsIntent
-    data object NavigateToParentPlan : SettingsIntent
-    data object OpenRedeemPoints : SettingsIntent
-    data class ConfirmRedeemPoints(val amount: Int) : SettingsIntent
+    data object NavigateToParentPlan : ParentAction
+    data object OpenRedeemPoints : ParentAction
+    data class ConfirmRedeemPoints(val amount: Int) : ParentAction
     data object DismissRedeemPointsDialog : SettingsIntent
-    data object OpenAddGoalDialog : SettingsIntent
+    data object OpenAddGoalDialog : ParentAction
     data object DismissAddGoalDialog : SettingsIntent
     data class AddParentGoal(
         val title: String,
         val targetStars: Int,
         val emoji: String,
-    ) : SettingsIntent
-    data class RedeemParentGoal(val goalId: String) : SettingsIntent
-    data class DeleteParentGoal(val goalId: String) : SettingsIntent
+    ) : ParentAction
+    data class RedeemParentGoal(val goalId: String) : ParentAction
+    data class DeleteParentGoal(val goalId: String) : ParentAction
     data object OpenProfileSwitcher : SettingsIntent
     data object DismissProfileSwitcher : SettingsIntent
     data class SwitchProfile(val profileId: String) : SettingsIntent
@@ -120,7 +124,7 @@ sealed interface SettingsIntent {
         val name: String,
         val bodyId: String,
     ) : SettingsIntent
-    data class DeleteChildProfile(val profileId: String) : SettingsIntent
+    data class DeleteChildProfile(val profileId: String) : ParentAction
     data class DownloadModel(val model: WhisperModel) : SettingsIntent
     data class SelectModel(val model: WhisperModel) : SettingsIntent
     data class DeleteModel(val model: WhisperModel) : SettingsIntent
@@ -170,6 +174,7 @@ class SettingsViewModel @Inject constructor(
     val effects: SharedFlow<SettingsEffect> = _effects.asSharedFlow()
 
     private var storedPinHash: Int? = null
+    private var pinLoaded = false
 
     init {
         observeSettings()
@@ -184,6 +189,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun onIntent(intent: SettingsIntent) {
+        if (intent is SettingsIntent.ParentAction && !_state.value.showParentZone) return
         when (intent) {
             is SettingsIntent.SetLocale -> setLocale(intent.locale)
             is SettingsIntent.ToggleSound -> toggleSound()
@@ -342,6 +348,8 @@ class SettingsViewModel @Inject constructor(
     private fun observePinHash() {
         viewModelScope.launch {
             settingsRepository.getParentPinHash().collect { hash ->
+                if (pinLoaded && storedPinHash != hash) lockParentZone()
+                pinLoaded = true
                 storedPinHash = hash
                 _state.update { it.copy(parentPinSet = hash != null) }
             }
@@ -362,7 +370,8 @@ class SettingsViewModel @Inject constructor(
      */
     private fun observeProfile() {
         viewModelScope.launch {
-            activeProfile.observeActiveProfileId().flatMapLatest { activeId ->
+            activeProfile.observeActiveProfileId().distinctUntilChanged().flatMapLatest { activeId ->
+                lockParentZone()
                 combine(
                     profileRepository.getActiveProfile(),
                     avatarRepository.getAvatarConfig(activeId),
@@ -475,30 +484,28 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Opens the Parent Zone. If a PIN has been set, shows the PIN dialog
-     * for verification. If no PIN exists, shows the dialog to create one.
-     */
-    private fun openParentZone() {
-        if (_state.value.showParentZone) {
-            // Already unlocked — toggle off
-            _state.update { it.copy(showParentZone = false) }
-            return
+    internal fun lockParentZone() {
+        _state.update {
+            it.copy(
+                showParentZone = false,
+                showPinDialog = false,
+                pinErrorResId = null,
+                showResetDialog = false,
+                showGiftPointsDialog = false,
+                showRedeemPointsDialog = false,
+                showAddGoalDialog = false,
+                showProfileSwitcher = false,
+            )
         }
-        if (storedPinHash != null) {
-            // PIN set — require verification
-            _state.update {
-                it.copy(showPinDialog = true, pinErrorResId = null)
-            }
+    }
+
+    private fun openParentZone() {
+        // A pending DataStore read must never look like permission to replace an existing PIN.
+        if (!pinLoaded) return
+        if (_state.value.showParentZone) {
+            lockParentZone()
         } else {
-            // No PIN yet — prompt to create one
-            _state.update {
-                it.copy(
-                    showPinDialog = true,
-                    pinErrorResId = null,
-                    parentPinSet = false,
-                )
-            }
+            _state.update { it.copy(showPinDialog = true, pinErrorResId = null) }
         }
     }
 
@@ -506,7 +513,8 @@ class SettingsViewModel @Inject constructor(
      * Verifies the entered PIN against the stored hash.
      */
     private fun submitPin(pin: String) {
-        if (pin.length != PIN_LENGTH) {
+        if (!_state.value.showPinDialog || storedPinHash == null) return
+        if (pin.length != PIN_LENGTH || !pin.all(Char::isDigit)) {
             _state.update { it.copy(pinErrorResId = com.studybuddy.core.ui.R.string.settings_pin_wrong_length) }
             return
         }
@@ -528,7 +536,8 @@ class SettingsViewModel @Inject constructor(
      * The hash is persisted in DataStore so it survives process death.
      */
     private fun setNewPin(pin: String) {
-        if (pin.length != PIN_LENGTH) {
+        if (!_state.value.showPinDialog || !pinLoaded || storedPinHash != null) return
+        if (pin.length != PIN_LENGTH || !pin.all(Char::isDigit)) {
             _state.update { it.copy(pinErrorResId = com.studybuddy.core.ui.R.string.settings_pin_wrong_length) }
             return
         }
@@ -558,7 +567,7 @@ class SettingsViewModel @Inject constructor(
 
     /**
      * Confirms the app reset only if the user typed "RESET" exactly.
-     * Clears the database by restoring an empty backup and emits [SettingsEffect.AppReset].
+     * Clears the database and emits [SettingsEffect.AppReset].
      */
     private fun confirmReset(confirmText: String) {
         if (confirmText != RESET_CONFIRMATION_TEXT) {
@@ -572,8 +581,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 // Clear all database tables and preferences
-                val emptyBackup = """{"version":1}"""
-                backupRepository.restoreBackup(emptyBackup)
+                backupRepository.resetDatabase()
                 settingsRepository.setParentPinHash(null)
                 settingsRepository.clearAll()
                 _state.update { it.copy(showResetDialog = false) }

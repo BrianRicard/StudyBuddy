@@ -7,6 +7,7 @@ import com.studybuddy.core.domain.model.DicteeList
 import com.studybuddy.core.domain.model.DicteeWord
 import com.studybuddy.core.domain.repository.ActiveProfileProvider
 import com.studybuddy.core.domain.repository.DicteeRepository
+import com.studybuddy.core.domain.usecase.plan.RecordSessionUseCase
 import com.studybuddy.core.ui.R as CoreUiR
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
@@ -26,6 +27,7 @@ import kotlinx.datetime.Clock
 class AddDicteeViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val dicteeRepository: DicteeRepository,
+    private val sessions: RecordSessionUseCase,
     private val activeProfile: ActiveProfileProvider = ActiveProfileProvider.Default,
 ) : ViewModel() {
 
@@ -43,9 +45,19 @@ class AddDicteeViewModel @Inject constructor(
         }
     }
 
+    private suspend fun canChange(list: DicteeList): Boolean {
+        val profile = activeProfile.currentProfileId()
+        if (list.profileId == profile && list.id !in sessions.assignedLists(profile).first()) return true
+        _state.update { it.copy(isSaving = false) }
+        _effects.emit(AddDicteeEffect.ShowSnackbar(CoreUiR.string.practice_protected))
+        _effects.emit(AddDicteeEffect.NavigateBack)
+        return false
+    }
+
     private fun loadExistingList(setId: String) {
         viewModelScope.launch {
             val list = dicteeRepository.getList(setId).first() ?: return@launch
+            if (!canChange(list)) return@launch
             val words = dicteeRepository.getWordsForList(setId).first()
             _state.update {
                 it.copy(
@@ -134,6 +146,7 @@ class AddDicteeViewModel @Inject constructor(
     private suspend fun updateExistingList(current: AddDicteeState) {
         val setId = current.editingSetId ?: return
         val existing = dicteeRepository.getList(setId).first() ?: return
+        if (!canChange(existing)) return
         val existingWords = dicteeRepository.getWordsForList(setId).first()
 
         dicteeRepository.updateList(
@@ -223,6 +236,8 @@ class AddDicteeViewModel @Inject constructor(
         val setId = _state.value.editingSetId ?: return
         _state.update { it.copy(isSaving = true) }
         viewModelScope.launch {
+            val list = dicteeRepository.getList(setId).first() ?: return@launch
+            if (!canChange(list)) return@launch
             dicteeRepository.deleteList(setId)
             _effects.emit(AddDicteeEffect.NavigateBack)
         }

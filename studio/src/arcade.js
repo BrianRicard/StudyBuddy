@@ -64,9 +64,9 @@ function sky({ left, right, operator, choices }) {
         </div>`
 }
 
-function lunch({ word, clue, choices }) {
+function lunch({ picture, clue, choices }) {
     return `<div class="arc-prompt">Spell the snack for Fox!</div>
-        <div class="arc-lunch">${fox}${snack(word)}<div id="arc-clue">${clue}</div></div>
+        <div class="arc-lunch">${fox}${snack(picture)}<div id="arc-clue">${clue}</div></div>
         <div class="arc-slots">${choices.map(() => '<b></b>').join('')}</div>
         <div class="arc-letters">${choices
             .map(
@@ -171,7 +171,7 @@ export function openArcade({
     function start(next) {
         game = next
         level = 0
-        rounds = roundsFor(game.id)
+        rounds = roundsFor(game.id, document.documentElement.lang)
         playRound()
     }
 

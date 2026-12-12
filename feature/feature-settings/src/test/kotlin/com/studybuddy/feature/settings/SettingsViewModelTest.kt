@@ -3,6 +3,7 @@ package com.studybuddy.feature.settings
 import com.studybuddy.core.domain.model.AvatarConfig
 import com.studybuddy.core.domain.model.PointSource
 import com.studybuddy.core.domain.model.Profile
+import com.studybuddy.core.domain.repository.ActiveProfileProvider
 import com.studybuddy.core.domain.repository.AvatarRepository
 import com.studybuddy.core.domain.repository.BackupRepository
 import com.studybuddy.core.domain.repository.PointsRepository
@@ -10,6 +11,7 @@ import com.studybuddy.core.domain.repository.ProfileRepository
 import com.studybuddy.core.domain.repository.SettingsRepository
 import com.studybuddy.core.domain.repository.StudyReminderScheduler
 import com.studybuddy.core.domain.usecase.points.RedeemPointsUseCase
+import com.studybuddy.core.ui.navigation.StudyBuddyRoutes
 import com.studybuddy.shared.points.AwardPointsUseCase
 import com.studybuddy.shared.whisper.ModelDownloadManager
 import io.mockk.coEvery
@@ -19,8 +21,13 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -82,7 +89,10 @@ class SettingsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel() = SettingsViewModel(
+    private fun createViewModel(
+        activeProfile: ActiveProfileProvider = ActiveProfileProvider.Default,
+    ) = SettingsViewModel(
+        activeProfile = activeProfile,
         settingsRepository = settingsRepository,
         profileRepository = profileRepository,
         avatarRepository = avatarRepository,
@@ -181,11 +191,99 @@ class SettingsViewModelTest {
         assertFalse(viewModel.state.value.showPinDialog)
     }
 
+    private fun unlock(viewModel: SettingsViewModel) {
+        viewModel.onIntent(SettingsIntent.OpenParentZone)
+        viewModel.onIntent(SettingsIntent.SetNewPin("1234"))
+        assertTrue(viewModel.state.value.showParentZone)
+    }
+
+    @Test
+    fun `a slow PIN read cannot be mistaken for an unset PIN`() = runTest {
+        val pins = MutableSharedFlow<Int?>(replay = 1)
+        every { settingsRepository.getParentPinHash() } returns pins
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        viewModel.onIntent(SettingsIntent.OpenParentZone)
+        viewModel.onIntent(SettingsIntent.SetNewPin("1234"))
+        assertFalse(viewModel.state.value.showPinDialog)
+        assertFalse(viewModel.state.value.showParentZone)
+
+        pins.emit("9876".hashCode())
+        advanceUntilIdle()
+        viewModel.onIntent(SettingsIntent.OpenParentZone)
+        viewModel.onIntent(SettingsIntent.SetNewPin("1234"))
+        viewModel.onIntent(SettingsIntent.SubmitPin("1234"))
+        assertFalse(viewModel.state.value.showParentZone)
+        viewModel.lockParentZone()
+        viewModel.onIntent(SettingsIntent.SubmitPin("9876"))
+        assertFalse(viewModel.state.value.showParentZone)
+        coVerify(exactly = 0) { settingsRepository.setParentPinHash(any()) }
+    }
+
+    @Test
+    fun `after leaving Settings the parent must unlock again for navigation and mutations`() = runTest {
+        every { settingsRepository.getParentPinHash() } returns flowOf("1234".hashCode())
+        val viewModel = createViewModel()
+        val effects = mutableListOf<SettingsEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.toList(effects) }
+        advanceUntilIdle()
+        viewModel.onIntent(SettingsIntent.OpenParentZone)
+        viewModel.onIntent(SettingsIntent.SubmitPin("1234"))
+        viewModel.onIntent(SettingsIntent.NavigateToParentPlan)
+        advanceUntilIdle()
+        assertEquals(listOf(SettingsEffect.NavigateTo(StudyBuddyRoutes.PARENT_PLAN)), effects)
+
+        viewModel.onIntent(SettingsIntent.RequestReset)
+        viewModel.onIntent(SettingsIntent.OpenGiftPoints)
+        viewModel.onIntent(SettingsIntent.OpenRedeemPoints)
+        viewModel.onIntent(SettingsIntent.OpenAddGoalDialog)
+        viewModel.lockParentZone()
+        viewModel.onIntent(SettingsIntent.NavigateToParentPlan)
+        viewModel.onIntent(SettingsIntent.NavigateToBackup)
+        viewModel.onIntent(SettingsIntent.ConfirmReset("RESET"))
+        viewModel.onIntent(SettingsIntent.ConfirmGiftPoints(100))
+        viewModel.onIntent(SettingsIntent.AddParentGoal("Toy", 1, "🎈"))
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertFalse(state.showParentZone)
+        assertFalse(state.showResetDialog)
+        assertFalse(state.showGiftPointsDialog)
+        assertFalse(state.showRedeemPointsDialog)
+        assertFalse(state.showAddGoalDialog)
+        assertEquals(1, effects.size)
+        coVerify(exactly = 0) { backupRepository.resetDatabase() }
+        coVerify(exactly = 0) { settingsRepository.setParentGoalsJson(any()) }
+        coVerify(exactly = 0) { awardPointsUseCase(any(), any(), any(), any(), any()) }
+
+        viewModel.onIntent(SettingsIntent.OpenParentZone)
+        viewModel.onIntent(SettingsIntent.SubmitPin("1234"))
+        viewModel.onIntent(SettingsIntent.NavigateToBackup)
+        advanceUntilIdle()
+        assertEquals(SettingsEffect.NavigateTo(StudyBuddyRoutes.BACKUP), effects.last())
+    }
+
+    @Test
+    fun `switching children locks the zone and closes the profile deletion dialog`() = runTest {
+        val selected = MutableStateFlow("default")
+        val viewModel = createViewModel(object : ActiveProfileProvider {
+            override fun observeActiveProfileId() = selected
+        })
+        advanceUntilIdle()
+        unlock(viewModel)
+        viewModel.onIntent(SettingsIntent.OpenProfileSwitcher)
+        selected.value = "sibling"
+        advanceUntilIdle()
+        assertFalse(viewModel.state.value.showParentZone)
+        assertFalse(viewModel.state.value.showProfileSwitcher)
+    }
+
     @Test
     fun `request reset shows reset dialog`() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
+        unlock(viewModel)
         viewModel.onIntent(SettingsIntent.RequestReset)
         advanceUntilIdle()
 
@@ -197,6 +295,7 @@ class SettingsViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
+        unlock(viewModel)
         viewModel.onIntent(SettingsIntent.RequestReset)
         advanceUntilIdle()
 
@@ -213,6 +312,7 @@ class SettingsViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
+        unlock(viewModel)
         viewModel.onIntent(SettingsIntent.OpenGiftPoints)
         advanceUntilIdle()
 
@@ -224,6 +324,7 @@ class SettingsViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
+        unlock(viewModel)
         viewModel.onIntent(SettingsIntent.OpenGiftPoints)
         advanceUntilIdle()
 
@@ -238,6 +339,7 @@ class SettingsViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
+        unlock(viewModel)
         viewModel.onIntent(SettingsIntent.OpenGiftPoints)
         advanceUntilIdle()
 
@@ -261,6 +363,7 @@ class SettingsViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
+        unlock(viewModel)
         viewModel.onIntent(SettingsIntent.OpenGiftPoints)
         advanceUntilIdle()
 
@@ -276,6 +379,7 @@ class SettingsViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
+        unlock(viewModel)
         viewModel.onIntent(SettingsIntent.OpenGiftPoints)
         advanceUntilIdle()
 
@@ -290,6 +394,7 @@ class SettingsViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
+        unlock(viewModel)
         viewModel.onIntent(SettingsIntent.OpenGiftPoints)
         advanceUntilIdle()
 
@@ -314,6 +419,7 @@ class SettingsViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
+        unlock(viewModel)
         viewModel.onIntent(SettingsIntent.AddParentGoal("Pick Friday movie", 300, "🎬"))
         advanceUntilIdle()
 

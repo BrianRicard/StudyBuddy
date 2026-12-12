@@ -8,6 +8,7 @@ import com.studybuddy.core.domain.repository.DicteeRepository
 import com.studybuddy.core.domain.repository.SettingsRepository
 import com.studybuddy.core.domain.usecase.dictee.GetDicteeListsUseCase
 import com.studybuddy.core.domain.usecase.dictee.GetDicteeWordGardenUseCase
+import com.studybuddy.core.domain.usecase.plan.RecordSessionUseCase
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -32,6 +33,7 @@ class DicteeListViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
 
+    private val sessions: RecordSessionUseCase = mockk()
     private val dicteeRepository: DicteeRepository = mockk(relaxed = true)
     private val settingsRepository: SettingsRepository = mockk(relaxed = true)
     private val getDicteeListsUseCase: GetDicteeListsUseCase = mockk()
@@ -40,7 +42,7 @@ class DicteeListViewModelTest {
     private val testLists = listOf(
         DicteeList(
             id = "list1",
-            profileId = "p1",
+            profileId = "default",
             title = "Animals",
             language = "fr",
             wordCount = 5,
@@ -50,7 +52,7 @@ class DicteeListViewModelTest {
         ),
         DicteeList(
             id = "list2",
-            profileId = "p1",
+            profileId = "default",
             title = "Colors",
             language = "en",
             wordCount = 8,
@@ -69,6 +71,7 @@ class DicteeListViewModelTest {
     @BeforeEach
     fun setup() {
         Dispatchers.setMain(testDispatcher)
+        every { sessions.assignedLists("default") } returns flowOf(emptySet())
         every { settingsRepository.isDicteeSeeded("default") } returns flowOf(true)
         every { getDicteeListsUseCase(any()) } returns flowOf(testLists)
         every { getDicteeWordGardenUseCase(any()) } returns flowOf(WordGardenSummary())
@@ -86,7 +89,19 @@ class DicteeListViewModelTest {
         getDicteeWordGardenUseCase = getDicteeWordGardenUseCase,
         dicteeRepository = dicteeRepository,
         settingsRepository = settingsRepository,
+        sessions = sessions,
     )
+
+    @Test
+    fun `a scheduled list remains available for practice and cannot be deleted`() = runTest {
+        every { sessions.assignedLists("default") } returns flowOf(setOf("list1"))
+        val vm = createViewModel()
+        advanceUntilIdle()
+        assertTrue(vm.state.value.items.first().assigned)
+        vm.onIntent(DicteeListIntent.DeleteList("list1"))
+        advanceUntilIdle()
+        coVerify(exactly = 0) { dicteeRepository.deleteList(any()) }
+    }
 
     @Test
     fun `initial state is loading`() = runTest {
@@ -105,6 +120,8 @@ class DicteeListViewModelTest {
         assertEquals("Animals", state.items[0].list.title)
         assertEquals(listOf("chat", "chien", "oiseau"), state.items[0].wordPreview)
         assertTrue(state.items[1].wordPreview.isEmpty())
+        assertFalse(state.items[0].practiceOnly)
+        assertTrue(state.items[1].practiceOnly)
     }
 
     @Test
@@ -192,7 +209,7 @@ class DicteeListViewModelTest {
         // Create a ViewModel with a list that has 0 words
         val emptyList = DicteeList(
             id = "empty",
-            profileId = "p1",
+            profileId = "default",
             title = "Empty List",
             language = "fr",
             wordCount = 0,

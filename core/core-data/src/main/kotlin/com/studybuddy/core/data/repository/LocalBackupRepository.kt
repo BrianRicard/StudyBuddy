@@ -18,7 +18,11 @@ class LocalBackupRepository @Inject constructor(
 
     override suspend fun createBackup(): String = backupManager.createFullBackup()
 
+    override suspend fun validateBackup(json: String) = backupManager.validateBackup(json)
+
     override suspend fun restoreBackup(json: String) = backupManager.restoreFromBackup(json)
+
+    override suspend fun resetDatabase() = backupManager.resetDatabase()
 
     override suspend fun exportPdf(profileId: String): ByteArray = pdfReportGenerator.generateReport(profileId)
 

@@ -1,4 +1,4 @@
-import { subjects as homeworkSubjects } from './homework.js'
+import { mergePractice } from './homework.js'
 import { readGarden, finished, progress } from './garden/lessons.js'
 import { emptyPlans, readPlans } from './plans.js'
 import { keepsakes, gardenGifts } from './keepsakes.js'
@@ -101,6 +101,8 @@ export const defaults = () => ({
     ...Object.fromEntries(Object.entries(catalog).map(([key, items]) => [key, items[0].id])),
     living: true,
     homeworkDone: [],
+    practiceProgress: {},
+    homeworkCelebrated: false,
     sound: true,
     done: [],
     owned: [],
@@ -127,8 +129,8 @@ export function restore(data) {
     s.layout = restoreLayout(data.layout, s.owned)
     readPlans(s, data)
     s.living = data.living !== false
-    if (data.day === today() && Array.isArray(data.homeworkDone))
-        s.homeworkDone = homeworkSubjects.filter((id) => data.homeworkDone.includes(id))
+    mergePractice(s, data, today())
+    s.homeworkCelebrated = data.day === today() && data.homeworkCelebrated === true
     s.sound = data.sound !== false
     return s
 }

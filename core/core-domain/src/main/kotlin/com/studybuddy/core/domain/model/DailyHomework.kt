@@ -2,9 +2,13 @@ package com.studybuddy.core.domain.model
 
 import kotlinx.datetime.LocalDate
 
-data class HomeworkProgress(val done: Int, val target: Int)
+data class HomeworkProgress(
+    val done: Int,
+    val target: Int,
+    val assignment: String? = null,
+)
 
-/** Sessions required before exploring the Clubhouse. Practice mistakes are welcome. */
+/** Each subject has its own default. Only an explicit parent exemption turns one off. */
 data class DailyHomework(
     val day: LocalDate,
     val dictee: HomeworkProgress,
@@ -16,13 +20,17 @@ data class DailyHomework(
             tasks: List<PlanTask>,
             counts: Map<LearningMode, Int>,
         ): DailyHomework {
-            val targets = tasks.associate { it.mode to it.targetCount }
-            // Parents can pick just one subject. Other plan tasks keep their own bonus rules.
-            val fallback = if (LearningMode.DICTEE in targets || LearningMode.TABLES in targets) 0 else 1
-            fun progress(mode: LearningMode) = HomeworkProgress(
-                done = counts[mode] ?: 0,
-                target = targets[mode] ?: fallback,
-            )
+            val targets = tasks.associateBy { it.mode }
+            val skipBoth = targets[LearningMode.DICTEE]?.targetCount == 0 &&
+                targets[LearningMode.TABLES]?.targetCount == 0
+            fun progress(mode: LearningMode): HomeworkProgress {
+                val task = targets[mode]
+                return HomeworkProgress(
+                    done = counts[mode] ?: 0,
+                    target = if (skipBoth) 1 else task?.targetCount ?: 1,
+                    assignment = task?.assignment,
+                )
+            }
             return DailyHomework(day, progress(LearningMode.DICTEE), progress(LearningMode.TABLES))
         }
     }

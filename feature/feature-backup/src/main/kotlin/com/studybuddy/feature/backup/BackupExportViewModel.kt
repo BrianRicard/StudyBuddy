@@ -21,6 +21,7 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -75,7 +76,7 @@ data class BackupExportState(
 sealed interface BackupExportIntent {
     data object CreateBackup : BackupExportIntent
     data object ShareFamilyBackup : BackupExportIntent
-    data class StartRestore(val json: String) : BackupExportIntent
+    data class StartRestore(val uri: Uri) : BackupExportIntent
     data object ConfirmRestore : BackupExportIntent
     data object DismissRestoreDialog : BackupExportIntent
     data object ExportPdf : BackupExportIntent
@@ -164,7 +165,7 @@ class BackupExportViewModel @Inject constructor(
         when (intent) {
             is BackupExportIntent.CreateBackup -> handleCreateBackup()
             is BackupExportIntent.ShareFamilyBackup -> handleShareFamilyBackup()
-            is BackupExportIntent.StartRestore -> handleStartRestore(intent.json)
+            is BackupExportIntent.StartRestore -> handleStartRestore(intent.uri)
             is BackupExportIntent.ConfirmRestore -> handleConfirmRestore()
             is BackupExportIntent.DismissRestoreDialog -> handleDismissRestoreDialog()
             is BackupExportIntent.ExportPdf -> handleExportPdf()
@@ -258,28 +259,34 @@ class BackupExportViewModel @Inject constructor(
         }
     }
 
-    private fun handleStartRestore(json: String) {
-        _state.update {
-            it.copy(
-                showRestoreConfirmDialog = true,
-                pendingRestoreJson = json,
-                errorResId = null,
-            )
+    private fun handleStartRestore(uri: Uri) {
+        if (_state.value.isRestoring || _state.value.showRestoreConfirmDialog) return
+        _state.update { it.copy(isRestoring = true, errorResId = null, statusMessageResId = null) }
+        viewModelScope.launch {
+            try {
+                val json = withContext(ioDispatcher) {
+                    val stream = context.contentResolver.openInputStream(uri) ?: throw IOException()
+                    stream.bufferedReader().use { it.readText() }
+                }
+                restoreBackupUseCase.validate(json)
+                // Confirm the exact bytes checked above, even if the document changes later.
+                _state.update {
+                    it.copy(isRestoring = false, showRestoreConfirmDialog = true, pendingRestoreJson = json)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(isRestoring = false, errorResId = CoreUiR.string.backup_restore_failed) }
+            }
         }
     }
 
     private fun handleConfirmRestore() {
         val json = _state.value.pendingRestoreJson ?: return
-
+        _state.update {
+            it.copy(showRestoreConfirmDialog = false, pendingRestoreJson = null, isRestoring = true, errorResId = null)
+        }
         viewModelScope.launch {
-            _state.update {
-                it.copy(
-                    showRestoreConfirmDialog = false,
-                    isRestoring = true,
-                    errorResId = null,
-                )
-            }
-
             try {
                 restoreBackupUseCase(json)
                 _state.update {
@@ -293,6 +300,8 @@ class BackupExportViewModel @Inject constructor(
                 _effects.emit(
                     BackupExportEffect.ShowToast(CoreUiR.string.backup_all_restored),
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _state.update {
                     it.copy(

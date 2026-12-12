@@ -55,9 +55,38 @@ fun NavController.navigateTopLevelRoute(route: String) {
 
     navigate(route) {
         popUpTo(StudyBuddyRoutes.HOME) {
-            saveState = true
+            saveState = canRetainTab(currentRoute)
         }
         launchSingleTop = true
-        restoreState = true
+        restoreState = canRetainTab(route)
     }
+}
+
+// Parent screens must reauthenticate. Dictée and Tables restore their own per-child,
+// same-day checkpoints, so restoring an entire tab could resurrect an old round.
+internal fun canRetainTab(route: String?): Boolean = route != null &&
+    route != StudyBuddyRoutes.SETTINGS && !isParentRoute(route) &&
+    !route.startsWith("dictee/practice/") && !route.startsWith("dictee/challenge/") &&
+    !route.startsWith("math/tables/drill/")
+
+/** Only exercises without checkpoints need a warning that progress will be lost. */
+private val ACTIVE_SESSION_PREFIXES = listOf(
+    "math/play/",
+    "reading/questions/",
+    "conjugation/learn/",
+    "conjugation/write/",
+    "conjugation/speak/",
+    "conjugation/battle/",
+    "conjugation/boss/",
+    "conjugation/drill/",
+)
+
+private val ACTIVE_SESSION_EXACT = setOf(
+    StudyBuddyRoutes.MATH_CHALLENGE,
+)
+
+fun requiresSessionExitWarning(currentRoute: String?): Boolean {
+    if (currentRoute == null) return false
+    if (currentRoute in ACTIVE_SESSION_EXACT) return true
+    return ACTIVE_SESSION_PREFIXES.any { currentRoute.startsWith(it) }
 }

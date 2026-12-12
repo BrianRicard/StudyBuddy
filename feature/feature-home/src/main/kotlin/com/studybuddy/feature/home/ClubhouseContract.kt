@@ -46,7 +46,11 @@ internal fun HomeState.clubhouseOrigin(): String {
  * Report *lifetime* positive points. The room keeps its own spending history,
  * so buying an item in either shop cannot award the same study stars twice.
  */
-internal fun HomeState.clubhouseSnapshot(sound: Boolean, reduced: Boolean): String {
+internal fun HomeState.clubhouseSnapshot(
+    sound: Boolean,
+    reduced: Boolean,
+    links: HomeworkLinks = HomeworkLinks(),
+): String {
     val quest = buildHomeQuest(todayPlan, tablesDue, atelierDueVerbs, planBonusPoints, wordGardenDue)
     val next = (quest as? HomeQuest.Ready)?.tasks?.firstOrNull { !it.isDone }?.intent
     return buildJsonObject {
@@ -55,7 +59,7 @@ internal fun HomeState.clubhouseSnapshot(sound: Boolean, reduced: Boolean): Stri
         put("sound", sound)
         put("reduced", reduced)
         put("earned", lifetimeStars)
-        put("homework", todayPlan?.homework?.asJson() ?: JsonNull)
+        put("homework", todayPlan?.homework?.asJson(links) ?: JsonNull)
         put("sessions", sessionsToday)
         put("dailyGoal", dailyGoal)
         put("streak", dayStreak)
@@ -64,15 +68,17 @@ internal fun HomeState.clubhouseSnapshot(sound: Boolean, reduced: Boolean): Stri
     }.toString()
 }
 
-private fun DailyHomework.asJson() = buildJsonObject {
+private fun DailyHomework.asJson(links: HomeworkLinks) = buildJsonObject {
     put("day", day.toString())
-    put("dictee", dictee.asJson())
-    put("tables", tables.asJson())
+    put("dictee", dictee.asJson(links.dictee))
+    put("tables", tables.asJson(links.tables))
 }
 
-private fun HomeworkProgress.asJson() = buildJsonObject {
+private fun HomeworkProgress.asJson(link: HomeworkLink) = buildJsonObject {
     put("done", done)
     put("target", target)
+    link.label?.let { put("label", it) }
+    if (link.resume) put("resume", true)
 }
 
 /**

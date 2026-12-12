@@ -4,19 +4,25 @@ import com.studybuddy.core.data.db.dao.PointsDao
 import com.studybuddy.core.data.db.entity.PointEventEntity
 import com.studybuddy.core.domain.model.PointEvent
 import com.studybuddy.core.domain.model.PointSource
+import com.studybuddy.core.domain.repository.ParentPlanRepository
 import com.studybuddy.core.domain.repository.PointsRepository
+import com.studybuddy.core.domain.usecase.plan.dayTicker
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atStartOfDayIn
-import kotlinx.datetime.toLocalDateTime
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @Singleton
-class LocalPointsRepository @Inject constructor(private val dao: PointsDao) : PointsRepository {
+class LocalPointsRepository @Inject constructor(
+    private val dao: PointsDao,
+    private val plan: ParentPlanRepository,
+    private val clock: Clock = Clock.System,
+) : PointsRepository {
 
     override fun getPointsForProfile(profileId: String): Flow<List<PointEvent>> =
         dao.getPointsForProfile(profileId).map { events ->
@@ -25,22 +31,13 @@ class LocalPointsRepository @Inject constructor(private val dao: PointsDao) : Po
 
     override fun getTotalPoints(profileId: String): Flow<Long> = dao.getTotalPoints(profileId)
 
-    override fun getPointsToday(profileId: String): Flow<Int> {
-        val tz = TimeZone.currentSystemDefault()
-        val startOfDay = Clock.System.now()
-            .toLocalDateTime(tz).date
-            .atStartOfDayIn(tz)
-            .toEpochMilliseconds()
-        return dao.getPointsToday(profileId, startOfDay)
+    override fun getPointsToday(profileId: String): Flow<Int> = dayTicker(clock).flatMapLatest { day ->
+        dao.getPointsToday(profileId, day.start.toEpochMilliseconds(), day.end.toEpochMilliseconds())
     }
 
-    override fun getSessionsToday(profileId: String): Flow<Int> {
-        val tz = TimeZone.currentSystemDefault()
-        val startOfDay = Clock.System.now()
-            .toLocalDateTime(tz).date
-            .atStartOfDayIn(tz)
-            .toEpochMilliseconds()
-        return dao.getSessionsToday(profileId, startOfDay)
+    // A drill can pay per card, and a completed session can earn no stars at all.
+    override fun getSessionsToday(profileId: String): Flow<Int> = dayTicker(clock).flatMapLatest { day ->
+        plan.getSessionCounts(profileId, day.start, day.end).map { it.values.sum() }
     }
 
     override suspend fun addPointEvent(event: PointEvent) {
@@ -58,7 +55,7 @@ class LocalPointsRepository @Inject constructor(private val dao: PointsDao) : Po
             source = PointSource.PURCHASE.name,
             points = -amount,
             reason = reason,
-            timestamp = Clock.System.now().toEpochMilliseconds(),
+            timestamp = clock.now().toEpochMilliseconds(),
         )
         dao.insert(deduction)
     }

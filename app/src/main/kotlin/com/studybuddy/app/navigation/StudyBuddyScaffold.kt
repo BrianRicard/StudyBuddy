@@ -44,6 +44,7 @@ import com.studybuddy.core.ui.R as CoreUiR
 import com.studybuddy.core.ui.adaptive.LayoutType
 import com.studybuddy.core.ui.navigation.StudyBuddyRoutes
 import com.studybuddy.core.ui.navigation.navigateTopLevelRoute
+import com.studybuddy.core.ui.navigation.requiresSessionExitWarning
 
 private val DRAWER_WIDTH = 240.dp
 
@@ -57,13 +58,13 @@ fun StudyBuddyScaffold(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
     val activeDestination = resolveActiveDestination(currentRoute)
-    val isActiveSession = isActiveSessionRoute(currentRoute)
+    val warnOnExit = requiresSessionExitWarning(currentRoute)
 
     // Session exit confirmation state
-    var pendingNavigation by remember { mutableStateOf<NavDestination?>(null) }
+    var pendingNavigation by remember(navBackStackEntry) { mutableStateOf<NavDestination?>(null) }
 
     val onNavigate: (NavDestination) -> Unit = { destination ->
-        if (isActiveSession && currentRoute != destination.route) {
+        if (warnOnExit && currentRoute != destination.route) {
             pendingNavigation = destination
         } else {
             navController.navigateTopLevelRoute(destination.route)

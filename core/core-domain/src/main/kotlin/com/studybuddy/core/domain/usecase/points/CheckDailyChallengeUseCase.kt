@@ -11,13 +11,13 @@ class CheckDailyChallengeUseCase @Inject constructor(
     private val settingsRepository: SettingsRepository,
 ) {
     operator fun invoke(profileId: String): Flow<DailyChallengeStatus> = combine(
-        pointsRepository.getPointsToday(profileId),
+        pointsRepository.getSessionsToday(profileId),
         settingsRepository.getDailyGoal(),
-    ) { pointsToday, goal ->
+    ) { sessionsToday, goal ->
         DailyChallengeStatus(
-            activitiesCompleted = pointsToday,
+            activitiesCompleted = sessionsToday,
             goal = goal,
-            isComplete = pointsToday >= goal,
+            isComplete = sessionsToday >= goal,
         )
     }
 }

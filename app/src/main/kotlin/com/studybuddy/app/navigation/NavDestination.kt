@@ -161,29 +161,3 @@ fun resolveActiveDestination(currentRoute: String?): NavDestination? = when {
     currentRoute == StudyBuddyRoutes.PARENT_PLAN -> NavDestination.SETTINGS
     else -> null
 }
-
-/** Routes where the child is in an active practice session. */
-private val ACTIVE_SESSION_PREFIXES = listOf(
-    "dictee/practice/",
-    "dictee/challenge/",
-    "math/play/",
-    "math/tables/drill/",
-    "reading/questions/",
-    "conjugation/learn/",
-    "conjugation/write/",
-    "conjugation/speak/",
-    "conjugation/battle/",
-    "conjugation/boss/",
-    "conjugation/drill/",
-)
-
-private val ACTIVE_SESSION_EXACT = setOf(
-    StudyBuddyRoutes.MATH_CHALLENGE,
-)
-
-/** Returns true if the current route is an active practice/play session. */
-fun isActiveSessionRoute(currentRoute: String?): Boolean {
-    if (currentRoute == null) return false
-    if (currentRoute in ACTIVE_SESSION_EXACT) return true
-    return ACTIVE_SESSION_PREFIXES.any { currentRoute.startsWith(it) }
-}

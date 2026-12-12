@@ -1,5 +1,6 @@
 package com.studybuddy.core.data.db.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -28,4 +29,9 @@ data class PlanActivityEntity(
     val profileId: String,
     val mode: String,
     val completedAt: Long,
+    val assignment: String? = null,
+    @ColumnInfo(defaultValue = "0") val correct: Int = 0,
+    @ColumnInfo(defaultValue = "0") val attempted: Int = 0,
+    val review: String? = null,
+    @ColumnInfo(defaultValue = "1") val eligible: Boolean = true,
 )

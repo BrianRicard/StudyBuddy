@@ -105,8 +105,8 @@ android {
 
 androidComponents {
     onVariants(selector().withBuildType("playtest")) { variant ->
-        // Keep the living buddies build newer than Garden (264), including source archives.
-        val code = maxOf(265, (android.defaultConfig.versionCode ?: 0) + 1)
+        // Keep the homework build newer than Living Buddies (265), including source archives.
+        val code = maxOf(266, (android.defaultConfig.versionCode ?: 0) + 1)
         variant.outputs.forEach { it.versionCode.set(code) }
     }
     onVariants { variant ->

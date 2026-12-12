@@ -313,6 +313,23 @@ object Migrations {
         }
     }
 
+    /** Keep previously completed lessons, without inventing totals or assignment IDs for them. */
+    val MIGRATION_8_9 = object : Migration(8, 9) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE plan_tasks ADD COLUMN assignment TEXT")
+            db.execSQL("ALTER TABLE plan_activity ADD COLUMN assignment TEXT")
+            db.execSQL("ALTER TABLE plan_activity ADD COLUMN correct INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE plan_activity ADD COLUMN attempted INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE plan_activity ADD COLUMN review TEXT")
+            db.execSQL("ALTER TABLE plan_activity ADD COLUMN eligible INTEGER NOT NULL DEFAULT 1")
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS clubhouse_rooms (" +
+                    "profileId TEXT NOT NULL PRIMARY KEY, createdAt INTEGER NOT NULL, state TEXT NOT NULL, " +
+                    "FOREIGN KEY(profileId) REFERENCES profiles(id) ON UPDATE NO ACTION ON DELETE CASCADE)",
+            )
+        }
+    }
+
     /** Mirrors LeitnerSchedule.MAX_BOX; migrations must not depend on app code. */
     private const val TOP_BOX = 4
 }

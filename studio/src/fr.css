@@ -1,0 +1,10 @@
+/* French names and action labels can need a second line on smaller tablets. */
+:lang(fr) .collectible strong,
+:lang(fr) .assignment span,
+:lang(fr) .gardenOptions button {
+    overflow-wrap: anywhere;
+}
+:lang(fr) .practiceCard span {
+    font-size: 0.8em;
+    line-height: 1.15;
+}

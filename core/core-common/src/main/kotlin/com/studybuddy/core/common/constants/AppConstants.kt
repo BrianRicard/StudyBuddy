@@ -24,9 +24,7 @@ object AppConstants {
     const val POWER_RESULT_MAX = 125
     const val DATABASE_NAME = "studybuddy.db"
 
-    // v2: adds Atelier des Verbes review rows; v3: adds Jardin des Tables
-    // review rows; v4: adds each review's masteredAt high-water mark, so
-    // milestone dates survive a device migration. Older backups restore fine —
-    // missing fields decode to empty lists or null.
-    const val BACKUP_SCHEMA_VERSION = 4
+    // v2 adds Atelier reviews, v3 math fact reviews, v4 mastery dates,
+    // v5 a file signature, weekly plans, practice history and Clubhouse rooms.
+    const val BACKUP_SCHEMA_VERSION = 5
 }

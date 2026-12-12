@@ -30,6 +30,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -39,10 +40,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.studybuddy.core.domain.repository.ClubhouseStore
 import com.studybuddy.core.ui.animation.isReducedMotionEnabled
 import com.studybuddy.core.ui.components.LocalClubhouseCompanion
 import com.studybuddy.core.ui.theme.LocalSoundEnabled
@@ -58,13 +61,16 @@ private const val STARTUP_TIMEOUT_MS = 20_000L
 private class ClubhouseBridge(
     @Volatile var current: String,
     private val profileId: String,
+    private val createdAt: Long,
+    private val store: ClubhouseStore,
+    private val onHomework: (String) -> Unit,
     private val onIntent: (HomeIntent) -> Unit,
     private val onBuddy: (String?) -> Unit,
     private val onReady: () -> Unit,
     private val onFallback: () -> Unit,
 ) {
     private val ui = Handler(Looper.getMainLooper())
-    private var disposed = false
+    @Volatile private var disposed = false
 
     private fun dispatch(action: () -> Unit) {
         ui.post { if (!disposed) action() }
@@ -79,7 +85,20 @@ private class ClubhouseBridge(
     fun snapshot(): String = current
 
     @JavascriptInterface
+    fun loadRoom(): String? = if (disposed) null else runCatching { store.load(profileId, createdAt) }.getOrNull()
+
+    @JavascriptInterface
+    fun saveRoom(state: String?): Boolean {
+        if (disposed || state == null) return false
+        return runCatching { store.save(profileId, createdAt, state) }.isSuccess
+    }
+
+    @JavascriptInterface
     fun launch(route: String?) {
+        if (route == "homeworkDictee" || route == "homeworkTables") {
+            dispatch { onHomework(route) }
+            return
+        }
         val intent = clubhouseIntent(route) ?: return
         dispatch { onIntent(intent) }
     }
@@ -103,11 +122,25 @@ internal fun ClubhouseScreen(
     state: HomeState,
     onIntent: (HomeIntent) -> Unit,
     onFallback: () -> Unit,
+    onHomework: (String) -> Unit,
+    viewModel: ClubhouseViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val companion by rememberUpdatedState(LocalClubhouseCompanion.current)
-    val snapshot = state.clubhouseSnapshot(LocalSoundEnabled.current, isReducedMotionEnabled())
+    val homework = state.todayPlan?.homework
+    val links by produceState(HomeworkLinks(), homework, lifecycle) {
+        value = HomeworkLinks()
+        if (homework != null) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            viewModel.links(state.profileId, state.profileCreatedAt, homework).collect { value = it }
+        }
+    }
+    val launchHomework by rememberUpdatedState<(String) -> Unit> { subject ->
+        if (lifecycle.currentState == Lifecycle.State.RESUMED && homework != null) {
+            onHomework(if (subject == "homeworkDictee") links.dictee.route else links.tables.route)
+        }
+    }
+    val snapshot = state.clubhouseSnapshot(LocalSoundEnabled.current, isReducedMotionEnabled(), links)
     var document by remember { mutableStateOf<String?>(null) }
     var browser by remember { mutableStateOf<WebView?>(null) }
     var ready by remember { mutableStateOf(false) }
@@ -115,6 +148,9 @@ internal fun ClubhouseScreen(
         ClubhouseBridge(
             current = snapshot,
             profileId = state.profileId,
+            createdAt = state.profileCreatedAt,
+            store = viewModel.store,
+            onHomework = { launchHomework(it) },
             onIntent = { if (lifecycle.currentState == Lifecycle.State.RESUMED) onIntent(it) },
             onBuddy = { companion?.equip(state.profileId, state.profileCreatedAt, it) },
             onReady = { ready = true },
@@ -154,7 +190,7 @@ internal fun ClubhouseScreen(
     }
     BackHandler {
         if (!ready) {
-            onFallback()
+            context.activity()?.moveTaskToBack(true)
         } else {
             browser?.evaluateJavascript("window.clubhouseBack?.() === true") { handled ->
                 if (handled != "true" && lifecycle.currentState == Lifecycle.State.RESUMED) {

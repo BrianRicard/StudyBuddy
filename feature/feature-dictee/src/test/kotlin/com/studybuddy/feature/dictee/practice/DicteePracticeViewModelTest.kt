@@ -3,6 +3,7 @@ package com.studybuddy.feature.dictee.practice
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.google.mlkit.vision.digitalink.Ink
+import com.studybuddy.core.common.practice.PracticeDrafts
 import com.studybuddy.core.domain.model.DicteeList
 import com.studybuddy.core.domain.model.DicteeWord
 import com.studybuddy.core.domain.model.InputMode
@@ -65,7 +66,7 @@ class DicteePracticeViewModelTest {
 
     private val testList = DicteeList(
         id = "list1",
-        profileId = "p1",
+        profileId = "default",
         title = "Test List",
         language = "fr",
         createdAt = Instant.fromEpochMilliseconds(0),
@@ -92,6 +93,7 @@ class DicteePracticeViewModelTest {
 
     private fun createViewModel(
         savedStateHandle: SavedStateHandle = SavedStateHandle(mapOf("listId" to "list1")),
+        drafts: PracticeDrafts = PracticeDrafts(),
     ): DicteePracticeViewModel {
         return DicteePracticeViewModel(
             savedStateHandle = savedStateHandle,
@@ -102,6 +104,7 @@ class DicteePracticeViewModelTest {
             settingsRepository = settingsRepository,
             awardPointsUseCase = awardPointsUseCase,
             recordSession = recordSession,
+            drafts = drafts,
             rewardCalculator = com.studybuddy.shared.points.RewardCalculator(),
             ttsManager = ttsManager,
             inkRecognitionManager = inkRecognitionManager,
@@ -316,13 +319,52 @@ class DicteePracticeViewModelTest {
             viewModel.onIntent(DicteePracticeIntent.UpdateInput("wrong"))
             repeat(2) { viewModel.onIntent(DicteePracticeIntent.CheckAnswer) }
             advanceUntilIdle()
-            coVerify(exactly = 0) { recordSession(any(), any()) }
+            coVerify(exactly = 0) { recordSession.practice(any(), any(), any(), any(), any(), any(), any()) }
             repeat(2) { viewModel.onIntent(DicteePracticeIntent.NextWord) }
         }
         advanceUntilIdle()
         assertTrue(viewModel.state.value.isComplete)
         assertTrue(viewModel.state.value.attemptedEveryWord)
-        coVerify(exactly = 1) { recordSession("default", LearningMode.DICTEE) }
+        coVerify(exactly = 1) {
+            recordSession.practice("default", LearningMode.DICTEE, "list1", 0, 3, testWords.map { it.word }, true)
+        }
+    }
+
+    @Test
+    fun `reopening after a mistake preserves word order feedback and review across a retry`() = runTest {
+        val drafts = PracticeDrafts()
+        val first = createViewModel(drafts = drafts)
+        advanceUntilIdle()
+        first.onIntent(DicteePracticeIntent.UpdateInput("wrong"))
+        first.onIntent(DicteePracticeIntent.CheckAnswer)
+        advanceUntilIdle()
+        every { getPracticeWordsUseCase("list1") } returns flowOf(testWords.reversed())
+        val copy = createViewModel(drafts = drafts)
+        advanceUntilIdle()
+        assertTrue(copy.state.value.resumed)
+        assertEquals(first.state.value.feedback, copy.state.value.feedback)
+        assertEquals(testWords, copy.state.value.words)
+        copy.onIntent(DicteePracticeIntent.RetryWord)
+        testWords.forEach {
+            copy.onIntent(DicteePracticeIntent.UpdateInput(it.word))
+            copy.onIntent(DicteePracticeIntent.CheckAnswer)
+            advanceUntilIdle()
+            copy.onIntent(DicteePracticeIntent.NextWord)
+        }
+        advanceUntilIdle()
+        coVerify(exactly = 1) {
+            recordSession.practice("default", LearningMode.DICTEE, "list1", 2, 3, listOf("maison"), true)
+        }
+        assertNull(drafts.latest("default", 0, "dictee", null))
+    }
+
+    @Test
+    fun `short or duplicate French lists and other languages remain extra practice`() {
+        assertTrue(DicteePracticeState(words = testWords).homeworkList)
+        assertEquals(false, DicteePracticeState(words = testWords.take(2)).homeworkList)
+        val repeated = testWords.take(2) + testWords.first().copy(word = " MAISON ")
+        assertEquals(false, DicteePracticeState(words = repeated).homeworkList)
+        assertEquals(false, DicteePracticeState(words = testWords, french = false).homeworkList)
     }
 
     @Test
@@ -337,7 +379,9 @@ class DicteePracticeViewModelTest {
         advanceUntilIdle()
         assertTrue(viewModel.state.value.isComplete)
         assertEquals(false, viewModel.state.value.attemptedEveryWord)
-        coVerify(exactly = 0) { recordSession(any(), any()) }
+        coVerify(exactly = 1) {
+            recordSession.practice("default", LearningMode.DICTEE, "list1", 1, 1, listOf("chat", "école"), false)
+        }
     }
 
     @Test

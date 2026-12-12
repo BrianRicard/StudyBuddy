@@ -6,10 +6,11 @@ The same Three.js scene runs in a browser and in an Android WebView. The room, m
 
 By default each child practices **one dictée list and one times-tables drill per local day**. The two cards in the room launch the Android lessons. A child can do them in either order, including from the bookshelf and desk. The Garden and TV arcade open when the required sessions are complete. Tapping a lock brings up the remaining work. Study activities, the wardrobe, pets and decorating stay available.
 
-- In **Profile → Settings → Parent Zone → Daily plan**, choose a weekday and set the number of sessions for **Dictée** and **Times-Tables Garden**. Setting just one of these subjects makes that one the only requirement. With both at zero the default pair applies. Other plan subjects still count toward the plan bonus.
-- In dictée, try every word and finish the list. A wrong answer counts as an attempt. A skipped word leaves the homework unfinished. For tables, finish a drill with multiplication, including a mixed drill with at least one multiplication fact. Division-only and quick practice do not count. The selected animal gives encouragement for retries, streaks and finishing. The Android lesson portrait shows the species without the room accessories.
-- Progress comes from completed sessions for the active profile. Opening a lesson, watching the buddy or visiting a station never earns credit. Each new day starts fresh. Completing homework does not spend stars.
-- The **standalone browser** uses its own daily set of three French words and five multiplication facts. Finish each question with help as needed. **Listen** uses a local French voice when installed. Picture clues, accent keys and **Peek** also work offline. Browser progress stays in that browser.
+- Open **Profile → Settings → Parent Zone → Daily plan** to choose a weekday, a French list, a multiplication table from 2 to 9 and session counts. The plan repeats weekly. Each subject defaults to one. Set one count to zero to skip it on that weekday. Other subjects still count toward the plan bonus. The room opens the assigned practice directly. Unassigned cards let the child choose.
+- **Dictée** needs at least three distinct French words. Try each word to finish. A wrong answer counts as an attempt, a skipped word leaves the round unfinished. Lists assigned for any weekday stay protected against editing and deletion until a parent removes the assignment. A different list can still be practiced.
+- **Times tables** needs a completed multiplication drill. A mixed drill with at least one multiplication fact also counts. Division-only and quick practice are optional. The selected buddy cheers for retries, streaks and finishing. The Android lesson portrait shows the species without room accessories.
+- Leave a round and use **Continue** on the same day. Android saves unfinished practice on the device for each profile and exercise. The report in **Daily plan** separates practice from homework credit, shows first-try accuracy and lists words and facts to revisit. One completed drill counts as one session regardless of how many star awards it generates. The Garden and Arcade open without spending stars.
+- The **standalone browser** uses its own daily set of three French words and five multiplication facts. **Listen** uses a local French voice when installed. Picture clues, accent keys and **Peek** also work offline. The browser saves the number of questions completed for the current local day. Typed answers stay out of browser storage and progress is separate from Android.
 
 ## Living buddies
 
@@ -20,7 +21,7 @@ After a few quiet seconds in **My room**, the buddy starts visiting furniture an
 1. If your tablet already has a Clubhouse build from another source, use **Clubhouse Preview** for a separate installation with a fresh profile. Keep the original installed to preserve its data. On the tablet, open the desired APK from Files and accept Android's install prompt. If prompted, temporarily permit installations from that app. The standard package is `com.studybuddy.app.clubhouse` and the preview adds `.preview`. Both install separately from StudyBuddy.
 2. Open **StudyBuddy Clubhouse**, create a profile, and turn the tablet to landscape. The large screen is the primary layout. The room also adapts to portrait.
 3. Tap the suggested lesson or a piece of furniture. The buddy walks there. Tap again or choose **Skip walk** to go there immediately. Tap the floor for free movement, including the garden deck after you unlock it.
-4. Open the profile icon for progress, profile switching, trophies, native rewards, settings and **Classic home**. The classic screen offers **3D Clubhouse** to return. The same switch is available if WebGL 2 startup fails and the app opens classic Home.
+4. Open the profile icon for progress, profile switching, trophies, **Classic rewards**, settings and **Classic home**. The classic screen offers **3D Clubhouse** to return. The same switch is available if WebGL 2 startup fails and the app opens classic Home.
 5. Tap the speaker to mute the room and games. In Android this updates the child's sound setting. Reduced motion skips automatic gestures, travel and camera moves. The child can still select reactions, rotate a character and play.
 
 | Place | What to try |
@@ -64,8 +65,8 @@ The desk, chair and workbook move as a unit. The reading quilt, live TV, light s
 * Native lesson earnings add to the room once per newly earned point. The app remembers the highest imported total. The room has its own spending balance. Its purchases and mini-game scores do not change the Android lesson ledger. Quick practice and the three TV games each pay once per local day.
 * **Style** changes the theme and decorations. **Shop** upgrades the three activity stations and unlocks the garden deck.
 * **Sky** uses local time, a Northern Hemisphere seasonal calendar and simulated weather that changes every four hours. Each can be overridden. The app does not use location or weather services.
-* Each Android profile has its own local WebView storage, keyed to a hash of the profile ID and creation time. The room, garden and 3D collection stay on that installation. Android's native study backup does not export them. Clearing app storage or uninstalling removes them. Browser saves are separate and depend on local storage being available.
-* The room and TV game text is in English. Native lessons keep their existing Android language settings.
+* Android keeps each child's room separate by profile ID and creation time. **When upgrading from a version before 266**, open the Clubhouse once for each existing profile before exporting a backup. This imports its previous WebView save. The Android JSON backup now includes weekly assignments, completed practice, rooms, pets, purchases, stars and garden progress. It omits unfinished drills, the parent PIN, device preferences, poems and reading history. A restore validates the file and replaces the covered data together. A legacy file without room or plan data preserves those records for matching profiles on that device. Keep a backup outside the app before clearing storage or uninstalling.
+* The room, Garden and TV games use French when the Android app or standalone browser is set to French. Other locales use English for the 3D interface. The Android lessons keep their own language settings.
 
 ## Build and test
 
@@ -96,6 +97,7 @@ npm test
 CHROMIUM_PATH=/usr/bin/chromium npm run smoke
 CHROMIUM_PATH=/usr/bin/chromium npm run test:homework
 CHROMIUM_PATH=/usr/bin/chromium npm run test:bridge
+CHROMIUM_PATH=/usr/bin/chromium node tests/fr.mjs
 CHROMIUM_PATH=/usr/bin/chromium npm run test:build-mode
 CHROMIUM_PATH=/usr/bin/chromium npm run test:garden
 ```
@@ -109,6 +111,8 @@ The active characters and equipment are procedural rigs in `src/`. After changin
 - Open the app offline. Verify room rendering, sound, touch targets, gesture navigation, and returning from the background.
 - Repeatedly tap the floor. Check for a tap highlight or text selection. Let the buddy visit the desk, then interrupt a pet greeting by tapping the bed.
 - Try a skipped word, a completed list with a mistake, and a multiplication drill. Check both locks, change the weekday counts in Parent Zone, and recheck them after waking the tablet the next day.
+- Leave an assigned list or table halfway through. Return from the room, complete it and check first-try accuracy in Parent Zone. Leave via the navigation rail and verify that the app asks for the PIN again.
+- Try a JSON export and restore on a spare test profile. Confirm the room and schedule match, then verify an unrelated JSON file is rejected.
 - Finish an actual native lesson, return to the room and check the stars. Switch profiles twice and verify independent balances, pets and wardrobes.
 - Try both portrait and landscape, plus the tablet taskbar and split-screen. Check the camera transition and frame rate when the room is fully furnished.
 - Verify the classic fallback, the sound switch and reduced motion on the device's current Android System WebView.

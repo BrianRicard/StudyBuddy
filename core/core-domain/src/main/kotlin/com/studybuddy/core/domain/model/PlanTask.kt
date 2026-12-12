@@ -16,6 +16,8 @@ data class PlanTask(
     val mode: LearningMode,
     val targetCount: Int,
     val updatedAt: Instant,
+    /** A profile-owned list ID or a decimal table number. Null accepts any eligible lesson. */
+    val assignment: String? = null,
 )
 
 /** A [PlanTask] with the child's progress against it today. */

@@ -1,0 +1,10 @@
+<resources>
+    <string name="practice_resumed">Resumed</string>
+    <string name="practice_recorded">This session counts toward homework.</string>
+    <string name="practice_wrong_target">Extra practice. Open your homework in the Clubhouse to try the assigned lesson.</string>
+    <string name="practice_short">Extra practice. For homework, try at least 3 different French words in one round.</string>
+    <string name="practice_division">Division is extra practice. Choose a round with multiplication for homework.</string>
+    <string name="practice_assigned">Assigned for homework</string>
+    <string name="practice_protected">This list is used for homework. A parent can change the assignment in Daily plan.</string>
+    <string name="practice_only">Extra practice</string>
+</resources>

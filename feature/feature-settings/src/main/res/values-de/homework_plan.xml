@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="practice_today">Heute geübt · %1$s</string>
+    <string name="practice_score">%1$d von %2$d beim ersten Versuch richtig (%3$d %%)</string>
+    <string name="practice_empty">Heute noch keine Antworten</string>
+    <string name="practice_credit">Hausaufgaben · %1$d / %2$d</string>
+    <string name="practice_review">Wiederholen · %1$s</string>
+    <string name="plan_weekly">Hausaufgaben der Woche</string>
+    <string name="plan_weekly_help">Der Plan wiederholt sich jede Woche. Normalerweise öffnen ein Diktat und eine Einmaleinsrunde den Garten und die Spielhalle. Setze ein Fach auf null, damit es an diesem Tag freiwillig ist.</string>
+    <string name="plan_automatic">Standard</string>
+    <string name="plan_custom">Angepasst</string>
+    <string name="plan_not_required">Heute freiwillig</string>
+    <string name="plan_off">An diesem Tag aus</string>
+    <string name="plan_tables">Einmaleins</string>
+    <string name="plan_any_list">Jede passende französische Liste</string>
+    <string name="plan_any_table">Jede Einmaleinsreihe</string>
+    <string name="plan_missing_list">Wähle eine andere Liste</string>
+    <string name="plan_list_rules">Die Liste braucht mindestens drei verschiedene französische Wörter. Damit das Diktat zählt, muss jedes Wort versucht werden.</string>
+    <string name="plan_no_list">Füge unter Diktat eine französische Liste mit mindestens drei verschiedenen Wörtern hinzu.</string>
+    <string name="plan_extra">Zusätzliche Übungen</string>
+    <string name="plan_extra_help">Diese Übungen zählen für den Bonus. Der Zugang zum Garten und zur Spielhalle hängt nicht davon ab.</string>
+    <string name="plan_copy">%1$s für alle Tage übernehmen</string>
+    <string name="plan_reset">Standard für %1$s wiederherstellen</string>
+    <string name="plan_custom_bonus">Für alle angepassten Aufgaben und zusätzlichen Übungen gibt es zusammen einen Sternenbonus. Standardübungen zählen dafür nicht.</string>
+    <string name="plan_bonus_history">Bonusaufgaben · Letzte 7 Tage</string>
+</resources>

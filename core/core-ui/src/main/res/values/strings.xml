@@ -166,7 +166,7 @@
     <string name="backup_auto_backup">Auto Backup</string>
     <string name="backup_success">Backup created successfully</string>
     <string name="backup_restore_success">Data restored successfully</string>
-    <string name="backup_restore_confirm">This will replace all current data. Continue?</string>
+    <string name="backup_restore_confirm">Replace current profiles and saved progress?</string>
 
     <!-- Onboarding -->
     <string name="onboarding_welcome">Welcome!</string>
@@ -346,7 +346,7 @@
     <string name="backup_pdf_desc">A printable report summarizing your learning progress across all activities.</string>
     <string name="backup_export_pdf_btn">Export PDF</string>
     <string name="backup_json_title">Raw Data (JSON)</string>
-    <string name="backup_json_desc">Full data export for backup or transfer to another device. Includes all profiles and settings.</string>
+    <string name="backup_json_desc">Includes all profiles, word lists, math sessions, reviews, rewards, homework and saved Clubhouse rooms. Settings, PIN, poems and reading history are excluded.</string>
     <string name="backup_export_json_btn">Export JSON</string>
     <string name="backup_csv_title">Word Lists (CSV)</string>
     <string name="backup_csv_desc">Export your dictee word lists as a spreadsheet-compatible file with attempt statistics.</string>
@@ -362,19 +362,19 @@
     <string name="backup_exporting">Exporting…</string>
     <string name="backup_importing">Importing…</string>
     <string name="backup_restore_title">Restore from Backup?</string>
-    <string name="backup_restore_warning">This will replace all your current data with the backup data. This action cannot be undone. Make sure you have a recent backup of your current data before proceeding.</string>
+    <string name="backup_restore_warning">This replaces your profiles and their saved progress. Children missing from this file will lose all their data on this device, including their rooms. Older backups do not include homework plans or rooms. Save a copy of your current data first.</string>
     <string name="backup_restore_btn">Restore</string>
     <string name="backup_share">Share export</string>
     <string name="backup_saved">Backup saved successfully</string>
     <string name="backup_created_success">Backup created successfully</string>
     <string name="backup_restored_success">Data restored successfully</string>
-    <string name="backup_all_restored">All data has been restored</string>
+    <string name="backup_all_restored">Backup restored</string>
     <string name="backup_pdf_generated">PDF report generated</string>
     <string name="backup_json_exported">JSON data exported</string>
     <string name="backup_csv_exported">CSV word lists exported</string>
     <string name="backup_imported_words">Imported %d words</string>
     <string name="backup_failed_generic">Backup failed</string>
-    <string name="backup_restore_failed">Restore failed</string>
+    <string name="backup_restore_failed">Could not restore. Choose a valid StudyBuddy JSON backup.</string>
     <string name="backup_pdf_failed">PDF export failed</string>
     <string name="backup_json_failed">JSON export failed</string>
     <string name="backup_csv_failed">CSV export failed</string>
@@ -1095,12 +1095,10 @@
 
     <!-- Actionable Parent Weak-Spot Insights -->
     <string name="weak_spots_title">Needs Focus (Parent Insights)</string>
-    <string name="weak_spots_subtitle">Skills that slipped recently — add them to today\'s plan in one tap</string>
     <string name="weak_spots_empty">Everything practiced so far is looking great! Keep up the awesome work.</string>
     <string name="weak_spots_cat_math">Times Tables to Review</string>
     <string name="weak_spots_cat_dictee">Tricky Spelling Words</string>
     <string name="weak_spots_cat_verbs">French Verbs to Practice</string>
-    <string name="weak_spots_add_to_plan">+ Today\'s Plan</string>
     <string name="weak_spots_in_plan">In Today\'s Plan ✓</string>
 
     <!-- French Grammar & Homophones Workshop (Atelier Grammaire) -->

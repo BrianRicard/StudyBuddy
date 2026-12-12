@@ -2,6 +2,7 @@ package com.studybuddy.feature.math.tables.drill
 
 import androidx.lifecycle.SavedStateHandle
 import com.studybuddy.core.common.constants.PointValues
+import com.studybuddy.core.common.practice.PracticeDrafts
 import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.mathfacts.MathFact
 import com.studybuddy.core.domain.model.mathfacts.MathFactReview
@@ -89,6 +90,7 @@ class TablesDrillViewModelTest {
         table: String? = "7",
         style: String? = null,
         profile: ActiveProfileProvider = ActiveProfileProvider.Default,
+        drafts: PracticeDrafts = PracticeDrafts(),
     ) = TablesDrillViewModel(
         savedStateHandle = SavedStateHandle(
             buildMap {
@@ -104,6 +106,7 @@ class TablesDrillViewModelTest {
         ttsManager = ttsManager,
         recordSession = recordSession,
         activeProfile = profile,
+        drafts = drafts,
     )
 
     private fun TablesDrillViewModel.type(answer: Int) {
@@ -430,14 +433,44 @@ class TablesDrillViewModelTest {
         repeat(viewModel.state.value.total) {
             viewModel.answerCurrentCorrectly()
             advanceUntilIdle()
-            coVerify(exactly = 0) { recordSession(any(), any()) }
+            coVerify(exactly = 0) { recordSession.practice(any(), any(), any(), any(), any(), any(), any()) }
             viewModel.onIntent(TablesDrillIntent.Next)
             advanceUntilIdle()
         }
 
         assertEquals(TablesDrillPhase.RESULTS, viewModel.state.value.phase)
-        coVerify(exactly = 1) { recordSession("first", LearningMode.TABLES) }
-        coVerify(exactly = 0) { recordSession("sibling", any()) }
+        coVerify(exactly = 1) { recordSession.practice("first", LearningMode.TABLES, null, 10, 10, emptyList(), true) }
+        coVerify(exactly = 0) { recordSession.practice("sibling", any(), any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `reopening preserves the exact card and its bonus lap without duplicate awards`() = runTest {
+        val drafts = PracticeDrafts()
+        val first = createViewModel(drafts = drafts)
+        advanceUntilIdle()
+        val prompt = first.state.value.currentPrompt
+        first.type(99)
+        first.onIntent(TablesDrillIntent.Submit)
+        first.answerCurrentCorrectly()
+        advanceUntilIdle()
+        val copy = createViewModel(drafts = drafts)
+        advanceUntilIdle()
+        assertTrue(copy.state.value.resumed)
+        assertTrue(copy.state.value.isResolved)
+        assertEquals(first.state.value.cards, copy.state.value.cards)
+        assertEquals(11, copy.state.value.total)
+        copy.onIntent(TablesDrillIntent.Submit)
+        advanceUntilIdle()
+        coVerify(exactly = 1) { awardPointsUseCase(any(), any(), any(), any(), any()) }
+
+        repeat(10) {
+            copy.onIntent(TablesDrillIntent.Next)
+            copy.answerCurrentCorrectly()
+        }
+        copy.onIntent(TablesDrillIntent.Next)
+        advanceUntilIdle()
+        coVerify(exactly = 1) { recordSession.practice("default", LearningMode.TABLES, "7", 9, 10, listOf(prompt), true) }
+        assertEquals(null, drafts.latest("default", 0, "tables", null))
     }
 
     @Test
@@ -450,7 +483,9 @@ class TablesDrillViewModelTest {
             advanceUntilIdle()
         }
         assertEquals(TablesDrillPhase.RESULTS, viewModel.state.value.phase)
-        coVerify(exactly = 0) { recordSession(any(), any()) }
+        coVerify(exactly = 1) {
+            recordSession.practice("default", LearningMode.TABLES, "7", 10, 10, emptyList(), false)
+        }
     }
 
     @Test
@@ -473,7 +508,7 @@ class TablesDrillViewModelTest {
         }
 
         assertEquals(settled, viewModel.state.value.sessionPoints)
-        coVerify(exactly = 1) { recordSession("default", LearningMode.TABLES) }
+        coVerify(exactly = 1) { recordSession.practice("default", LearningMode.TABLES, "7", 10, 10, emptyList(), true) }
         coVerify(exactly = 1) {
             awardPointsUseCase(
                 profileId = any(),

@@ -42,6 +42,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Clock
@@ -210,6 +211,7 @@ class HomeViewModel @Inject constructor(
     /** Guard so an auto-consumed freeze token is only written once per missed date. */
     private var lastAutoFrozenDate: String? = null
     private var todayPlanJob: Job? = null
+    private val sessionRefresh = MutableStateFlow(0)
 
     init {
         observeProfile()
@@ -334,6 +336,7 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private fun observeProfile() {
         viewModelScope.launch {
             profileRepository.getActiveProfile()
@@ -349,6 +352,7 @@ class HomeViewModel @Inject constructor(
                                 profileId = profile.id,
                                 profileCreatedAt = createdAt,
                                 todayPlan = null,
+                                sessionsToday = 0,
                                 isLoading = true,
                                 showProfileSwitcher = false,
                                 showChestCelebration = false,
@@ -360,7 +364,9 @@ class HomeViewModel @Inject constructor(
                         avatarRepository.getAvatarConfig(profile.id),
                         pointsRepository.getTotalPoints(profile.id),
                         pointsRepository.getPointsForProfile(profile.id),
-                        pointsRepository.getSessionsToday(profile.id),
+                        sessionRefresh.flatMapLatest {
+                            pointsRepository.getSessionsToday(profile.id).onStart { emit(0) }
+                        },
                         getAtelierGarden(profile.id),
                     ) { avatar, balance, events, sessions, garden ->
                         ProfileSnapshot(
@@ -520,7 +526,8 @@ class HomeViewModel @Inject constructor(
     internal fun refreshPlanDay() {
         val day = state.value.todayPlan?.homework?.day ?: return
         if (day == Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date) return
-        _state.update { it.copy(todayPlan = null) }
+        _state.update { it.copy(todayPlan = null, sessionsToday = 0) }
+        sessionRefresh.update { it + 1 }
         observeTodayPlan()
     }
 

@@ -444,7 +444,7 @@ export function settingsPanel(profile) {
             ['profiles', 'Switch profile', Users],
             ['stats', 'My progress', ChartNoAxesColumn],
             ['trophies', 'Trophies', Trophy],
-            ['rewards', 'Rewards', Store],
+            ['rewards', 'Classic rewards', Store],
             ['chest', 'Weekly chest', Gift],
             ['settings', 'Settings', Settings],
         ]
@@ -467,18 +467,34 @@ export function settingsPanel(profile) {
 }
 
 const lessonNames = { dictee: 'Dictée', tables: 'Times tables' }
+function assignmentLabel(label) {
+    if (!label) return ''
+    // Names of lists come from a parent's device.
+    const span = document.createElement('span')
+    span.className = 'assignmentLabel'
+    span.textContent = label
+    return span.outerHTML
+}
+
 export function homeworkList(plan, native) {
     if (!plan.ready) return '<p role="status" class="checking">Checking today’s lessons…</p>'
     const first = plan.tasks.find((t) => !t.complete)
     return '<div class="assignments">' + plan.tasks.map((task) => {
         const { id, complete, target, done } = task
         const instructions = native
-            ? id === 'dictee' ? 'Try every word in a list' : 'Finish a multiplication drill'
+            ? id === 'dictee' ? 'Try a list of 3+ French words' : 'Finish a multiplication drill'
             : id === 'dictee' ? 'Spell 3 French words' : 'Solve 5 facts'
-        const progress = target > 1 ? done + ' / ' + target + ' sessions' : instructions
+        const sessions = target > 1 ? done + ' / ' + target + ' sessions' : ''
+        const progress = task.progress ? task.progress + ' / ' + task.total : ''
+        const details = [
+            task.resume && '<span>Continue</span>',
+            progress && '<span>' + progress + '</span>',
+            sessions && '<span>' + sessions + '</span>',
+            assignmentLabel(task.label),
+        ].filter(Boolean).join(' · ') || instructions
         return `<button class="assignment${complete ? ' complete' : task === first ? ' first' : ''}" data-homework="${id}">
             ${homeworkArt(id)}
-            <span>${lessonNames[id]}<small>${complete ? 'Complete!' : progress}</small></span>
+            <span>${lessonNames[id]}<small>${complete ? 'Complete!' : details}</small></span>
             <i>${icon(complete ? Check : Play, 19)}</i>
         </button>`
     }).join('') + '</div>'
@@ -486,11 +502,18 @@ export function homeworkList(plan, native) {
 
 function homeworkHeading(plan, native) {
     const greeting = native ? '<h1 id="greeting"></h1>' : '<h1>Today’s homework</h1>'
-    return `<div class="eyebrow">${icon(ClipboardCheck, 17)}${native ? 'Today’s homework' : 'Daily plan'}
+    return `<div class="eyebrow">${icon(ClipboardCheck, 17)}Required today
         <span class="spacer"></span><span class="taskCount">${plan.completed} / ${plan.tasks.length}</span></div>
         ${greeting}
         ${homeworkList(plan, native)}
         <div class="unlockNote">${icon(LockKeyhole, 16)} Finish to open Garden &amp; Arcade</div>`
+}
+
+export function unlockedActivities() {
+    return `<div class="unlockedActivities">
+        <button data-action="visitGarden">${icon(Sprout, 20)}Visit garden</button>
+        <button data-action="visitArcade">${icon(Gamepad2, 20)}Play arcade</button>
+    </div>`
 }
 
 export function questPanel(s, native, plan) {
@@ -508,11 +531,11 @@ export function questPanel(s, native, plan) {
               : '') +
           '</div>' +
           '<h1 id="greeting"></h1><div class="homeworkDone">' +
-          icon(Check, 17) + 'Homework done! Garden and Arcade are open.</div><button data-launch="' +
+          icon(Trophy, 18) + 'Homework complete!</div>' + unlockedActivities() + '<button data-launch="' +
           next +
           '" class="next">' +
           icon(BookMarked, 24) +
-          '<span>Up next<strong>' +
+          '<span>Optional activities<strong>' +
           names[next] +
           '</strong></span>' +
           icon(Play, 22) +
@@ -520,7 +543,7 @@ export function questPanel(s, native, plan) {
         : '<div class="eyebrow">' +
           icon(Sparkles, 17) +
           'Homework complete</div><h1>' +
-          (count === ids.length ? 'You did it!' : 'Today’s quests') +
+          (count === ids.length ? 'You did it!' : 'Optional activities') +
           '</h1>' +
           '<p>' +
           (count === ids.length
@@ -534,7 +557,7 @@ export function questPanel(s, native, plan) {
           ' / 4</strong></div>'
     return (
         title +
-        (plan.locked ? '<div class="lessonsLabel">More activities</div>' : '') +
+        (plan.locked ? '<div class="lessonsLabel">Optional activities</div>' : '') +
         '<div id="quests">' +
         ids
             .map((id) => {

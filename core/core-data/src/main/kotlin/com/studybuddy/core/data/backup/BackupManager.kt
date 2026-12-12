@@ -1,16 +1,23 @@
 package com.studybuddy.core.data.backup
 
+import androidx.room.withTransaction
 import com.studybuddy.core.common.constants.AppConstants
+import com.studybuddy.core.common.practice.PracticeDrafts
 import com.studybuddy.core.data.db.StudyBuddyDatabase
 import com.studybuddy.core.data.db.entity.AtelierReviewEntity
 import com.studybuddy.core.data.db.entity.AvatarConfigEntity
+import com.studybuddy.core.data.db.entity.ClubhouseRoomEntity
 import com.studybuddy.core.data.db.entity.DicteeListEntity
 import com.studybuddy.core.data.db.entity.DicteeWordEntity
 import com.studybuddy.core.data.db.entity.MathFactReviewEntity
 import com.studybuddy.core.data.db.entity.MathSessionEntity
 import com.studybuddy.core.data.db.entity.OwnedRewardEntity
+import com.studybuddy.core.data.db.entity.PlanActivityEntity
+import com.studybuddy.core.data.db.entity.PlanTaskEntity
 import com.studybuddy.core.data.db.entity.PointEventEntity
 import com.studybuddy.core.data.db.entity.ProfileEntity
+import com.studybuddy.core.domain.model.LearningMode
+import com.studybuddy.core.domain.repository.SettingsRepository
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +41,42 @@ data class BackupData(
     val atelierReviews: List<AtelierReviewBackup> = emptyList(),
     // Added in schema v3. Absent from older backups; defaults to empty on restore.
     val mathFactReviews: List<MathFactReviewBackup> = emptyList(),
+    // v5 writers emit every section, even for a child who has yet to start.
+    val format: String = BACKUP_FORMAT,
+    val planTasks: List<PlanTaskBackup> = emptyList(),
+    val planActivities: List<PlanActivityBackup> = emptyList(),
+    val clubhouseRooms: List<ClubhouseRoomBackup> = emptyList(),
+)
+
+@Serializable
+data class PlanTaskBackup(
+    val id: String,
+    val profileId: String,
+    val dayOfWeek: Int,
+    val mode: String,
+    val targetCount: Int,
+    val updatedAt: Long,
+    val assignment: String?,
+)
+
+@Serializable
+data class PlanActivityBackup(
+    val id: String,
+    val profileId: String,
+    val mode: String,
+    val completedAt: Long,
+    val assignment: String?,
+    val correct: Int,
+    val attempted: Int,
+    val review: String?,
+    val eligible: Boolean,
+)
+
+@Serializable
+data class ClubhouseRoomBackup(
+    val profileId: String,
+    val createdAt: Long,
+    val state: String,
 )
 
 @Serializable
@@ -152,11 +195,11 @@ data class AtelierReviewBackup(
 @Singleton
 class BackupManager @Inject constructor(
     private val database: StudyBuddyDatabase,
-    private val settingsRepository: com.studybuddy.core.domain.repository.SettingsRepository,
+    private val settingsRepository: SettingsRepository,
+    private val drafts: PracticeDrafts = PracticeDrafts(),
 ) {
     private val json = Json {
         prettyPrint = true
-        ignoreUnknownKeys = true
         // Without this, fields equal to their default — including the schema
         // `version` — are omitted, leaving backup files effectively
         // unversioned and future migrations unable to tell formats apart.
@@ -164,6 +207,14 @@ class BackupManager @Inject constructor(
     }
 
     suspend fun createFullBackup(): String {
+        val backup = database.withTransaction { snapshot() }
+        return withContext(Dispatchers.Default) {
+            backup.validate()
+            json.encodeToString(backup)
+        }
+    }
+
+    private suspend fun snapshot(): BackupData {
         val profiles = database.profileDao().getAllProfiles().map { entity ->
             ProfileBackup(
                 id = entity.id,
@@ -255,7 +306,9 @@ class BackupManager @Inject constructor(
             )
         }
 
-        val atelierReviews = database.atelierReviewDao().getAllReviews().map { entity ->
+        // Legacy review tables have no FK, so they can still contain deleted children.
+        val owners = profiles.mapTo(mutableSetOf()) { it.id }
+        val atelierReviews = database.atelierReviewDao().getAllReviews().filter { it.profileId in owners }.map { entity ->
             AtelierReviewBackup(
                 id = entity.id,
                 profileId = entity.profileId,
@@ -270,7 +323,7 @@ class BackupManager @Inject constructor(
             )
         }
 
-        val mathFactReviews = database.mathFactsReviewDao().getAllReviews().map { entity ->
+        val mathFactReviews = database.mathFactsReviewDao().getAllReviews().filter { it.profileId in owners }.map { entity ->
             MathFactReviewBackup(
                 id = entity.id,
                 profileId = entity.profileId,
@@ -284,7 +337,9 @@ class BackupManager @Inject constructor(
             )
         }
 
-        val backup = BackupData(
+        val plans = database.planDao()
+        val usableLists = homeworkLists(dicteeLists, dicteeWords)
+        return BackupData(
             profiles = profiles,
             dicteeLists = dicteeLists,
             dicteeWords = dicteeWords,
@@ -294,33 +349,99 @@ class BackupManager @Inject constructor(
             ownedRewards = ownedRewards,
             atelierReviews = atelierReviews,
             mathFactReviews = mathFactReviews,
+            planTasks = plans.getAllTasks().map {
+                // A family can delete a list after setting homework. Keep the target
+                // and use automatic selection if that list is no longer available.
+                val assignment = it.validAssignment(usableLists)
+                PlanTaskBackup(it.id, it.profileId, it.dayOfWeek, it.mode, it.targetCount, it.updatedAt, assignment)
+            },
+            planActivities = plans.getAllActivities().map {
+                PlanActivityBackup(
+                    it.id, it.profileId, it.mode, it.completedAt, it.assignment,
+                    it.correct, it.attempted, it.review, it.eligible,
+                )
+            },
+            clubhouseRooms = plans.getAllRooms().map { ClubhouseRoomBackup(it.profileId, it.createdAt, it.state) },
         )
+    }
 
-        return json.encodeToString(backup)
+    private fun PlanTaskEntity.validAssignment(lists: Set<Pair<String, String>>): String? =
+        assignment?.takeIf { mode != LearningMode.DICTEE.name || (it to profileId) in lists }
+
+    /** A confirmed app reset is the only operation that can accept an empty database. */
+    suspend fun resetDatabase() = withContext(Dispatchers.IO) {
+        database.clearAllTables()
+        drafts.clearAll()
+    }
+
+    suspend fun validateBackup(jsonString: String) {
+        withContext(Dispatchers.Default) { json.decodeBackup(jsonString) }
     }
 
     suspend fun restoreFromBackup(jsonString: String) {
-        val backup = json.decodeFromString<BackupData>(jsonString)
+        val backup = withContext(Dispatchers.Default) { json.decodeBackup(jsonString) }
+        val currentActive = settingsRepository.getActiveProfileId().first()
+        database.withTransaction { replace(backup) }
+        drafts.clearAll()
+        if (backup.profiles.none { it.id == currentActive }) {
+            settingsRepository.setActiveProfileId(backup.profiles.first().id)
+        }
+    }
 
-        withContext(Dispatchers.IO) { database.clearAllTables() }
+    private suspend fun replace(backup: BackupData) {
+        // REPLACE deletes the old profile first, cascading to its poems and rooms.
+        // Update matching children in place, using the same identity as the WebView.
+        val profileDao = database.profileDao()
+        val incoming = backup.profiles.associate { it.id to it.createdAt }
+        val retained = mutableListOf<String>()
+        for (existing in profileDao.getAllProfiles()) {
+            if (incoming[existing.id] == existing.createdAt) retained.add(existing.id)
+            else profileDao.delete(existing.id)
+        }
+        database.backupDao().apply {
+            clearLists()
+            clearMath()
+            clearPoints()
+            clearAvatars()
+            clearRewards()
+            clearAtelierExcept(if (backup.version < 2) retained else emptyList())
+            clearFactsExcept(if (backup.version < 3) retained else emptyList())
+            clearOtherFavourites(retained)
+            clearOtherReadings(retained)
+            clearOtherProgress(retained)
+        }
+        val plans = database.planDao()
+        if (backup.version >= 5) {
+            plans.clearPlans()
+            plans.clearActivity()
+            plans.clearRooms()
+        } else {
+            // Legacy files contain no plans. Keep the same child's local plan,
+            // detaching only lists no longer eligible after restoring the words.
+            val usableLists = homeworkLists(backup.dicteeLists, backup.dicteeWords)
+            for (task in plans.getAllTasks()) {
+                if (task.assignment != task.validAssignment(usableLists)) {
+                    plans.upsertTask(task.copy(assignment = null))
+                }
+            }
+        }
 
         backup.profiles.forEach { profile ->
-            database.profileDao().insert(
-                ProfileEntity(
-                    id = profile.id,
-                    name = profile.name,
-                    locale = profile.locale,
-                    totalPoints = profile.totalPoints,
-                    bodyId = profile.bodyId,
-                    hatId = profile.hatId,
-                    faceId = profile.faceId,
-                    outfitId = profile.outfitId,
-                    petId = profile.petId,
-                    equippedTitle = profile.equippedTitle,
-                    createdAt = profile.createdAt,
-                    updatedAt = profile.updatedAt,
-                ),
+            val entity = ProfileEntity(
+                id = profile.id,
+                name = profile.name,
+                locale = profile.locale,
+                totalPoints = profile.totalPoints,
+                bodyId = profile.bodyId,
+                hatId = profile.hatId,
+                faceId = profile.faceId,
+                outfitId = profile.outfitId,
+                petId = profile.petId,
+                equippedTitle = profile.equippedTitle,
+                createdAt = profile.createdAt,
+                updatedAt = profile.updatedAt,
             )
+            if (profile.id in retained) profileDao.update(entity) else profileDao.insert(entity)
         }
 
         backup.dicteeLists.forEach { list ->
@@ -442,15 +563,21 @@ class BackupManager @Inject constructor(
             )
         }
 
-        // Ensure the active profile pointer always lands on an existing restored sibling profile.
-        if (backup.profiles.isNotEmpty()) {
-            val restoredIds = backup.profiles.map { it.id }.toSet()
-            val currentActive = runCatching {
-                settingsRepository.getActiveProfileId().first()
-            }.getOrNull()
-            if (currentActive == null || currentActive !in restoredIds) {
-                settingsRepository.setActiveProfileId(backup.profiles.first().id)
-            }
+        backup.planTasks.forEach {
+            plans.upsertTask(
+                PlanTaskEntity(it.id, it.profileId, it.dayOfWeek, it.mode, it.targetCount, it.updatedAt, it.assignment),
+            )
+        }
+        backup.planActivities.forEach {
+            plans.insertActivity(
+                PlanActivityEntity(
+                    it.id, it.profileId, it.mode, it.completedAt, it.assignment,
+                    it.correct, it.attempted, it.review, it.eligible,
+                ),
+            )
+        }
+        backup.clubhouseRooms.forEach {
+            plans.upsertRoom(ClubhouseRoomEntity(it.profileId, it.createdAt, it.state))
         }
     }
 }

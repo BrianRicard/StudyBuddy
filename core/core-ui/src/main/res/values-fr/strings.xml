@@ -166,7 +166,7 @@
     <string name="backup_auto_backup">Sauvegarde auto</string>
     <string name="backup_success">Sauvegarde créée avec succès</string>
     <string name="backup_restore_success">Données restaurées avec succès</string>
-    <string name="backup_restore_confirm">Cela remplacera toutes les données actuelles. Continuer ?</string>
+    <string name="backup_restore_confirm">Remplacer les profils actuels et leur progression ?</string>
 
     <!-- Onboarding -->
     <string name="onboarding_welcome">Bienvenue !</string>
@@ -346,7 +346,7 @@
     <string name="backup_pdf_desc">Un rapport imprimable qui résume tes progrès dans toutes les activités.</string>
     <string name="backup_export_pdf_btn">Exporter en PDF</string>
     <string name="backup_json_title">Données brutes (JSON)</string>
-    <string name="backup_json_desc">Export complet pour sauvegarde ou transfert vers un autre appareil. Inclut tous les profils et paramètres.</string>
+    <string name="backup_json_desc">Inclut les profils, listes de mots, séances de maths, révisions, récompenses, devoirs et chambres du Clubhouse. Les réglages, le code PIN, les poèmes et l’historique de lecture sont exclus.</string>
     <string name="backup_export_json_btn">Exporter en JSON</string>
     <string name="backup_csv_title">Listes de mots (CSV)</string>
     <string name="backup_csv_desc">Exporte tes listes de dictée dans un format compatible tableur avec les statistiques de tentatives.</string>
@@ -362,19 +362,19 @@
     <string name="backup_exporting">Export en cours…</string>
     <string name="backup_importing">Importation…</string>
     <string name="backup_restore_title">Restaurer la sauvegarde ?</string>
-    <string name="backup_restore_warning">Cela remplacera toutes tes données actuelles par celles de la sauvegarde. Cette action est irréversible. Assure-toi d\'avoir une sauvegarde récente avant de continuer.</string>
+    <string name="backup_restore_warning">Les profils et leur progression seront remplacés. Les enfants absents de cette sauvegarde perdront toutes leurs données sur cet appareil, y compris leur chambre. Les anciennes sauvegardes ne contiennent ni devoirs ni chambres. Sauvegardez d’abord les données actuelles.</string>
     <string name="backup_restore_btn">Restaurer</string>
     <string name="backup_share">Partager l\'export</string>
     <string name="backup_saved">Sauvegarde créée avec succès</string>
     <string name="backup_created_success">Sauvegarde créée avec succès</string>
     <string name="backup_restored_success">Données restaurées avec succès</string>
-    <string name="backup_all_restored">Toutes les données ont été restaurées</string>
+    <string name="backup_all_restored">Sauvegarde restaurée</string>
     <string name="backup_pdf_generated">Rapport PDF généré</string>
     <string name="backup_json_exported">Données JSON exportées</string>
     <string name="backup_csv_exported">Listes de mots CSV exportées</string>
     <string name="backup_imported_words">%d mots importés</string>
     <string name="backup_failed_generic">Échec de la sauvegarde</string>
-    <string name="backup_restore_failed">Échec de la restauration</string>
+    <string name="backup_restore_failed">Restauration impossible. Choisissez une sauvegarde JSON StudyBuddy valide.</string>
     <string name="backup_pdf_failed">Échec de l\'export PDF</string>
     <string name="backup_json_failed">Échec de l\'export JSON</string>
     <string name="backup_csv_failed">Échec de l\'export CSV</string>
@@ -1094,12 +1094,10 @@
 
     <!-- Actionable Parent Weak-Spot Insights -->
     <string name="weak_spots_title">Points à renforcer (Parents)</string>
-    <string name="weak_spots_subtitle">Notions plus difficiles récemment — ajoute-les au plan du jour en un clic</string>
     <string name="weak_spots_empty">Tout ce qui a été pratiqué va très bien ! Continue comme ça.</string>
     <string name="weak_spots_cat_math">Tables à réviser</string>
     <string name="weak_spots_cat_dictee">Mots de dictée difficiles</string>
     <string name="weak_spots_cat_verbs">Verbes français à pratiquer</string>
-    <string name="weak_spots_add_to_plan">+ Plan du jour</string>
     <string name="weak_spots_in_plan">Au plan du jour ✓</string>
 
     <!-- Atelier Grammaire & Homophones -->

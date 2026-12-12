@@ -175,17 +175,24 @@ class HomeViewModelTest {
         val clock = object : Clock {
             override fun now() = time
         }
-        setupDefaultMocks(sessionCounts = mapOf(LearningMode.DICTEE to 1, LearningMode.TABLES to 1))
+        setupDefaultMocks(
+            sessionsToday = 2,
+            sessionCounts = mapOf(LearningMode.DICTEE to 1, LearningMode.TABLES to 1),
+        )
         val viewModel = createViewModel(clock)
         runCurrent()
         val before = requireNotNull(viewModel.state.value.todayPlan?.homework)
         assertEquals(1, before.tables.done)
+        assertEquals(2, viewModel.state.value.sessionsToday)
 
         time = Clock.System.now()
+        every { pointsRepository.getSessionsToday(testProfile.id) } returns flowOf(1)
         every { planRepository.getSessionCounts(testProfile.id, any(), any()) } returns flowOf(emptyMap())
         viewModel.refreshPlanDay()
         assertEquals(null, viewModel.state.value.todayPlan)
+        assertEquals(0, viewModel.state.value.sessionsToday)
         runCurrent()
+        assertEquals(1, viewModel.state.value.sessionsToday)
         val after = requireNotNull(viewModel.state.value.todayPlan?.homework)
         assertTrue(after.day > before.day)
         assertEquals(0, after.tables.done)
@@ -197,17 +204,23 @@ class HomeViewModelTest {
         val sibling = testProfile.copy(id = "sibling")
         val selected = MutableStateFlow(testProfile)
         setupDefaultMocks(profile = sibling)
-        setupDefaultMocks(sessionCounts = mapOf(LearningMode.DICTEE to 1, LearningMode.TABLES to 1))
+        setupDefaultMocks(
+            sessionsToday = 2,
+            sessionCounts = mapOf(LearningMode.DICTEE to 1, LearningMode.TABLES to 1),
+        )
         every { profileRepository.getActiveProfile() } returns selected
         every { planRepository.getSessionCounts(sibling.id, any(), any()) } returns emptyFlow()
+        every { pointsRepository.getSessionsToday(sibling.id) } returns emptyFlow()
 
         val viewModel = createViewModel()
         runCurrent()
         assertEquals(1, viewModel.state.value.todayPlan?.homework?.dictee?.done)
         assertEquals(1, viewModel.state.value.todayPlan?.homework?.tables?.done)
+        assertEquals(2, viewModel.state.value.sessionsToday)
         selected.value = sibling
         runCurrent()
         assertEquals(sibling.id, viewModel.state.value.profileId)
+        assertEquals(0, viewModel.state.value.sessionsToday)
         assertEquals(null, viewModel.state.value.todayPlan)
     }
 

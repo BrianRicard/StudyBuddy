@@ -3,6 +3,7 @@ package com.studybuddy.core.domain.usecase.plan
 import com.studybuddy.core.domain.model.DailyHomework
 import com.studybuddy.core.domain.model.HomeworkProgress
 import com.studybuddy.core.domain.model.LearningMode
+import com.studybuddy.core.domain.model.PracticeSession
 import com.studybuddy.core.domain.model.PlanTask
 import com.studybuddy.core.domain.repository.ParentPlanRepository
 import com.studybuddy.core.domain.repository.PointsRepository
@@ -10,6 +11,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
@@ -70,9 +72,45 @@ class GetTodayPlanUseCaseTest {
 
         val justWords = DailyHomework.forDay(today, listOf(dictee), counts)
         assertEquals(HomeworkProgress(1, 2), justWords.dictee)
-        assertEquals(0, justWords.tables.target)
+        assertEquals(1, justWords.tables.target)
         val both = DailyHomework.forDay(today, listOf(dictee, tables), counts)
         assertEquals(HomeworkProgress(1, 2), both.dictee)
         assertEquals(HomeworkProgress(2, 3), both.tables)
+    }
+
+    @Test
+    fun `only an explicit exemption removes a subject and a double exemption cannot unlock the room`() {
+        val words = PlanTask("words", "child", 6, LearningMode.DICTEE, 0, start)
+        val tables = words.copy(id = "tables", mode = LearningMode.TABLES)
+        val one = DailyHomework.forDay(today, listOf(words), emptyMap())
+        assertEquals(0, one.dictee.target)
+        assertEquals(1, one.tables.target)
+        val neither = DailyHomework.forDay(today, listOf(words, tables), emptyMap())
+        assertEquals(1, neither.dictee.target)
+        assertEquals(1, neither.tables.target)
+    }
+
+    @Test
+    fun `only a completed session on the requested list or table earns homework credit`() = runTest {
+        val plan = mockk<ParentPlanRepository>()
+        val points = mockk<PointsRepository>()
+        val words = PlanTask("w", "child", 6, LearningMode.DICTEE, 1, start, "animals")
+        val table = PlanTask("m", "child", 6, LearningMode.TABLES, 2, start, "8")
+        every { plan.getPlanForDay("child", 6) } returns flowOf(listOf(words, table))
+        every { points.getPointsForProfile("child") } returns flowOf(emptyList())
+        val tried = PracticeSession(LearningMode.DICTEE, "animals", 2, 3, listOf("renard"), true)
+        val drill = PracticeSession(LearningMode.TABLES, "8", 10, 10, emptyList(), true)
+        every { plan.getPractice("child", any(), any()) } returns flowOf(
+            listOf(
+                tried, tried.copy(assignment = "colors"), tried.copy(eligible = false),
+                drill, drill.copy(assignment = "7"), drill.copy(assignment = null),
+            ),
+        )
+        val clock = object : Clock { override fun now() = start }
+        val actual = GetTodayPlanUseCase(plan, points, clock)("child").first()
+        assertEquals(HomeworkProgress(1, 1, "animals"), actual.homework?.dictee)
+        assertEquals(HomeworkProgress(1, 2, "8"), actual.homework?.tables)
+        assertEquals(listOf(1, 1), actual.tasks.map { it.completedCount })
+        assertFalse(actual.isComplete)
     }
 }

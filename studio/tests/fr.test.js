@@ -1,0 +1,71 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { frenchText, frenchClues } from '../src/fr.js'
+import { dailyPractice } from '../src/practiceRounds.js'
+import { roundsFor } from '../src/arcadeRules.js'
+import { snack } from '../src/arcadeArt.js'
+import { catalog, challenges } from '../src/state.js'
+import { gardenGifts, keepsakes } from '../src/keepsakes.js'
+import { crops, stages, kinds, lesson, finished } from '../src/garden/lessons.js'
+
+test('French room names, outfits, descriptions and reading challenges', () => {
+    const shared = new Set(['Axolotl', 'Panda', 'Biscuit', 'Superstar', 'Style'])
+    for (const item of [...Object.values(catalog).flat(), ...gardenGifts, ...keepsakes]) {
+        for (const text of [item.label, item.trait]) {
+            if (text && !shared.has(text)) assert.notEqual(frenchText(text), text)
+        }
+    }
+    for (const { title, sub, question } of Object.values(challenges)) {
+        for (const text of [title, sub, question]) assert.notEqual(frenchText(text), text)
+    }
+    assert.match(frenchText(challenges.books.question), /L A P I _/)
+    assert.equal(challenges.books.options[challenges.books.answer], 'N')
+    assert.equal(frenchText('Previewing Egg light on the wardrobe'), 'Aperçu · Veilleuse œuf sur l’armoire')
+    assert.equal(frenchText('cat at the bed. Turn page'), 'Chat au lit. Tourner la page')
+    assert.equal(frenchText('Unknown new string'), 'Unknown new string')
+})
+
+test('French dictée clues do not give away any of the 21 answers', () => {
+    const prompts = new Set()
+    for (let day = 1; day <= 28; day++) {
+        for (const { answer, prompt } of dailyPractice('dictee', new Date(2027, 2, day))) {
+            prompts.add(prompt)
+            const clue = frenchClues[prompt]
+            assert.ok(clue && clue !== prompt)
+            assert.ok(!clue.toLowerCase().includes(answer))
+        }
+    }
+    assert.equal(prompts.size, 21)
+    assert.equal(frenchText('Fact 2 of 5'), 'Calcul 2 sur 5')
+    assert.equal(frenchText('Try counting by 4s, 6 times.'), 'Compte 6 fois de 4 en 4.')
+})
+
+test('French garden lessons cover every plant, stage, option, question, and hint', () => {
+    for (const kind of kinds) {
+        const { name, type, intro, leaf } = crops[kind]
+        for (let step = 0; step <= finished; step++) {
+            const { title, fact, question, hint, options = [] } = lesson({ kind, step })
+            const texts = [name, type, intro, leaf, title, fact, question, hint, ...options.map(([, text]) => text)]
+            for (const text of texts) {
+                if (text && !['Nectar', 'Pollen'].includes(text)) assert.notEqual(frenchText(text), text)
+            }
+        }
+        for (const stage of stages) assert.notEqual(frenchText(name + ' · ' + stage), name + ' · ' + stage)
+    }
+    assert.equal(frenchText('3 of 6 · Seedling'), '3 sur 6 · Jeune pousse')
+})
+
+test('French picnic rounds use matching pictures and playable letter tiles', () => {
+    const words = {
+        ŒUF: 'EGG', MAÏS: 'CORN', POMME: 'APPLE', POIRE: 'PEAR', TARTE: 'PIE',
+        RAISIN: 'GRAPE', GÂTEAU: 'CAKE', BANANE: 'BANANA', CITRON: 'LEMON',
+    }
+    for (let i = 0; i < 30; i++) {
+        for (const { answer, picture, choices, word } of roundsFor('word-picnic', 'fr')) {
+            assert.equal(picture, words[word])
+            assert.doesNotMatch(snack(picture), /undefined/)
+            assert.deepEqual(answer, [...word])
+            assert.deepEqual(choices.sort(), answer.sort())
+        }
+    }
+})

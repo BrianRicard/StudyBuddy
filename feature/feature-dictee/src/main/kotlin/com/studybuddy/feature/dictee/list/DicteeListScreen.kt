@@ -378,7 +378,7 @@ private fun DicteeListCard(
                 }
             })
         }
-    } else if (item.isDefault) {
+    } else if (item.isDefault || item.assigned) {
         StudyBuddyCard(
             onClick = onTap,
             modifier = modifier,
@@ -443,9 +443,15 @@ private fun DicteeCardContent(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (item.isDefault) {
+            val badge = when {
+                item.practiceOnly -> CoreUiR.string.practice_only
+                item.assigned -> CoreUiR.string.practice_assigned
+                item.isDefault -> CoreUiR.string.dictee_default_badge
+                else -> null
+            }
+            if (badge != null) {
                 Text(
-                    text = stringResource(CoreUiR.string.dictee_default_badge),
+                    text = stringResource(badge),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                 )

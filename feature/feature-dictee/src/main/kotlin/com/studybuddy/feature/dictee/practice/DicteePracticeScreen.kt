@@ -163,7 +163,10 @@ private fun DicteePracticeContent(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text(state.listTitle) },
+                title = {
+                    val resumed = stringResource(CoreUiR.string.practice_resumed)
+                    Text(if (state.resumed && !state.isComplete) "$resumed · ${state.listTitle}" else state.listTitle)
+                },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
@@ -1053,10 +1056,12 @@ private fun SessionSummaryContent(
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = if (attemptedEveryWord) {
-                stringResource(CoreUiR.string.dictee_session_finished, state.listTitle)
-            } else {
-                stringResource(CoreUiR.string.buddy_skipped_words)
+            text = when {
+                !attemptedEveryWord -> stringResource(CoreUiR.string.buddy_skipped_words)
+                !state.homeworkList -> stringResource(CoreUiR.string.practice_short)
+                state.homeworkCredit == false -> stringResource(CoreUiR.string.practice_wrong_target)
+                state.homeworkCredit == true -> stringResource(CoreUiR.string.practice_recorded)
+                else -> stringResource(CoreUiR.string.dictee_session_finished, state.listTitle)
             },
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,

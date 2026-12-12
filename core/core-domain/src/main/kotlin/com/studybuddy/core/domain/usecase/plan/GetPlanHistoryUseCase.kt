@@ -37,24 +37,17 @@ class GetPlanHistoryUseCase @Inject constructor(
         val timeZone = TimeZone.currentSystemDefault()
         val dates = (0 until DAYS).map { day.date.minus(DatePeriod(days = it)) }.reversed()
 
-        // The plan is combined in as one more source rather than wrapped around the
-        // rest: under flatMapLatest, every "+" tap in the parent's editor would tear
-        // down and re-subscribe all seven day queries.
-        val sources = dates.map { date ->
-            repository.getSessionCounts(
-                profileId = profileId,
-                from = date.atStartOfDayIn(timeZone),
-                to = date.plus(DatePeriod(days = 1)).atStartOfDayIn(timeZone),
-            )
-        } + repository.getPlan(profileId)
-
-        combine(sources) { values ->
-            @Suppress("UNCHECKED_CAST")
-            val plan = values.last() as List<PlanTask>
-            dates.mapIndexed { index, date ->
-                @Suppress("UNCHECKED_CAST")
-                scoreDay(date, plan, values[index] as Map<LearningMode, Int>)
+        repository.getPlan(profileId).flatMapLatest { plan ->
+            val sources = dates.map { date ->
+                val tasks = plan.filter { it.dayOfWeek == date.dayOfWeek.isoDayNumber && it.targetCount > 0 }
+                repository.progressCounts(
+                    profileId,
+                    date.atStartOfDayIn(timeZone),
+                    date.plus(DatePeriod(days = 1)).atStartOfDayIn(timeZone),
+                    tasks,
+                )
             }
+            combine(sources) { counts -> dates.mapIndexed { index, date -> scoreDay(date, plan, counts[index]) } }
         }
     }
 
@@ -63,7 +56,7 @@ class GetPlanHistoryUseCase @Inject constructor(
         plan: List<PlanTask>,
         counts: Map<LearningMode, Int>,
     ): PlanDayResult {
-        val tasks = plan.filter { it.dayOfWeek == date.dayOfWeek.isoDayNumber }
+        val tasks = plan.filter { it.dayOfWeek == date.dayOfWeek.isoDayNumber && it.targetCount > 0 }
         return PlanDayResult(
             date = date,
             plannedCount = tasks.size,

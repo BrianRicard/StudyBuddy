@@ -44,12 +44,27 @@ export const foods = [
     { BANANA: 'Peel it like a monkey.', CARROT: 'An orange root.', CHEESE: 'Mice love this snack.' },
 ]
 
-function picnic() {
-    return foods.map((group) => {
-        const [word, clue] = pick(Object.entries(group))
+// Select the word and its letters together. Translating only the prompt
+// would leave a French puzzle with English tiles and an English answer.
+const frenchFoods = [
+    { ŒUF: ['EGG', 'La poule le pond.'], MAÏS: ['CORN', 'Des grains jaunes sur un épi.'] },
+    { POIRE: ['PEAR', 'Un fruit vert plus étroit en haut.'], TARTE: ['PIE', 'Un dessert avec une croûte.'] },
+    { POMME: ['APPLE', 'Un fruit rouge et croquant.'], RAISIN: ['GRAPE', 'Il pousse en grappe.'] },
+    {
+        GÂTEAU: ['CAKE', 'On y met les bougies à ta fête.'],
+        BANANE: ['BANANA', 'Un fruit jaune à peler.'],
+        CITRON: ['LEMON', 'Un fruit jaune et acide.'],
+    },
+]
+
+function picnic(language) {
+    const french = language === 'fr'
+    return (french ? frenchFoods : foods).map((group) => {
+        const [word, entry] = pick(Object.entries(group))
+        const [picture, clue] = french ? entry : [word, entry]
         const choices = shuffle(word)
         if (choices.join('') === word) choices.push(choices.shift())
-        return { clue, word, choices, answer: [...word] }
+        return { clue, word, picture, choices, answer: [...word] }
     })
 }
 
@@ -64,12 +79,12 @@ function melody() {
     })
 }
 
-export function roundsFor(id) {
+export function roundsFor(id, language = 'en') {
     switch (id) {
         case 'cloud-hop':
             return climb()
         case 'word-picnic':
-            return picnic()
+            return picnic(language)
         case 'jelly-jam':
             return melody()
         default:

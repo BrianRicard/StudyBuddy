@@ -4,9 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.MathSession
-import com.studybuddy.core.domain.model.PlanTask
 import com.studybuddy.core.domain.model.PointEvent
-import com.studybuddy.core.domain.model.PointSource
 import com.studybuddy.core.domain.model.WeakSpotAnalyzer
 import com.studybuddy.core.domain.model.WeakSpotInsight
 import com.studybuddy.core.domain.model.conjugation.AtelierMilestone
@@ -34,12 +32,11 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.format.TextStyle
 import java.util.Locale
 import javax.inject.Inject
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Clock
 import kotlinx.datetime.DatePeriod
@@ -84,7 +81,6 @@ data class StatsState(
     val isLoading: Boolean = true,
 )
 
-@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class StatsViewModel @Inject constructor(
     private val pointsRepository: PointsRepository,
@@ -98,9 +94,11 @@ class StatsViewModel @Inject constructor(
     private val getTablesMilestones: GetTablesMilestonesUseCase,
     private val getDicteeWordGarden: GetDicteeWordGardenUseCase,
     private val parentPlanRepository: ParentPlanRepository,
-    private val activeProfile: ActiveProfileProvider = ActiveProfileProvider.Default,
+    activeProfile: ActiveProfileProvider = ActiveProfileProvider.Default,
+    private val clock: Clock = Clock.System,
 ) : ViewModel() {
 
+    internal val calendar = ProgressCalendar(activeProfile, clock)
     private val _state = MutableStateFlow(StatsState())
     val state: StateFlow<StatsState> = _state.asStateFlow()
 
@@ -108,48 +106,26 @@ class StatsViewModel @Inject constructor(
         observeStats()
     }
 
-    fun addWeakSpotToTodayPlan(mode: LearningMode) {
-        viewModelScope.launch {
-            val profileId = activeProfile.currentProfileId()
-            val now = Clock.System.now()
-            val todayDow = now.toLocalDateTime(TimeZone.currentSystemDefault()).date.dayOfWeek.isoDayNumber
-            val id = "$profileId:$todayDow:${mode.name}"
-            val existing = parentPlanRepository.findTask(id)
-            val nextTarget = ((existing?.targetCount ?: 0) + 1).coerceAtMost(MAX_PLAN_SESSIONS)
-            parentPlanRepository.upsertTask(
-                PlanTask(
-                    id = id,
-                    profileId = profileId,
-                    dayOfWeek = todayDow,
-                    mode = mode,
-                    targetCount = if (existing == null) 1 else nextTarget,
-                    updatedAt = now,
-                ),
-            )
-        }
-    }
-
     private fun observeStats() {
         viewModelScope.launch {
-            activeProfile.observeActiveProfileId().flatMapLatest { profileId ->
-                val todayDow = Clock.System.now()
-                    .toLocalDateTime(TimeZone.currentSystemDefault())
-                    .date.dayOfWeek.isoDayNumber
+            calendar.days.collectLatest { (profileId, day) ->
+                // Clear the previous child's totals while the new profile's queries load.
+                _state.value = StatsState()
+                val todayDow = day.date.dayOfWeek.isoDayNumber
 
                 // combine() has typed overloads up to 5 flows, so the quest stats are
                 // built first and the SRS + Weak-Spot flows fold in afterwards.
                 val questStats = combine(
-                    pointsRepository.getTotalPoints(profileId),
-                    pointsRepository.getPointsForProfile(profileId),
+                    progressSummary(profileId, day, pointsRepository, parentPlanRepository),
                     mathRepository.getSessionsForProfile(profileId),
                     dicteeRepository.getListsForProfile(profileId),
                     getConjugationPath(profileId),
-                ) { totalPoints, pointEvents, mathSessions, dicteeLists, conjugationPath ->
+                ) { progress, mathSessions, dicteeLists, conjugationPath ->
                     StatsState(
-                        totalStars = totalPoints,
-                        dayStreak = calculateDayStreak(pointEvents),
-                        totalSessions = countTotalSessions(pointEvents),
-                        weeklyData = buildWeeklyData(pointEvents),
+                        totalStars = progress.totalStars,
+                        dayStreak = progress.dayStreak,
+                        totalSessions = progress.totalSessions,
+                        weeklyData = buildWeeklyData(progress.events),
                         dicteeAccuracy = calculateDicteeAccuracy(dicteeLists),
                         dicteeAccuracyTrend = calculateDicteeAccuracyTrend(dicteeLists),
                         mathAvgSpeed = calculateMathAvgSpeed(mathSessions),
@@ -169,7 +145,7 @@ class StatsViewModel @Inject constructor(
                     getDicteeWordGarden(profileId),
                     parentPlanRepository.getPlanForDay(profileId, todayDow),
                 ) { state, atelierReviews, factReviews, wordGarden, todayPlanTasks ->
-                    val now = Clock.System.now()
+                    val now = clock.now()
                     val atelierMilestones = getAtelierMilestones(atelierReviews)
                     val tablesMilestones = getTablesMilestones(factReviews)
                     val weakSpots = WeakSpotAnalyzer.analyze(
@@ -193,55 +169,11 @@ class StatsViewModel @Inject constructor(
                         weakSpots = weakSpots,
                         plannedModesToday = todayPlanTasks.map { it.mode }.toSet(),
                     )
+                }.collect { newState ->
+                    _state.value = newState
                 }
-            }.collect { newState ->
-                _state.value = newState
             }
         }
-    }
-
-    /**
-     * Calculates the current day streak by counting consecutive days
-     * (going backwards from today) that have at least one point event.
-     */
-    internal fun calculateDayStreak(events: List<PointEvent>): Int {
-        if (events.isEmpty()) return 0
-
-        val timeZone = TimeZone.currentSystemDefault()
-        val today = Clock.System.now().toLocalDateTime(timeZone).date
-
-        val daysWithEvents = events
-            .map { it.timestamp.toLocalDateTime(timeZone).date }
-            .toSet()
-            .sortedDescending()
-
-        if (daysWithEvents.isEmpty()) return 0
-
-        var streak = 0
-        var checkDate = today
-
-        // If today has no events, start checking from yesterday
-        if (checkDate !in daysWithEvents) {
-            val yesterday = today.minus(DatePeriod(days = 1))
-            if (yesterday !in daysWithEvents) return 0
-            checkDate = yesterday
-        }
-
-        while (checkDate in daysWithEvents) {
-            streak++
-            checkDate = checkDate.minus(DatePeriod(days = 1))
-        }
-
-        return streak
-    }
-
-    /**
-     * Counts total study sessions by counting point events from learning sources.
-     */
-    private fun countTotalSessions(events: List<PointEvent>): Int = events.count {
-        it.source == PointSource.DICTEE ||
-            it.source == PointSource.MATH ||
-            it.source == PointSource.CONJUGATION
     }
 
     /** Counts completed quest games (steps) across all stages. */
@@ -253,7 +185,7 @@ class StatsViewModel @Inject constructor(
      */
     internal fun buildWeeklyData(events: List<PointEvent>): List<DayData> {
         val timeZone = TimeZone.currentSystemDefault()
-        val today = Clock.System.now().toLocalDateTime(timeZone).date
+        val today = clock.now().toLocalDateTime(timeZone).date
         val todayDayOfWeek = today.dayOfWeek
 
         // Calculate the Monday of the current week (Monday = isoDayNumber 1)
@@ -351,6 +283,5 @@ class StatsViewModel @Inject constructor(
         private const val TREND_SESSION_COUNT = 10
         private const val MIN_SESSIONS_FOR_TREND = 4
         private const val MIN_LISTS_FOR_TREND = 2
-        private const val MAX_PLAN_SESSIONS = 9
     }
 }

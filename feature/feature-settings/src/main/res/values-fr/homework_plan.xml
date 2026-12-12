@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="practice_today">Entraînement du jour · %1$s</string>
+    <string name="practice_score">%1$d bonnes réponses sur %2$d du premier coup (%3$d %%)</string>
+    <string name="practice_empty">Aucune réponse enregistrée aujourd’hui</string>
+    <string name="practice_credit">Devoirs · %1$d / %2$d</string>
+    <string name="practice_review">À revoir · %1$s</string>
+    <string name="plan_weekly">Devoirs de la semaine</string>
+    <string name="plan_weekly_help">Le programme se répète chaque semaine. Par défaut, une dictée et une séance de multiplication ouvrent le jardin et la salle d’arcade. Mets une matière à zéro pour la rendre facultative ce jour-là.</string>
+    <string name="plan_automatic">Par défaut</string>
+    <string name="plan_custom">Personnalisé</string>
+    <string name="plan_not_required">Facultatif aujourd’hui</string>
+    <string name="plan_off">Désactivé pour ce jour</string>
+    <string name="plan_tables">Tables de multiplication</string>
+    <string name="plan_any_list">Toute liste de français admissible</string>
+    <string name="plan_any_table">Toute table de multiplication</string>
+    <string name="plan_missing_list">Choisis une autre liste</string>
+    <string name="plan_list_rules">La liste doit contenir au moins trois mots français différents. Il faut essayer chaque mot pour valider la dictée.</string>
+    <string name="plan_no_list">Ajoute une liste de français avec au moins trois mots différents dans Dictée.</string>
+    <string name="plan_extra">Activités supplémentaires</string>
+    <string name="plan_extra_help">Ces activités comptent pour le bonus. Elles ne bloquent ni le jardin ni la salle d’arcade.</string>
+    <string name="plan_copy">Copier %1$s sur tous les jours</string>
+    <string name="plan_reset">Rétablir les valeurs par défaut pour %1$s</string>
+    <string name="plan_custom_bonus">Terminer tous les devoirs personnalisés et les activités supplémentaires rapporte des étoiles. Les séances par défaut ne comptent pas pour ce bonus.</string>
+    <string name="plan_bonus_history">Activités bonus · 7 derniers jours</string>
+</resources>

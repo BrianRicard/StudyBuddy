@@ -88,7 +88,7 @@ class WeakSpotAnalyzerTest {
 
         assertEquals(3, insights.size)
         val mathInsight = insights.first { it.category == WeakSpotCategory.MATH_TABLES }
-        assertEquals(LearningMode.SPEED_MATH, mathInsight.targetMode)
+        assertEquals(LearningMode.TABLES, mathInsight.targetMode)
         assertEquals(listOf("×7", "×8"), mathInsight.focusItems)
 
         val dicteeInsight = insights.first { it.category == WeakSpotCategory.DICTEE_WORDS }

@@ -105,6 +105,23 @@ try {
     await action('quests')
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.locator('body.still').waitFor()
+    // A trip to the desk must not leave the unpaid deck active on Home.
+    await action('decorate')
+    await action('upgrades')
+    await pick('terrace')
+    assert(await page.isVisible('.trial'))
+    await pin('desk')
+    await click('button[aria-label=Close]')
+    await checkRoom()
+    assert.equal(await page.evaluate(() => window.clubhouseBack()), false)
+    await action('decorate')
+    await action('arrange')
+    await click('[data-gift=mini_puppy]')
+    await page.keyboard.press('Escape')
+    assert.equal(await page.locator('.trial').count(), 0)
+    await page.keyboard.press('Escape')
+    await page.locator('body[data-panel=quests]').waitFor()
+    await money(20)
     // Hit the bed mesh itself, away from its label.
     const room = await page.locator('#canvas').boundingBox()
     await page.mouse.click(room.x + room.width * 0.29, room.y + room.height * 0.59)
@@ -197,6 +214,27 @@ try {
     assert(!(await page.isVisible('#modal')))
     await action('back')
     await checkRoom()
+    await money(50)
+    await page.setViewportSize({ width: 800, height: 360 })
+    await action('pets')
+    await pick('dragon')
+    assert(await page.locator('.closetGrid').evaluate((grid) =>
+        grid.clientHeight > grid.querySelector('button').offsetHeight))
+    await click('#audio')
+    const notes = await page.evaluate(() => {
+        const played = []
+        const original = OscillatorNode.prototype.start
+        OscillatorNode.prototype.start = function (...args) {
+            played.push(this.frequency.value)
+            original.apply(this, args)
+        }
+        document.querySelector('[data-mood=pet]').click()
+        OscillatorNode.prototype.start = original
+        return played.filter((_, i) => i % 2 === 0)
+    })
+    assert.deepEqual(notes, [294, 440, 588, 880])
+    await action('revert')
+    assert.equal(await page.getAttribute('[data-value=kitten]', 'aria-pressed'), 'true')
     await money(50)
     assert.deepEqual(extraRequests, [])
     await page.addInitScript(() => {

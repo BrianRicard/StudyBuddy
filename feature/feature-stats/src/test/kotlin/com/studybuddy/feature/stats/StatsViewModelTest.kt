@@ -1,9 +1,12 @@
 package com.studybuddy.feature.stats
 
+import androidx.lifecycle.viewModelScope
 import com.studybuddy.core.domain.model.DicteeList
 import com.studybuddy.core.domain.model.Difficulty
+import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.MathSession
 import com.studybuddy.core.domain.model.Operator
+import com.studybuddy.core.domain.model.PlanTask
 import com.studybuddy.core.domain.model.PointEvent
 import com.studybuddy.core.domain.model.PointSource
 import com.studybuddy.core.domain.model.conjugation.AtelierMilestone
@@ -18,31 +21,45 @@ import com.studybuddy.core.domain.model.mathfacts.MathFactReview
 import com.studybuddy.core.domain.model.mathfacts.MathFactsMilestone
 import com.studybuddy.core.domain.model.mathfacts.MathFactsRoster
 import com.studybuddy.core.domain.model.srs.LeitnerSchedule
+import com.studybuddy.core.domain.repository.ActiveProfileProvider
 import com.studybuddy.core.domain.repository.AtelierReviewRepository
 import com.studybuddy.core.domain.repository.ConjugationRepository
 import com.studybuddy.core.domain.repository.DicteeRepository
 import com.studybuddy.core.domain.repository.MathFactsReviewRepository
 import com.studybuddy.core.domain.repository.MathRepository
+import com.studybuddy.core.domain.repository.ParentPlanRepository
 import com.studybuddy.core.domain.repository.PointsRepository
 import com.studybuddy.core.domain.usecase.conjugation.GetAtelierMilestonesUseCase
 import com.studybuddy.core.domain.usecase.conjugation.GetConjugationMilestonesUseCase
 import com.studybuddy.core.domain.usecase.conjugation.GetConjugationPathUseCase
 import com.studybuddy.core.domain.usecase.mathfacts.GetTablesMilestonesUseCase
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.Clock
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -55,6 +72,7 @@ import org.junit.jupiter.api.Test
 class StatsViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
+    private val viewModels = mutableListOf<StatsViewModel>()
 
     private val pointsRepository: PointsRepository = mockk()
     private val mathRepository: MathRepository = mockk()
@@ -62,7 +80,7 @@ class StatsViewModelTest {
     private val conjugationRepository: ConjugationRepository = mockk()
     private val atelierReviewRepository: AtelierReviewRepository = mockk()
     private val mathFactsReviewRepository: MathFactsReviewRepository = mockk()
-    private val parentPlanRepository: com.studybuddy.core.domain.repository.ParentPlanRepository = mockk(relaxed = true)
+    private val parentPlanRepository: ParentPlanRepository = mockk()
 
     @BeforeEach
     fun setup() {
@@ -71,7 +89,17 @@ class StatsViewModelTest {
 
     @AfterEach
     fun tearDown() {
+        viewModels.forEach { it.viewModelScope.cancel() }
         Dispatchers.resetMain()
+    }
+
+    // Stop the next midnight tick before runTest drains its virtual clock.
+    private fun runStatsTest(block: suspend TestScope.() -> Unit) = runTest {
+        try {
+            block()
+        } finally {
+            viewModels.forEach { it.viewModelScope.cancel() }
+        }
     }
 
     private fun setupDefaultMocks(
@@ -81,19 +109,24 @@ class StatsViewModelTest {
         dicteeLists: List<DicteeList> = emptyList(),
         atelierReviews: List<AtelierReview> = emptyList(),
         mathFactReviews: List<MathFactReview> = emptyList(),
+        profileId: String = "default",
     ) {
-        every { pointsRepository.getTotalPoints("default") } returns flowOf(totalPoints)
-        every { pointsRepository.getPointsForProfile("default") } returns flowOf(pointEvents)
-        every { mathRepository.getSessionsForProfile("default") } returns flowOf(mathSessions)
-        every { dicteeRepository.getListsForProfile("default") } returns flowOf(dicteeLists)
+        every { pointsRepository.getTotalPoints(profileId) } returns flowOf(totalPoints)
+        every { pointsRepository.getPointsForProfile(profileId) } returns flowOf(pointEvents)
+        every { mathRepository.getSessionsForProfile(profileId) } returns flowOf(mathSessions)
+        every { dicteeRepository.getListsForProfile(profileId) } returns flowOf(dicteeLists)
         every { dicteeRepository.getWordsForLists(any()) } returns flowOf(emptyList())
-        every { conjugationRepository.getProgressForProfile("default") } returns flowOf(emptyList())
-        every { atelierReviewRepository.getReviews("default") } returns flowOf(atelierReviews)
-        every { mathFactsReviewRepository.getReviews("default") } returns flowOf(mathFactReviews)
-        every { parentPlanRepository.getPlanForDay("default", any()) } returns flowOf(emptyList())
+        every { conjugationRepository.getProgressForProfile(profileId) } returns flowOf(emptyList())
+        every { atelierReviewRepository.getReviews(profileId) } returns flowOf(atelierReviews)
+        every { mathFactsReviewRepository.getReviews(profileId) } returns flowOf(mathFactReviews)
+        every { parentPlanRepository.getPlanForDay(profileId, any()) } returns flowOf(emptyList())
+        every { parentPlanRepository.getSessionCounts(profileId, Instant.DISTANT_PAST, any()) } returns flowOf(emptyMap())
     }
 
-    private fun createViewModel() = StatsViewModel(
+    private fun createViewModel(
+        activeProfile: ActiveProfileProvider = ActiveProfileProvider.Default,
+        clock: Clock = Clock.System,
+    ) = StatsViewModel(
         pointsRepository = pointsRepository,
         mathRepository = mathRepository,
         dicteeRepository = dicteeRepository,
@@ -105,7 +138,9 @@ class StatsViewModelTest {
         getTablesMilestones = GetTablesMilestonesUseCase(),
         getDicteeWordGarden = com.studybuddy.core.domain.usecase.dictee.GetDicteeWordGardenUseCase(dicteeRepository),
         parentPlanRepository = parentPlanRepository,
-    )
+        activeProfile = activeProfile,
+        clock = clock,
+    ).also { viewModels.add(it) }
 
     private fun createPointEvent(
         source: PointSource = PointSource.MATH,
@@ -160,124 +195,125 @@ class StatsViewModelTest {
     }
 
     @Test
-    fun `observes total stars from repository`() = runTest {
+    fun `observes total stars from repository`() = runStatsTest {
         setupDefaultMocks(totalPoints = 250L)
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
         assertEquals(250L, viewModel.state.value.totalStars)
         assertFalse(viewModel.state.value.isLoading)
     }
 
     @Test
-    fun `counts total sessions from point events`() = runTest {
-        val events = listOf(
-            createPointEvent(source = PointSource.DICTEE),
-            createPointEvent(source = PointSource.MATH),
-            createPointEvent(source = PointSource.MATH),
-            createPointEvent(source = PointSource.DAILY_LOGIN),
-        )
-        setupDefaultMocks(pointEvents = events)
+    fun `card awards and bonus payments leave the session count unchanged until a round ends`() = runStatsTest {
+        val events = List(12) { createPointEvent() } + createPointEvent(source = PointSource.PLAN_BONUS)
+        setupDefaultMocks(totalPoints = 130L, pointEvents = events)
+        val counts = MutableStateFlow(emptyMap<LearningMode, Int>())
+        every { parentPlanRepository.getSessionCounts("default", Instant.DISTANT_PAST, any()) } returns counts
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
+        assertEquals(0, viewModel.state.value.totalSessions)
+        assertEquals(130L, viewModel.state.value.totalStars)
+        assertEquals(130, viewModel.state.value.weeklyData.single { it.isToday }.points)
 
-        assertEquals(3, viewModel.state.value.totalSessions)
+        counts.value = mapOf(LearningMode.TABLES to 1)
+        runCurrent()
+        assertEquals(1, viewModel.state.value.totalSessions)
+        assertEquals(130L, viewModel.state.value.totalStars)
     }
 
     @Test
-    fun `weekly data has 7 days`() = runTest {
+    fun `weekly data has 7 days`() = runStatsTest {
         setupDefaultMocks()
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
         assertEquals(7, viewModel.state.value.weeklyData.size)
     }
 
     @Test
-    fun `weekly data marks today correctly`() = runTest {
+    fun `weekly data marks today correctly`() = runStatsTest {
         setupDefaultMocks()
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
         val todayEntries = viewModel.state.value.weeklyData.filter { it.isToday }
         assertEquals(1, todayEntries.size)
     }
 
     @Test
-    fun `dictee accuracy is null with no lists`() = runTest {
+    fun `dictee accuracy is null with no lists`() = runStatsTest {
         setupDefaultMocks(dicteeLists = emptyList())
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
         assertNull(viewModel.state.value.dicteeAccuracy)
     }
 
     @Test
-    fun `dictee accuracy calculated correctly`() = runTest {
+    fun `dictee accuracy calculated correctly`() = runStatsTest {
         val lists = listOf(
             createDicteeList(wordCount = 10, masteredCount = 8),
             createDicteeList(wordCount = 10, masteredCount = 6),
         )
         setupDefaultMocks(dicteeLists = lists)
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
         // (8 + 6) / (10 + 10) = 14/20 = 0.7
         assertEquals(0.7f, viewModel.state.value.dicteeAccuracy)
     }
 
     @Test
-    fun `math avg speed is null with no sessions`() = runTest {
+    fun `math avg speed is null with no sessions`() = runStatsTest {
         setupDefaultMocks(mathSessions = emptyList())
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
         assertNull(viewModel.state.value.mathAvgSpeed)
     }
 
     @Test
-    fun `math avg speed calculated from recent sessions`() = runTest {
+    fun `math avg speed calculated from recent sessions`() = runStatsTest {
         val sessions = listOf(
             createMathSession(avgResponseMs = 2000L),
             createMathSession(avgResponseMs = 4000L),
         )
         setupDefaultMocks(mathSessions = sessions)
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
         // (2000 + 4000) / 2 = 3000
         assertEquals(3000L, viewModel.state.value.mathAvgSpeed)
     }
 
     @Test
-    fun `math speed trend is null with insufficient sessions`() = runTest {
+    fun `math speed trend is null with insufficient sessions`() = runStatsTest {
         val sessions = listOf(
             createMathSession(avgResponseMs = 3000L),
         )
         setupDefaultMocks(mathSessions = sessions)
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
         assertNull(viewModel.state.value.mathSpeedTrend)
     }
 
     @Test
-    fun `dictee accuracy trend is null with fewer than 2 lists`() = runTest {
+    fun `dictee accuracy trend is null with fewer than 2 lists`() = runStatsTest {
         val lists = listOf(
             createDicteeList(wordCount = 10, masteredCount = 8),
         )
         setupDefaultMocks(dicteeLists = lists)
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
         assertNull(viewModel.state.value.dicteeAccuracyTrend)
     }
 
     @Test
     fun `calculateDayStreak returns 0 for empty events`() {
-        setupDefaultMocks()
-        val viewModel = createViewModel()
-        assertEquals(0, viewModel.calculateDayStreak(emptyList()))
+        assertEquals(0, calculateDayStreak(emptyList(), LocalDate(2026, 12, 12)))
     }
 
     @Test
@@ -297,7 +333,7 @@ class StatsViewModelTest {
     }
 
     @Test
-    fun `conjugation progress feeds verbs mastered, games done and milestones`() = runTest {
+    fun `conjugation progress feeds verbs mastered, games done and milestones`() = runStatsTest {
         setupDefaultMocks()
         val allSteps = ConjugationStep.entries.map { step ->
             ConjugationProgress(
@@ -315,7 +351,7 @@ class StatsViewModelTest {
             flowOf(allSteps + allSteps.first().copy(id = "avoir-LEARN", stageId = "avoir"))
 
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
         val state = viewModel.state.value
         assertEquals(1, state.verbsMastered)
@@ -329,22 +365,19 @@ class StatsViewModelTest {
     }
 
     @Test
-    fun `conjugation point events count as sessions`() = runTest {
-        setupDefaultMocks(
-            pointEvents = listOf(
-                createPointEvent(source = PointSource.MATH),
-                createPointEvent(source = PointSource.CONJUGATION),
-                createPointEvent(source = PointSource.PURCHASE),
-            ),
-        )
+    fun `sessions without awards count across all learning modes`() = runStatsTest {
+        setupDefaultMocks()
+        val counts = LearningMode.entries.associateWith { 2 }
+        every { parentPlanRepository.getSessionCounts("default", Instant.DISTANT_PAST, any()) } returns flowOf(counts)
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
-        assertEquals(2, viewModel.state.value.totalSessions)
+        assertEquals(2 * LearningMode.entries.size, viewModel.state.value.totalSessions)
+        assertEquals(0L, viewModel.state.value.totalStars)
     }
 
     @Test
-    fun `atelier stats surface mastered verbs, due cards and milestones`() = runTest {
+    fun `atelier stats surface mastered verbs, due cards and milestones`() = runStatsTest {
         val masteredEtre = ConjugationTense.entries.flatMap { tense ->
             ConjugationPerson.entries.map { person ->
                 AtelierReview(
@@ -375,7 +408,7 @@ class StatsViewModelTest {
         setupDefaultMocks(atelierReviews = masteredEtre + dueCard)
 
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
         val state = viewModel.state.value
         assertEquals(1, state.atelierVerbsMastered)
@@ -388,7 +421,7 @@ class StatsViewModelTest {
     }
 
     @Test
-    fun `tables stats surface mastered tables, due facts and milestones`() = runTest {
+    fun `tables stats surface mastered tables, due facts and milestones`() = runStatsTest {
         val masteredTableOfSeven = MathFactsRoster.factsOf(7).map { fact ->
             MathFactReview(
                 id = "fact-${fact.table}-${fact.multiplicand}",
@@ -415,7 +448,7 @@ class StatsViewModelTest {
         setupDefaultMocks(mathFactReviews = masteredTableOfSeven + dueFact)
 
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
         val state = viewModel.state.value
         assertEquals(1, state.tablesMastered)
@@ -434,7 +467,7 @@ class StatsViewModelTest {
     }
 
     @Test
-    fun `a tables emission does not clobber the atelier numbers`() = runTest {
+    fun `a tables emission does not clobber the atelier numbers`() = runStatsTest {
         val atelierFlow = MutableStateFlow(listOf(atelierDueCard()))
         val factsFlow = MutableStateFlow(emptyList<MathFactReview>())
         setupDefaultMocks(totalPoints = 250L)
@@ -442,12 +475,12 @@ class StatsViewModelTest {
         every { mathFactsReviewRepository.getReviews("default") } returns factsFlow
 
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
         assertEquals(1, viewModel.state.value.atelierCardsDue)
 
         // A drill finishing re-emits only the tables flow.
         factsFlow.value = listOf(tablesDueFact())
-        advanceUntilIdle()
+        runCurrent()
 
         // Both gardens must be present: neither replays a stale snapshot.
         val state = viewModel.state.value
@@ -458,14 +491,14 @@ class StatsViewModelTest {
     }
 
     @Test
-    fun `stale rows outside the roster are not counted as due`() = runTest {
+    fun `stale rows outside the roster are not counted as due`() = runStatsTest {
         // A table 13 row left by an older build must not inflate the stat.
         setupDefaultMocks(
             mathFactReviews = listOf(tablesDueFact(table = 13)),
         )
 
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
 
         assertEquals(0, viewModel.state.value.tablesFactsDue)
     }
@@ -494,32 +527,98 @@ class StatsViewModelTest {
     )
 
     @Test
-    fun `populates weak spots and schedules today plan task in one tap`() = runTest {
+    fun `recommendations are read only and identify tables independently of speed math`() = runStatsTest {
         setupDefaultMocks(
             mathFactReviews = listOf(tablesDueFact(table = 7).copy(lapses = 2)),
             atelierReviews = listOf(atelierDueCard().copy(lapses = 1)),
         )
-        io.mockk.coEvery { parentPlanRepository.findTask(any()) } returns null
-
+        val speed = PlanTask("speed", "default", 1, LearningMode.SPEED_MATH, 1, Clock.System.now())
+        val tasks = MutableStateFlow(listOf(speed))
+        every { parentPlanRepository.getPlanForDay("default", any()) } returns tasks
         val viewModel = createViewModel()
-        advanceUntilIdle()
+        runCurrent()
+        val modes = viewModel.state.value.weakSpots.map { it.targetMode }.toSet()
+        assertEquals(setOf(LearningMode.TABLES, LearningMode.VERB_QUEST), modes)
+        assertFalse(LearningMode.TABLES in viewModel.state.value.plannedModesToday)
 
-        val weakSpots = viewModel.state.value.weakSpots
-        assertEquals(2, weakSpots.size)
-        assertTrue(weakSpots.any { it.targetMode == com.studybuddy.core.domain.model.LearningMode.SPEED_MATH })
-        assertTrue(weakSpots.any { it.targetMode == com.studybuddy.core.domain.model.LearningMode.VERB_QUEST })
+        tasks.value = listOf(speed.copy(mode = LearningMode.TABLES))
+        runCurrent()
+        assertTrue(LearningMode.TABLES in viewModel.state.value.plannedModesToday)
+        coVerify(exactly = 0) { parentPlanRepository.upsertTask(any()) }
+        coVerify(exactly = 0) { parentPlanRepository.deleteTask(any()) }
+    }
 
-        viewModel.addWeakSpotToTodayPlan(com.studybuddy.core.domain.model.LearningMode.SPEED_MATH)
-        advanceUntilIdle()
-
-        io.mockk.coVerify {
-            parentPlanRepository.upsertTask(
-                match {
-                    it.profileId == "default" &&
-                        it.mode == com.studybuddy.core.domain.model.LearningMode.SPEED_MATH &&
-                        it.targetCount == 1
-                },
-            )
+    @Test
+    fun `midnight advances the plan and weekly chart while retaining lifetime sessions`() = runStatsTest {
+        val today = LocalDate(2026, 12, 12)
+        val zone = TimeZone.currentSystemDefault()
+        val start = today.atStartOfDayIn(zone)
+        val tomorrow = today.plus(DatePeriod(days = 1)).atStartOfDayIn(zone)
+        val clock = object : Clock {
+            override fun now() = start + testScheduler.currentTime.milliseconds
         }
+        setupDefaultMocks(pointEvents = listOf(createPointEvent(timestamp = start)))
+        val day = today.dayOfWeek.isoDayNumber
+        val task = PlanTask("tables", "default", day, LearningMode.TABLES, 1, start)
+        every { parentPlanRepository.getPlanForDay("default", day) } returns flowOf(listOf(task))
+        every { parentPlanRepository.getSessionCounts("default", Instant.DISTANT_PAST, any()) } returns
+            flowOf(mapOf(LearningMode.TABLES to 3))
+        val viewModel = createViewModel(clock = clock)
+        runCurrent()
+        assertEquals(10, viewModel.state.value.weeklyData.single { it.isToday }.points)
+        assertEquals(setOf(LearningMode.TABLES), viewModel.state.value.plannedModesToday)
+
+        advanceTimeBy((tomorrow - start).inWholeMilliseconds)
+        runCurrent()
+        assertEquals(0, viewModel.state.value.weeklyData.single { it.isToday }.points)
+        assertTrue(viewModel.state.value.plannedModesToday.isEmpty())
+        assertEquals(3, viewModel.state.value.totalSessions)
+        assertEquals(1, viewModel.state.value.dayStreak)
+    }
+
+    @Test
+    fun `resuming after deep sleep advances the chart without waiting for a suspended timer`() = runStatsTest {
+        val zone = TimeZone.currentSystemDefault()
+        val start = LocalDate(2026, 12, 12).atStartOfDayIn(zone)
+        var time = start
+        val clock = object : Clock {
+            override fun now() = time
+        }
+        setupDefaultMocks(pointEvents = listOf(createPointEvent(timestamp = start)))
+        val viewModel = createViewModel(clock = clock)
+        runCurrent()
+        assertEquals(10, viewModel.state.value.weeklyData.single { it.isToday }.points)
+
+        time = LocalDate(2026, 12, 13).atStartOfDayIn(zone)
+        viewModel.calendar.refresh()
+        runCurrent()
+        assertEquals(0, viewModel.state.value.weeklyData.single { it.isToday }.points)
+    }
+
+    @Test
+    fun `switching profiles clears totals while waiting for the sibling's sessions`() = runStatsTest {
+        val selected = MutableStateFlow("default")
+        val active = object : ActiveProfileProvider {
+            override fun observeActiveProfileId() = selected
+        }
+        setupDefaultMocks(totalPoints = 99)
+        setupDefaultMocks(profileId = "sibling", totalPoints = 20)
+        val first = MutableStateFlow(mapOf(LearningMode.TABLES to 4))
+        val second = MutableSharedFlow<Map<LearningMode, Int>>(replay = 1)
+        every { parentPlanRepository.getSessionCounts("default", any(), any()) } returns first
+        every { parentPlanRepository.getSessionCounts("sibling", any(), any()) } returns second
+        val viewModel = createViewModel(active)
+        runCurrent()
+        assertEquals(4, viewModel.state.value.totalSessions)
+
+        selected.value = "sibling"
+        runCurrent()
+        assertTrue(viewModel.state.value.isLoading)
+        assertEquals(0, viewModel.state.value.totalSessions)
+        second.emit(mapOf(LearningMode.DICTEE to 1))
+        first.value = mapOf(LearningMode.TABLES to 5)
+        runCurrent()
+        assertEquals(1, viewModel.state.value.totalSessions)
+        assertEquals(20L, viewModel.state.value.totalStars)
     }
 }

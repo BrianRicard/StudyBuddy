@@ -2,6 +2,7 @@ package com.studybuddy.core.domain.repository
 
 import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.PlanTask
+import com.studybuddy.core.domain.model.PracticeSession
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.Instant
 
@@ -36,6 +37,10 @@ interface ParentPlanRepository {
         mode: LearningMode,
         completedAt: Instant,
     )
+
+    suspend fun recordPractice(profileId: String, completedAt: Instant, practice: PracticeSession)
+
+    fun getPractice(profileId: String, from: Instant, to: Instant): Flow<List<PracticeSession>>
 
     /** How many sessions of each mode were completed in the half-open range [from, to). */
     fun getSessionCounts(

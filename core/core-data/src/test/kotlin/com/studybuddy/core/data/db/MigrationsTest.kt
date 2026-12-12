@@ -346,6 +346,20 @@ class MigrationsTest {
         assertTrue(sql.all { it.startsWith("CREATE ") }, "every statement should be a CREATE")
     }
 
+    @Test
+    fun `MIGRATION_8_9 retains old credits without claiming any answers and stores rooms per child`() {
+        val sql = mutableListOf<String>()
+        val db = mockk<SupportSQLiteDatabase>()
+        every { db.execSQL(capture(sql)) } returns Unit
+        Migrations.MIGRATION_8_9.migrate(db)
+        assertTrue(sql.all { it.startsWith("ALTER TABLE ") || it.startsWith("CREATE TABLE ") })
+        assertTrue(sql.any { it.contains("plan_tasks ADD COLUMN assignment TEXT") })
+        assertTrue(sql.any { it.contains("plan_activity ADD COLUMN assignment TEXT") })
+        assertTrue(sql.any { it.contains("attempted INTEGER NOT NULL DEFAULT 0") })
+        assertTrue(sql.any { it.contains("eligible INTEGER NOT NULL DEFAULT 1") })
+        assertTrue(sql.any { it.contains("clubhouse_rooms") && it.contains("ON DELETE CASCADE") })
+    }
+
     private fun getMigration78Sql(): List<String> {
         val statements = mutableListOf<String>()
         val sqlSlot = slot<String>()

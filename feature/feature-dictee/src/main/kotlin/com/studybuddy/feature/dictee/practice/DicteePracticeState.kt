@@ -4,6 +4,8 @@ import androidx.annotation.StringRes
 import com.google.mlkit.vision.digitalink.Ink
 import com.studybuddy.core.domain.model.DicteeWord
 import com.studybuddy.core.domain.model.InputMode
+import com.studybuddy.core.domain.model.isHomeworkList
+import kotlinx.serialization.Serializable
 
 /**
  * Session state machine — mirrors the Poems section flow rhythm.
@@ -40,6 +42,10 @@ data class DicteePracticeState(
     val retriedCurrentWord: Boolean = false,
     val sessionResults: List<DicteeWordScore> = emptyList(),
     val sessionScore: Int = 0,
+    val mistakes: List<Int> = emptyList(),
+    val resumed: Boolean = false,
+    val french: Boolean = true,
+    val homeworkCredit: Boolean? = null,
     val streak: Int = 0,
     val isPlaying: Boolean = false,
     val hasListenedAtLeastOnce: Boolean = false,
@@ -62,6 +68,7 @@ data class DicteePracticeState(
     val attemptedEveryWord: Boolean get() = words.isNotEmpty() && sessionResults.size == words.size &&
         sessionResults.all { it.childAnswer.isNotBlank() }
     val totalWords: Int get() = words.size
+    val homeworkList: Boolean get() = french && isHomeworkList(words)
     val isInputEnabled: Boolean get() = hasListenedAtLeastOnce &&
         sessionState != DicteeSessionState.CHECKING &&
         sessionState != DicteeSessionState.SCORED
@@ -72,6 +79,7 @@ data class DicteePracticeState(
     }
 }
 
+@Serializable
 data class LetterTile(
     val letter: Char,
     val originalIndex: Int,

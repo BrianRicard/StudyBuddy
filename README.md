@@ -6,7 +6,9 @@ A fun, animated study aid for kids ages 6-10, built with Kotlin and Jetpack Comp
 
 This development branch builds **StudyBuddy Clubhouse** (`com.studybuddy.app.clubhouse`). It installs alongside StudyBuddy and starts with its own profiles. Complete onboarding and tap a room pin or the next lesson. The 3D home runs from a bundled, offline WebGL 2 page. Android opens the existing Compose lessons, records learning progress and supplies the active profile's study plan and earnings. The tablet navigation rail includes a way back to the room.
 
-The buddy roams the room, writes at the desk, reads in bed and greets its pet. Tap the floor to take over or switch off **Auto roam**. The selected buddy cheers during practice. **Today’s homework** opens the Garden and TV arcade after one completed dictée and one multiplication drill each day. Set custom counts in **Profile → Settings → Parent Zone → Daily plan**.
+The buddy roams the room, writes at the desk, reads in bed and greets its pet. Tap the floor to take over or switch off **Auto roam**. The selected buddy cheers during practice. **Today’s homework** opens the Garden and TV arcade after one completed dictée and one multiplication drill each day. Choose a French list, a times table, or different session counts for each weekday in **Profile → Settings → Parent Zone → Daily plan**. Children can continue unfinished practice that day. Parents can review first-try accuracy and missed words or facts.
+
+Build 266 includes weekly assignments, completed practice and each child's 3D room in the Android JSON backup. When updating an older installation, open each profile's room once before the first export. See the [Clubhouse guide](studio/README.md) for backup coverage, French support and tablet checks.
 
 Open **Avatar studio** for 12 animated buddies with distinct shapes, six pets and 75 wearables. Tap **Decorate room → Build** to move, rotate and recolour eight pieces in three saved layouts. **Gifts** displays miniature decorations and **Shop** upgrades the furniture or adds a garden deck. At the TV, choose **Play mini-games** for three full-screen games.
 

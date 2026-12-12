@@ -1,0 +1,10 @@
+<resources>
+    <string name="practice_resumed">Fortgesetzt</string>
+    <string name="practice_recorded">Diese Runde zählt für die Hausaufgaben.</string>
+    <string name="practice_wrong_target">Zusätzliche Übung. Öffne im Clubhouse deine Hausaufgaben für die gewählte Aufgabe.</string>
+    <string name="practice_short">Zusätzliche Übung. Für die Hausaufgaben brauchst du mindestens 3 verschiedene französische Wörter in einer Runde.</string>
+    <string name="practice_division">Division ist eine Zusatzübung. Für die Hausaufgaben wähle eine Runde mit Malaufgaben.</string>
+    <string name="practice_assigned">Als Hausaufgabe ausgewählt</string>
+    <string name="practice_protected">Diese Liste gehört zu den Hausaufgaben. Ein Elternteil kann den Tagesplan ändern.</string>
+    <string name="practice_only">Zusatzübung</string>
+</resources>

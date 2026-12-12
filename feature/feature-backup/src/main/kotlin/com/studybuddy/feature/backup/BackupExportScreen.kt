@@ -61,6 +61,7 @@ import com.studybuddy.core.ui.theme.StudyBuddyTheme
 fun BackupExportScreen(
     onNavigateBack: () -> Unit = {},
     viewModel: BackupExportViewModel = hiltViewModel(),
+    onFilePickerLaunched: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -69,12 +70,7 @@ fun BackupExportScreen(
     val filePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
-        uri?.let {
-            val json = context.contentResolver.openInputStream(it)?.bufferedReader()?.readText()
-            if (json != null) {
-                viewModel.onIntent(BackupExportIntent.StartRestore(json))
-            }
-        }
+        uri?.let { viewModel.onIntent(BackupExportIntent.StartRestore(it)) }
     }
 
     val csvPickerLauncher = rememberLauncherForActivityResult(
@@ -99,6 +95,7 @@ fun BackupExportScreen(
             when (effect) {
                 is BackupExportEffect.LaunchExportPicker -> {
                     exportSaveLauncher.launch(effect.suggestedFileName)
+                    onFilePickerLaunched()
                 }
                 is BackupExportEffect.ShareBackupFile -> {
                     val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
@@ -143,8 +140,14 @@ fun BackupExportScreen(
         state = state,
         onIntent = viewModel::onIntent,
         onNavigateBack = onNavigateBack,
-        onOpenFilePicker = { filePickerLauncher.launch(arrayOf("application/json")) },
-        onOpenCsvPicker = { csvPickerLauncher.launch(arrayOf("text/*")) },
+        onOpenFilePicker = {
+            filePickerLauncher.launch(arrayOf("application/json"))
+            onFilePickerLaunched()
+        },
+        onOpenCsvPicker = {
+            csvPickerLauncher.launch(arrayOf("text/*"))
+            onFilePickerLaunched()
+        },
         snackbarHostState = snackbarHostState,
     )
 }

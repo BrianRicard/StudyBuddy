@@ -41,6 +41,7 @@ import {
     launchList,
     settingsPanel,
     homeworkList,
+    unlockedActivities,
 } from './panels.js'
 import { nativeMotion, reduced } from './motion.js'
 import { createArranger } from './arrange.js'
@@ -51,13 +52,15 @@ import { challenges, restore, reward, price, equip, today, syncEarnings } from '
 import { soundBank } from './audio.js'
 import './style.css'
 import './homework.css'
-import { finishPractice, homework } from './homework.js'
+import { finishPractice, homework, mergePractice } from './homework.js'
 import { startPractice } from './homePractice.js'
+import { localizeClubhouse } from './i18n.js'
 import { createGarden } from './garden/garden.js'
 
 const $ = (selector) => document.querySelector(selector)
 const android = window.ClubhouseAndroid
 let profile = android ? JSON.parse(android.snapshot()) : null
+localizeClubhouse(profile?.locale)
 let arcade,
     zooming = false,
     celebrateOnReturn = false,
@@ -65,8 +68,10 @@ let arcade,
     category = 'animal'
 let s = restore(null)
 const storageKey = 'studybuddy-studio-v1'
+// Use the restored native room first. Older builds only had Web Storage.
+let lastSavedRoom = android?.loadRoom?.() ?? null
 try {
-    s = restore(JSON.parse(localStorage.getItem(storageKey)))
+    s = restore(JSON.parse(lastSavedRoom ?? localStorage.getItem(storageKey)))
 } catch {
     /* private browsing */
 }
@@ -80,7 +85,16 @@ if (profile) {
 let currentDay = today()
 function save() {
     try {
-        localStorage.setItem(storageKey, JSON.stringify({ ...s, day: currentDay }))
+        if (!android) mergePractice(s, JSON.parse(localStorage.getItem(storageKey)), currentDay)
+    } catch {
+        // A damaged browser save must not prevent a new save.
+    }
+    const serialized = JSON.stringify({ ...s, day: currentDay })
+    if (android?.saveRoom && serialized !== lastSavedRoom && android.saveRoom(serialized)) {
+        lastSavedRoom = serialized
+    }
+    try {
+        localStorage.setItem(storageKey, serialized)
     } catch {
         /* still playable */
     }
@@ -183,19 +197,33 @@ function setSound(enabled, notify = true) {
 }
 function updateProfile(data) {
     if (!data) return
-    const previous = homework(s, profile)
+    checkDay()
+    if (data.locale !== profile?.locale) localizeClubhouse(data.locale)
     profile = data
-    const plan = homework(s, profile)
     nativeMotion(data.reduced)
     if (s.sound !== data.sound) setSound(data.sound, false)
     const amount = syncEarnings(s, data.earned)
-    const unlocked = previous.ready && previous.locked && !plan.locked
-    if (amount || unlocked) {
-        stage.react(unlocked ? 'celebrate' : 'cheer')
-        chime([523, 659, 784, 1047], 0.33)
-        toast(unlocked ? 'You did it! Garden and Arcade are open.' : '+' + amount + ' stars for your room!')
-    }
     refreshHomework()
+    if (!celebrateHomework() && amount) {
+        stage.react('cheer')
+        chime([523, 659, 784, 1047], 0.33)
+        toast('+' + amount + ' stars for your room!')
+    }
+}
+// Native lessons can return to a fresh WebView. A missing ledger is just a
+// loading state, so only reset the celebration after a real new assignment.
+function celebrateHomework() {
+    if (!profile) return false
+    const plan = homework(s, profile)
+    if (!plan.ready || s.homeworkCelebrated === !plan.locked) return false
+    s.homeworkCelebrated = !plan.locked
+    save()
+    if (plan.locked) return false
+    stage.react('celebrate')
+    chime([523, 659, 784, 1047], 0.48)
+    toast('You did it! Garden and Arcade are open.')
+    burst($('#scene'))
+    return true
 }
 let dismiss
 function toast(message) {
@@ -224,7 +252,7 @@ function updateLocks(plan) {
     }
 }
 
-function refreshHomework() {
+function refreshHomework(persist = true) {
     const plan = homework(s, profile)
     updateLocks(plan)
     if (plan.locked && (view === 'garden' || activity === 'tv')) {
@@ -232,8 +260,8 @@ function refreshHomework() {
         arcade = null
         openView('room')
         toast('New homework is ready.')
-    } else if (!activity && view === 'room' && panel === 'quests') draw()
-    else save()
+    } else if (!activity && view === 'room' && panel === 'quests') draw(persist)
+    else if (persist) save()
     if (modal.open && modal.querySelector('.homeworkPrompt')) {
         if (plan.locked) showHomework(plan)
         else modal.close()
@@ -248,6 +276,12 @@ function showHomework(plan) {
 }
 
 function canVisit(id) {
+    // Entering a station hides the shop. Restore purchased furniture before
+    // starting the walk, including taps on the 3D furniture itself.
+    if (preview && activities[id]) {
+        preview = null
+        draw()
+    }
     if (id !== 'tv' && id !== 'garden') return true
     checkDay()
     const plan = homework(s, profile)
@@ -260,7 +294,7 @@ function canVisit(id) {
     return false
 }
 
-function draw() {
+function draw(persist = true) {
     const plan = homework(s, profile)
     updateLocks(plan)
     const studio = view === 'studio'
@@ -344,7 +378,7 @@ function draw() {
     )
     stage.sync(showing, studio)
     if (studio) flags()
-    save()
+    if (persist) save()
 }
 function flags() {
     stage.turntable(turn)
@@ -405,7 +439,7 @@ function beginActivity(id) {
         '</button>'
     if (matchMedia('(max-width:820px)').matches) window.scrollTo(0, 0)
 }
-function closeQuestion() {
+function closeQuestion(persist = true) {
     practiceCleanup?.()
     practiceCleanup = null
     modal.close()
@@ -421,7 +455,7 @@ function closeQuestion() {
     aside.hidden = false
     panel = 'quests'
     stage.leave()
-    draw()
+    draw(persist)
     aside.querySelector('[data-place="' + id + '"]')?.focus({ preventScroll: true })
 }
 function perform() {
@@ -518,7 +552,7 @@ function startHomework(id) {
     if (view !== 'room' || panel !== 'quests') openView('room')
     if (android) {
         stage.cancel()
-        android.launch(id)
+        android.launch(id === 'dictee' ? 'homeworkDictee' : 'homeworkTables')
         return
     }
     stage.go('desk', null, () => {
@@ -526,9 +560,17 @@ function startHomework(id) {
         show('<div class="homePractice"></div>')
         practiceCleanup = startPractice({
             id, host: $('.homePractice'), sound: () => s.sound, react: stage.react, chime,
+            completed: s.practiceProgress[id] || 0,
+            isCurrent() {
+                checkDay()
+                return practiceCleanup?.id === id
+            },
+            onProgress(n) {
+                if (!s.homeworkDone.includes(id)) s.practiceProgress[id] = n
+                save()
+            },
             onComplete() {
                 practiceCleanup = null
-                checkDay()
                 finishPractice(s, id)
                 const plan = homework(s, profile)
                 updateLocks(plan)
@@ -536,9 +578,17 @@ function startHomework(id) {
                 stage.react('celebrate')
                 chime([523, 659, 784, 1047], 0.48)
                 const next = plan.tasks.find((task) => !task.complete)
-                show(intro('won', 'You did it!') +
-                    '<p>' + (next ? 'One more task to unlock Garden and Arcade.' : 'Garden and Arcade are open!') +
-                    '</p><button class="primary" data-action="close">' + icon(Check) + 'Back to room</button>')
+                const followUp = next
+                    ? '<p>One more task to unlock Garden and Arcade.</p>' +
+                      '<button class="primary" data-homework="' + next.id + '">' + icon(Pencil) +
+                      (next.id === 'dictee' ? 'Continue Dictée' : 'Continue Times tables') + '</button>'
+                    : '<p>Garden and Arcade are open!</p>' + unlockedActivities()
+                // The result card already has a return button. Retire the desk controls.
+                toolbar.replaceChildren()
+                show('<div class="homeworkWin">' + icon(next ? Star : Trophy, 76) +
+                    '<h2 id="title">' + (next ? 'You did it!' : 'Homework complete!') + '</h2>' +
+                    followUp + '<button class="' + (next ? 'secondary' : 'primary') +
+                    '" data-action="close">' + icon(Check) + 'Back to room</button></div>')
                 burst()
             },
         })
@@ -560,7 +610,7 @@ function ask(id) {
           '</h2>'
         : intro(id, c.title)
     show(
-        header +
+        header + (homework(s, profile).locked ? '<div class="lessonsLabel">Optional practice</div>' : '') +
             questionText(c) +
             '<div class="answers">' +
             c.options
@@ -597,13 +647,13 @@ function answer(b) {
     )
     burst()
 }
-function burst() {
+function burst(host = modal) {
     if (reduced.matches) return
     for (let i = 0; i < 22; i++) {
         const el = document.createElement('i')
         el.className = 'confetti'
         el.style.background = ['#ff9870', '#f6c755', '#67d5b0', '#b19bf9'][i % 4]
-        modal.append(el)
+        host.append(el)
         const a = (i * Math.PI * 2) / 22
         el.animate(
             [
@@ -648,6 +698,12 @@ function checkDay() {
         currentDay = today()
         s.done = []
         s.homeworkDone = []
+        s.practiceProgress = {}
+        s.homeworkCelebrated = false
+        if (practiceCleanup || (modal.open && modal.querySelector('.homeworkWin'))) {
+            closeQuestion()
+            toast('New homework is ready.')
+        }
         refreshHomework()
     }
 }
@@ -657,6 +713,7 @@ function back() {
     else if (view === 'garden' && garden.back()) return true
     else if (stage.editor.abort()) return true
     else if (panel === 'arrange' && arranger.cancelPreview()) return true
+    else if (panel === 'arrange' && $('#spots [aria-pressed=true]')) arranger.pick(null)
     else if (preview) {
         preview = null
         draw()
@@ -668,13 +725,31 @@ function back() {
 if (stage) {
     window.clubhouseBack = back
     window.clubhouseUpdate = updateProfile
+    if (!android) window.addEventListener('storage', (event) => {
+        if (event.key !== storageKey || !event.newValue) return
+        checkDay()
+        let saved
+        try {
+            saved = JSON.parse(event.newValue)
+        } catch {
+            return
+        }
+        if (!mergePractice(s, saved, currentDay)) return
+        if (practiceCleanup) {
+            const id = practiceCleanup.id
+            if (s.homeworkDone.includes(id)) closeQuestion(false)
+            else practiceCleanup.resume(s.practiceProgress[id] || 0)
+        }
+        // Merely receiving progress must not write this tab's older room
+        // over purchases or decorations made in the active tab.
+        refreshHomework(false)
+    })
     setInterval(checkDay, 15000)
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) checkDay()
     })
     document.addEventListener('keydown', (event) => {
-        if (panel === 'arrange' && event.key === 'Escape') arranger.pick(null)
-        else if (event.key === 'Escape' && back()) event.preventDefault()
+        if (event.key === 'Escape' && back()) event.preventDefault()
         if (activity && event.code === 'Space' && !event.target.closest('button,input,textarea')) {
             event.preventDefault()
             if (!event.repeat) perform()
@@ -731,6 +806,11 @@ if (stage) {
             return
         }
         if (action === 'arcade') return playGames()
+        if (action === 'visitGarden') return openView('garden')
+        if (action === 'visitArcade') {
+            if (activity) closeQuestion()
+            return stage.go('tv')
+        }
         if (action === 'revert') {
             preview = null
             draw()
@@ -745,7 +825,7 @@ if (stage) {
         if (action === 'restore') return arranger.reset()
         if (id) return answer(b)
         if (key || buy) return choose(key || buy, value, !!buy)
-        if (mood === 'pet') sound.greet(s.pet)
+        if (mood === 'pet') sound.greet(displayState().pet)
         else if (mood === 'celebrate') chime([523, 659, 784, 659, 784, 1047], 0.23, 0.145)
         else if (place) chime([440, 587], 0.16)
         else chime()
@@ -796,10 +876,10 @@ if (stage) {
     })
     draw()
     android?.setBuddy?.(s.animal)
-    if (celebrateOnReturn) {
-        celebrateOnReturn = false
+    if (!celebrateHomework() && celebrateOnReturn) {
         stage.react('cheer')
         toast('New stars for your clubhouse!')
     }
+    celebrateOnReturn = false
     android?.ready()
 } else android?.fallback()

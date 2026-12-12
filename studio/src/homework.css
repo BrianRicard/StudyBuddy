@@ -39,11 +39,13 @@
     border-radius: 16px;
     background: #ffffffed;
 }
-.assignment span {
+.assignment > span {
     font-size: 18px;
     font-weight: 1000;
     line-height: 1.15;
     flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 .assignment small {
     display: block;
@@ -171,7 +173,7 @@
         width: 45px;
         height: 45px;
     }
-    .assignment span {
+    .assignment > span {
         font-size: 16px;
     }
     [data-locked] .quest {
@@ -195,7 +197,56 @@
     display: flex;
     align-items: center;
     gap: 5px;
-    font-size: 13px;
-    font-weight: 850;
+    font-size: 16px;
+    font-weight: 950;
     color: #1c7363;
+}
+.unlockedActivities {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+}
+.unlockedActivities button {
+    min-height: 50px;
+    padding: 8px;
+    border-radius: 16px;
+    font-size: 15px;
+    font-weight: 900;
+    color: #145b4e;
+    background: #d4f8e8;
+    box-shadow: 0 3px 0 #a1dec5;
+}
+.unlockedActivities button:last-child {
+    color: #5b3db1;
+    background: #eee8ff;
+    box-shadow: 0 3px 0 #d3c6f8;
+}
+.unlockedActivities svg {
+    flex-shrink: 0;
+}
+.homeworkWin {
+    text-align: center;
+    padding-top: 10px;
+}
+.homeworkWin > svg {
+    color: #ac590b;
+    padding: 14px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 20%, #fff7ce, #ffda73);
+    box-shadow: 0 5px 0 #f5b85b;
+}
+#modal .homeworkWin h2 {
+    justify-content: center;
+    margin: 15px 0 8px;
+}
+.homeworkWin .secondary {
+    margin: 12px auto 0;
+}
+.homeworkWin .unlockedActivities {
+    margin-top: 20px;
+}
+.homeworkWin .unlockedActivities button {
+    flex-direction: column;
+    padding: 12px 8px;
 }

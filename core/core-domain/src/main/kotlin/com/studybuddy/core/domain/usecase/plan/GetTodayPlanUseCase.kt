@@ -34,11 +34,11 @@ class GetTodayPlanUseCase @Inject constructor(
         planRepository.getPlanForDay(profileId, day.date.dayOfWeek.isoDayNumber)
             .flatMapLatest { tasks ->
                 combine(
-                    planRepository.getSessionCounts(profileId, day.start, day.end),
+                    planRepository.progressCounts(profileId, day.start, day.end, tasks),
                     bonusAwardedToday(profileId, day.start),
                 ) { counts, bonusAwarded ->
                     TodayPlan(
-                        tasks = tasks.map { task ->
+                        tasks = tasks.filter { it.targetCount > 0 }.map { task ->
                             PlanTaskProgress(task = task, completedCount = counts[task.mode] ?: 0)
                         },
                         bonusAlreadyAwarded = bonusAwarded,

@@ -19,6 +19,7 @@ import com.studybuddy.core.ui.navigation.StudyBuddyRoutes
 import com.studybuddy.core.ui.navigation.navigateSafely
 import com.studybuddy.core.ui.navigation.navigateTopLevelRoute
 import com.studybuddy.core.ui.navigation.popBackStackOrHome
+import com.studybuddy.core.ui.navigation.rememberParentRouteGuard
 import com.studybuddy.feature.avatar.AvatarClosetScreen
 import com.studybuddy.feature.backup.BackupExportScreen
 import com.studybuddy.feature.conjugation.atelier.AtelierScreen
@@ -71,6 +72,7 @@ fun StudyBuddyNavHost(
     onClubhouseChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val parentRoutes = rememberParentRouteGuard(navController)
     val showClubhouse by rememberUpdatedState(clubhouse)
     val changeClubhouse by rememberUpdatedState(onClubhouseChanged)
     val duration = if (isReducedMotionEnabled()) 0 else TRANSITION_DURATION
@@ -127,6 +129,9 @@ fun StudyBuddyNavHost(
             HomeScreen(
                 clubhouse = showClubhouse,
                 onClubhouseChanged = changeClubhouse,
+                onNavigateToHomework = { route ->
+                    navController.navigateSafely(route) { launchSingleTop = true }
+                },
                 onNavigateToDictee = {
                     navController.navigateSafely(StudyBuddyRoutes.DICTEE_LISTS) {
                         launchSingleTop = true
@@ -482,9 +487,7 @@ fun StudyBuddyNavHost(
         // Settings
         composable(route = StudyBuddyRoutes.SETTINGS) {
             SettingsScreen(
-                onNavigate = { route ->
-                    navController.navigateSafely(route)
-                },
+                onNavigate = parentRoutes::navigateFromSettings,
                 onAppReset = {
                     navController.navigateSafely(StudyBuddyRoutes.ONBOARDING) {
                         popUpTo(0) { inclusive = true }
@@ -493,8 +496,10 @@ fun StudyBuddyNavHost(
             )
         }
 
-        composable(route = StudyBuddyRoutes.PARENT_PLAN) {
-            ParentPlanScreen(onNavigateBack = { navController.popBackStack() })
+        composable(route = StudyBuddyRoutes.PARENT_PLAN) { entry ->
+            parentRoutes.Protected(entry) {
+                ParentPlanScreen(onNavigateBack = { navController.popBackStack() })
+            }
         }
 
         // Poems
@@ -696,10 +701,13 @@ fun StudyBuddyNavHost(
         }
 
         // Backup & Export
-        composable(route = StudyBuddyRoutes.BACKUP) {
-            BackupExportScreen(
-                onNavigateBack = { navController.popBackStack() },
-            )
+        composable(route = StudyBuddyRoutes.BACKUP) { entry ->
+            parentRoutes.Protected(entry) {
+                BackupExportScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onFilePickerLaunched = parentRoutes::filePickerLaunched,
+                )
+            }
         }
     }
 }

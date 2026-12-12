@@ -60,10 +60,15 @@ try {
             dailyGoal: 4,
             sessions: 1,
             next: 'reading',
-            homework: null,
+            homework: JSON.parse(sessionStorage.getItem('lessonReturn')),
         }
         window.ClubhouseAndroid = {
             snapshot: () => JSON.stringify(data),
+            loadRoom: () => sessionStorage.getItem('nativeRoom'),
+            saveRoom: (room) => {
+                sessionStorage.setItem('nativeRoom', room)
+                return true
+            },
             launch: (id) => events.push(id),
             setBuddy: (id) => buddies.push(id),
             setSound: (value) => {
@@ -104,6 +109,12 @@ try {
     await updateHomework(1, 2, '2000-01-01')
     assert(await isLocked())
     await updateHomework(0, 0)
+    await page.evaluate(() => {
+        Object.assign(data.homework.dictee, { label: '<b>Week 5</b>', resume: true, progress: 3, total: 7 })
+        window.clubhouseUpdate(structuredClone(data))
+    })
+    assert.match(await page.innerText('aside [data-homework=dictee]'), /Continue · 3 \/ 7 · <b>Week 5<\/b>/)
+    assert.equal(await page.locator('.assignmentLabel b').count(), 0)
     await click('nav [data-view=garden]')
     assert.equal(await page.getAttribute('body', 'data-view'), 'room')
     await click('dialog [data-homework=dictee]')
@@ -118,6 +129,8 @@ try {
     assert.deepEqual((await save()).homeworkDone, ['dictee', 'tables'])
     await updateHomework(1, 2)
     assert(!(await isLocked()))
+    assert.equal((await save()).homeworkCelebrated, true)
+    assert.match(await page.textContent('#status'), /Garden and Arcade are open/)
     assert(!(await page.isVisible('dialog[open]')))
     await click('nav [data-view=garden]')
     assert.equal(await page.getAttribute('body', 'data-view'), 'garden')
@@ -150,13 +163,14 @@ try {
         await click('dialog [data-launch=' + options[0] + ']')
     }
     await click('#profile')
+    assert.equal(await page.innerText('[data-launch=rewards]'), 'Classic rewards')
     assert.equal(await page.locator('[data-launch=chest]').count(), 0)
     await click('[data-launch=profiles]')
     await click('#audio')
     assert.deepEqual(await page.evaluate(() => events), [
         'ready',
-        'dictee',
-        'tables',
+        'homeworkDictee',
+        'homeworkTables',
         'reading',
         'math',
         'reading',
@@ -241,6 +255,27 @@ try {
     assert.equal(first.expansion, 'terrace')
     assert.equal(first.weather, 'rain')
     assert.equal(first.daylight, 'dusk')
+    // Android can recreate the entire WebView when a lesson finishes.
+    await updateHomework(1, 1)
+    assert.equal((await save()).homeworkCelebrated, false)
+    await page.evaluate(() => {
+        data.homework.tables.done = 2
+        sessionStorage.setItem('lessonReturn', JSON.stringify(data.homework))
+        // An imported backup must supersede the old WebView's local cache.
+        const room = JSON.parse(sessionStorage.getItem('nativeRoom'))
+        room.stars = 42
+        room.pet = 'puppy'
+        room.owned.push('puppy')
+        sessionStorage.setItem('nativeRoom', JSON.stringify(room))
+    })
+    await page.reload()
+    assert.equal((await save()).stars, 42)
+    assert.equal((await save()).pet, 'puppy')
+    assert.equal((await save()).homeworkCelebrated, true)
+    assert.deepEqual(await page.evaluate(() => JSON.parse(sessionStorage.getItem('nativeRoom'))), await save())
+    assert.match(await page.textContent('#status'), /Garden and Arcade are open/)
+    await page.reload()
+    assert.equal(await page.textContent('#status'), '')
     await page.addInitScript(() => {
         HTMLCanvasElement.prototype.getContext = () => null
     })

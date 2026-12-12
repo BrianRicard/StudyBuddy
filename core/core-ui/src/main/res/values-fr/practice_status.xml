@@ -1,0 +1,10 @@
+<resources>
+    <string name="practice_resumed">Reprise</string>
+    <string name="practice_recorded">Cette séance compte pour tes devoirs.</string>
+    <string name="practice_wrong_target">Entraînement libre. Ouvre tes devoirs dans le Clubhouse pour faire la séance demandée.</string>
+    <string name="practice_short">Entraînement libre. Pour tes devoirs, essaie au moins 3 mots français différents en une séance.</string>
+    <string name="practice_division">La division est un entraînement libre. Choisis une séance avec des multiplications pour tes devoirs.</string>
+    <string name="practice_assigned">Liste de devoirs</string>
+    <string name="practice_protected">Cette liste fait partie des devoirs. Un parent peut modifier le plan du jour.</string>
+    <string name="practice_only">Entraînement libre</string>
+</resources>

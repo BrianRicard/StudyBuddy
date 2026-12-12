@@ -5,12 +5,11 @@ import androidx.lifecycle.viewModelScope
 import com.studybuddy.core.domain.model.AchievementEvaluator
 import com.studybuddy.core.domain.model.AchievementStats
 import com.studybuddy.core.domain.model.AchievementSticker
-import com.studybuddy.core.domain.model.PointEvent
-import com.studybuddy.core.domain.model.PointSource
 import com.studybuddy.core.domain.model.grammar.FrenchGrammarEngine
 import com.studybuddy.core.domain.model.grammar.GrammarMasteryCodec
 import com.studybuddy.core.domain.repository.ActiveProfileProvider
 import com.studybuddy.core.domain.repository.DicteeRepository
+import com.studybuddy.core.domain.repository.ParentPlanRepository
 import com.studybuddy.core.domain.repository.PointsRepository
 import com.studybuddy.core.domain.repository.ReadingRepository
 import com.studybuddy.core.domain.repository.SettingsRepository
@@ -18,20 +17,17 @@ import com.studybuddy.core.domain.usecase.conjugation.GetAtelierGardenUseCase
 import com.studybuddy.core.domain.usecase.conjugation.GetConjugationPathUseCase
 import com.studybuddy.core.domain.usecase.dictee.GetDicteeWordGardenUseCase
 import com.studybuddy.core.domain.usecase.mathfacts.GetTablesGardenUseCase
+import com.studybuddy.feature.stats.ProgressCalendar
+import com.studybuddy.feature.stats.progressSummary
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Clock
-import kotlinx.datetime.DatePeriod
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.minus
-import kotlinx.datetime.toLocalDateTime
 
 data class TrophyRoomState(
     val isLoading: Boolean = true,
@@ -41,7 +37,6 @@ data class TrophyRoomState(
     val totalCount: Int get() = stickers.size
 }
 
-@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class TrophyRoomViewModel @Inject constructor(
     private val pointsRepository: PointsRepository,
@@ -52,9 +47,12 @@ class TrophyRoomViewModel @Inject constructor(
     private val getAtelierGarden: GetAtelierGardenUseCase,
     private val getWordGarden: GetDicteeWordGardenUseCase,
     private val getConjugationPath: GetConjugationPathUseCase,
-    private val activeProfile: ActiveProfileProvider = ActiveProfileProvider.Default,
+    private val parentPlanRepository: ParentPlanRepository,
+    activeProfile: ActiveProfileProvider = ActiveProfileProvider.Default,
+    clock: Clock = Clock.System,
 ) : ViewModel() {
 
+    internal val calendar = ProgressCalendar(activeProfile, clock)
     private val _state = MutableStateFlow(TrophyRoomState())
     val state: StateFlow<TrophyRoomState> = _state.asStateFlow()
 
@@ -64,18 +62,18 @@ class TrophyRoomViewModel @Inject constructor(
 
     private fun observeTrophies() {
         viewModelScope.launch {
-            activeProfile.observeActiveProfileId().flatMapLatest { profileId ->
+            calendar.days.collectLatest { (profileId, day) ->
+                _state.value = TrophyRoomState()
                 val coreFlow = combine(
-                    pointsRepository.getTotalPoints(profileId),
-                    pointsRepository.getPointsForProfile(profileId),
+                    progressSummary(profileId, day, pointsRepository, parentPlanRepository),
                     dicteeRepository.getListsForProfile(profileId),
                     getConjugationPath(profileId),
                     readingRepository.getAllResults(),
-                ) { totalStars, events, dicteeLists, conjPath, readingResults ->
+                ) { progress, dicteeLists, conjPath, readingResults ->
                     CoreSnapshot(
-                        totalStars = totalStars,
-                        dayStreak = computeStreak(events),
-                        totalSessions = events.count { it.source != PointSource.PURCHASE && it.points > 0 },
+                        totalStars = progress.totalStars,
+                        dayStreak = progress.dayStreak,
+                        totalSessions = progress.totalSessions,
                         dicteeSetsPracticed = dicteeLists.count { it.masteredCount > 0 },
                         verbStagesCompleted = conjPath.count { it.isCompleted },
                         readingsCompleted = readingResults.map { it.passageId }.distinct().size,
@@ -120,25 +118,11 @@ class TrophyRoomViewModel @Inject constructor(
                         isLoading = false,
                         stickers = AchievementEvaluator.evaluate(stats),
                     )
+                }.collect { newState ->
+                    _state.value = newState
                 }
-            }.collect { newState ->
-                _state.value = newState
             }
         }
-    }
-
-    private fun computeStreak(events: List<PointEvent>): Int {
-        if (events.isEmpty()) return 0
-        val tz = TimeZone.currentSystemDefault()
-        val dates = events.map { it.timestamp.toLocalDateTime(tz).date }.toSet()
-        var day = Clock.System.now().toLocalDateTime(tz).date
-        if (day !in dates) day = day.minus(DatePeriod(days = 1))
-        var count = 0
-        while (day in dates) {
-            count++
-            day = day.minus(DatePeriod(days = 1))
-        }
-        return count
     }
 
     private data class CoreSnapshot(

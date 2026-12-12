@@ -7,6 +7,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.studybuddy.core.data.db.entity.PointEventEntity
 import com.studybuddy.core.data.db.entity.ProfileEntity
 import com.studybuddy.core.data.di.DatabaseModule
+import com.studybuddy.core.data.repository.LocalParentPlanRepository
 import com.studybuddy.core.data.repository.LocalPointsRepository
 import com.studybuddy.core.data.repository.LocalRewardsRepository
 import com.studybuddy.core.domain.model.RewardCatalog
@@ -39,7 +40,7 @@ class PurchaseTransactionTest {
         ).build()
         purchase = PurchaseItemUseCase(
             LocalRewardsRepository(db.rewardsDao()),
-            LocalPointsRepository(db.pointsDao()),
+            LocalPointsRepository(db.pointsDao(), LocalParentPlanRepository(db.planDao())),
             DatabaseModule.providePurchaseTransaction(db),
         )
     }

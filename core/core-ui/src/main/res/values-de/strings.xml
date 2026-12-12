@@ -166,7 +166,7 @@
     <string name="backup_auto_backup">Auto-Sicherung</string>
     <string name="backup_success">Sicherung erfolgreich erstellt</string>
     <string name="backup_restore_success">Daten erfolgreich wiederhergestellt</string>
-    <string name="backup_restore_confirm">Alle aktuellen Daten werden ersetzt. Fortfahren?</string>
+    <string name="backup_restore_confirm">Aktuelle Profile und Lernfortschritte ersetzen?</string>
 
     <!-- Onboarding -->
     <string name="onboarding_welcome">Willkommen!</string>
@@ -346,7 +346,7 @@
     <string name="backup_pdf_desc">Ein druckbarer Bericht, der deinen Lernfortschritt in allen Aktivitäten zusammenfasst.</string>
     <string name="backup_export_pdf_btn">PDF exportieren</string>
     <string name="backup_json_title">Rohdaten (JSON)</string>
-    <string name="backup_json_desc">Vollständiger Datenexport zur Sicherung oder Übertragung. Enthält alle Profile und Einstellungen.</string>
+    <string name="backup_json_desc">Enthält alle Profile, Wortlisten, Matheübungen, Wiederholungen, Belohnungen, Hausaufgaben und Clubhouse-Zimmer. Einstellungen, PIN, Gedichte und Leseverlauf sind ausgenommen.</string>
     <string name="backup_export_json_btn">JSON exportieren</string>
     <string name="backup_csv_title">Wortlisten (CSV)</string>
     <string name="backup_csv_desc">Exportiere deine Diktat-Wortlisten als tabellenkompatible Datei mit Versuchsstatistiken.</string>
@@ -362,19 +362,19 @@
     <string name="backup_exporting">Export läuft…</string>
     <string name="backup_importing">Importiere…</string>
     <string name="backup_restore_title">Sicherung wiederherstellen?</string>
-    <string name="backup_restore_warning">Alle aktuellen Daten werden durch die Sicherungsdaten ersetzt. Dies kann nicht rückgängig gemacht werden. Stelle sicher, dass du eine aktuelle Sicherung hast.</string>
+    <string name="backup_restore_warning">Die Profile und Lernfortschritte werden ersetzt. Kinder, die in der Datei fehlen, verlieren alle Daten auf diesem Gerät, auch ihre Zimmer. Ältere Sicherungen enthalten keine Hausaufgabenpläne oder Zimmer. Sichere zuerst deine aktuellen Daten.</string>
     <string name="backup_restore_btn">Wiederherstellen</string>
     <string name="backup_share">Export teilen</string>
     <string name="backup_saved">Sicherung erfolgreich erstellt</string>
     <string name="backup_created_success">Sicherung erfolgreich erstellt</string>
     <string name="backup_restored_success">Daten erfolgreich wiederhergestellt</string>
-    <string name="backup_all_restored">Alle Daten wurden wiederhergestellt</string>
+    <string name="backup_all_restored">Sicherung wiederhergestellt</string>
     <string name="backup_pdf_generated">PDF-Bericht erstellt</string>
     <string name="backup_json_exported">JSON-Daten exportiert</string>
     <string name="backup_csv_exported">CSV-Wortlisten exportiert</string>
     <string name="backup_imported_words">%d Wörter importiert</string>
     <string name="backup_failed_generic">Sicherung fehlgeschlagen</string>
-    <string name="backup_restore_failed">Wiederherstellung fehlgeschlagen</string>
+    <string name="backup_restore_failed">Wiederherstellung fehlgeschlagen. Wähle eine gültige JSON-Sicherung von StudyBuddy.</string>
     <string name="backup_pdf_failed">PDF-Export fehlgeschlagen</string>
     <string name="backup_json_failed">JSON-Export fehlgeschlagen</string>
     <string name="backup_csv_failed">CSV-Export fehlgeschlagen</string>
@@ -1094,12 +1094,10 @@
 
     <!-- Actionable Parent Weak-Spot Insights -->
     <string name="weak_spots_title">Übungsschwerpunkte (Eltern)</string>
-    <string name="weak_spots_subtitle">Kürzlich schwierige Themen — mit einem Tipp zum Tagesplan hinzufügen</string>
     <string name="weak_spots_empty">Alles bisher Geübte klappt super! Weiter so.</string>
     <string name="weak_spots_cat_math">Einmaleins wiederholen</string>
     <string name="weak_spots_cat_dictee">Knifflige Diktatwörter</string>
     <string name="weak_spots_cat_verbs">Französische Verben üben</string>
-    <string name="weak_spots_add_to_plan">+ Tagesplan</string>
     <string name="weak_spots_in_plan">Im Tagesplan ✓</string>
 
     <!-- Französische Grammatik-Werkstatt -->

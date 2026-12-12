@@ -13,7 +13,7 @@ enum class WeakSpotCategory {
 
 /**
  * Actionable summary of a skill area where the child has struggled recently,
- * paired with the [LearningMode] used to schedule a 1-tap practice task in Today's Plan.
+ * paired with its [LearningMode] so parents can see what is already in the daily plan.
  */
 data class WeakSpotInsight(
     val id: String,
@@ -70,7 +70,7 @@ object WeakSpotAnalyzer {
         return WeakSpotInsight(
             id = "weak_math_tables",
             category = WeakSpotCategory.MATH_TABLES,
-            targetMode = LearningMode.SPEED_MATH,
+            targetMode = LearningMode.TABLES,
             focusItems = weakest.map { "×${it.first}" },
             severity = severity,
         )

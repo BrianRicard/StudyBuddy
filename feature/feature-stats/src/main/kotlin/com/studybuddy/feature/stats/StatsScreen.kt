@@ -49,6 +49,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studybuddy.core.domain.model.conjugation.AtelierMilestone
 import com.studybuddy.core.domain.model.conjugation.AtelierMilestoneStatus
@@ -80,10 +82,10 @@ fun StatsScreen(
     viewModel: StatsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.calendar.refresh() }
 
     StatsContent(
         state = state,
-        onAddWeakSpotToPlan = viewModel::addWeakSpotToTodayPlan,
         onOpenTrophyRoom = onOpenTrophyRoom,
         onNavigateBack = onNavigateBack,
     )
@@ -94,7 +96,6 @@ fun StatsScreen(
 internal fun StatsContent(
     state: StatsState,
     modifier: Modifier = Modifier,
-    onAddWeakSpotToPlan: (com.studybuddy.core.domain.model.LearningMode) -> Unit = {},
     onOpenTrophyRoom: () -> Unit = {},
     onNavigateBack: () -> Unit = {},
 ) {
@@ -194,7 +195,6 @@ internal fun StatsContent(
                         WeakSpotsSection(
                             weakSpots = state.weakSpots,
                             plannedModesToday = state.plannedModesToday,
-                            onAddToPlan = onAddWeakSpotToPlan,
                             modifier = Modifier.animateItemAppearance(1),
                         )
                     }
@@ -1120,7 +1120,6 @@ private fun WeeklyChartPreview() {
 private fun WeakSpotsSection(
     weakSpots: List<com.studybuddy.core.domain.model.WeakSpotInsight>,
     plannedModesToday: Set<com.studybuddy.core.domain.model.LearningMode>,
-    onAddToPlan: (com.studybuddy.core.domain.model.LearningMode) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     StudyBuddyCard(modifier = modifier.fillMaxWidth()) {
@@ -1137,7 +1136,12 @@ private fun WeakSpotsSection(
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    text = stringResource(CoreUiR.string.weak_spots_subtitle),
+                    text = stringResource(
+                        CoreUiR.string.weak_spots_plan_guidance,
+                        stringResource(CoreUiR.string.settings_title),
+                        stringResource(CoreUiR.string.settings_parent_zone),
+                        stringResource(CoreUiR.string.settings_daily_plan),
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1189,19 +1193,12 @@ private fun WeakSpotsSection(
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.weight(1f),
                                 )
-                                androidx.compose.material3.FilledTonalButton(
-                                    onClick = { onAddToPlan(insight.targetMode) },
-                                ) {
+                                if (inPlan) {
                                     Text(
-                                        text = stringResource(
-                                            if (inPlan) {
-                                                CoreUiR.string.weak_spots_in_plan
-                                            } else {
-                                                CoreUiR.string.weak_spots_add_to_plan
-                                            },
-                                        ),
+                                        text = stringResource(CoreUiR.string.weak_spots_in_plan),
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
                                     )
                                 }
                             }

@@ -70,6 +70,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studybuddy.core.common.locale.SupportedLocale
 import com.studybuddy.core.domain.model.AvatarConfig
@@ -79,6 +80,7 @@ import com.studybuddy.core.ui.components.LoadingState
 import com.studybuddy.core.ui.components.StudyBuddyButton
 import com.studybuddy.core.ui.components.StudyBuddyOutlinedButton
 import com.studybuddy.core.ui.modifier.animateItemAppearance
+import com.studybuddy.core.ui.navigation.isParentRoute
 import com.studybuddy.core.ui.theme.CorrectGreen
 import com.studybuddy.core.ui.theme.ReadingOverlayTint
 import com.studybuddy.core.ui.theme.StudyBuddyTheme
@@ -99,10 +101,18 @@ fun SettingsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val context = androidx.compose.ui.platform.LocalContext.current
 
-    LaunchedEffect(Unit) {
+    LifecycleResumeEffect(viewModel) {
+        onPauseOrDispose { viewModel.lockParentZone() }
+    }
+
+    LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
             when (effect) {
-                is SettingsEffect.NavigateTo -> onNavigate(effect.route)
+                is SettingsEffect.NavigateTo -> {
+                    if (!isParentRoute(effect.route) || viewModel.state.value.showParentZone) {
+                        onNavigate(effect.route)
+                    }
+                }
                 is SettingsEffect.ShowToast -> {
                     snackbarHostState.showSnackbar(context.getString(effect.messageResId))
                 }

@@ -1,0 +1,95 @@
+// Run after vite build. CLUBHOUSE_DIST may point at an isolated build directory.
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { chromium } from 'playwright-core'
+import { dailyPractice } from '../src/practiceRounds.js'
+import { frenchClues } from '../src/fr.js'
+import { localDay } from '../src/homework.js'
+
+const documentHtml = await readFile(process.env.CLUBHOUSE_DIST
+    ? process.env.CLUBHOUSE_DIST + '/index.html'
+    : new URL('../dist/index.html', import.meta.url), 'utf8')
+const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium',
+    args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
+})
+try {
+    const page = await browser.newPage({
+        locale: 'fr-CA', viewport: { width: 1280, height: 800 }, deviceScaleFactor: 0.5,
+        hasTouch: true, reducedMotion: 'reduce',
+    })
+    const errors = []
+    page.setDefaultTimeout(90_000)
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.route('https://clubhouse.invalid/', (route) =>
+        route.fulfill({ contentType: 'text/html;charset=utf-8', body: documentHtml }))
+    const click = (selector) => page.locator(selector).evaluate((button) => button.click())
+    const text = async (selector) => (await page.locator(selector).textContent()).trim()
+    const open = async () => {
+        await page.goto('https://clubhouse.invalid/')
+        assert.deepEqual(errors, [])
+        assert.equal(await page.locator('html').getAttribute('lang'), 'fr')
+        assert.equal(await text('nav [data-view=room]'), 'Ma chambre')
+    }
+    await open()
+    assert.equal(await text('aside h1'), 'Mes devoirs du jour')
+    assert.equal(await page.locator('#audio').getAttribute('aria-label'), 'Couper le son')
+    await click('#audio')
+    assert.equal(await page.locator('#audio').getAttribute('aria-label'), 'Activer le son')
+    await click('aside [data-homework=dictee]')
+    const [{ prompt, answer }] = dailyPractice('dictee')
+    assert.equal(await text('#practicePrompt'), frenchClues[prompt])
+    await page.fill('#practiceAnswer', 'Garden')
+    assert.equal(await page.inputValue('#practiceAnswer'), 'Garden')
+    await click('[data-peek]')
+    assert.equal(await text('#practicePrompt'), answer)
+    await click('#modal [data-action=close]')
+    await click('nav [data-view=studio]')
+    assert.equal(await text('aside h1'), 'Mon avatar')
+    assert.equal(await text('[data-value=bunny] strong'), 'Lapin')
+
+    // Native app locale wins over the browser. A profile update can change
+    // that setting without rebuilding the whole WebView.
+    await page.addInitScript((day) => {
+        window.data = {
+            locale: 'FR', name: 'Garden', reduced: true, earned: 0, sound: false,
+            homework: { day, dictee: { done: 0, target: 1, label: 'My room' }, tables: { done: 0, target: 1 } },
+        }
+        window.ClubhouseAndroid = {
+            snapshot: () => JSON.stringify(data), ready() {}, setBuddy() {}, setSound() {},
+        }
+    }, localDay())
+    await open()
+    assert.equal(await text('#greeting'), 'Salut, Garden !')
+    assert.equal(await text('.assignmentLabel'), 'My room')
+    const locale = (locale) => page.evaluate((locale) => {
+        data.locale = locale
+        clubhouseUpdate({ ...data })
+    }, locale)
+    await locale('en-US')
+    assert.equal(await text('#greeting'), 'Hi, Garden!')
+    assert.equal(await text('nav [data-view=room]'), 'My room')
+    await locale('fr-CA')
+    assert.equal(await text('#greeting'), 'Salut, Garden !')
+    await page.evaluate(() => {
+        data.homework.dictee.done = data.homework.tables.done = 1
+        clubhouseUpdate(data)
+    })
+    await click('nav [data-view=garden]')
+    assert.equal(await text('aside h1'), 'Choisis une graine')
+    await click('[data-garden=plant]')
+    assert.equal(await text('aside h1'), 'Réveille une graine')
+    await click('aside [data-pick=water]')
+    assert.equal(await text('aside h1'), 'Vers le bas')
+    await click('nav [data-view=room]')
+    await click('.pin.tv')
+    await click('[data-action=arcade]')
+    assert.equal(await text('.arc-picker h1'), 'Salle de jeux')
+    assert.equal(await text('[data-arc=word-picnic] b'), 'Pique-nique')
+    await click('[data-arc=word-picnic]')
+    assert.equal(await text('.arc-prompt'), 'Écris le nom de la collation de Renard !')
+    assert.deepEqual(errors, [])
+    console.log('French browser and native WebView localization passed')
+} finally {
+    await browser.close()
+}

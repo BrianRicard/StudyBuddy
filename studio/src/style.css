@@ -159,7 +159,7 @@ nav [aria-pressed='true'],
 }
 #audio,
 .tools button,
-button[aria-label='Close'] {
+button[data-action='close'][aria-label] {
     background: #f4f0fb;
     border-radius: 50%;
     height: 44px;
@@ -588,7 +588,7 @@ dialog p {
     font-size: 18px;
     color: #605579;
 }
-button[aria-label='Close'] {
+button[data-action='close'][aria-label] {
     position: absolute;
     right: 14px;
     top: 14px;
@@ -1105,7 +1105,7 @@ button[aria-label='Close'] {
     margin: 16px 0 12px;
     font-size: clamp(26px, 2.4vw, 34px);
 }
-[data-activity] dialog button[aria-label='Close'] {
+[data-activity] dialog button[data-action='close'][aria-label] {
     top: 24px;
     right: 22px;
     width: 40px;
@@ -1234,7 +1234,7 @@ button[aria-label='Close'] {
     [data-activity] .questionHead .reward {
         display: none;
     }
-    [data-activity] dialog button[aria-label='Close'] {
+    [data-activity] dialog button[data-action='close'][aria-label] {
         right: 14px;
         top: 14px;
         width: 37px;
@@ -1678,7 +1678,9 @@ body.zooming {
         grid-template-rows: auto auto;
     }
     [data-view='studio'] aside {
-        height: min(600px, 72svh);
+        /* Fit the shelf, an active try-on and at least one full row of items
+           on landscape phones. The outer page can scroll at this breakpoint. */
+        height: clamp(460px, 72svh, 600px);
         padding: 16px;
     }
     .shelf {

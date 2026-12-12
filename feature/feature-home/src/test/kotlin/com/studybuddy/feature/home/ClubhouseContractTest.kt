@@ -96,7 +96,7 @@ class ClubhouseContractTest {
         assertEquals("tables", data.getValue("next").jsonPrimitive.content)
         assertEquals(
             Json.parseToJsonElement(
-                """{"day":"2026-12-12","dictee":{"done":0,"target":0},"tables":{"done":1,"target":2}}""",
+                """{"day":"2026-12-12","dictee":{"done":0,"target":1},"tables":{"done":1,"target":2}}""",
             ),
             data["homework"],
         )

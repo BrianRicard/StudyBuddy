@@ -58,14 +58,13 @@ function setupSpeech(button, sound, getWord, hint, signal) {
     return stop
 }
 
-// The caller owns the dialog and the seated buddy. Only a fully answered
-// round calls onComplete. Closing the dialog discards the in-memory answers.
-export function startPractice({ id, host, sound, react, chime, onComplete }) {
+// Resume at the first unanswered card. Only a fully answered round calls onComplete.
+export function startPractice({ id, host, sound, react, chime, completed, onProgress, onComplete, isCurrent }) {
     const spelling = id === 'dictee'
     const cards = dailyPractice(id)
     const controls = new AbortController()
     const { signal } = controls
-    let index = 0, retries = 0
+    let index = completed, retries = 0
     host.innerHTML = `
         <form method="dialog" autocomplete="off">
             <h2 id="title">${spelling ? 'Dictée' : 'Times tables'}</h2>
@@ -120,7 +119,7 @@ export function startPractice({ id, host, sound, react, chime, onComplete }) {
     function next() {
         retries = 0
         progress.textContent = (spelling ? 'Word ' : 'Fact ') + (index + 1) + ' of ' + cards.length
-        find('.practiceTrack i:nth-child(' + (index + 1) + ')').classList.add('active')
+        host.querySelectorAll('.practiceTrack i').forEach((dot, i) => dot.classList.toggle('active', i <= index))
         showPrompt()
         input.value = ''
         input.focus()
@@ -133,6 +132,14 @@ export function startPractice({ id, host, sound, react, chime, onComplete }) {
         host.replaceChildren()
     }
     cleanup.mute = stop
+    cleanup.id = id
+    cleanup.resume = (answered) => {
+        if (answered <= index) return
+        stop()
+        showHint('')
+        index = answered
+        next()
+    }
     if (spelling) {
         peek.addEventListener('click', () => showPrompt(peek.getAttribute('aria-pressed') !== 'true'), { signal })
         input.addEventListener('input', () => {
@@ -152,6 +159,7 @@ export function startPractice({ id, host, sound, react, chime, onComplete }) {
     }, { signal })
     find('form').addEventListener('submit', (e) => {
         e.preventDefault()
+        if (!isCurrent()) return
         stop()
         const hint = checkPractice(current(), input.value, retries)
         if (hint) {
@@ -167,7 +175,8 @@ export function startPractice({ id, host, sound, react, chime, onComplete }) {
             onComplete()
             return
         }
-        react('happy')
+        onProgress(index)
+        react('cheer')
         chime([523, 784], 0.15)
         feedback.classList.add('correct')
         feedback.textContent = index === cards.length - 1 ? 'Great job! One more to go.' : 'That’s right! Keep going.'

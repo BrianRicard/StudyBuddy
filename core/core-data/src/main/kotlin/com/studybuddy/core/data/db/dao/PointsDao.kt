@@ -17,21 +17,12 @@ interface PointsDao {
 
     @Query(
         "SELECT COALESCE(SUM(points), 0) FROM point_events WHERE profileId = :profileId " +
-            "AND timestamp >= :startOfDayMs",
+            "AND timestamp >= :startOfDayMs AND timestamp < :endOfDayMs",
     )
     fun getPointsToday(
         profileId: String,
         startOfDayMs: Long,
-    ): Flow<Int>
-
-    @Query(
-        "SELECT COUNT(*) FROM point_events WHERE profileId = :profileId " +
-            "AND timestamp >= :startOfDayMs " +
-            "AND (source = 'DICTEE' OR source = 'MATH')",
-    )
-    fun getSessionsToday(
-        profileId: String,
-        startOfDayMs: Long,
+        endOfDayMs: Long,
     ): Flow<Int>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

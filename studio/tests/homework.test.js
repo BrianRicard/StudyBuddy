@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { finishPractice, homework, localDay } from '../src/homework.js'
+import { finishPractice, homework, localDay, mergePractice } from '../src/homework.js'
 import { defaults, restore, today } from '../src/state.js'
 
 test('Only distinct completed practice rounds count toward today’s browser unlock', () => {
@@ -49,4 +49,43 @@ test('A parent can set one specific subject and require multiple complete sessio
     assert.equal(pending.locked, true)
     tables.done++
     assert.equal(homework(defaults(), profile).locked, false)
+})
+
+test('Only valid partial counts resume, and fresh progress wins over stale tabs', () => {
+    const day = today()
+    const data = { day, practiceProgress: { dictee: 2, tables: 1, tv: 3 }, homeworkCelebrated: true }
+    const s = restore(data)
+    assert.deepEqual(s.practiceProgress, { dictee: 2, tables: 1 })
+    assert.equal(s.homeworkCelebrated, true)
+    assert.equal(homework(s).tasks[0].resume, true)
+    assert.equal(homework(s).completed, 0)
+    assert.equal(mergePractice(s, { day, practiceProgress: { dictee: 1, tables: 4 } }, day), true)
+    assert.deepEqual(s.practiceProgress, { dictee: 2, tables: 4 })
+    finishPractice(s, 'dictee')
+    assert.equal(mergePractice(s, data, day), false)
+    assert.deepEqual(s.practiceProgress, { tables: 4 })
+    assert.equal(mergePractice(s, { day, homeworkDone: ['tables'] }, day), true)
+    assert.deepEqual(s.practiceProgress, {})
+    assert.equal(homework(s).locked, false)
+    const tomorrow = restore({ ...data, day: 'another day' })
+    assert.deepEqual(tomorrow.practiceProgress, {})
+    assert.equal(tomorrow.homeworkCelebrated, false)
+    for (const dictee of [-1, '1', 0, 1.5, 3, 99]) {
+        assert.deepEqual(restore({ day, practiceProgress: { dictee, tables: 5 } }).practiceProgress, {})
+    }
+})
+
+test('A native assignment uses the parent label and native progress only', () => {
+    const state = { homeworkDone: ['dictee'], practiceProgress: { tables: 2 } }
+    const ledger = {
+        day: localDay(),
+        dictee: { target: 1, done: 0, label: 'Week 6', progress: 5, total: 9 },
+        tables: { target: 1, done: 0, resume: true },
+    }
+    const { tasks } = homework(state, { homework: ledger })
+    assert.equal(tasks[0].resume, true)
+    assert.equal(tasks[0].label, 'Week 6')
+    assert.equal(tasks[0].progress, 5)
+    assert.equal(tasks[1].resume, true)
+    assert.equal(tasks[1].progress, 0)
 })

@@ -3,6 +3,8 @@ package com.studybuddy.core.data.db
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import com.studybuddy.core.data.db.dao.BackupDao
+import com.studybuddy.core.data.db.entity.ClubhouseRoomEntity
 import com.studybuddy.core.data.db.dao.AtelierReviewDao
 import com.studybuddy.core.data.db.dao.AvatarDao
 import com.studybuddy.core.data.db.dao.ConjugationDao
@@ -59,8 +61,9 @@ import com.studybuddy.core.data.db.entity.VoicePackEntity
         MathFactReviewEntity::class,
         PlanTaskEntity::class,
         PlanActivityEntity::class,
+        ClubhouseRoomEntity::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -80,4 +83,5 @@ abstract class StudyBuddyDatabase : RoomDatabase() {
     abstract fun mathFactsReviewDao(): MathFactsReviewDao
 
     abstract fun planDao(): PlanDao
+    abstract fun backupDao(): BackupDao
 }
