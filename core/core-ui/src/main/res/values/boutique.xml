@@ -1,0 +1,18 @@
+<resources>
+    <string name="boutique_wear">Wear</string>
+    <string name="boutique_remove">Remove</string>
+    <string name="boutique_buy_wear">Buy &amp; wear  ⭐ %d</string>
+    <string name="boutique_more_stars">%d more stars needed</string>
+    <string name="boutique_balance">Spend %1$d stars and keep %2$d</string>
+    <string name="boutique_incompatible">Doesn’t fit</string>
+    <string name="boutique_unlocked">%s unlocked!</string>
+    <string name="boutique_unlocked_worn">%s unlocked and equipped!</string>
+    <string name="boutique_affordable">Within budget</string>
+    <string name="boutique_compatible">Fits my buddy</string>
+    <string name="boutique_all">All tiers</string>
+    <string name="boutique_no_results">Try different filters to see more rewards.</string>
+    <string name="boutique_other">More rewards</string>
+    <string name="boutique_failed">Couldn’t save your change. Please try again.</string>
+    <string name="boutique_owned">Mine</string>
+    <string name="boutique_locked">To unlock</string>
+</resources>

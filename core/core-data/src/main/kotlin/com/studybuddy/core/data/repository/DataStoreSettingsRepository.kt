@@ -262,6 +262,13 @@ class DataStoreSettingsRepository internal constructor(
         dataStore.edit { it[scopedBoolKey(activeId(it), "sound_enabled")] = enabled }
     }
 
+    override suspend fun setSoundIfActive(profileId: String, enabled: Boolean) {
+        // A queued WebView message may arrive after a profile switch.
+        dataStore.edit { prefs ->
+            if (activeId(prefs) == profileId) prefs[scopedBoolKey(profileId, "sound_enabled")] = enabled
+        }
+    }
+
     override fun getDailyGoal(): Flow<Int> = dataStore.data.map { prefs ->
         readScopedInt(prefs, activeId(prefs), "daily_goal", Keys.DAILY_GOAL, AppConstants.DEFAULT_DAILY_GOAL)
     }

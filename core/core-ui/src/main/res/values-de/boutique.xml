@@ -1,0 +1,18 @@
+<resources>
+    <string name="boutique_wear">Anziehen</string>
+    <string name="boutique_remove">Ablegen</string>
+    <string name="boutique_buy_wear">Kaufen &amp; anziehen  ⭐ %d</string>
+    <string name="boutique_more_stars">Noch %d Sterne nötig</string>
+    <string name="boutique_balance">%1$d Sterne ausgeben, %2$d behalten</string>
+    <string name="boutique_incompatible">Passt nicht</string>
+    <string name="boutique_unlocked">%s freigeschaltet!</string>
+    <string name="boutique_unlocked_worn">%s freigeschaltet und angezogen!</string>
+    <string name="boutique_affordable">Bezahlbar</string>
+    <string name="boutique_compatible">Passt zu mir</string>
+    <string name="boutique_all">Alle Stufen</string>
+    <string name="boutique_no_results">Ändere die Filter für mehr Belohnungen.</string>
+    <string name="boutique_other">Weitere Belohnungen</string>
+    <string name="boutique_failed">Speichern fehlgeschlagen. Versuche es erneut.</string>
+    <string name="boutique_owned">Meine</string>
+    <string name="boutique_locked">Freischalten</string>
+</resources>

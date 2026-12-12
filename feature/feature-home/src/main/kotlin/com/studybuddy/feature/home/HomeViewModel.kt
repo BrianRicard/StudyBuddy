@@ -33,7 +33,9 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
@@ -79,7 +81,11 @@ data class RecentActivity(
  * UI state for the Home screen.
  */
 data class HomeState(
+    val profileId: String = "",
+    val profileCreatedAt: Long = 0L,
     val profileName: String = "",
+    val lifetimeStars: Long = 0L,
+    val roomDecor: Set<RoomDecor> = RoomDecor.starter,
     val avatarConfig: AvatarConfig = AvatarConfig.default(),
     val profiles: List<ChildProfileSummary> = emptyList(),
     val showProfileSwitcher: Boolean = false,
@@ -143,6 +149,8 @@ sealed interface HomeIntent {
     data object DismissChestCelebration : HomeIntent
     data object OpenProfileSwitcher : HomeIntent
     data object DismissProfileSwitcher : HomeIntent
+    data class SetSound(val profileId: String, val enabled: Boolean) : HomeIntent
+    data class ToggleDecor(val profileId: String, val item: RoomDecor) : HomeIntent
     data class SwitchProfile(val profileId: String) : HomeIntent
     data class CreateChildProfile(
         val name: String,
@@ -185,6 +193,7 @@ class HomeViewModel @Inject constructor(
     private val getTodayPlan: GetTodayPlanUseCase,
     private val awardPlanBonus: AwardPlanBonusUseCase,
     private val manageProfiles: ManageProfilesUseCase,
+    private val roomDecorStore: RoomDecorStore,
     private val homeWidgetUpdater: com.studybuddy.core.domain.repository.HomeWidgetUpdater =
         com.studybuddy.core.domain.repository.HomeWidgetUpdater.NoOp,
 ) : ViewModel() {
@@ -240,6 +249,12 @@ class HomeViewModel @Inject constructor(
                 HomeIntent.DismissChestCelebration -> _state.update { it.copy(showChestCelebration = false) }
                 HomeIntent.OpenProfileSwitcher -> _state.update { it.copy(showProfileSwitcher = true) }
                 HomeIntent.DismissProfileSwitcher -> _state.update { it.copy(showProfileSwitcher = false) }
+                is HomeIntent.SetSound -> {
+                    if (_state.value.profileId == intent.profileId && !_state.value.isLoading) {
+                        settingsRepository.setSoundIfActive(intent.profileId, intent.enabled)
+                    }
+                }
+                is HomeIntent.ToggleDecor -> toggleDecor(intent)
                 is HomeIntent.SwitchProfile -> {
                     manageProfiles.switchProfile(intent.profileId)
                     _state.update { it.copy(showProfileSwitcher = false) }
@@ -250,6 +265,19 @@ class HomeViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    private fun toggleDecor(intent: HomeIntent.ToggleDecor) {
+        val current = _state.value
+        if (intent.profileId != current.profileId || current.isLoading) return
+        if (intent.item.earnedStars > current.lifetimeStars) return
+        val selected = if (intent.item in current.roomDecor) {
+            current.roomDecor - intent.item
+        } else {
+            current.roomDecor + intent.item
+        }
+        roomDecorStore.save(current.profileId, selected)
+        _state.update { it.copy(roomDecor = selected) }
     }
 
     private fun observeWidgetUpdates() {
@@ -280,10 +308,13 @@ class HomeViewModel @Inject constructor(
         val chest = _state.value.weeklyChest ?: return
         if (!chest.isReadyToClaim) return
         val profile = profileRepository.getActiveProfile().firstOrNull() ?: return
+        if (_state.value.isLoading || _state.value.profileId != profile.id) return
         settingsRepository.setWeeklyChestClaimedWeek(chest.weekKey)
         pointsRepository.addPointEvent(
             PointEvent(
-                id = UUID.randomUUID().toString(),
+                // A double tap on the native card or a repeated JS message
+                // must resolve to the same ledger entry for this week.
+                id = UUID.nameUUIDFromBytes("chest/${profile.id}/${chest.weekKey}".toByteArray()).toString(),
                 profileId = profile.id,
                 source = PointSource.GIFT,
                 points = StreakAndChestEngine.WEEKLY_CHEST_REWARD_STARS,
@@ -299,36 +330,62 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    @Suppress("OPT_IN_USAGE")
     private fun observeProfile() {
         viewModelScope.launch {
             profileRepository.getActiveProfile()
                 .filterNotNull()
-                .flatMapLatest { profile ->
+                .distinctUntilChangedBy { Triple(it.id, it.createdAt, it.name) }
+                .collectLatest { profile ->
+                    // A backup from a different installation may reuse the default
+                    // profile ID. It must never inherit the previous child's room.
+                    val createdAt = profile.createdAt.toEpochMilliseconds()
+                    if (_state.value.profileId != profile.id || _state.value.profileCreatedAt != createdAt) {
+                        _state.update {
+                            it.copy(
+                                profileId = profile.id,
+                                profileCreatedAt = createdAt,
+                                isLoading = true,
+                                showProfileSwitcher = false,
+                                showChestCelebration = false,
+                            )
+                        }
+                    }
+                    val savedDecor = if (_state.value.isLoading) roomDecorStore.read(profile.id) else null
                     combine(
                         avatarRepository.getAvatarConfig(profile.id),
                         pointsRepository.getTotalPoints(profile.id),
                         pointsRepository.getPointsForProfile(profile.id),
                         pointsRepository.getSessionsToday(profile.id),
                         getAtelierGarden(profile.id),
-                    ) { avatarConfig, totalPoints, pointEvents, sessionsToday, atelierGarden ->
-                        val timeZone = TimeZone.currentSystemDefault()
-                        val streak = calculateDayStreak(pointEvents, timeZone)
-                        val recentActivities = buildRecentActivities(pointEvents)
-
-                        _state.value.copy(
-                            profileName = profile.name,
-                            avatarConfig = avatarConfig ?: AvatarConfig.default(),
-                            totalStars = totalPoints,
-                            dayStreak = streak,
-                            sessionsToday = sessionsToday,
-                            recentActivities = recentActivities,
-                            atelierDueVerbs = atelierGarden.dueVerbCount,
-                            isLoading = false,
+                    ) { avatar, balance, events, sessions, garden ->
+                        ProfileSnapshot(
+                            avatar = avatar ?: AvatarConfig.default(),
+                            balance = balance,
+                            // Spending stars can never take an earned decoration away.
+                            earned = events.sumOf { it.points.coerceAtLeast(0).toLong() },
+                            recent = buildRecentActivities(events),
+                            sessions = sessions,
+                            dueVerbs = garden.dueVerbCount,
                         )
+                    }.collect { snapshot ->
+                        // Merge at collection time so a placement, streak or settings change cannot
+                        // be rolled back by replaying a previously captured copy of HomeState.
+                        _state.update { current ->
+                            val decor = if (current.isLoading) savedDecor.orEmpty() else current.roomDecor
+                            current.copy(
+                                profileName = profile.name,
+                                lifetimeStars = snapshot.earned,
+                                roomDecor = decor.filterTo(mutableSetOf()) { it.earnedStars <= snapshot.earned },
+                                avatarConfig = snapshot.avatar,
+                                totalStars = snapshot.balance,
+                                sessionsToday = snapshot.sessions,
+                                recentActivities = snapshot.recent,
+                                atelierDueVerbs = snapshot.dueVerbs,
+                                isLoading = false,
+                            )
+                        }
                     }
                 }
-                .collect { newState -> _state.value = newState }
         }
     }
 
@@ -605,6 +662,15 @@ class HomeViewModel @Inject constructor(
         private const val HOURS_IN_DAY = 24
     }
 }
+
+private data class ProfileSnapshot(
+    val avatar: AvatarConfig,
+    val balance: Long,
+    val earned: Long,
+    val recent: List<RecentActivity>,
+    val sessions: Int,
+    val dueVerbs: Int,
+)
 
 private data class EngagementSnapshot(
     val profileId: String,

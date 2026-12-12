@@ -5,8 +5,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
 // Sunset (Default — warm coral & sunlit sand, crisp containers for 8-9 yr old appeal)
-private val SunsetPrimary = Color(0xFFE85D3F)
-private val SunsetSecondary = Color(0xFF0FA3A3)
+private val SunsetPrimary = Color(0xFFC24226)
+private val SunsetSecondary = Color(0xFF007777)
 private val SunsetTertiary = Color(0xFFF2A900)
 private val SunsetBackground = Color(0xFFFAF7F2)
 private val SunsetSurface = Color(0xFFFFFFFF)
@@ -36,9 +36,25 @@ val SunsetColorScheme = lightColorScheme(
     outlineVariant = Color(0xFFE9E2D7),
 )
 
+// Match the default native lessons to the Clubhouse's paper, plum and golden stars.
+val ClubhouseColorScheme = SunsetColorScheme.copy(
+    primary = Color(0xFF6C51D4),
+    primaryContainer = Color(0xFFEDE7FF),
+    onPrimaryContainer = Color(0xFF3D2B86),
+    tertiary = Color(0xFFFFBF22),
+    background = Color(0xFFFFFAF2),
+    onBackground = Color(0xFF332C54),
+    surface = Color(0xFFFFFEFB),
+    onSurface = Color(0xFF332C54),
+    surfaceVariant = Color(0xFFF4F1FA),
+    onSurfaceVariant = Color(0xFF605977),
+    outline = Color(0xFFA39ABF),
+    outlineVariant = Color(0xFFEBE7F3),
+)
+
 // Ocean
 private val OceanPrimary = Color(0xFF2563EB)
-private val OceanSecondary = Color(0xFF0EA5E9)
+private val OceanSecondary = Color(0xFF036F9D)
 private val OceanTertiary = Color(0xFFF59E0B)
 private val OceanBackground = Color(0xFFF2F7FD)
 
@@ -67,7 +83,7 @@ val OceanColorScheme = lightColorScheme(
 
 // Forest
 private val ForestPrimary = Color(0xFF2E7D32)
-private val ForestSecondary = Color(0xFF00897B)
+private val ForestSecondary = Color(0xFF00766B)
 private val ForestTertiary = Color(0xFFE68A00)
 private val ForestBackground = Color(0xFFF3F8F1)
 
@@ -81,7 +97,7 @@ val ForestColorScheme = lightColorScheme(
     secondaryContainer = Color(0xFFD4F1EC),
     onSecondaryContainer = Color(0xFF004038),
     tertiary = ForestTertiary,
-    onTertiary = Color.White,
+    onTertiary = Color(0xFF301B00),
     tertiaryContainer = Color(0xFFFFECC7),
     onTertiaryContainer = Color(0xFF523000),
     background = ForestBackground,
@@ -153,8 +169,8 @@ val CandyColorScheme = lightColorScheme(
 )
 
 // Arctic
-private val ArcticPrimary = Color(0xFF00838F)
-private val ArcticSecondary = Color(0xFF0288D1)
+private val ArcticPrimary = Color(0xFF007482)
+private val ArcticSecondary = Color(0xFF006BAA)
 private val ArcticTertiary = Color(0xFFFFB300)
 private val ArcticBackground = Color(0xFFF0FAFB)
 
@@ -183,7 +199,7 @@ val ArcticColorScheme = lightColorScheme(
 
 // Maple (Warm Autumn Crimson & Birch Cream)
 private val MaplePrimary = Color(0xFFC62828)
-private val MapleSecondary = Color(0xFFD97706)
+private val MapleSecondary = Color(0xFFA95604)
 private val MapleTertiary = Color(0xFF2E7D32)
 private val MapleBackground = Color(0xFFFFF8F2)
 

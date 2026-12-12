@@ -5,18 +5,25 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.studybuddy.core.domain.model.AvatarConfig
 import com.studybuddy.core.ui.avatar.AvatarAccessoryDrawables
 import com.studybuddy.core.ui.avatar.AvatarCharacterDrawables
 import com.studybuddy.core.ui.avatar.AvatarCharacterRegistry
+import com.studybuddy.core.ui.avatar.CharacterRig
 import com.studybuddy.core.ui.avatar.CreatureCanvas
+import com.studybuddy.core.ui.avatar.Headwear
 import com.studybuddy.core.ui.avatar.drawFaceAccessory
 import com.studybuddy.core.ui.avatar.drawHat
 import com.studybuddy.core.ui.avatar.drawOutfit
 import com.studybuddy.core.ui.avatar.drawPet
+import com.studybuddy.core.ui.avatar.hatBack
+import com.studybuddy.core.ui.avatar.hatFront
 
 /**
  * Renders a crisp preview of an accessory item using its illustrated sticker PNG
@@ -30,7 +37,18 @@ fun AccessoryPreview(
     size: Dp = 44.dp,
 ) {
     val visualSpec = AvatarAccessoryDrawables.getSpecOrNull(itemId)
-    if (visualSpec != null) {
+    val hat = Headwear.resolve(itemId, "")
+    if (hat != null) {
+        Canvas(modifier.size(size)) {
+            val factor = this.size.minDimension * 0.94f / maxOf(hat.width, hat.bottom - hat.top)
+            translate(center.x - 100f, center.y - (hat.top + hat.bottom) / 2f) {
+                scale(factor, pivot = androidx.compose.ui.geometry.Offset(100f, (hat.top + hat.bottom) / 2f)) {
+                    hatBack(hat)
+                    hatFront(hat)
+                }
+            }
+        }
+    } else if (visualSpec != null) {
         Image(
             painter = painterResource(id = visualSpec.drawableRes),
             contentDescription = itemId,
@@ -64,7 +82,15 @@ fun CharacterPreview(
     size: Dp = 36.dp,
 ) {
     val drawable = AvatarCharacterDrawables.getDrawableOrNull(characterId)
-    if (drawable != null) {
+    if (CharacterRig.find(characterId) != null) {
+        AvatarComposite(
+            config = AvatarConfig.default().copy(bodyId = characterId),
+            modifier = modifier,
+            size = size,
+            animated = false,
+            showGroundShadow = false,
+        )
+    } else if (drawable != null) {
         Image(
             painter = painterResource(id = drawable),
             contentDescription = characterId,

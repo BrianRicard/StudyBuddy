@@ -19,17 +19,22 @@ import com.studybuddy.core.domain.usecase.avatar.PurchaseItemUseCase
 import com.studybuddy.core.domain.usecase.avatar.PurchaseResult
 import com.studybuddy.core.domain.usecase.avatar.TitleProgress
 import com.studybuddy.core.domain.usecase.points.GetTotalPointsUseCase
+import com.studybuddy.core.ui.components.tryOn
+import com.studybuddy.core.ui.components.withoutAccessory
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 /**
  * Represents the currently selected tab in the Rewards Shop.
@@ -59,7 +64,12 @@ data class RewardsShopState(
     val titleProgress: Map<String, TitleProgress> = emptyMap(),
     val previewEffectId: String? = null,
     val showPurchaseDialog: RewardItem? = null,
-    val purchaseError: String? = null,
+    val missingStars: Long? = null,
+    val previewItem: RewardItem? = null,
+    val busy: Boolean = false,
+    val profileId: String? = null,
+    val affordableOnly: Boolean = false,
+    val compatibleOnly: Boolean = false,
     val isLoading: Boolean = true,
 )
 
@@ -70,6 +80,12 @@ sealed interface RewardsShopIntent {
     data class SelectTab(val tab: RewardsTab) : RewardsShopIntent
     data class SelectTier(val tier: AvatarTier?) : RewardsShopIntent
     data class RequestPurchase(val item: RewardItem) : RewardsShopIntent
+    data class TryOn(val item: RewardItem) : RewardsShopIntent
+    data object WearPreview : RewardsShopIntent
+    data object CancelPreview : RewardsShopIntent
+    data object ToggleAffordable : RewardsShopIntent
+    data object ToggleCompatible : RewardsShopIntent
+    data object BuyAndWear : RewardsShopIntent
     data object ConfirmPurchase : RewardsShopIntent
     data object DismissDialog : RewardsShopIntent
     data class ActivateTheme(val themeId: String) : RewardsShopIntent
@@ -86,9 +102,13 @@ sealed interface RewardsShopIntent {
  * One-shot side effects emitted by the Rewards Shop ViewModel.
  */
 sealed interface RewardsShopEffect {
-    data class PurchaseSuccess(val itemName: String) : RewardsShopEffect
+    data class PurchaseSuccess(val item: RewardItem, val equipped: Boolean) : RewardsShopEffect {
+        val itemName: String get() = item.name
+    }
     data class ThemeChanged(val themeId: String) : RewardsShopEffect
     data class PlaySound(val soundId: String) : RewardsShopEffect
+    data object Equipped : RewardsShopEffect
+    data object SaveError : RewardsShopEffect
     data object FreezePurchased : RewardsShopEffect
 }
 
@@ -102,8 +122,7 @@ class RewardsShopViewModel @Inject constructor(
     private val purchaseItemUseCase: PurchaseItemUseCase,
     private val getTotalPointsUseCase: GetTotalPointsUseCase,
     private val evaluateTitleUnlocksUseCase: EvaluateTitleUnlocksUseCase,
-    private val activeProfile: com.studybuddy.core.domain.repository.ActiveProfileProvider =
-        com.studybuddy.core.domain.repository.ActiveProfileProvider.Default,
+    private val activeProfile: ActiveProfileProvider = ActiveProfileProvider.Default,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(RewardsShopState())
@@ -113,23 +132,27 @@ class RewardsShopViewModel @Inject constructor(
     val effects: SharedFlow<RewardsShopEffect> = _effects.asSharedFlow()
 
     init {
-        observeOwnedRewards()
-        observeStarBalance()
+        observeProfile()
         observeSelectedTheme()
         observeSelectedEffect()
         observeSelectedSound()
-        observeAvatarConfig()
         observeStreakFreezes()
         observeParentGoals()
-        evaluateTitles()
     }
 
     fun onIntent(intent: RewardsShopIntent) {
+        if (_state.value.busy) return
         when (intent) {
+            is RewardsShopIntent.TryOn -> _state.update { it.copy(previewItem = intent.item) }
+            RewardsShopIntent.CancelPreview -> _state.update { it.copy(previewItem = null) }
+            RewardsShopIntent.ToggleAffordable -> _state.update { it.copy(affordableOnly = !it.affordableOnly) }
+            RewardsShopIntent.ToggleCompatible -> _state.update { it.copy(compatibleOnly = !it.compatibleOnly) }
+            RewardsShopIntent.WearPreview -> applySelection(buy = false, wear = true)
+            RewardsShopIntent.BuyAndWear -> applySelection(buy = true, wear = true)
             is RewardsShopIntent.SelectTab -> handleSelectTab(intent.tab)
             is RewardsShopIntent.SelectTier -> handleSelectTier(intent.tier)
             is RewardsShopIntent.RequestPurchase -> handleRequestPurchase(intent.item)
-            is RewardsShopIntent.ConfirmPurchase -> handleConfirmPurchase()
+            is RewardsShopIntent.ConfirmPurchase -> applySelection(buy = true, wear = false)
             is RewardsShopIntent.DismissDialog -> handleDismissDialog()
             is RewardsShopIntent.ActivateTheme -> handleActivateTheme(intent.themeId)
             is RewardsShopIntent.ActivateEffect -> handleActivateEffect(intent.effectId)
@@ -142,30 +165,43 @@ class RewardsShopViewModel @Inject constructor(
         }
     }
 
-    private fun observeOwnedRewards() {
+    private fun observeProfile() {
         viewModelScope.launch {
-            activeProfile.observeActiveProfileId()
-                .flatMapLatest { id -> rewardsRepository.getOwnedRewards(id) }
-                .collect { ownedItems ->
-                    val ownedIds = ownedItems.map { it.id }.toSet() + RewardCatalog.starterItemIds
-                    _state.update { current ->
-                        val unlockedTitleIds = current.titleProgress.values
-                            .filter { it.isUnlocked }
-                            .map { it.titleId }
-                            .toSet()
-                        current.copy(ownedItemIds = ownedIds + unlockedTitleIds, isLoading = false)
+            activeProfile.observeActiveProfileId().distinctUntilChanged().collectLatest { id ->
+                _state.update {
+                    it.copy(
+                        profileId = id,
+                        previewItem = null,
+                        showPurchaseDialog = null,
+                        previewEffectId = null,
+                        missingStars = null,
+                        isLoading = true,
+                        busy = false,
+                    )
+                }
+                val progress = evaluateTitleUnlocksUseCase(id)
+                val unlocked = progress.values.filter { it.isUnlocked }.map { it.titleId }
+                combine(
+                    rewardsRepository.getOwnedRewards(id),
+                    avatarRepository.getAvatarConfig(id),
+                    getTotalPointsUseCase(id),
+                ) { rewards, config, balance ->
+                    Triple(rewards, config, balance)
+                }.collect { (rewards, config, balance) ->
+                    val avatar = config ?: AvatarConfig.default()
+                    val owned = rewards.map { it.id }.toSet() + RewardCatalog.starterItemIds + unlocked
+                    _state.update {
+                        it.copy(
+                            avatarConfig = avatar,
+                            equippedTitle = avatar.equippedTitle,
+                            starBalance = balance,
+                            ownedItemIds = owned,
+                            titleProgress = progress,
+                            isLoading = false,
+                        )
                     }
                 }
-        }
-    }
-
-    private fun observeStarBalance() {
-        viewModelScope.launch {
-            activeProfile.observeActiveProfileId()
-                .flatMapLatest { id -> getTotalPointsUseCase(id) }
-                .collect { balance ->
-                    _state.update { it.copy(starBalance = balance) }
-                }
+            }
         }
     }
 
@@ -193,22 +229,6 @@ class RewardsShopViewModel @Inject constructor(
         }
     }
 
-    private fun observeAvatarConfig() {
-        viewModelScope.launch {
-            activeProfile.observeActiveProfileId()
-                .flatMapLatest { id -> avatarRepository.getAvatarConfig(id) }
-                .collect { config ->
-                    val resolved = config ?: AvatarConfig.default()
-                    _state.update {
-                        it.copy(
-                            avatarConfig = resolved,
-                            equippedTitle = resolved.equippedTitle,
-                        )
-                    }
-                }
-        }
-    }
-
     private fun observeStreakFreezes() {
         viewModelScope.launch {
             settingsRepository.getStreakFreezeCount().collect { count ->
@@ -226,26 +246,8 @@ class RewardsShopViewModel @Inject constructor(
         }
     }
 
-    private fun evaluateTitles() {
-        viewModelScope.launch {
-            activeProfile.observeActiveProfileId().collect { id ->
-                val progress = evaluateTitleUnlocksUseCase(id)
-                val unlockedTitleIds = progress.values
-                    .filter { it.isUnlocked }
-                    .map { it.titleId }
-                    .toSet()
-                _state.update { current ->
-                    current.copy(
-                        titleProgress = progress,
-                        ownedItemIds = current.ownedItemIds + unlockedTitleIds,
-                    )
-                }
-            }
-        }
-    }
-
     private fun handleSelectTab(tab: RewardsTab) {
-        _state.update { it.copy(selectedTab = tab, selectedTier = null) }
+        _state.update { it.copy(selectedTab = tab, selectedTier = null, previewItem = null) }
     }
 
     private fun handleSelectTier(tier: AvatarTier?) {
@@ -253,32 +255,62 @@ class RewardsShopViewModel @Inject constructor(
     }
 
     private fun handleRequestPurchase(item: RewardItem) {
-        _state.update { it.copy(showPurchaseDialog = item, purchaseError = null) }
+        val current = _state.value
+        if (item.id in current.ownedItemIds) return
+        if (item in RewardCatalog.avatarItems && current.avatarConfig.tryOn(item) == null) return
+        _state.update { it.copy(showPurchaseDialog = item, missingStars = null) }
     }
 
-    private fun handleConfirmPurchase() {
-        val item = _state.value.showPurchaseDialog ?: return
-
+    private fun applySelection(buy: Boolean, wear: Boolean) {
+        val current = _state.value
+        val profileId = current.profileId ?: return
+        val item = (if (buy) current.showPurchaseDialog else current.previewItem) ?: return
+        if (!buy && item.id !in current.ownedItemIds) return
+        val config = current.avatarConfig
+        val fitted = config.tryOn(item)
+        if (wear && fitted == null) return
+        val next = if (fitted == config && !buy) config.withoutAccessory(item.category) else fitted
+        _state.update { it.copy(busy = true) }
         viewModelScope.launch {
-            val result = purchaseItemUseCase(profileId = activeProfile.currentProfileId(), item = item)
-            when (result) {
-                is PurchaseResult.Success -> {
-                    _state.update { it.copy(showPurchaseDialog = null, purchaseError = null) }
-                    _effects.emit(RewardsShopEffect.PurchaseSuccess(item.name))
+            try {
+                if (profileId != activeProfile.currentProfileId()) return@launch
+                val result = if (buy) purchaseItemUseCase(profileId, item) else null
+                if (_state.value.profileId != profileId) return@launch
+                if (result is PurchaseResult.InsufficientPoints) {
+                    _state.update { it.copy(missingStars = result.needed) }
+                    return@launch
                 }
-                is PurchaseResult.InsufficientPoints -> {
-                    _state.update {
-                        it.copy(
-                            purchaseError = "You need ${result.needed} more stars!",
-                        )
-                    }
+                if (wear && next != null) avatarRepository.saveAvatarConfig(profileId, next)
+                if (_state.value.profileId != profileId) return@launch
+                _state.update {
+                    it.copy(
+                        avatarConfig = if (wear && next != null) next else it.avatarConfig,
+                        ownedItemIds = it.ownedItemIds + item.id,
+                        showPurchaseDialog = null,
+                        previewItem = null,
+                        missingStars = null,
+                    )
                 }
+                if (result == PurchaseResult.Success) {
+                    _effects.emit(RewardsShopEffect.PurchaseSuccess(item, wear))
+                } else if (wear) {
+                    _effects.emit(RewardsShopEffect.Equipped)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                if (_state.value.profileId == profileId) {
+                    _state.update { it.copy(showPurchaseDialog = null) }
+                    _effects.emit(RewardsShopEffect.SaveError)
+                }
+            } finally {
+                _state.update { if (it.profileId == profileId) it.copy(busy = false) else it }
             }
         }
     }
 
     private fun handleDismissDialog() {
-        _state.update { it.copy(showPurchaseDialog = null, purchaseError = null) }
+        _state.update { it.copy(showPurchaseDialog = null, missingStars = null) }
     }
 
     private fun handleActivateTheme(themeId: String) {
@@ -314,12 +346,28 @@ class RewardsShopViewModel @Inject constructor(
     }
 
     private fun handleEquipTitle(titleId: String) {
-        val currentConfig = _state.value.avatarConfig
-        val nextTitle = if (_state.value.equippedTitle == titleId) null else titleId
-        val updatedConfig = currentConfig.copy(equippedTitle = nextTitle)
-        _state.update { it.copy(avatarConfig = updatedConfig, equippedTitle = nextTitle) }
+        val current = _state.value
+        val profileId = current.profileId ?: return
+        if (current.isLoading || titleId !in current.ownedItemIds) return
+        val nextTitle = titleId.takeUnless { it == current.equippedTitle }
+        val updatedConfig = current.avatarConfig.copy(equippedTitle = nextTitle)
+        _state.update { it.copy(busy = true) }
         viewModelScope.launch {
-            avatarRepository.saveAvatarConfig(profileId = activeProfile.currentProfileId(), config = updatedConfig)
+            try {
+                if (profileId != activeProfile.currentProfileId()) return@launch
+                avatarRepository.saveAvatarConfig(profileId, updatedConfig)
+                _state.update {
+                    if (it.profileId == profileId) {
+                        it.copy(avatarConfig = updatedConfig, equippedTitle = nextTitle)
+                    } else it
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                if (_state.value.profileId == profileId) _effects.emit(RewardsShopEffect.SaveError)
+            } finally {
+                _state.update { if (it.profileId == profileId) it.copy(busy = false) else it }
+            }
         }
     }
 
@@ -327,14 +375,21 @@ class RewardsShopViewModel @Inject constructor(
         val current = _state.value
         if (current.streakFreezeCount >= StreakAndChestEngine.MAX_STREAK_FREEZES) return
         if (current.starBalance < StreakAndChestEngine.STREAK_FREEZE_COST) return
+        val profile = current.profileId ?: return
+        _state.update { it.copy(busy = true) }
         viewModelScope.launch {
-            pointsRepository.deductPoints(
-                profileId = activeProfile.currentProfileId(),
-                amount = StreakAndChestEngine.STREAK_FREEZE_COST,
-                reason = "Purchased Streak Freeze",
-            )
-            settingsRepository.setStreakFreezeCount(current.streakFreezeCount + 1)
-            _effects.emit(RewardsShopEffect.FreezePurchased)
+            try {
+                if (profile != activeProfile.currentProfileId()) return@launch
+                pointsRepository.deductPoints(
+                    profileId = profile,
+                    amount = StreakAndChestEngine.STREAK_FREEZE_COST,
+                    reason = "Purchased Streak Freeze",
+                )
+                settingsRepository.setStreakFreezeCount(current.streakFreezeCount + 1)
+                _effects.emit(RewardsShopEffect.FreezePurchased)
+            } finally {
+                _state.update { if (it.profileId == profile) it.copy(busy = false) else it }
+            }
         }
     }
 }

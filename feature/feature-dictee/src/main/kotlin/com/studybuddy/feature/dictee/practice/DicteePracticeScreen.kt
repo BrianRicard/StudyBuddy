@@ -65,6 +65,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -94,12 +95,16 @@ import com.studybuddy.core.ui.adaptive.LocalLayoutType
 import com.studybuddy.core.ui.adaptive.TwoPaneLayout
 import com.studybuddy.core.ui.animation.CelebrationOverlay
 import com.studybuddy.core.ui.animation.PointsFlyUp
+import com.studybuddy.core.ui.animation.isReducedMotionEnabled
 import com.studybuddy.core.ui.components.AvatarCompanionBanner
 import com.studybuddy.core.ui.components.CompanionMood
 import com.studybuddy.core.ui.components.PointsBadge
 import com.studybuddy.core.ui.components.StreakIndicator
 import com.studybuddy.core.ui.components.StudyBuddyProgressBar
+import com.studybuddy.core.ui.sound.SoundCue
+import com.studybuddy.core.ui.sound.SoundEffectPlayer
 import com.studybuddy.core.ui.theme.LocalAccessibilityConfig
+import com.studybuddy.core.ui.theme.LocalSelectedSound
 import com.studybuddy.core.ui.theme.SyllableHighlighter
 import com.studybuddy.shared.ink.HandwritingCanvas
 
@@ -122,10 +127,14 @@ fun DicteePracticeScreen(
     viewModel: DicteePracticeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val rewardSound by rememberUpdatedState(LocalSelectedSound.current)
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
             when (effect) {
+                is DicteePracticeEffect.WordScored -> {
+                    if (effect.correct) SoundEffectPlayer.play(rewardSound) else SoundEffectPlayer.play(SoundCue.RETRY)
+                }
                 is DicteePracticeEffect.ShowPoints -> { /* Handled by animation in UI */ }
                 is DicteePracticeEffect.NavigateToResults -> onNavigateBack()
             }
@@ -200,7 +209,7 @@ private fun DicteePracticeContent(
                 enter = fadeIn(),
                 exit = fadeOut(),
             ) {
-                CelebrationOverlay(visible = true, onDismiss = {})
+                CelebrationOverlay(visible = true, playSound = false)
             }
 
             // Points fly-up animation
@@ -510,7 +519,7 @@ private fun SpeakerButton(
     buttonSize: androidx.compose.ui.unit.Dp = 72.dp,
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        val scale = if (isPlaying) {
+        val scale = if (isPlaying && !isReducedMotionEnabled()) {
             val infiniteTransition = rememberInfiniteTransition(label = "speakerPulse")
             val pulseScale by infiniteTransition.animateFloat(
                 initialValue = 1f,

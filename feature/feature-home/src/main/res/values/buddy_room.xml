@@ -1,0 +1,23 @@
+<resources>
+    <string name="room_read">Read</string>
+    <string name="room_games">Games</string>
+    <string name="room_math">Math</string>
+    <string name="room_bed">Read in bed</string>
+    <string name="room_tv">Choose a game on TV</string>
+    <string name="room_desk">Practice math at the desk</string>
+    <string name="room_skip">Skip the walk</string>
+    <string name="room_decorate">Decorate</string>
+    <string name="room_progress">You’ve earned %1$d stars so far. Keep your stars when you decorate!</string>
+    <string name="room_unlock">Unlocks at %1$d stars earned</string>
+    <string name="room_rug">Star rug</string>
+    <string name="room_lamp">Desk lamp</string>
+    <string name="room_bear">Teddy bear</string>
+    <string name="room_flowers">Window flowers</string>
+    <string name="room_lights">Fairy lights</string>
+    <string name="room_mobile">Star mobile</string>
+    <string name="room_next">Up next</string>
+    <string name="room_show_tasks">See all tasks</string>
+    <string name="room_hide_tasks">Show less</string>
+    <string name="room_walk_hint">Tap to walk. Tap again to skip the walk.</string>
+    <string name="room_mix_hint">5-minute quest</string>
+</resources>

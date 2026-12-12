@@ -1,5 +1,10 @@
 # StudyBuddy ProGuard rules
 
+# The embedded Clubhouse calls these entry points by name.
+-keepclassmembers class com.studybuddy.feature.home.ClubhouseBridge {
+    @android.webkit.JavascriptInterface <methods>;
+}
+
 # Keep Hilt generated classes
 -keep class dagger.hilt.** { *; }
 -keep class javax.inject.** { *; }

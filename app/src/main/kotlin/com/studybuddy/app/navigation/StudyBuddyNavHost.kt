@@ -5,6 +5,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -12,6 +14,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.studybuddy.core.domain.model.conjugation.ConjugationStep
+import com.studybuddy.core.ui.animation.isReducedMotionEnabled
 import com.studybuddy.core.ui.navigation.StudyBuddyRoutes
 import com.studybuddy.core.ui.navigation.navigateSafely
 import com.studybuddy.core.ui.navigation.navigateTopLevelRoute
@@ -64,8 +67,13 @@ private const val TRANSITION_DURATION = 300
 fun StudyBuddyNavHost(
     navController: NavHostController,
     startDestination: String,
+    clubhouse: Boolean,
+    onClubhouseChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val showClubhouse by rememberUpdatedState(clubhouse)
+    val changeClubhouse by rememberUpdatedState(onClubhouseChanged)
+    val duration = if (isReducedMotionEnabled()) 0 else TRANSITION_DURATION
     NavHost(
         navController = navController,
         startDestination = startDestination,
@@ -73,33 +81,33 @@ fun StudyBuddyNavHost(
         enterTransition = {
             slideIntoContainer(
                 AnimatedContentTransitionScope.SlideDirection.Left,
-                tween(TRANSITION_DURATION),
+                tween(duration),
             )
         },
         exitTransition = {
             slideOutOfContainer(
                 AnimatedContentTransitionScope.SlideDirection.Left,
-                tween(TRANSITION_DURATION),
+                tween(duration),
             )
         },
         popEnterTransition = {
             slideIntoContainer(
                 AnimatedContentTransitionScope.SlideDirection.Right,
-                tween(TRANSITION_DURATION),
+                tween(duration),
             )
         },
         popExitTransition = {
             slideOutOfContainer(
                 AnimatedContentTransitionScope.SlideDirection.Right,
-                tween(TRANSITION_DURATION),
+                tween(duration),
             )
         },
     ) {
         // Onboarding
         composable(
             route = StudyBuddyRoutes.ONBOARDING,
-            enterTransition = { fadeIn(tween(TRANSITION_DURATION)) },
-            exitTransition = { fadeOut(tween(TRANSITION_DURATION)) },
+            enterTransition = { fadeIn(tween(duration)) },
+            exitTransition = { fadeOut(tween(duration)) },
         ) {
             OnboardingScreen(
                 onNavigateToHome = {
@@ -113,10 +121,12 @@ fun StudyBuddyNavHost(
         // Home
         composable(
             route = StudyBuddyRoutes.HOME,
-            enterTransition = { fadeIn(tween(TRANSITION_DURATION)) },
-            exitTransition = { fadeOut(tween(TRANSITION_DURATION)) },
+            enterTransition = { fadeIn(tween(duration)) },
+            exitTransition = { fadeOut(tween(duration)) },
         ) {
             HomeScreen(
+                clubhouse = showClubhouse,
+                onClubhouseChanged = changeClubhouse,
                 onNavigateToDictee = {
                     navController.navigateSafely(StudyBuddyRoutes.DICTEE_LISTS) {
                         launchSingleTop = true

@@ -17,13 +17,17 @@ fun StreakFireAnimation(
     streak: Int,
     modifier: Modifier = Modifier,
 ) {
+    if (isReducedMotionEnabled()) {
+        Text(text = "\uD83D\uDD25", fontSize = 24.sp, modifier = modifier)
+        return
+    }
     val infiniteTransition = rememberInfiniteTransition(label = "streakFire")
     val scale by infiniteTransition.animateFloat(
         initialValue = 1f,
         targetValue = when {
-            streak >= 20 -> 1.3f
-            streak >= 10 -> 1.2f
-            streak >= 5 -> 1.1f
+            streak >= 20 -> 1.15f
+            streak >= 10 -> 1.12f
+            streak >= 5 -> 1.08f
             else -> 1.05f
         },
         animationSpec = infiniteRepeatable(

@@ -1,6 +1,7 @@
 package com.studybuddy.core.domain.repository
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 interface SettingsRepository {
     fun getAppLocale(): Flow<String>
@@ -9,6 +10,9 @@ interface SettingsRepository {
     suspend fun setAccentStrict(strict: Boolean)
     fun isSoundEnabled(): Flow<Boolean>
     suspend fun setSoundEnabled(enabled: Boolean)
+    suspend fun setSoundIfActive(profileId: String, enabled: Boolean) {
+        if (getActiveProfileId().first() == profileId) setSoundEnabled(enabled)
+    }
     fun getDailyGoal(): Flow<Int>
     suspend fun setDailyGoal(goal: Int)
     fun getSelectedTheme(): Flow<String>

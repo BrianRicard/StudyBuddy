@@ -3,6 +3,7 @@ package com.studybuddy.feature.rewards
 import app.cash.turbine.test
 import com.studybuddy.core.domain.model.AvatarConfig
 import com.studybuddy.core.domain.model.RewardCatalog
+import com.studybuddy.core.domain.repository.ActiveProfileProvider
 import com.studybuddy.core.domain.repository.AvatarRepository
 import com.studybuddy.core.domain.repository.PointsRepository
 import com.studybuddy.core.domain.repository.RewardsRepository
@@ -18,6 +19,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -66,7 +68,9 @@ class RewardsShopViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel() = RewardsShopViewModel(
+    private fun createViewModel(
+        activeProfile: ActiveProfileProvider = ActiveProfileProvider.Default,
+    ) = RewardsShopViewModel(
         rewardsRepository = rewardsRepository,
         settingsRepository = settingsRepository,
         avatarRepository = avatarRepository,
@@ -74,6 +78,7 @@ class RewardsShopViewModelTest {
         purchaseItemUseCase = purchaseItem,
         getTotalPointsUseCase = getTotalPoints,
         evaluateTitleUnlocksUseCase = evaluateTitleUnlocks,
+        activeProfile = activeProfile,
     )
 
     @Test
@@ -110,6 +115,120 @@ class RewardsShopViewModelTest {
     }
 
     @Test
+    fun `trying on an owned accessory only saves on Wear and can be removed`() = runTest {
+        val hat = requireNotNull(RewardCatalog.getItemById("hat_party"))
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        val initial = viewModel.state.value.avatarConfig
+
+        viewModel.onIntent(RewardsShopIntent.TryOn(hat))
+        advanceUntilIdle()
+        assertEquals(hat, viewModel.state.value.previewItem)
+        assertEquals(initial, viewModel.state.value.avatarConfig)
+        coVerify(exactly = 0) { avatarRepository.saveAvatarConfig(any(), any()) }
+
+        viewModel.onIntent(RewardsShopIntent.WearPreview)
+        advanceUntilIdle()
+        assertEquals(hat.id, viewModel.state.value.avatarConfig.hatId)
+        coVerify(exactly = 1) { avatarRepository.saveAvatarConfig("default", initial.copy(hatId = hat.id)) }
+
+        viewModel.onIntent(RewardsShopIntent.TryOn(hat))
+        viewModel.onIntent(RewardsShopIntent.WearPreview)
+        advanceUntilIdle()
+        assertEquals("hat_none", viewModel.state.value.avatarConfig.hatId)
+        coVerify(exactly = 0) { purchaseItem(any(), any()) }
+    }
+
+    @Test
+    fun `buy only unlocks a previewed accessory without overwriting the saved outfit`() = runTest {
+        val cap = requireNotNull(RewardCatalog.getItemById("hat_cap"))
+        coEvery { purchaseItem("default", cap) } returns PurchaseResult.Success
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        val initial = viewModel.state.value.avatarConfig
+
+        viewModel.onIntent(RewardsShopIntent.TryOn(cap))
+        viewModel.onIntent(RewardsShopIntent.WearPreview)
+        advanceUntilIdle()
+        assertNull(viewModel.state.value.showPurchaseDialog)
+        coVerify(exactly = 0) { purchaseItem(any(), any()) }
+
+        viewModel.onIntent(RewardsShopIntent.RequestPurchase(cap))
+        viewModel.onIntent(RewardsShopIntent.ConfirmPurchase)
+        viewModel.onIntent(RewardsShopIntent.ConfirmPurchase)
+        advanceUntilIdle()
+        assertNull(viewModel.state.value.showPurchaseDialog)
+        assertEquals(initial, viewModel.state.value.avatarConfig)
+        coVerify(exactly = 1) { purchaseItem("default", cap) }
+        coVerify(exactly = 0) { avatarRepository.saveAvatarConfig(any(), any()) }
+    }
+
+    @Test
+    fun `buy and wear confirms once and updates the dressed buddy`() = runTest {
+        val cap = requireNotNull(RewardCatalog.getItemById("hat_cap"))
+        coEvery { purchaseItem("default", cap) } returns PurchaseResult.Success
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onIntent(RewardsShopIntent.TryOn(cap))
+        viewModel.onIntent(RewardsShopIntent.RequestPurchase(cap))
+        viewModel.onIntent(RewardsShopIntent.BuyAndWear)
+        viewModel.onIntent(RewardsShopIntent.BuyAndWear)
+        advanceUntilIdle()
+
+        val result = viewModel.state.value
+        assertEquals(cap.id, result.avatarConfig.hatId)
+        assertTrue(cap.id in result.ownedItemIds)
+        assertNull(result.previewItem)
+        assertNull(result.showPurchaseDialog)
+        coVerify(exactly = 1) { purchaseItem("default", cap) }
+        coVerify(exactly = 1) { avatarRepository.saveAvatarConfig("default", result.avatarConfig) }
+    }
+
+    @Test
+    fun `the shop cannot charge for headgear the current buddy cannot wear`() = runTest {
+        val cap = requireNotNull(RewardCatalog.getItemById("hat_cap"))
+        val duck = AvatarConfig.default().copy(bodyId = "hockey_duck")
+        every { avatarRepository.getAvatarConfig(any()) } returns flowOf(duck)
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onIntent(RewardsShopIntent.TryOn(cap))
+        viewModel.onIntent(RewardsShopIntent.RequestPurchase(cap))
+        assertNull(viewModel.state.value.showPurchaseDialog)
+        viewModel.onIntent(RewardsShopIntent.BuyAndWear)
+        viewModel.onIntent(RewardsShopIntent.CancelPreview)
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.previewItem)
+        assertEquals(duck, viewModel.state.value.avatarConfig)
+        coVerify(exactly = 0) { purchaseItem(any(), any()) }
+        coVerify(exactly = 0) { avatarRepository.saveAvatarConfig(any(), any()) }
+    }
+
+    @Test
+    fun `switching profiles clears a pending try-on and purchase`() = runTest {
+        val profile = MutableStateFlow("A")
+        val viewModel = createViewModel(object : ActiveProfileProvider {
+            override fun observeActiveProfileId() = profile
+        })
+        advanceUntilIdle()
+        val cap = requireNotNull(RewardCatalog.getItemById("hat_cap"))
+        viewModel.onIntent(RewardsShopIntent.TryOn(cap))
+        viewModel.onIntent(RewardsShopIntent.RequestPurchase(cap))
+        assertNotNull(viewModel.state.value.showPurchaseDialog)
+
+        profile.value = "B"
+        advanceUntilIdle()
+        assertNull(viewModel.state.value.previewItem)
+        assertNull(viewModel.state.value.showPurchaseDialog)
+        viewModel.onIntent(RewardsShopIntent.ConfirmPurchase)
+        advanceUntilIdle()
+        coVerify(exactly = 0) { purchaseItem(any(), any()) }
+        coVerify(exactly = 0) { avatarRepository.saveAvatarConfig(any(), any()) }
+    }
+
+    @Test
     fun `request purchase shows dialog`() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
@@ -135,7 +254,7 @@ class RewardsShopViewModelTest {
         advanceUntilIdle()
 
         assertNull(viewModel.state.value.showPurchaseDialog)
-        assertNull(viewModel.state.value.purchaseError)
+        assertNull(viewModel.state.value.missingStars)
     }
 
     @Test
@@ -175,8 +294,8 @@ class RewardsShopViewModelTest {
         viewModel.onIntent(RewardsShopIntent.ConfirmPurchase)
         advanceUntilIdle()
 
-        assertNotNull(viewModel.state.value.purchaseError)
-        assertTrue(viewModel.state.value.purchaseError!!.contains("50"))
+        assertEquals(50L, viewModel.state.value.missingStars)
+        assertNotNull(viewModel.state.value.showPurchaseDialog)
     }
 
     @Test
@@ -266,6 +385,22 @@ class RewardsShopViewModelTest {
                 config = match { it.equippedTitle == null },
             )
         }
+    }
+
+    @Test
+    fun `a queued title change cannot overwrite a sibling's avatar`() = runTest {
+        val profile = MutableStateFlow("A")
+        val viewModel = createViewModel(object : ActiveProfileProvider {
+            override fun observeActiveProfileId() = profile
+        })
+        advanceUntilIdle()
+        viewModel.onIntent(RewardsShopIntent.EquipTitle("title_rising_star"))
+        profile.value = "B"
+        advanceUntilIdle()
+
+        assertEquals("B", viewModel.state.value.profileId)
+        assertNull(viewModel.state.value.equippedTitle)
+        coVerify(exactly = 0) { avatarRepository.saveAvatarConfig(any(), any()) }
     }
 
     @Test

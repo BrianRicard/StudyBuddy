@@ -2,6 +2,18 @@
 
 A fun, animated study aid for kids ages 6-10, built with Kotlin and Jetpack Compose. Features Dictee (spelling practice with TTS and handwriting recognition), Speed Math, Avatar dress-up, and a Rewards Shop.
 
+## StudyBuddy Clubhouse for Android
+
+This development branch builds **StudyBuddy Clubhouse** (`com.studybuddy.app.clubhouse`). It installs alongside StudyBuddy and starts with its own profiles. Complete onboarding and tap a room pin or the next lesson. The 3D home runs from a bundled, offline WebGL 2 page. Android opens the existing Compose lessons, records learning progress and supplies the active profile's study plan and earnings. The tablet navigation rail includes a way back to the room.
+
+Open **Avatar studio** for 12 animated buddies, six pets and 75 wearables. Tap **Decorate room → Build** to move, rotate and recolour eight pieces in three saved layouts. **Gifts** displays miniature decorations and **Shop** upgrades the furniture or adds a garden deck. At the TV, choose **Play mini-games** for three full-screen games.
+
+Open **Garden** to grow four kinds of flowering plants in three saved plots. Explore roots, leaves, garden insects and pollination in 3D. Compare a fern, pine and sunflower in **Field guide → Plant types**. The garden is free to enter. A first harvest for each crop earns a miniature for the room and 15 Clubhouse stars.
+
+The profile menu offers **Classic home**. This also opens automatically if the device cannot display the room. Classic keeps the 72-character roster and the layered Android illustrations. Select **3D Clubhouse** there to try the room again. The separate 2D app is maintained on `support/android-2d`.
+
+Read the [Clubhouse guide](studio/README.md) for room controls, saves, Android setup, browser builds and the tablet test checklist.
+
 ## Prerequisites
 
 ### System Requirements
@@ -17,6 +29,7 @@ A fun, animated study aid for kids ages 6-10, built with Kotlin and Jetpack Comp
 
 | Software | Version | Purpose |
 |----------|---------|---------|
+| Node.js with npm | 22.12+ | Bundle the offline Clubhouse page |
 | JDK | **17** | AGP 8.7.3 requires JDK 17 (JDK 21 causes BouncyCastle signing errors) |
 | Android SDK | API 35 (compile), API 26+ (min) | Build target |
 | Android Build Tools | 35.0.0 | APK packaging |

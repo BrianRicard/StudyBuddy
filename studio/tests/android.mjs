@@ -1,0 +1,196 @@
+// Exercise the JS end of the Android bridge using a local document at two distinct
+// HTTPS origins. Android's own tests cover the host, intent map and profile key.
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { chromium } from 'playwright-core'
+
+const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8')
+const scripts = Array.from(html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g))
+assert.equal(scripts.length, 1)
+const hash = createHash('sha256').update(scripts[0][1].replaceAll(/\r\n?/g, '\n')).digest('base64')
+const policy =
+    "default-src 'none'; script-src 'sha256-" +
+    hash +
+    "'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; form-action 'none'; base-uri 'none'"
+const documentHtml = html.replace(
+    '<head>',
+    '<head><meta http-equiv="Content-Security-Policy" content="' + policy + '">',
+)
+const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium',
+    args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
+})
+const errors = []
+try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, hasTouch: true })
+    page.on('pageerror', (e) => errors.push(e.message))
+    page.on('console', (m) => {
+        if (m.type() === 'error') errors.push(m.text())
+    })
+    await page.route('**/*', (route) => {
+        if (
+            route.request().resourceType() !== 'document' ||
+            !route.request().url().endsWith('.studybuddy.invalid/')
+        ) {
+            errors.push(route.request().url())
+            return route.abort()
+        }
+        return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: documentHtml })
+    })
+    await page.addInitScript(() => {
+        const first = location.hostname.startsWith('p-a.')
+        window.events = []
+        window.data = {
+            name: first ? '<b>"Zoe"</b>' : 'Alex',
+            earned: first ? 216 : 0,
+            sound: false,
+            streak: 3,
+            reduced: true,
+            dailyGoal: 4,
+            sessions: 1,
+            next: 'reading',
+        }
+        window.ClubhouseAndroid = {
+            snapshot: () => JSON.stringify(data),
+            launch: (id) => events.push(id),
+            setSound: (value) => {
+                events.push('sound-' + value)
+                data.sound = value
+            },
+            ready: () => events.push('ready'),
+            fallback: () => events.push('fallback'),
+        }
+    })
+    const load = async (profile) => {
+        await page.goto('https://p-' + profile + '.studybuddy.invalid/')
+        assert.deepEqual(await page.evaluate(() => events), ['ready'], errors.join('\n'))
+    }
+    const click = (selector) => page.locator(selector).tap()
+    const run = (selector) => page.locator(selector).evaluate((el) => el.click())
+    const back = () => page.evaluate(() => window.clubhouseBack())
+    const save = () => page.evaluate(() => JSON.parse(localStorage.getItem('studybuddy-studio-v1')))
+    await load('a')
+    assert.equal(await page.innerText('#greeting'), 'Hi, <b>"Zoe"</b>!')
+    assert.equal(await page.locator('#greeting b').count(), 0)
+    await click('nav [data-view=garden]')
+    await click('[data-seed=radish]')
+    await click('[data-garden=plant]')
+    await click('[data-pin=water]')
+    await click('[data-garden=guide]')
+    assert(await back())
+    assert.equal((await save()).garden.plots[0].step, 1)
+    assert(await back())
+    await click('.next')
+    const routes = {
+        desk: ['math', 'tables', 'mathLabs', 'mathChallenge'],
+        bed: ['reading', 'poems'],
+        books: ['dictee', 'wordGarden', 'conjugation', 'atelier', 'grammar'],
+    }
+    for (const [id, options] of Object.entries(routes)) {
+        await click('.pin.' + id)
+        assert.deepEqual(
+            await page
+                .locator('[data-launch]:not(.next)')
+                .evaluateAll((nodes) => nodes.map((n) => n.dataset.launch)),
+            options,
+        )
+        await click('dialog [data-launch=' + options[0] + ']')
+    }
+    await click('#profile')
+    assert.equal(await page.locator('[data-launch=chest]').count(), 0)
+    await click('[data-launch=profiles]')
+    await click('#audio')
+    assert.deepEqual(await page.evaluate(() => events), [
+        'ready',
+        'reading',
+        'math',
+        'reading',
+        'dictee',
+        'profiles',
+        'sound-true',
+    ])
+    await page.evaluate(() => {
+        data.earned += 24
+        window.clubhouseUpdate(data)
+        window.clubhouseUpdate(data)
+    })
+    assert.equal((await save()).stars, 260)
+    await click('[data-action=pets]')
+    await click('[data-value=dragon]')
+    assert.equal((await save()).pet, 'kitten')
+    assert(await back())
+    await click('[data-value=dragon]')
+    await click('[data-buy=pet]')
+    await click('[data-category=animal]')
+    await click('[data-value=royal_unicorn]')
+    await click('[data-buy=animal]')
+    for (const [key, id] of Object.entries({
+        hat: 'berry_beret',
+        outfit: 'sailor',
+        shoes: 'high_tops',
+        backpack: 'satchel',
+        glasses: 'readers',
+        charm: 'red_bow',
+    })) {
+        await run('[data-category=' + key + ']')
+        await run('[data-value=' + id + ']')
+        assert.equal((await save())[key], id)
+    }
+    assert(await back())
+    await click('[data-action=decorate]')
+    await click('[data-action=upgrades]')
+    await click('[data-value=terrace]')
+    await click('[data-buy=expansion]')
+    assert.equal((await save()).stars, 25)
+    await click('[data-action=sky]')
+    await click('[data-value=dusk]')
+    await click('[data-value=rain]')
+    assert(await back())
+    await page.evaluate(() => {
+        data.reduced = false
+        window.clubhouseUpdate(data)
+    })
+    await click('.deckGarden')
+    assert.equal(await page.locator('body').getAttribute('data-view'), 'garden')
+    assert(await back())
+    await click('.pin.tv')
+    await page.locator('[data-phase=seated]').waitFor()
+    await click('[data-action=arcade]')
+    await page.locator('#scene[data-phase=zoom]').waitFor()
+    await page.locator('dialog.sb-arcade[open]').waitFor()
+    assert.equal(await page.locator('#scene').getAttribute('data-phase'), 'playing')
+    await click('[data-arc=cloud-hop]')
+    assert(await back())
+    assert(await back())
+    await page.locator('#scene:not([data-seat])').waitFor()
+    assert.equal(await back(), false)
+    await load('b')
+    assert.deepEqual((await save()).garden.plots, [null, null, null])
+    assert.equal((await save()).stars, 20)
+    assert.equal((await save()).pet, 'kitten')
+    assert.equal((await save()).expansion, 'cottage')
+    await click('#profile')
+    await click('[data-action=classic]')
+    assert.deepEqual(await page.evaluate(() => events), ['ready', 'fallback'])
+    await load('a')
+    const first = await save()
+    assert.deepEqual(first.garden.plots[0], { kind: 'radish', step: 1 })
+    assert.equal(first.stars, 25)
+    assert.equal(first.pet, 'dragon')
+    assert.equal(first.animal, 'royal_unicorn')
+    assert.equal(first.expansion, 'terrace')
+    assert.equal(first.weather, 'rain')
+    assert.equal(first.daylight, 'dusk')
+    await page.addInitScript(() => {
+        HTMLCanvasElement.prototype.getContext = () => null
+    })
+    await page.reload()
+    assert.deepEqual(await page.evaluate(() => events), ['fallback'])
+    assert.deepEqual(errors, [])
+    console.log(
+        'Passed offline bridge, profile isolation, Android routes, reward sync, 3D shopping, expanded room, animated TV camera, back controls and WebGL fallback.',
+    )
+} finally {
+    await browser.close()
+}

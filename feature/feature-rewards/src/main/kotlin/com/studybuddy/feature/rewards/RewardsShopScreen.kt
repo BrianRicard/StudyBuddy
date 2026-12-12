@@ -1,6 +1,7 @@
 package com.studybuddy.feature.rewards
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,7 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -33,17 +35,16 @@ import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Face
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -53,7 +54,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -76,37 +76,38 @@ import com.studybuddy.core.domain.model.RewardCategory
 import com.studybuddy.core.domain.model.RewardItem
 import com.studybuddy.core.domain.model.StreakAndChestEngine
 import com.studybuddy.core.domain.usecase.avatar.TitleProgress
-import com.studybuddy.core.ui.R as CoreUiR
 import com.studybuddy.core.ui.adaptive.AdaptiveDimensDefaults
 import com.studybuddy.core.ui.animation.CelebrationOverlay
-import com.studybuddy.core.ui.avatar.AvatarAccessoryDrawables
-import com.studybuddy.core.ui.avatar.AvatarCharacterRegistry
-import com.studybuddy.core.ui.components.AccessoryPreview
 import com.studybuddy.core.ui.components.AvatarTitleBadge
+import com.studybuddy.core.ui.components.BoutiqueCheckout
+import com.studybuddy.core.ui.components.BoutiqueDressingRoom
 import com.studybuddy.core.ui.components.BoutiqueFilterChipBar
 import com.studybuddy.core.ui.components.BoutiqueFilterOption
-import com.studybuddy.core.ui.components.BoutiqueItemTile
 import com.studybuddy.core.ui.components.BoutiquePillTabBar
 import com.studybuddy.core.ui.components.BoutiquePricePill
+import com.studybuddy.core.ui.components.BoutiqueRewardTile
 import com.studybuddy.core.ui.components.BoutiqueSectionHeader
+import com.studybuddy.core.ui.components.BoutiqueSnackbarHost
 import com.studybuddy.core.ui.components.BoutiqueStatusPill
 import com.studybuddy.core.ui.components.BoutiqueTabItem
 import com.studybuddy.core.ui.components.BoutiqueTierPill
 import com.studybuddy.core.ui.components.BoutiqueTokens
-import com.studybuddy.core.ui.components.CharacterPreview
 import com.studybuddy.core.ui.components.LoadingState
 import com.studybuddy.core.ui.components.PointsBadge
-import com.studybuddy.core.ui.components.StudyBuddyButton
+import com.studybuddy.core.ui.components.RewardReveal
 import com.studybuddy.core.ui.components.StudyBuddyOutlinedButton
 import com.studybuddy.core.ui.components.ThemeScenicBanner
 import com.studybuddy.core.ui.components.ThemedAvatarStage
+import com.studybuddy.core.ui.components.tryOn
 import com.studybuddy.core.ui.modifier.animateItemAppearance
 import com.studybuddy.core.ui.modifier.bounceClick
+import com.studybuddy.core.ui.sound.SoundCue
 import com.studybuddy.core.ui.sound.SoundEffectPlayer
 import com.studybuddy.core.ui.theme.CorrectGreen
 import com.studybuddy.core.ui.theme.StudyBuddyTheme
 import com.studybuddy.core.ui.theme.ThemeConfig
 import kotlinx.coroutines.launch
+import com.studybuddy.core.ui.R as CoreUiR
 
 @Composable
 fun RewardsShopScreen(
@@ -118,11 +119,23 @@ fun RewardsShopScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(viewModel, context) {
         viewModel.effects.collect { effect ->
             when (effect) {
                 is RewardsShopEffect.PurchaseSuccess -> {
-                    snackbarHostState.showSnackbar("Unlocked ${effect.itemName}!")
+                    SoundEffectPlayer.play(SoundCue.PURCHASE)
+                    val label = if (effect.equipped) {
+                        CoreUiR.string.boutique_unlocked_worn
+                    } else {
+                        CoreUiR.string.boutique_unlocked
+                    }
+                    launch {
+                        snackbarHostState.showSnackbar(RewardReveal(effect.item, context.getString(label, effect.itemName)))
+                    }
+                }
+                RewardsShopEffect.Equipped -> SoundEffectPlayer.play(SoundCue.EQUIP)
+                RewardsShopEffect.SaveError -> launch {
+                    snackbarHostState.showSnackbar(context.getString(CoreUiR.string.boutique_failed))
                 }
                 is RewardsShopEffect.ThemeChanged -> {
                     // Theme change handled globally via StudyBuddyTheme
@@ -130,7 +143,8 @@ fun RewardsShopScreen(
                 is RewardsShopEffect.PlaySound -> {
                     SoundEffectPlayer.play(effect.soundId)
                 }
-                is RewardsShopEffect.FreezePurchased -> {
+                is RewardsShopEffect.FreezePurchased -> launch {
+                    SoundEffectPlayer.play(SoundCue.PURCHASE)
                     snackbarHostState.showSnackbar(
                         context.getString(CoreUiR.string.streak_freeze_purchased),
                     )
@@ -162,7 +176,6 @@ private fun RewardsShopContent(
         initialPage = state.selectedTab.ordinal,
         pageCount = { RewardsTab.entries.size },
     )
-    val coroutineScope = rememberCoroutineScope()
 
     LaunchedEffect(state.selectedTab) {
         if (pagerState.currentPage != state.selectedTab.ordinal) {
@@ -170,8 +183,8 @@ private fun RewardsShopContent(
         }
     }
 
-    LaunchedEffect(pagerState.currentPage) {
-        val tab = RewardsTab.entries[pagerState.currentPage]
+    LaunchedEffect(pagerState.settledPage) {
+        val tab = RewardsTab.entries[pagerState.settledPage]
         if (tab != state.selectedTab) {
             onIntent(RewardsShopIntent.SelectTab(tab))
         }
@@ -222,7 +235,7 @@ private fun RewardsShopContent(
                     },
                 )
             },
-            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            snackbarHost = { BoutiqueSnackbarHost(snackbarHostState) },
         ) { padding ->
             if (state.isLoading) {
                 Box(
@@ -241,8 +254,8 @@ private fun RewardsShopContent(
                 ) {
                     Column(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .widthIn(max = BoutiqueTokens.MaxContentWidth),
+                            .widthIn(max = BoutiqueTokens.MaxContentWidth)
+                            .fillMaxSize(),
                     ) {
                         val tabs = RewardsTab.entries.map { tab ->
                             BoutiqueTabItem(
@@ -256,9 +269,6 @@ private fun RewardsShopContent(
                             onSelect = { index ->
                                 val tab = RewardsTab.entries[index]
                                 onIntent(RewardsShopIntent.SelectTab(tab))
-                                coroutineScope.launch {
-                                    pagerState.animateScrollToPage(index)
-                                }
                             },
                         )
 
@@ -267,17 +277,7 @@ private fun RewardsShopContent(
                             modifier = Modifier.weight(1f),
                         ) { page ->
                             when (RewardsTab.entries[page]) {
-                                RewardsTab.AVATAR -> AvatarTabContent(
-                                    avatarConfig = state.avatarConfig,
-                                    ownedItemIds = state.ownedItemIds,
-                                    selectedTier = state.selectedTier,
-                                    starBalance = state.starBalance,
-                                    streakFreezeCount = state.streakFreezeCount,
-                                    activeParentGoal = state.activeParentGoal,
-                                    onSelectTier = { onIntent(RewardsShopIntent.SelectTier(it)) },
-                                    onPurchase = { onIntent(RewardsShopIntent.RequestPurchase(it)) },
-                                    onBuyStreakFreeze = { onIntent(RewardsShopIntent.BuyStreakFreeze) },
-                                )
+                                RewardsTab.AVATAR -> AvatarTabContent(state, onIntent)
                                 RewardsTab.THEMES -> ThemesTabContent(
                                     avatarConfig = state.avatarConfig,
                                     ownedItemIds = state.ownedItemIds,
@@ -321,14 +321,44 @@ private fun RewardsShopContent(
     }
 
     state.showPurchaseDialog?.let { item ->
-        PurchaseConfirmDialog(
+        val fitted = state.avatarConfig.tryOn(item)
+        BoutiqueCheckout(
             item = item,
-            avatarConfig = state.avatarConfig,
-            errorMessage = state.purchaseError,
-            onPreviewSound = { onIntent(RewardsShopIntent.PreviewSound(it)) },
-            onConfirm = { onIntent(RewardsShopIntent.ConfirmPurchase) },
+            balance = state.starBalance,
+            missingStars = state.missingStars,
+            busy = state.busy,
+            onBuy = { onIntent(RewardsShopIntent.ConfirmPurchase) },
+            onBuyAndWear = if (fitted != null) ({ onIntent(RewardsShopIntent.BuyAndWear) }) else null,
             onDismiss = { onIntent(RewardsShopIntent.DismissDialog) },
-        )
+        ) {
+            when (item.category) {
+                RewardCategory.THEME -> ThemedAvatarStage(
+                    config = state.avatarConfig,
+                    avatarSize = 152.dp,
+                    themeConfig = ThemeConfig.fromId(item.id),
+                    showTitleBadge = false,
+                )
+                RewardCategory.EFFECT -> ThemedAvatarStage(
+                    config = state.avatarConfig,
+                    avatarSize = 152.dp,
+                    effectId = item.id,
+                    showTitleBadge = false,
+                )
+                RewardCategory.SOUND -> {
+                    Text(text = item.icon, fontSize = 48.sp)
+                    TextButton(onClick = { onIntent(RewardsShopIntent.PreviewSound(item.id)) }) {
+                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(CoreUiR.string.rewards_preview))
+                    }
+                }
+                else -> ThemedAvatarStage(
+                    config = fitted ?: state.avatarConfig,
+                    avatarSize = 152.dp,
+                    showTitleBadge = false,
+                )
+            }
+        }
     }
 }
 
@@ -352,22 +382,34 @@ private val RewardsTab.labelRes: Int
 
 @Composable
 private fun AvatarTabContent(
-    avatarConfig: AvatarConfig,
-    ownedItemIds: Set<String>,
-    selectedTier: AvatarTier?,
-    starBalance: Long,
-    streakFreezeCount: Int,
-    activeParentGoal: ParentGoal?,
-    onSelectTier: (AvatarTier?) -> Unit,
-    onPurchase: (RewardItem) -> Unit,
-    onBuyStreakFreeze: () -> Unit,
+    state: RewardsShopState,
+    onIntent: (RewardsShopIntent) -> Unit,
+) {
+    BoutiqueDressingRoom(
+        avatar = state.avatarConfig,
+        preview = state.previewItem,
+        ownedIds = state.ownedItemIds,
+        balance = state.starBalance,
+        busy = state.busy,
+        onWear = { onIntent(RewardsShopIntent.WearPreview) },
+        onPurchase = { state.previewItem?.let { onIntent(RewardsShopIntent.RequestPurchase(it)) } },
+        onCancel = { onIntent(RewardsShopIntent.CancelPreview) },
+    ) { modifier ->
+        AvatarCatalog(state, onIntent, modifier)
+    }
+}
+
+@Composable
+private fun AvatarCatalog(
+    state: RewardsShopState,
+    onIntent: (RewardsShopIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val equippedLabel = stringResource(CoreUiR.string.rewards_equipped)
-    val ownedLabel = stringResource(CoreUiR.string.rewards_owned)
-
-    fun filterByTier(items: List<RewardItem>): List<RewardItem> =
-        if (selectedTier == null) items else items.filter { it.tier == selectedTier }
+    fun filterByTier(items: List<RewardItem>): List<RewardItem> = items.filter { item ->
+        (state.selectedTier == null || item.tier == state.selectedTier) &&
+            (!state.affordableOnly || (item.cost <= state.starBalance && item.id !in state.ownedItemIds)) &&
+            (!state.compatibleOnly || state.avatarConfig.tryOn(item) != null)
+    }
 
     val featuredIds = setOf(
         "char_tide_otter",
@@ -414,87 +456,86 @@ private fun AvatarTabContent(
         ),
     ).filter { it.items.isNotEmpty() }
 
-    val filterOptions = remember {
-        listOf(BoutiqueFilterOption<AvatarTier?>(value = null, label = "All")) +
-            AvatarTier.entries.map { tier ->
-                BoutiqueFilterOption<AvatarTier?>(
-                    value = tier,
-                    label = tier.label,
-                    accentColor = BoutiqueTokens.tierAccentColor(tier),
-                )
-            }
-    }
+    val filterOptions = listOf(
+        BoutiqueFilterOption<AvatarTier?>(value = null, label = stringResource(CoreUiR.string.boutique_all)),
+    ) + AvatarTier.entries.map { BoutiqueFilterOption<AvatarTier?>(it, it.label, BoutiqueTokens.tierAccentColor(it)) }
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = AdaptiveDimensDefaults.current().avatarCellMinSize),
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (activeParentGoal != null) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                ShopSavingsGoalBanner(goal = activeParentGoal, starBalance = starBalance)
-            }
-        }
         item(span = { GridItemSpan(maxLineSpan) }) {
-            StreakFreezeShopCard(
-                freezeCount = streakFreezeCount,
-                starBalance = starBalance,
-                onBuy = onBuyStreakFreeze,
-            )
-        }
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            BoutiqueFilterChipBar(
-                options = filterOptions,
-                selected = selectedTier,
-                onSelect = onSelectTier,
-            )
-        }
-        sections.forEach { section ->
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                BoutiqueSectionHeader(
-                    title = section.title,
-                    count = section.items.size,
+            Column {
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilterChip(
+                        selected = state.affordableOnly,
+                        onClick = { onIntent(RewardsShopIntent.ToggleAffordable) },
+                        label = { Text(stringResource(CoreUiR.string.boutique_affordable)) },
+                    )
+                    FilterChip(
+                        selected = state.compatibleOnly,
+                        onClick = { onIntent(RewardsShopIntent.ToggleCompatible) },
+                        label = { Text(stringResource(CoreUiR.string.boutique_compatible)) },
+                    )
+                }
+                BoutiqueFilterChipBar(
+                    options = filterOptions,
+                    selected = state.selectedTier,
+                    onSelect = { onIntent(RewardsShopIntent.SelectTier(it)) },
                 )
             }
+        }
+        if (sections.isEmpty()) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(stringResource(CoreUiR.string.boutique_no_results))
+            }
+        }
+        sections.forEachIndexed { sectionIndex, section ->
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                BoutiqueSectionHeader(title = section.title, count = section.items.size)
+            }
             itemsIndexed(items = section.items, key = { _, it -> it.id }) { index, item ->
-                val isOwned = item.cost == 0 || item.id in ownedItemIds
-                val isEquipped = when (item.category) {
-                    RewardCategory.CHARACTER -> item.id.removePrefix("char_") == avatarConfig.bodyId
-                    RewardCategory.HAT -> item.id == avatarConfig.hatId
-                    RewardCategory.FACE -> item.id == avatarConfig.faceId
-                    RewardCategory.OUTFIT -> item.id == avatarConfig.outfitId
-                    RewardCategory.PET -> item.id == avatarConfig.petId
-                    else -> false
-                }
-                BoutiqueItemTile(
-                    name = item.name,
-                    isEquipped = isEquipped,
-                    isOwned = isOwned,
-                    cost = item.cost,
-                    canAfford = starBalance >= item.cost,
-                    equippedLabel = equippedLabel,
-                    ownedLabel = ownedLabel,
-                    tier = item.tier,
-                    tierLabel = item.tier.label,
-                    onClick = { if (!isOwned && item.cost > 0) onPurchase(item) },
-                    modifier = Modifier.animateItemAppearance(index),
-                ) {
-                    if (item.category == RewardCategory.CHARACTER) {
-                        CharacterPreview(
-                            characterId = item.id.removePrefix("char_"),
-                            size = 64.dp,
-                        )
-                    } else {
-                        AccessoryPreview(
-                            itemId = item.id,
-                            size = 58.dp,
-                        )
-                    }
+                BoutiqueRewardTile(
+                    item = item,
+                    avatar = state.avatarConfig,
+                    owned = item.id in state.ownedItemIds,
+                    previewing = state.previewItem == item,
+                    balance = state.starBalance,
+                    onSelect = {
+                        SoundEffectPlayer.play(SoundCue.TAP)
+                        onIntent(RewardsShopIntent.TryOn(item))
+                    },
+                    modifier = Modifier.animateItemAppearance(index.coerceAtMost(5)),
+                )
+            }
+            if (sectionIndex == 0) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    ShopExtras(state, onIntent)
                 }
             }
         }
+        if (sections.isEmpty()) {
+            item(span = { GridItemSpan(maxLineSpan) }) { ShopExtras(state, onIntent) }
+        }
+    }
+}
+
+@Composable
+private fun ShopExtras(state: RewardsShopState, onIntent: (RewardsShopIntent) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        BoutiqueSectionHeader(title = stringResource(CoreUiR.string.boutique_other))
+        state.activeParentGoal?.let { ShopSavingsGoalBanner(goal = it, starBalance = state.starBalance) }
+        StreakFreezeShopCard(
+            freezeCount = state.streakFreezeCount,
+            starBalance = state.starBalance,
+            onBuy = { onIntent(RewardsShopIntent.BuyStreakFreeze) },
+        )
     }
 }
 
@@ -1240,157 +1281,6 @@ private fun LockedBadge(modifier: Modifier = Modifier) {
 
 // endregion
 
-// region Purchase Dialog with Live Try-On Preview
-
-@Composable
-private fun PurchaseConfirmDialog(
-    item: RewardItem,
-    avatarConfig: AvatarConfig,
-    errorMessage: String?,
-    onPreviewSound: (String) -> Unit,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val previewConfig = remember(avatarConfig, item) {
-        when (item.category) {
-            RewardCategory.CHARACTER -> avatarConfig.copy(bodyId = item.id.removePrefix("char_"))
-            RewardCategory.HAT -> avatarConfig.copy(hatId = item.id)
-            RewardCategory.FACE -> avatarConfig.copy(faceId = item.id)
-            RewardCategory.OUTFIT -> avatarConfig.copy(outfitId = item.id)
-            RewardCategory.PET -> avatarConfig.copy(petId = item.id)
-            else -> avatarConfig
-        }
-    }
-
-    val currentSpec = AvatarCharacterRegistry.getSpec(avatarConfig.bodyId).attachmentPoints
-    val incompatibleHintRes = when {
-        item.category == RewardCategory.HAT && !currentSpec.supportsHat ->
-            CoreUiR.string.avatar_hat_not_supported_hint
-        item.category == RewardCategory.FACE &&
-            !currentSpec.supportsEyewear &&
-            AvatarAccessoryDrawables.isEyewear(item.id) ->
-            CoreUiR.string.avatar_eyewear_not_supported_hint
-        else -> null
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        shape = BoutiqueTokens.HeroShape,
-        title = {
-            Text(
-                text = stringResource(CoreUiR.string.rewards_get_item, item.name),
-                fontWeight = FontWeight.Bold,
-            )
-        },
-        text = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                when {
-                    incompatibleHintRes != null -> {
-                        AccessoryPreview(itemId = item.id, size = 88.dp)
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = stringResource(incompatibleHintRes),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                    item.category == RewardCategory.CHARACTER ||
-                        item.category == RewardCategory.HAT ||
-                        item.category == RewardCategory.FACE ||
-                        item.category == RewardCategory.OUTFIT ||
-                        item.category == RewardCategory.PET -> {
-                        ThemedAvatarStage(
-                            config = previewConfig,
-                            avatarSize = 118.dp,
-                            showTitleBadge = false,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                    item.category == RewardCategory.THEME -> {
-                        ThemedAvatarStage(
-                            config = avatarConfig,
-                            avatarSize = 118.dp,
-                            themeConfig = ThemeConfig.fromId(item.id),
-                            showTitleBadge = false,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                    item.category == RewardCategory.EFFECT -> {
-                        ThemedAvatarStage(
-                            config = avatarConfig,
-                            avatarSize = 118.dp,
-                            effectId = item.id,
-                            showTitleBadge = false,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                    item.category == RewardCategory.SOUND -> {
-                        Text(text = item.icon, fontSize = 48.sp)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        TextButton(onClick = { onPreviewSound(item.id) }) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(text = stringResource(CoreUiR.string.rewards_preview))
-                        }
-                    }
-                    else -> {
-                        Text(text = item.icon, fontSize = 48.sp)
-                    }
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = item.name,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (item.tier != AvatarTier.STARTER) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    BoutiqueTierPill(tier = item.tier, label = item.tier.label)
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = stringResource(CoreUiR.string.rewards_cost_message, item.cost),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (errorMessage != null) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        text = errorMessage,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            StudyBuddyButton(
-                text = stringResource(CoreUiR.string.rewards_buy_item, item.cost),
-                onClick = onConfirm,
-            )
-        },
-        dismissButton = {
-            StudyBuddyOutlinedButton(
-                text = stringResource(CoreUiR.string.cancel),
-                onClick = onDismiss,
-            )
-        },
-    )
-}
-
-// endregion
-
 // region Previews
 
 @Preview(showBackground = true)
@@ -1467,28 +1357,6 @@ private fun RewardsShopTitlesTabPreview() {
                 isLoading = false,
             ),
             onIntent = {},
-        )
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun PurchaseDialogPreview() {
-    StudyBuddyTheme {
-        PurchaseConfirmDialog(
-            item = RewardItem(
-                id = "theme_galaxy",
-                category = RewardCategory.THEME,
-                name = "Galaxy",
-                icon = "\uD83C\uDF0C",
-                cost = 350,
-                description = "Dark purple cosmos",
-            ),
-            avatarConfig = AvatarConfig.default(),
-            errorMessage = null,
-            onPreviewSound = {},
-            onConfirm = {},
-            onDismiss = {},
         )
     }
 }

@@ -1,0 +1,260 @@
+package com.studybuddy.feature.home
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.os.Handler
+import android.os.Looper
+import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import com.studybuddy.core.ui.animation.isReducedMotionEnabled
+import com.studybuddy.core.ui.theme.LocalSoundEnabled
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+
+private const val BRIDGE_NAME = "ClubhouseAndroid"
+private const val STARTUP_TIMEOUT_MS = 20_000L
+
+/** Android WebView invokes @JavascriptInterface methods on its own background thread. */
+private class ClubhouseBridge(
+    @Volatile var current: String,
+    private val profileId: String,
+    private val onIntent: (HomeIntent) -> Unit,
+    private val onReady: () -> Unit,
+    private val onFallback: () -> Unit,
+) {
+    private val ui = Handler(Looper.getMainLooper())
+    private var disposed = false
+
+    private fun dispatch(action: () -> Unit) {
+        ui.post { if (!disposed) action() }
+    }
+
+    fun dispose() {
+        disposed = true
+        ui.removeCallbacksAndMessages(null)
+    }
+
+    @JavascriptInterface
+    fun snapshot(): String = current
+
+    @JavascriptInterface
+    fun launch(route: String?) {
+        val intent = clubhouseIntent(route) ?: return
+        dispatch { onIntent(intent) }
+    }
+
+    @JavascriptInterface
+    fun setSound(enabled: Boolean) = dispatch { onIntent(HomeIntent.SetSound(profileId, enabled)) }
+
+    @JavascriptInterface
+    fun ready() = dispatch(onReady)
+
+    @JavascriptInterface
+    fun fallback() = dispatch(onFallback)
+}
+
+/** Key this composition by profile ID so siblings never share a document or bridge. */
+@Composable
+internal fun ClubhouseScreen(
+    state: HomeState,
+    onIntent: (HomeIntent) -> Unit,
+    onFallback: () -> Unit,
+) {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val snapshot = state.clubhouseSnapshot(LocalSoundEnabled.current, isReducedMotionEnabled())
+    var document by remember { mutableStateOf<String?>(null) }
+    var browser by remember { mutableStateOf<WebView?>(null) }
+    var ready by remember { mutableStateOf(false) }
+    val bridge = remember {
+        ClubhouseBridge(
+            current = snapshot,
+            profileId = state.profileId,
+            onIntent = { if (lifecycle.currentState == Lifecycle.State.RESUMED) onIntent(it) },
+            onReady = { ready = true },
+            onFallback = onFallback,
+        )
+    }
+
+    LaunchedEffect(Unit) {
+        document = withContext(Dispatchers.IO) { readDocument(context) }
+        if (document == null) onFallback()
+    }
+    LaunchedEffect(ready) {
+        // A disabled WebView, old JavaScript engine or unsupported GPU must not
+        // trap a child behind an empty launcher. Do not count time off-screen.
+        if (!ready) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            delay(STARTUP_TIMEOUT_MS)
+            onFallback()
+        }
+    }
+    LaunchedEffect(snapshot, ready) {
+        bridge.current = snapshot
+        if (ready) browser?.evaluateJavascript("window.clubhouseUpdate?.($snapshot)", null)
+    }
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_PAUSE -> browser?.onPause()
+                Lifecycle.Event.ON_RESUME -> browser?.onResume()
+                else -> Unit
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            bridge.dispose()
+        }
+    }
+    BackHandler {
+        if (!ready) {
+            onFallback()
+        } else {
+            browser?.evaluateJavascript("window.clubhouseBack?.() === true") { handled ->
+                if (handled != "true" && lifecycle.currentState == Lifecycle.State.RESUMED) {
+                    context.activity()?.moveTaskToBack(true)
+                }
+            }
+        }
+    }
+
+    Box(
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding(),
+        contentAlignment = Alignment.Center,
+    ) {
+        document?.let { html ->
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { ctx ->
+                    // A FrameLayout can outlive a crashed renderer until Compose removes it.
+                    FrameLayout(ctx).apply {
+                        val web = try {
+                            WebView(ctx)
+                        } catch (_: RuntimeException) {
+                            post { bridge.fallback() }
+                            return@apply
+                        }
+                        browser = web
+                        addView(web)
+                        web.openClubhouse(html, state.clubhouseOrigin(), bridge) {
+                            browser = null
+                            removeView(web)
+                            web.destroy()
+                            bridge.fallback()
+                        }
+                    }
+                },
+                onRelease = { host ->
+                    bridge.dispose()
+                    browser?.let { web ->
+                        host.removeView(web)
+                        web.removeJavascriptInterface(BRIDGE_NAME)
+                        web.destroy()
+                    }
+                    browser = null
+                },
+            )
+        }
+        if (!ready) {
+            Column(
+                modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                CircularProgressIndicator()
+                Text(stringResource(R.string.clubhouse_loading), style = MaterialTheme.typography.titleLarge)
+                TextButton(onClick = onFallback) { Text(stringResource(R.string.clubhouse_classic)) }
+            }
+        }
+    }
+}
+
+private fun readDocument(context: Context): String? = try {
+    context.assets.open("clubhouse/index.html").bufferedReader().use { clubhouseDocument(it.readText()) }
+} catch (_: IOException) {
+    null
+} catch (_: IllegalArgumentException) {
+    null
+}
+
+private tailrec fun Context.activity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.activity()
+    else -> null
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+private fun WebView.openClubhouse(
+    html: String,
+    origin: String,
+    bridge: ClubhouseBridge,
+    onRendererLost: () -> Unit,
+) {
+    settings.apply {
+        blockNetworkLoads = true
+        allowFileAccess = false
+        allowContentAccess = false
+        mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        javaScriptCanOpenWindowsAutomatically = false
+        setSupportZoom(false)
+        useWideViewPort = true
+        domStorageEnabled = true
+        javaScriptEnabled = true
+    }
+    overScrollMode = WebView.OVER_SCROLL_NEVER
+    setDownloadListener { _, _, _, _, _ -> }
+    webViewClient = object : WebViewClient() {
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = true
+
+        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+            when (request.url.scheme) {
+                "data", "blob" -> null
+                else -> WebResourceResponse("text/plain", "UTF-8", null)
+            }
+
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+            onRendererLost()
+            return true
+        }
+    }
+    addJavascriptInterface(bridge, BRIDGE_NAME)
+    loadDataWithBaseURL(origin, html, "text/html", "UTF-8", null)
+}

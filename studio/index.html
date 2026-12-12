@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>StudyBuddy · Clubhouse</title>
+        <link rel="icon" href="data:," />
+    </head>
+    <body>
+        <header>
+            <div class="brand">
+                <svg viewBox="0 0 60 60" width="46" height="46" aria-hidden="true">
+                    <path
+                        fill="#6e55cf"
+                        d="M5 28Q1 20 10 18L20 16 26 6Q32 -2 37 9L41 18 52 21Q61 24 54 31L46 39 46 50Q46 60 36 55L27 50 15 54Q4 57 8 44L10 36Z"
+                    />
+                    <g fill="white">
+                        <ellipse cx="20" cy="29" rx="3" ry="4" />
+                        <ellipse cx="38" cy="30" rx="3" ry="4" />
+                    </g>
+                    <path
+                        d="M25 35q4 5 8 0"
+                        stroke="white"
+                        stroke-width="3"
+                        stroke-linecap="round"
+                        fill="none"
+                    />
+                </svg>
+                Study<span>Buddy</span>
+            </div>
+            <nav aria-label="Views">
+                <button data-view="room"></button><button data-view="studio"></button>
+                <button data-view="garden"></button>
+            </nav>
+            <div id="wallet">
+                <span id="balance" aria-live="polite"></span><button id="audio"></button
+                ><button id="profile" aria-label="My StudyBuddy" hidden></button>
+            </div>
+        </header>
+        <main>
+            <section id="play">
+                <div id="scene">
+                    <div id="land"></div>
+                    <canvas id="canvas" aria-label="3D buddy room"></canvas>
+                    <div id="pins"></div>
+                    <div id="gardenOverlay" hidden></div>
+                    <div id="spots" role="group" aria-label="Move items in the room" hidden></div>
+                    <div id="floorHint" role="status" hidden></div>
+                    <div id="studioLabels"></div>
+                    <div id="status" role="status" hidden></div>
+                    <button id="skip" hidden>Skip walk</button>
+                </div>
+                <div id="toolbar"></div>
+            </section>
+            <aside></aside>
+        </main>
+        <dialog id="modal" aria-labelledby="title"></dialog>
+        <script type="module" src="./src/main.js"></script>
+    </body>
+</html>

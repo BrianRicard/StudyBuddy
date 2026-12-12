@@ -3,12 +3,14 @@ package com.studybuddy.core.data.di
 import android.content.Context
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.withTransaction
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.work.WorkManager
 import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.data.db.Migrations
 import com.studybuddy.core.data.db.StudyBuddyDatabase
 import com.studybuddy.core.domain.model.RewardCatalog
+import com.studybuddy.core.domain.usecase.avatar.PurchaseTransaction
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -106,6 +108,11 @@ object DatabaseModule {
 
     @Provides
     fun provideRewardsDao(db: StudyBuddyDatabase) = db.rewardsDao()
+
+    @Provides
+    fun providePurchaseTransaction(db: StudyBuddyDatabase) = PurchaseTransaction { block ->
+        db.withTransaction(block)
+    }
 
     @Provides
     fun provideVoicePackDao(db: StudyBuddyDatabase) = db.voicePackDao()

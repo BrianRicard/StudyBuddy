@@ -1,6 +1,7 @@
 package com.studybuddy.app.navigation
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,6 +42,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.studybuddy.core.ui.R as CoreUiR
 import com.studybuddy.core.ui.adaptive.LayoutType
+import com.studybuddy.core.ui.navigation.StudyBuddyRoutes
 import com.studybuddy.core.ui.navigation.navigateTopLevelRoute
 
 private val DRAWER_WIDTH = 240.dp
@@ -49,6 +51,7 @@ private val DRAWER_WIDTH = 240.dp
 fun StudyBuddyScaffold(
     navController: NavHostController,
     layoutType: LayoutType,
+    clubhouse: Boolean,
     content: @Composable (Modifier) -> Unit,
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -78,10 +81,21 @@ fun StudyBuddyScaffold(
         )
     }
 
+    if (clubhouse && layoutType != LayoutType.COMPACT) {
+        Row(Modifier.fillMaxSize()) {
+            if (currentRoute != null && currentRoute != StudyBuddyRoutes.HOME && currentRoute != StudyBuddyRoutes.ONBOARDING) {
+                ClubhouseRail(activeDestination, onNavigate)
+            }
+            content(Modifier.weight(1f))
+        }
+        return
+    }
+
     when (layoutType) {
         LayoutType.COMPACT -> {
             PhoneScaffold(
                 currentRoute = currentRoute,
+                clubhouse = clubhouse,
                 activeDestination = activeDestination,
                 onNavigate = onNavigate,
                 content = content,
@@ -109,28 +123,31 @@ fun StudyBuddyScaffold(
 @Composable
 private fun PhoneScaffold(
     currentRoute: String?,
+    clubhouse: Boolean,
     activeDestination: NavDestination?,
     onNavigate: (NavDestination) -> Unit,
     content: @Composable (Modifier) -> Unit,
 ) {
-    val showBottomNav = currentRoute in PHONE_NAV_ROUTES
+    val showBottomNav = currentRoute in PHONE_NAV_ROUTES && !(clubhouse && currentRoute == StudyBuddyRoutes.HOME)
 
     Scaffold(
         bottomBar = {
             if (showBottomNav) {
                 PhoneBottomNav(
+                    clubhouse = clubhouse,
                     activeDestination = activeDestination,
                     onNavigate = onNavigate,
                 )
             }
         },
     ) { innerPadding ->
-        content(Modifier.padding(innerPadding))
+        content(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding))
     }
 }
 
 @Composable
 private fun PhoneBottomNav(
+    clubhouse: Boolean,
     activeDestination: NavDestination?,
     onNavigate: (NavDestination) -> Unit,
 ) {
@@ -139,6 +156,7 @@ private fun PhoneBottomNav(
         tonalElevation = 4.dp,
     ) {
         PHONE_NAV_DESTINATIONS.forEach { destination ->
+            if (clubhouse && destination == NavDestination.AVATAR) return@forEach
             val isSelected = activeDestination == destination
             NavigationBarItem(
                 selected = isSelected,

@@ -30,10 +30,23 @@ class PurchaseItemUseCaseTest {
 
     @BeforeEach
     fun setup() {
+        coEvery { rewardsRepository.isRewardOwned(any(), any()) } returns flowOf(false)
         useCase = PurchaseItemUseCase(
             rewardsRepository = rewardsRepository,
             pointsRepository = pointsRepository,
+            transaction = PurchaseTransaction { block -> block() },
         )
+    }
+
+    @Test
+    fun `already owned wins even when the first purchase spent the last stars`() = runTest {
+        coEvery { rewardsRepository.isRewardOwned("profile1", testItem.id) } returns flowOf(true)
+        coEvery { pointsRepository.getTotalPoints("profile1") } returns flowOf(0L)
+
+        assertEquals(PurchaseResult.AlreadyOwned, useCase("profile1", testItem))
+
+        coVerify(exactly = 0) { pointsRepository.deductPoints(any(), any(), any()) }
+        coVerify(exactly = 0) { rewardsRepository.purchaseReward(any(), any()) }
     }
 
     @Test
@@ -120,5 +133,7 @@ class PurchaseItemUseCaseTest {
         val result = useCase(profileId = "profile1", item = freeItem)
 
         assertTrue(result is PurchaseResult.Success)
+        coVerify(exactly = 0) { pointsRepository.deductPoints(any(), any(), any()) }
+        coVerify(exactly = 1) { rewardsRepository.purchaseReward("profile1", freeItem) }
     }
 }

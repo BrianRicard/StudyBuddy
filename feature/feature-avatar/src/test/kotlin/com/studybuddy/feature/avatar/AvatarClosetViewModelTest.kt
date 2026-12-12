@@ -3,6 +3,8 @@ package com.studybuddy.feature.avatar
 import app.cash.turbine.test
 import com.studybuddy.core.domain.model.AvatarConfig
 import com.studybuddy.core.domain.model.RewardCatalog
+import com.studybuddy.core.domain.model.RewardCategory
+import com.studybuddy.core.domain.repository.ActiveProfileProvider
 import com.studybuddy.core.domain.repository.RewardsRepository
 import com.studybuddy.core.domain.usecase.avatar.GetAvatarConfigUseCase
 import com.studybuddy.core.domain.usecase.avatar.PurchaseItemUseCase
@@ -15,6 +17,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -61,12 +64,15 @@ class AvatarClosetViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel() = AvatarClosetViewModel(
+    private fun createViewModel(
+        activeProfile: ActiveProfileProvider = ActiveProfileProvider.Default,
+    ) = AvatarClosetViewModel(
         getAvatarConfigUseCase = getAvatarConfig,
         updateAvatarUseCase = updateAvatar,
         purchaseItemUseCase = purchaseItem,
         getTotalPointsUseCase = getTotalPoints,
         rewardsRepository = rewardsRepository,
+        activeProfile = activeProfile,
     )
 
     @Test
@@ -90,7 +96,7 @@ class AvatarClosetViewModelTest {
     }
 
     @Test
-    fun `select owned character updates avatar config bodyId`() = runTest {
+    fun `owned character preview changes the saved buddy only after Wear`() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
@@ -98,6 +104,12 @@ class AvatarClosetViewModelTest {
         viewModel.onIntent(AvatarClosetIntent.SelectCharacter("squirrel"))
         advanceUntilIdle()
 
+        assertEquals("char_squirrel", viewModel.state.value.previewItem?.id)
+        assertEquals(defaultConfig, viewModel.state.value.avatarConfig)
+        coVerify(exactly = 0) { updateAvatar(any(), any()) }
+
+        viewModel.onIntent(AvatarClosetIntent.WearPreview)
+        advanceUntilIdle()
         assertEquals("squirrel", viewModel.state.value.avatarConfig?.bodyId)
         coVerify {
             updateAvatar(
@@ -108,7 +120,7 @@ class AvatarClosetViewModelTest {
     }
 
     @Test
-    fun `select unowned character shows purchase dialog`() = runTest {
+    fun `unowned character can be previewed without opening checkout`() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
@@ -116,8 +128,9 @@ class AvatarClosetViewModelTest {
         viewModel.onIntent(AvatarClosetIntent.SelectCharacter("unicorn"))
         advanceUntilIdle()
 
-        assertNotNull(viewModel.state.value.showPurchaseDialog)
-        assertEquals("char_unicorn", viewModel.state.value.showPurchaseDialog?.id)
+        assertEquals("char_unicorn", viewModel.state.value.previewItem?.id)
+        assertNull(viewModel.state.value.showPurchaseDialog)
+        coVerify(exactly = 0) { purchaseItem(any(), any()) }
     }
 
     @Test
@@ -126,9 +139,66 @@ class AvatarClosetViewModelTest {
         advanceUntilIdle()
 
         viewModel.onIntent(AvatarClosetIntent.SelectCharacter("dragon"))
+        viewModel.onIntent(AvatarClosetIntent.WearPreview)
         advanceUntilIdle()
 
         assertEquals("bunny", viewModel.state.value.avatarConfig?.bodyId)
+        coVerify(exactly = 0) { updateAvatar(any(), any()) }
+    }
+
+    @Test
+    fun `wearing the same accessory twice removes it without spending stars`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        val party = AvatarClosetIntent.SelectAccessory(RewardCategory.HAT, "hat_party")
+        viewModel.onIntent(party)
+        assertEquals(defaultConfig, viewModel.state.value.avatarConfig)
+        viewModel.onIntent(AvatarClosetIntent.WearPreview)
+        advanceUntilIdle()
+        assertEquals("hat_party", viewModel.state.value.avatarConfig?.hatId)
+
+        viewModel.onIntent(party)
+        viewModel.onIntent(AvatarClosetIntent.WearPreview)
+        advanceUntilIdle()
+        assertEquals(defaultConfig, viewModel.state.value.avatarConfig)
+        coVerify(exactly = 1) { updateAvatar("default", defaultConfig.copy(hatId = "hat_party")) }
+        coVerify(exactly = 1) { updateAvatar("default", defaultConfig) }
+        coVerify(exactly = 0) { purchaseItem(any(), any()) }
+    }
+
+    @Test
+    fun `an owned hat cannot be worn over built-in headgear`() = runTest {
+        val duck = defaultConfig.copy(bodyId = "hockey_duck")
+        every { getAvatarConfig(any()) } returns flowOf(duck)
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onIntent(AvatarClosetIntent.SelectAccessory(RewardCategory.HAT, "hat_party"))
+        viewModel.onIntent(AvatarClosetIntent.WearPreview)
+        advanceUntilIdle()
+        assertEquals(duck, viewModel.state.value.avatarConfig)
+        coVerify(exactly = 0) { updateAvatar(any(), any()) }
+    }
+
+    @Test
+    fun `changing profile discards the previous child's fitting and checkout`() = runTest {
+        val profile = MutableStateFlow("A")
+        val viewModel = createViewModel(object : ActiveProfileProvider {
+            override fun observeActiveProfileId() = profile
+        })
+        advanceUntilIdle()
+        val cap = requireNotNull(RewardCatalog.getItemById("hat_cap"))
+        viewModel.onIntent(AvatarClosetIntent.SelectAccessory(cap.category, cap.id))
+        viewModel.onIntent(AvatarClosetIntent.RequestPurchase(cap))
+        assertNotNull(viewModel.state.value.showPurchaseDialog)
+
+        profile.value = "B"
+        advanceUntilIdle()
+        assertNull(viewModel.state.value.previewItem)
+        assertNull(viewModel.state.value.showPurchaseDialog)
+        viewModel.onIntent(AvatarClosetIntent.ConfirmPurchase)
+        advanceUntilIdle()
+        coVerify(exactly = 0) { purchaseItem(any(), any()) }
     }
 
     @Test
@@ -163,6 +233,7 @@ class AvatarClosetViewModelTest {
     @Test
     fun `confirm purchase success auto-equips character and emits effect`() = runTest {
         coEvery { purchaseItem(any(), any()) } returns PurchaseResult.Success
+        every { getTotalPoints(any()) } returns flowOf(800L)
 
         val viewModel = createViewModel()
         advanceUntilIdle()
@@ -173,6 +244,7 @@ class AvatarClosetViewModelTest {
 
         viewModel.effects.test {
             viewModel.onIntent(AvatarClosetIntent.ConfirmPurchase)
+            viewModel.onIntent(AvatarClosetIntent.ConfirmPurchase)
             advanceUntilIdle()
 
             val effect = awaitItem()
@@ -182,6 +254,8 @@ class AvatarClosetViewModelTest {
 
         // Character should be auto-equipped
         assertEquals("dragon", viewModel.state.value.avatarConfig?.bodyId)
+        coVerify(exactly = 1) { purchaseItem("default", dragon) }
+        coVerify(exactly = 1) { updateAvatar("default", match { it.bodyId == "dragon" }) }
         // Dialog should be dismissed
         assertNull(viewModel.state.value.showPurchaseDialog)
     }
@@ -200,8 +274,7 @@ class AvatarClosetViewModelTest {
         viewModel.onIntent(AvatarClosetIntent.ConfirmPurchase)
         advanceUntilIdle()
 
-        assertNotNull(viewModel.state.value.purchaseError)
-        assertTrue(viewModel.state.value.purchaseError!!.contains("30"))
+        assertEquals(30L, viewModel.state.value.missingStars)
         // Dialog should still be showing
         assertNotNull(viewModel.state.value.showPurchaseDialog)
     }
@@ -240,6 +313,7 @@ class AvatarClosetViewModelTest {
 
         listOf("bunny", "squirrel", "dog").forEach { bodyId ->
             viewModel.onIntent(AvatarClosetIntent.SelectCharacter(bodyId))
+            viewModel.onIntent(AvatarClosetIntent.WearPreview)
             advanceUntilIdle()
 
             assertEquals(

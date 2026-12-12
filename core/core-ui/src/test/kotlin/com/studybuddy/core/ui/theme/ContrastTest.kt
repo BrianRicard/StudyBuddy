@@ -15,6 +15,7 @@ class ContrastTest {
 
     private val themes: List<Pair<String, ColorScheme>> = listOf(
         "Sunset" to SunsetColorScheme,
+        "Clubhouse" to ClubhouseColorScheme,
         "Ocean" to OceanColorScheme,
         "Forest" to ForestColorScheme,
         "Galaxy" to GalaxyColorScheme,
@@ -22,6 +23,26 @@ class ContrastTest {
         "Arctic" to ArcticColorScheme,
         "Maple" to MapleColorScheme,
     )
+
+    @Test
+    fun `all theme button colors and card elevations maintain readable text`() {
+        for ((name, scheme) in themes) {
+            val tonal = scheme.withTonalSurfaces()
+            val pairs = listOf(
+                tonal.onPrimary to tonal.primary,
+                tonal.onSecondary to tonal.secondary,
+                tonal.onTertiary to tonal.tertiary,
+                tonal.onSurface to tonal.surfaceContainerLow,
+                tonal.onSurface to tonal.surfaceContainer,
+                tonal.onSurface to tonal.surfaceContainerHigh,
+                tonal.onSurface to tonal.surfaceContainerHighest,
+            )
+            for ((text, background) in pairs) {
+                val ratio = contrastRatio(text, background)
+                assertTrue(ratio >= TEXT_RATIO, "$name: contrast $ratio for $text on $background")
+            }
+        }
+    }
 
     @Test
     fun `black on white is the maximum ratio`() {

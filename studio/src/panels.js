@@ -1,0 +1,543 @@
+import {
+    createElement,
+    Star,
+    Check,
+    CircleOff,
+    X,
+    Calculator,
+    BookOpen,
+    Gamepad2,
+    Pencil,
+    Shirt,
+    Sprout,
+    PawPrint,
+    Cat,
+    Footprints,
+    Backpack,
+    Glasses,
+    Crown,
+    Heart,
+    ArrowLeft,
+    ArrowLeftRight,
+    Palette,
+    CloudSun,
+    Armchair,
+    Undo2,
+    RotateCcw,
+    Sun,
+    SwatchBook,
+    Image,
+    Leaf,
+    LampDesk,
+    BedDouble,
+    Tv,
+    Fence,
+    CloudRain,
+    Flower2,
+    ChevronRight,
+    Sparkles,
+    Paintbrush,
+    BookMarked,
+    Flame,
+    Trophy,
+    Gift,
+    ChartNoAxesColumn,
+    Settings,
+    Users,
+    Store,
+    House,
+    Play,
+    Zap,
+    Grid2x2,
+    DoorClosed,
+    Lamp,
+    ArrowUp,
+    ArrowRight,
+    ArrowDown,
+    Redo2,
+    Layers,
+    RotateCw,
+} from 'lucide'
+import { catalog, allowed, price, challenges } from './state.js'
+import { pieces, colors } from './floor.js'
+import { games } from './arcadeRules.js'
+
+export const icon = (element, size = 20) =>
+    createElement(element, { width: size, height: size, 'stroke-width': 2.4, 'aria-hidden': 'true' })
+        .outerHTML
+export const star = icon(Star, 18)
+export const placeIcons = {
+    desk: Calculator,
+    bed: BookOpen,
+    tv: Gamepad2,
+    books: Pencil,
+    closet: Shirt,
+    plant: Sprout,
+}
+const thumbnails = import.meta.glob('./thumbs/*.webp', { eager: true, query: '?inline', import: 'default' })
+const categories = {
+    animal: ['Buddies', Cat],
+    pet: ['Pets', PawPrint],
+    hat: ['Hats', Crown],
+    outfit: ['Outfits', Shirt],
+    shoes: ['Shoes', Footprints],
+    backpack: ['Bags', Backpack],
+    glasses: ['Glasses', Glasses],
+    charm: ['Charms', Heart],
+}
+const makeover = {
+    decor: [
+        'Style',
+        Palette,
+        [
+            ['theme', 'Room theme', Sun],
+            ['rug', 'Rug', SwatchBook],
+            ['wall', 'Wall art', Image],
+            ['plant', 'Plant', Leaf],
+        ],
+    ],
+    floor: ['Build', Grid2x2],
+    upgrades: [
+        'Shop',
+        Armchair,
+        [
+            ['deskStyle', 'Study desk', LampDesk],
+            ['bedStyle', 'Reading nook', BedDouble],
+            ['tvStyle', 'Game corner', Tv],
+            ['expansion', 'Floor plan', Fence],
+        ],
+    ],
+    sky: [
+        'Sky',
+        CloudSun,
+        [
+            ['daylight', 'Time of day', Sun],
+            ['weather', 'Weather', CloudRain],
+            ['season', 'Season', Flower2],
+        ],
+    ],
+    arrange: ['Gifts', Gift],
+}
+const back = '<button class="text" data-action="back">' + icon(ArrowLeft, 16) + ' My room</button>'
+const stars = (amount) => '<span class="price">' + star + amount + '</span>'
+export const selected = (s, k) => catalog[k].find((o) => o.id === s[k])
+export function studioTitle(s, key) {
+    const buddy = selected(s, 'animal'),
+        pet = selected(s, 'pet')
+    const featured = key === 'pet' && pet.id !== 'none' ? pet : buddy
+    return (
+        '<span>' +
+        icon(featured === buddy ? Sparkles : PawPrint, 17) +
+        featured.label +
+        '<small>' +
+        featured.trait +
+        '</small></span>'
+    )
+}
+
+function trial(s, preview) {
+    if (!preview) return ''
+    const { key, id } = preview,
+        cost = price(s, key, id),
+        item = selected({ [key]: id }, key)
+    const enough = cost <= s.stars
+    const action = enough ? 'data-buy="' + key + '" data-value="' + id + '"' : 'data-action="quests"'
+    const label = enough ? (key === 'pet' ? 'Adopt' : 'Unlock') + stars(cost) : 'Earn stars'
+    return (
+        '<div class="trial"><button data-action="revert" aria-label="Cancel preview">' +
+        icon(X, 18) +
+        '</button>' +
+        '<div><strong>' +
+        item.label +
+        '</strong><small>' +
+        (enough ? 'Previewing' : cost - s.stars + ' more stars') +
+        '</small></div>' +
+        '<button class="unlock" ' +
+        action +
+        '>' +
+        label +
+        '</button></div>'
+    )
+}
+
+export function avatarPanel(s, key, preview) {
+    const current = preview?.id || s[key]
+    const choices = catalog[key].filter((item) => allowed(s, item))
+    return (
+        '<div class="shelf">' +
+        back +
+        '<h1>Avatar studio</h1>' +
+        '<div class="categories" role="group" aria-label="Studio categories">' +
+        Object.entries(categories)
+            .map(
+                ([k, [label, ico]]) =>
+                    '<button data-category="' +
+                    k +
+                    '" aria-pressed="' +
+                    (k === key) +
+                    '">' +
+                    icon(ico, 21) +
+                    label +
+                    '</button>',
+            )
+            .join('') +
+        '</div>' +
+        trial(s, preview) +
+        '</div>' +
+        '<div class="closetGrid">' +
+        choices
+            .map((item) => {
+                const cost = price(s, key, item.id),
+                    isOn = item.id === current
+                const image =
+                    item.id === 'none'
+                        ? icon(CircleOff, 36)
+                        : '<img alt="" src="' + thumbnails['./thumbs/' + item.id + '.webp'] + '">'
+                const rank =
+                    item.rarity && item.rarity !== 'common' ? '<small>' + item.rarity + '</small>' : ''
+                return (
+                    '<button data-key="' +
+                    key +
+                    '" data-value="' +
+                    item.id +
+                    '" class="collectible ' +
+                    (item.rarity || 'common') +
+                    '" aria-pressed="' +
+                    isOn +
+                    '">' +
+                    '<span class="portrait">' +
+                    image +
+                    '</span><strong>' +
+                    item.label +
+                    '</strong>' +
+                    '<span class="meta">' +
+                    rank +
+                    (cost ? stars(cost) : isOn ? icon(Check, 16) : item.trait || 'Owned') +
+                    '</span></button>'
+                )
+            })
+            .join('') +
+        '</div>'
+    )
+}
+const floorIcons = {
+    bed: BedDouble,
+    desk: LampDesk,
+    tv: Tv,
+    closet: DoorClosed,
+    nightstand: Lamp,
+    books: BookMarked,
+    plant: Sprout,
+    rug: SwatchBook,
+}
+const floorButton = (action, ico, title, text = '') =>
+    '<button data-floor="' +
+    action +
+    '" aria-label="' +
+    title +
+    '" title="' +
+    title +
+    '">' +
+    icon(ico, 18) +
+    text +
+    '</button>'
+export function floorToolbar() {
+    return (
+        '<div class="buildTools">' +
+        floorButton('undo', Undo2, 'Undo') +
+        floorButton('redo', Redo2, 'Redo') +
+        floorButton('reset', RotateCcw, 'Reset furniture', 'Reset') +
+        '<button data-action="finish">' +
+        icon(Check, 18) +
+        'Done</button></div>'
+    )
+}
+function buildPanel() {
+    const piecesList = Object.entries(pieces)
+        .map(
+            ([id, item]) =>
+                '<button data-piece="' + id + '">' + icon(floorIcons[id], 22) + item.label + '</button>',
+        )
+        .join('')
+    const choices = ['', ...Object.keys(colors)]
+        .map(
+            (value) =>
+                '<button data-swatch="' +
+                value +
+                '" title="' +
+                (colors[value] || 'Original colour') +
+                '" aria-label="' +
+                (colors[value] || 'Original colour') +
+                '"><i style="background:' +
+                (value || 'white') +
+                '">' +
+                (value ? '' : icon(RotateCcw, 15)) +
+                '</i></button>',
+        )
+        .join('')
+    return (
+        '<div class="buildPanel">' +
+        '<div class="plans"><span>' +
+        icon(Layers, 17) +
+        'Layout</span>' +
+        [0, 1, 2]
+            .map(
+                (i) =>
+                    '<button aria-label="Layout ' +
+                    (i + 1) +
+                    '" data-plan="' +
+                    i +
+                    '">' +
+                    (i + 1) +
+                    '</button>',
+            )
+            .join('') +
+        '</div>' +
+        '<div class="floorPieces">' +
+        piecesList +
+        '</div>' +
+        '<div class="pieceActions"><strong id="pieceName"></strong>' +
+        floorButton('turn', RotateCcw, 'Turn left 90 degrees') +
+        floorButton('clockwise', RotateCw, 'Turn right 90 degrees') +
+        '</div>' +
+        '<div class="swatches" role="group" aria-label="Furniture colour">' +
+        choices +
+        '</div>' +
+        '<div class="arrows" role="group" aria-label="Move one square">' +
+        floorButton('left', ArrowLeft, 'Move left') +
+        floorButton('up', ArrowUp, 'Move up') +
+        floorButton('down', ArrowDown, 'Move down') +
+        floorButton('right', ArrowRight, 'Move right') +
+        '</div>' +
+        '<p class="autoSave">' +
+        icon(Check, 15) +
+        'Saves automatically</p></div>'
+    )
+}
+export function decorPanel(s, panel, preview) {
+    const tabs = Object.entries(makeover)
+        .map(
+            ([k, [label, ico]]) =>
+                '<button data-action="' +
+                (k === 'decor' ? 'decorate' : k) +
+                '" aria-pressed="' +
+                (panel === k) +
+                '">' +
+                icon(ico, 18) +
+                label +
+                '</button>',
+        )
+        .join('')
+    const title =
+        '<div class="shelf">' +
+        back +
+        '<h1>Room makeover</h1><div class="makeoverTabs" role="group" aria-label="Room makeover">' +
+        tabs +
+        '</div>' +
+        trial(s, preview) +
+        '</div>'
+    if (panel === 'floor') return title + buildPanel()
+    if (panel === 'arrange')
+        return (
+            title +
+            '<p>Pick a spot for a gift, or drag to swap.</p><div class="choices" id="itemList" role="group" aria-label="Room items"></div>' +
+            '<div class="moveActions"><button data-action="undo">' +
+            icon(Undo2, 17) +
+            'Undo</button><button data-action="redo">' +
+            icon(Redo2, 17) +
+            'Redo</button>' +
+            '<button data-action="restore">' +
+            icon(RotateCcw, 16) +
+            'Reset</button>' +
+            '<button class="primary" data-action="finish">' +
+            icon(Check) +
+            'Done</button></div><section id="giftShelf"></section>'
+        )
+    return (
+        title +
+        (panel === 'sky'
+            ? '<p>Automatic follows your clock and calendar, with pretend weather every four hours.</p>'
+            : '') +
+        makeover[panel][2]
+            .map(
+                ([key, name, ico]) =>
+                    '<section><h2>' +
+                    icon(ico, 17) +
+                    name +
+                    '</h2><div class="choices ' +
+                    panel +
+                    '">' +
+                    catalog[key]
+                        .map(({ id, label, color, trait }) => {
+                            const cost = price(s, key, id)
+                            const active = preview?.key === key ? preview.id === id : s[key] === id
+                            return (
+                                '<button data-key="' +
+                                key +
+                                '" data-value="' +
+                                id +
+                                '" aria-pressed="' +
+                                active +
+                                '">' +
+                                (color ? '<i style="background:' + color + '"></i>' : '') +
+                                label +
+                                (cost ? stars(cost) : trait ? '<small>' + trait + '</small>' : '') +
+                                '</button>'
+                            )
+                        })
+                        .join('') +
+                    '</div></section>',
+            )
+            .join('')
+    )
+}
+
+const subjects = {
+    desk: [
+        'Math',
+        'Numbers & puzzles',
+        {
+            math: 'Math practice',
+            tables: 'Times tables',
+            mathLabs: 'Math labs',
+            mathChallenge: 'Math challenge',
+        },
+    ],
+    bed: ['Reading', 'Stories & poetry', { reading: 'Read a story', poems: 'Poems' }],
+    books: [
+        'Word games',
+        'Spelling & grammar',
+        {
+            dictee: 'Dictation',
+            wordGarden: 'Word garden',
+            conjugation: 'Conjugation',
+            atelier: 'Word workshop',
+            grammar: 'Grammar',
+        },
+    ],
+    tv: ['Buddy Arcade', 'Three mini-games', {}],
+}
+const names = { dailyMix: 'Daily mix', ...Object.assign({}, ...Object.values(subjects).map((row) => row[2])) }
+export function launchList(id) {
+    return (
+        '<div class="launchList">' +
+        Object.entries(subjects[id][2])
+            .map(
+                ([route, label]) =>
+                    '<button data-launch="' + route + '">' + label + icon(ChevronRight, 18) + '</button>',
+            )
+            .join('') +
+        '<button data-practice="' +
+        id +
+        '">' +
+        icon(Zap, 18) +
+        'Quick practice</button></div>'
+    )
+}
+export function settingsPanel(profile) {
+    return (
+        '<h2 id="title">My StudyBuddy</h2><div class="launchList">' +
+        [
+            ['profiles', 'Switch profile', Users],
+            ['stats', 'My progress', ChartNoAxesColumn],
+            ['trophies', 'Trophies', Trophy],
+            ['rewards', 'Rewards', Store],
+            ['chest', 'Weekly chest', Gift],
+            ['settings', 'Settings', Settings],
+        ]
+            .filter(([id]) => id !== 'chest' || profile.chestReady)
+            .map(
+                ([id, label, ico]) =>
+                    '<button data-launch="' +
+                    id +
+                    '">' +
+                    icon(ico) +
+                    label +
+                    icon(ChevronRight, 18) +
+                    '</button>',
+            )
+            .join('') +
+        '<button data-action="classic">' +
+        icon(House) +
+        'Classic home</button></div>'
+    )
+}
+
+export function questPanel(s, native) {
+    const ids = Object.keys(subjects)
+    const done = (id) => s.done.includes(id) || (id === 'tv' && games.some((g) => s.done.includes(g.id)))
+    const count = ids.filter(done).length
+    const next = Object.hasOwn(names, native?.next) ? native.next : 'dailyMix'
+    const title = native
+        ? '<div class="eyebrow">' +
+          icon(Flame, 16) +
+          Math.max(0, Number(native.streak) || 0) +
+          ' day streak<span class="spacer"></span>' +
+          (native.dailyGoal
+              ? Math.max(0, Number(native.sessions) || 0) + ' / ' + Number(native.dailyGoal) + ' today'
+              : '') +
+          '</div>' +
+          '<h1 id="greeting"></h1><button data-launch="' +
+          next +
+          '" class="next">' +
+          icon(BookMarked, 24) +
+          '<span>Up next<strong>' +
+          names[next] +
+          '</strong></span>' +
+          icon(Play, 22) +
+          '</button>'
+        : '<div class="eyebrow">' +
+          icon(Sparkles, 17) +
+          'Daily adventure</div><h1>' +
+          (count === ids.length ? 'You did it!' : 'Today’s quests') +
+          '</h1>' +
+          '<p>' +
+          (count === ids.length
+              ? 'All done! Play again for fun.'
+              : 'Play a little, earn stars for your room.') +
+          '</p>' +
+          '<div class="progress"><div>' +
+          ids.map((_, i) => '<b class="' + (i < count ? 'filled' : '') + '"></b>').join('') +
+          '</div><strong>' +
+          count +
+          ' / 4</strong></div>'
+    return (
+        title +
+        '<div id="quests">' +
+        ids
+            .map((id) => {
+                const [title, sub] =
+                    native || id === 'tv' ? subjects[id] : [challenges[id].title, challenges[id].sub]
+                const gameBonus = games.reduce((n, g) => n + (s.done.includes(g.id) ? 0 : g.bonus), 0)
+                const prize = done(id)
+                    ? '<span class="done">' + icon(Check, 16) + 'Done</span>'
+                    : '<span class="reward">' +
+                      star +
+                      (id === 'tv' ? gameBonus : challenges[id].bonus) +
+                      '</span>'
+                return (
+                    '<button class="quest ' +
+                    id +
+                    '" data-place="' +
+                    id +
+                    '"><span class="symbol">' +
+                    icon(placeIcons[id], 25) +
+                    '</span><span>' +
+                    title +
+                    '<small>' +
+                    sub +
+                    '</small></span>' +
+                    (native ? '<span class="spacer"></span>' : prize) +
+                    icon(ChevronRight, 18) +
+                    '</button>'
+                )
+            })
+            .join('') +
+        '</div><div class="homeActions"><button class="primary" data-action="decorate">' +
+        icon(Paintbrush) +
+        'Decorate room</button>' +
+        '<button class="petTab" data-action="pets">' +
+        icon(PawPrint, 21) +
+        'Pets</button></div>'
+    )
+}

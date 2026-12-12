@@ -11,10 +11,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,18 +32,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.studybuddy.core.domain.model.AvatarTier
+import com.studybuddy.core.ui.R
 import com.studybuddy.core.ui.theme.CorrectGreen
 import com.studybuddy.core.ui.theme.PointsGold
 
@@ -125,6 +127,8 @@ fun BoutiquePillTabBar(
                 shadowElevation = if (selected) 3.dp else 0.dp,
                 modifier = Modifier
                     .clip(BoutiqueTokens.PillShape)
+                    .heightIn(min = 48.dp)
+                    .semantics { this.selected = selected }
                     .clickable(role = Role.Tab) { onSelect(index) },
             ) {
                 Row(
@@ -207,6 +211,8 @@ fun <T> BoutiqueFilterChipBar(
                 ),
                 modifier = Modifier
                     .clip(BoutiqueTokens.PillShape)
+                    .heightIn(min = 48.dp)
+                    .semantics { this.selected = isSelected }
                     .clickable(role = Role.RadioButton) { onSelect(option.value) },
             ) {
                 Row(
@@ -226,7 +232,7 @@ fun <T> BoutiqueFilterChipBar(
                         text = option.label,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (isSelected) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                     )
                 }
@@ -295,7 +301,7 @@ fun BoutiqueTierPill(
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             fontSize = 9.sp,
-            color = color,
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
             maxLines = 1,
         )
@@ -319,7 +325,7 @@ fun BoutiqueStatusPill(
     val contentColor = if (isActive) {
         MaterialTheme.colorScheme.onPrimary
     } else {
-        CorrectGreen
+        MaterialTheme.colorScheme.onSurface
     }
     Surface(
         modifier = modifier,
@@ -368,7 +374,7 @@ fun BoutiquePricePill(
         MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
     }
     val fgColor = if (canAfford) {
-        Color(0xFF9A6700)
+        MaterialTheme.colorScheme.onSurface
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
@@ -416,12 +422,14 @@ fun BoutiqueItemTile(
     modifier: Modifier = Modifier,
     tier: AvatarTier? = null,
     tierLabel: String? = null,
-    aspectRatio: Float = 0.84f,
+    isPreviewing: Boolean = false,
+    isCompatible: Boolean = true,
     artwork: @Composable BoxScope.() -> Unit,
 ) {
     val tierBrush = tier?.let { BoutiqueTokens.tierGradientBrush(it) }
     val primaryColor = MaterialTheme.colorScheme.primary
     val borderModifier = when {
+        isPreviewing -> Modifier.border(3.dp, MaterialTheme.colorScheme.tertiary, BoutiqueTokens.CardShape)
         isEquipped -> Modifier.border(2.5.dp, primaryColor, BoutiqueTokens.CardShape)
         tierBrush != null -> Modifier.border(2.dp, tierBrush, BoutiqueTokens.CardShape)
         else -> Modifier.border(
@@ -431,6 +439,7 @@ fun BoutiqueItemTile(
         )
     }
     val containerColor = when {
+        isPreviewing -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f)
         isEquipped -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
         !isOwned -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
         else -> MaterialTheme.colorScheme.surface
@@ -438,17 +447,17 @@ fun BoutiqueItemTile(
 
     Surface(
         modifier = modifier
-            .aspectRatio(aspectRatio)
+            .semantics { selected = isPreviewing }
             .then(borderModifier)
             .clip(BoutiqueTokens.CardShape)
-            .clickable(onClick = onClick),
+            .clickable(role = Role.Button, onClick = onClick),
         shape = BoutiqueTokens.CardShape,
         color = containerColor,
         shadowElevation = if (isEquipped) 3.dp else 1.dp,
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .padding(horizontal = 8.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -472,18 +481,20 @@ fun BoutiqueItemTile(
             // Centered artwork stage with soft circular backdrop
             Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .alpha(if (isOwned) 1f else 0.78f),
+                    .height(78.dp)
+                    .fillMaxWidth(),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
                     modifier = Modifier
-                        .size(64.dp)
+                        .size(72.dp)
                         .clip(CircleShape)
                         .background(
-                            MaterialTheme.colorScheme.surfaceVariant.copy(
-                                alpha = if (isEquipped) 0.55f else 0.35f,
+                            Brush.radialGradient(
+                                listOf(
+                                    MaterialTheme.colorScheme.surface,
+                                    (tier?.let(BoutiqueTokens::tierAccentColor) ?: primaryColor).copy(alpha = 0.14f),
+                                ),
                             ),
                         ),
                 )
@@ -499,7 +510,8 @@ fun BoutiqueItemTile(
                 fontWeight = if (isEquipped) FontWeight.Bold else FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
-                maxLines = 1,
+                minLines = 2,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -508,6 +520,12 @@ fun BoutiqueItemTile(
 
             // Unified bottom status / price pill
             when {
+                !isCompatible -> Text(
+                    text = stringResource(R.string.boutique_incompatible),
+                    style = MaterialTheme.typography.labelSmall,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 isEquipped -> BoutiqueStatusPill(label = equippedLabel, isActive = true)
                 isOwned -> BoutiqueStatusPill(label = ownedLabel, isActive = false)
                 else -> BoutiquePricePill(cost = cost, canAfford = canAfford)

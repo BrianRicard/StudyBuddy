@@ -5,9 +5,14 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -33,8 +38,7 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 private const val PARTICLE_COUNT = 58
-private const val CELEBRATION_DURATION_MS = 1_550
-private const val CELEBRATION_FADE_MS = 450
+private const val CELEBRATION_DURATION_MS = 1_650
 
 private val ConfettiColors = listOf(
     Color(0xFFFF6B6B),
@@ -84,6 +88,22 @@ private val RainbowBands = listOf(
     Color(0xFF6A4C93),
 )
 
+private val FireworkBursts = listOf(
+    Triple(Offset(0.26f, 0.30f), 0.00f, Color(0xFFFF5252)),
+    Triple(Offset(0.74f, 0.26f), 0.16f, Color(0xFF40C4FF)),
+    Triple(Offset(0.50f, 0.44f), 0.30f, Color(0xFFFFD740)),
+    Triple(Offset(0.28f, 0.62f), 0.44f, Color(0xFFE040FB)),
+    Triple(Offset(0.76f, 0.58f), 0.52f, Color(0xFF69F0AE)),
+)
+private val RockstarRings = listOf(Color(0xFF00E5FF), Color(0xFFFF4081), Color(0xFFFFEA00))
+
+/** Brief entrance and trailing fade while particles keep travelling. */
+internal fun celebrationAlpha(t: Float): Float = minOf(t / 0.08f, (1f - t) / 0.27f).coerceIn(0f, 1f)
+
+private fun fall(t: Float): Float = t * (0.48f + t * 0.52f)
+
+private fun rise(t: Float): Float = t * (1.54f - t * 0.54f)
+
 private data class CelebrationParticle(
     val x: Float,
     val startY: Float,
@@ -130,45 +150,48 @@ fun CelebrationOverlay(
 
     val reducedMotion = isReducedMotionEnabled()
     val soundEnabled = LocalSoundEnabled.current
-    val progress = remember { Animatable(0f) }
-    val fadeAlpha = remember { Animatable(1f) }
-    val particles = remember(effectId) { createParticles(Random) }
+    val onFinished by rememberUpdatedState(onDismiss)
+    var finished by remember(effectId) { mutableStateOf(false) }
+    if (finished) return
+    val progress = remember(effectId, reducedMotion) { Animatable(0f) }
 
-    LaunchedEffect(visible, effectId) {
+    LaunchedEffect(effectId) {
         if (playSound && soundEnabled && !soundId.isNullOrBlank()) {
             SoundEffectPlayer.play(soundId)
         }
+    }
+    LaunchedEffect(effectId, reducedMotion) {
         if (reducedMotion) {
-            kotlinx.coroutines.delay(CELEBRATION_DURATION_MS.toLong())
-            onDismiss()
-            return@LaunchedEffect
+            kotlinx.coroutines.delay(800)
+        } else {
+            progress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = CELEBRATION_DURATION_MS, easing = LinearEasing),
+            )
         }
-        progress.snapTo(0f)
-        fadeAlpha.snapTo(1f)
-        progress.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = CELEBRATION_DURATION_MS, easing = LinearEasing),
-        )
-        fadeAlpha.animateTo(0f, animationSpec = tween(CELEBRATION_FADE_MS))
-        onDismiss()
+        finished = true
+        onFinished()
     }
 
     if (reducedMotion) return
 
+    val scheme = MaterialTheme.colorScheme
+    val palette = remember(scheme) { ConfettiColors + listOf(scheme.primary, scheme.secondary, scheme.tertiary) }
+    val particles = remember(effectId) { createParticles(Random) }
     Canvas(modifier = modifier.fillMaxSize()) {
         val t = progress.value
-        val alpha = fadeAlpha.value
+        val alpha = celebrationAlpha(t)
 
         when (effectId) {
-            "effect_stars" -> drawStarShower(particles, t, alpha)
+            "effect_stars" -> drawStarShower(particles, fall(t), alpha)
             "effect_fireworks" -> drawFireworksShow(t, alpha)
-            "effect_rainbow" -> drawRainbowBurst(particles, t, alpha)
-            "effect_maple_storm" -> drawMapleStorm(particles, t, alpha)
-            "effect_rockstar" -> drawRockstarBurst(particles, t, alpha)
-            "effect_champion" -> drawChampionVictory(particles, t, alpha)
-            "effect_unicorn" -> drawUnicornDance(particles, t, alpha)
-            "effect_dragon" -> drawDragonFire(particles, t, alpha)
-            else -> drawConfettiShower(particles, t, alpha)
+            "effect_rainbow" -> drawRainbowBurst(particles, rise(t), alpha)
+            "effect_maple_storm" -> drawMapleStorm(particles, fall(t), alpha)
+            "effect_rockstar" -> drawRockstarBurst(particles, rise(t), alpha)
+            "effect_champion" -> drawChampionVictory(particles, rise(t), alpha)
+            "effect_unicorn" -> drawUnicornDance(particles, rise(t), alpha)
+            "effect_dragon" -> drawDragonFire(particles, rise(t), alpha)
+            else -> drawConfettiShower(particles, fall(t), alpha, palette)
         }
     }
 }
@@ -177,17 +200,19 @@ private fun DrawScope.drawConfettiShower(
     particles: List<CelebrationParticle>,
     t: Float,
     alpha: Float,
+    palette: List<Color>,
 ) {
     particles.forEach { p ->
-        val px = (p.x + p.drift * t) * size.width
+        val flutter = sin(t * 13f + p.seed * 6f)
+        val px = (p.x + p.drift * t + flutter * 0.025f) * size.width
         val py = (p.startY + p.speed * t * 1.15f) * size.height
         if (py > -30f && py < size.height + 30f) {
-            val w = p.size.dp.toPx() * 0.75f
+            val w = p.size.dp.toPx() * (0.52f + flutter * 0.25f)
             val h = w * p.aspect
             val wobble = sin(t * 6f + p.initialRotation) * 28f
             rotate(degrees = p.initialRotation + p.rotationSpeed * t + wobble, pivot = Offset(px, py)) {
                 drawRoundRect(
-                    color = ConfettiColors[p.colorIndex % ConfettiColors.size].copy(alpha = alpha),
+                    color = palette[p.colorIndex % palette.size].copy(alpha = alpha),
                     topLeft = Offset(px - w / 2f, py - h / 2f),
                     size = Size(w, h),
                     cornerRadius = CornerRadius(2.dp.toPx()),
@@ -206,7 +231,7 @@ private fun DrawScope.drawStarShower(
         val px = (p.x + p.drift * t) * size.width
         val py = (p.startY + p.speed * t * 1.2f) * size.height
         if (py > -40f && py < size.height + 40f) {
-            val r = p.size.dp.toPx() * 0.9f
+            val r = p.size.dp.toPx() * (0.80f + sin(t * 12f + p.seed * 6f) * 0.20f)
             rotate(degrees = p.initialRotation + p.rotationSpeed * 0.5f * t, pivot = Offset(px, py)) {
                 drawFivePointStar(
                     center = Offset(px, py),
@@ -222,20 +247,13 @@ private fun DrawScope.drawFireworksShow(
     t: Float,
     alpha: Float,
 ) {
-    val bursts = listOf(
-        Triple(Offset(0.26f, 0.30f), 0.00f, Color(0xFFFF5252)),
-        Triple(Offset(0.74f, 0.26f), 0.16f, Color(0xFF40C4FF)),
-        Triple(Offset(0.50f, 0.44f), 0.30f, Color(0xFFFFD740)),
-        Triple(Offset(0.28f, 0.62f), 0.44f, Color(0xFFE040FB)),
-        Triple(Offset(0.76f, 0.58f), 0.52f, Color(0xFF69F0AE)),
-    )
     val maxR = minOf(size.width, size.height) * 0.24f
-    bursts.forEach { (normCenter, startT, baseColor) ->
+    FireworkBursts.forEach { (normCenter, startT, baseColor) ->
         val local = ((t - startT) / 0.55f).coerceIn(0f, 1f)
-        if (local > 0f) {
+        if (local > 0f && local < 1f) {
             val center = Offset(size.width * normCenter.x, size.height * normCenter.y)
             val burstAlpha = sin(local * PI).toFloat().coerceIn(0f, 1f) * alpha
-            val radius = maxR * (0.15f + local * 0.85f)
+            val radius = maxR * (0.08f + rise(local) * 0.92f)
             val sparkCount = 14
             for (i in 0 until sparkCount) {
                 val angle = i * (2.0 * PI / sparkCount)
@@ -290,7 +308,8 @@ private fun DrawScope.drawRainbowBurst(
             )
         }
     }
-    particles.take(30).forEach { p ->
+    repeat(30) { index ->
+        val p = particles[index]
         val px = p.x * size.width
         val py = (0.78f - p.speed * t * 0.65f) * size.height
         val color = RainbowBands[p.colorIndex % RainbowBands.size]
@@ -329,7 +348,7 @@ private fun DrawScope.drawRockstarBurst(
 ) {
     val center = Offset(size.width * 0.5f, size.height * 0.46f)
     val maxR = minOf(size.width, size.height) * 0.45f
-    listOf(Color(0xFF00E5FF), Color(0xFFFF4081), Color(0xFFFFEA00)).forEachIndexed { idx, color ->
+    RockstarRings.forEachIndexed { idx, color ->
         val ringT = (t * 1.3f - idx * 0.14f).coerceIn(0f, 1f)
         if (ringT > 0f) {
             drawCircle(
@@ -340,7 +359,8 @@ private fun DrawScope.drawRockstarBurst(
             )
         }
     }
-    particles.take(28).forEachIndexed { idx, p ->
+    repeat(28) { idx ->
+        val p = particles[idx]
         val angle = idx * (2.0 * PI / 28.0)
         val dist = maxR * (0.12f + t * (0.65f + p.seed * 0.55f))
         val cx = center.x + (cos(angle) * dist).toFloat()

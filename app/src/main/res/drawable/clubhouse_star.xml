@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- The same smiling star as the in-room logo, with extra launcher safe area. -->
+    <group android:translateX="21" android:translateY="20" android:scaleX="1.1" android:scaleY="1.1">
+        <path android:fillColor="#513BAC"
+            android:pathData="M5 31Q1 23 10 21L20 19 26 9Q32 1 37 12L41 21 52 24Q61 27 54 34L46 42 46 53Q46 63 36 58L27 53 15 57Q4 60 8 47L10 39Z" />
+        <path android:fillColor="#7055D8"
+            android:pathData="M5 28Q1 20 10 18L20 16 26 6Q32 -2 37 9L41 18 52 21Q61 24 54 31L46 39 46 50Q46 60 36 55L27 50 15 54Q4 57 8 44L10 36Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M17 29a3 4 0 1 0 6 0a3 4 0 1 0 -6 0 M35 30a3 4 0 1 0 6 0a3 4 0 1 0 -6 0" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M25 35q4 5 8 0" />
+        <path android:fillColor="#FFBD3E" android:pathData="M49 5L51 10 56 12 51 14 49 19 47 14 42 12 47 10Z" />
+    </group>
+</vector>

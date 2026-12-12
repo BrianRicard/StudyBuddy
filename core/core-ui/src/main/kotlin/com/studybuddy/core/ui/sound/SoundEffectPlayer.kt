@@ -3,13 +3,20 @@ package com.studybuddy.core.ui.sound
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.os.SystemClock
+import com.studybuddy.core.common.audio.LessonAudio
+import com.studybuddy.core.domain.model.RewardCatalog
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.sin
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 /**
@@ -27,17 +34,45 @@ object SoundEffectPlayer {
     private const val RELEASE_PADDING_MS = 120L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val policy = SoundPolicy()
+    private var playback: Job? = null
+    private val samples = lazy {
+        buildMap {
+            SoundCue.entries.forEach { put(it.name, it.synthesize(SAMPLE_RATE)) }
+            RewardCatalog.sounds.forEach { put(it.id, synthesizePcm(it.id)) }
+        }
+    }
 
-    /**
-     * Synthesizes and plays the reward sound identified by [soundId] asynchronously.
-     * Fails silently on headless or muted audio environments so UI flows are never disrupted.
-     */
-    fun play(soundId: String) {
-        scope.launch {
+    /** Muting, pausing the app or starting a lesson prompt also silences the current clip. */
+    @Synchronized
+    fun setEnabled(enabled: Boolean) {
+        if (enabled == policy.enabled) return
+        policy.enabled = enabled
+        if (enabled && !samples.isInitialized()) {
+            scope.launch { samples.value }
+        } else if (!enabled) {
+            playback?.cancel()
+        }
+    }
+
+    fun play(cue: SoundCue) = playClip(cue.name, isReward = false)
+
+    fun play(soundId: String) = playClip(soundId, isReward = true)
+
+    @Synchronized
+    private fun playClip(
+        key: String,
+        isReward: Boolean,
+    ) {
+        if (LessonAudio.active.value || !policy.accept(key, isReward, SystemClock.elapsedRealtime())) return
+        val previous = playback
+        previous?.cancel()
+        playback = scope.launch {
+            previous?.join()
+            // Some devices may not have a usable audio output. Feedback is always optional.
             runCatching {
-                val samples = synthesizePcm(soundId)
-                if (samples.isEmpty()) return@runCatching
-                playSamples(samples)
+                val bank = samples.value
+                playSamples(bank[key] ?: bank.getValue("sound_chime"))
             }
         }
     }
@@ -46,12 +81,23 @@ object SoundEffectPlayer {
      * Generates a 16-bit mono PCM waveform at [SAMPLE_RATE] Hz for any catalog sound ID.
      * Public/internal so unit tests can verify every catalog sound produces non-silent audio.
      */
-    fun synthesizePcm(soundId: String): ShortArray = when (soundId) {
-        "sound_goose" -> synthesizeGooseHonk()
-        "sound_musical" -> synthesizeMusicalArpeggio()
-        "sound_fanfare" -> synthesizeFanfare()
-        "sound_arcade" -> synthesizeArcadeJingle()
-        else -> synthesizeChime()
+    fun synthesizePcm(soundId: String): ShortArray {
+        val clip = when (soundId) {
+            "sound_goose" -> synthesizeGooseHonk()
+            "sound_musical" -> synthesizeMusicalArpeggio()
+            "sound_fanfare" -> synthesizeFanfare()
+            "sound_arcade" -> synthesizeArcadeJingle()
+            else -> synthesizeChime()
+        }
+        // Leave headroom, avoid sudden volume jumps in the shop and close the tail at zero.
+        val peak = clip.maxOf { abs(it.toInt()) }.coerceAtLeast(1)
+        val gain = (9_000f / peak).coerceAtMost(1f)
+        val release = SAMPLE_RATE * 0.04f
+        for (i in clip.indices) {
+            val envelope = ((clip.lastIndex - i) / release).coerceAtMost(1f)
+            clip[i] = (clip[i] * gain * envelope).toInt().toShort()
+        }
+        return clip
     }
 
     private suspend fun playSamples(samples: ShortArray) {
@@ -76,14 +122,14 @@ object SoundEffectPlayer {
 
         try {
             track.write(samples, 0, samples.size)
+            currentCoroutineContext().ensureActive()
+            if (LessonAudio.active.value) return
             track.play()
             val durationMs = (samples.size * 1000L) / SAMPLE_RATE + RELEASE_PADDING_MS
             delay(durationMs)
         } finally {
-            runCatching {
-                track.stop()
-                track.release()
-            }
+            runCatching { track.stop() }
+            track.release()
         }
     }
 
@@ -191,7 +237,7 @@ object SoundEffectPlayer {
         }
     }
 
-    /** Crisp 8-bit retro square-wave power-up jingle. */
+    /** Three odd harmonics suggest a retro square wave without harsh high-frequency aliases. */
     private fun synthesizeArcadeJingle(): ShortArray {
         val freqs = doubleArrayOf(659.25, 783.99, 1318.51, 1046.50, 1174.66, 1567.98)
         val stepSec = 0.075
@@ -201,9 +247,10 @@ object SoundEffectPlayer {
             val idx = (t / stepSec).toInt()
             val sample = if (idx in freqs.indices) {
                 val lt = t - idx * stepSec
-                val env = (1.0 - lt / stepSec * 0.35).coerceIn(0.0, 1.0)
-                val sq = if (sin(TWO_PI * freqs[idx] * lt) >= 0.0) 1.0 else -1.0
-                sq * env * 0.45
+                val phase = TWO_PI * freqs[idx] * lt
+                val env = attackDecay(lt, attack = 0.003, decay = 6.0) *
+                    ((stepSec - lt) / 0.012).coerceIn(0.0, 1.0)
+                (sin(phase) + sin(3 * phase) / 3 + sin(5 * phase) / 5) * env * 0.45
             } else {
                 0.0
             }

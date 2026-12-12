@@ -1,0 +1,98 @@
+# StudyBuddy Clubhouse
+
+The same Three.js scene runs in a browser and in an Android WebView. The room, mini-games, fonts, and art are included in a single HTML file. No connection is needed for the room. Android supplies the full StudyBuddy lessons. The standalone browser version has shorter practice questions and all three TV games.
+
+## Try it on a Pixel Tablet
+
+1. On the tablet, open the Clubhouse playtest APK from Files and accept Android's install prompt. If prompted, temporarily permit installations from that app. The package is `com.studybuddy.app.clubhouse`. It installs separately from StudyBuddy and starts with its own data.
+2. Open **StudyBuddy Clubhouse**, create a profile, and turn the tablet to landscape. The large screen is the primary layout. The room also adapts to portrait.
+3. Tap the suggested lesson or a piece of furniture. The buddy walks there. Tap again or choose **Skip walk** to go there immediately. Tap the floor for free movement, including the garden deck after you unlock it.
+4. Open the profile icon for progress, profile switching, trophies, native rewards, settings and **Classic home**. The classic screen offers **3D Clubhouse** to return. The same switch is available if WebGL 2 startup fails and the app opens classic Home.
+5. Tap the speaker to mute the room and games. In Android this updates the child's sound setting. Reduced motion skips automatic gestures, travel and camera moves. The child can still select reactions, rotate a character and play.
+
+| Place | What to try |
+| --- | --- |
+| Desk | Sit on the chair, tap **Write**, then choose math, tables, math labs or a math challenge. |
+| Bed | Climb under the quilt, turn a page, then choose reading or poetry. |
+| Bookshelf | Open dictation, word garden, conjugation, the word workshop or grammar. |
+| TV | Try **Jump** on the miniature screen. **Play mini-games** takes the camera through the seated buddy's point of view and opens the arcade. |
+| Wardrobe | Choose a buddy, pet, hat, outfit, shoes, backpack, glasses and charm. Drag to rotate or use the turntable. |
+| Plant | Change the rug, wall art, plants, furniture and sky, expand the room or move decorations between surfaces. |
+
+In the arcade, **Cloud Hop** uses sums and differences, **Word Picnic** uses picture clues and spelling, and **Jelly Jam** uses musical sequences with visible cues. Pause to replay, change games, mute or leave. Android Back and Escape return to the picker and then the room.
+
+## Explore the garden
+
+Choose **Garden** in the main navigation. If your room has a garden deck, you can also tap its garden sign or planters. The lessons work offline and are free with every room layout.
+
+1. Pick one of three plots and preview a sunflower, climbing pea, pumpkin vine or radish. Select **Plant** to begin. The cutaway shows the root below the soil and the shoot above it.
+2. Tap the watering can, identify the root and help the seedling make sugar. When aphids arrive, find an insect that eats them. An incorrect guess gives a hint. Plants wait for you between sessions.
+3. Explore how pollen moves. Drag pollen to a flower, tap the flower or use the labeled answer buttons. A pumpkin has male and female flowers. A pea often pollinates itself. The radish visitor brings pollen from another plant.
+4. Follow the flower to its fruit and find the seeds. The first completed cycle for each species earns 15 Clubhouse stars and a miniature. Choose **Decorate with gifts** to put it on a surface. You can replant a finished plot for free.
+5. Open **Field guide** at any time. Select a crop and tap the six pictures to revisit its life cycle. **Insects** magnifies the bee, butterfly, aphid and ladybug. In **Plant types**, match a sunflower, pine and fern to flowers, cones and spores. Use Back to return to your plot.
+
+The models condense real growth into a few actions. The plots, gifts and stars belong to the local profile and share its storage and backup limits. Visiting the guide never advances a plot. The garden uses the same sound and reduced-motion settings as the room.
+
+## Redesign a room
+
+Choose **Decorate room → Build** from the room or tap the plant. The walls lift away and a grid appears.
+
+1. Choose **Layout 1**, **2** or **3**. Each plan saves furniture locations, rotations, colours and shelf placements automatically. Purchased items and stars stay with the child across plans.
+2. Drag a piece onto the grid. A green outline shows a valid drop. A red outline explains why that spot won't work. Let go to cancel a blocked move. You can also tap a piece in the list and then the floor, or use the four arrows for small adjustments.
+3. The curved arrows turn furniture in 90° steps. The editor can slide a piece to an open spot to complete the turn. Try the other direction if it's crowded. Tap the white swatch to restore the original colour.
+4. **Undo**, **Redo** and **Reset** work on the active plan. Reset restores furniture locations, angles and tints. Undo history lasts until the room is reloaded. **Done** takes the buddy back into the room.
+5. **Gifts** holds eight collectible miniatures alongside the original four decorations. Select a surface, then preview an item and confirm before spending stars. Changing a display returns the previous item to your shelf. Drag between two pins or tap two surfaces to swap. Undoing a placement keeps the purchase.
+
+The desk, chair and workbook move as a unit. The reading quilt, live TV, light sources, shelf items, activity cameras and pet perches follow their furniture. The desk, bed, TV, bookcase, plant, wardrobe, bedside table and rug can all move within the main room. The deck stays open for the buddy and pets.
+
+## Growing a room
+
+* Every profile begins with 20 clubhouse stars. The six starting buddies, Kitten, Egg and 16 wearables are free. A priced item can be previewed before spending. Unlocking it makes future changes free. A character-specific charm goes back in the wardrobe when the child switches to a different species.
+* Native lesson earnings add to the room once per newly earned point. The app remembers the highest imported total. The room has its own spending balance. Its purchases and mini-game scores do not change the Android lesson ledger. Quick practice and the three TV games each pay once per local day.
+* **Style** changes the theme and decorations. **Shop** upgrades the three activity stations and unlocks the garden deck.
+* **Sky** uses local time, a Northern Hemisphere seasonal calendar and simulated weather that changes every four hours. Each can be overridden. The app does not use location or weather services.
+* Each Android profile has its own local WebView storage, keyed to a hash of the profile ID and creation time. The room, garden and 3D collection stay on that installation. Android's native study backup does not export them. Clearing app storage or uninstalling removes them. Browser saves are separate and depend on local storage being available.
+* The room and TV game text is in English. Native lessons keep their existing Android language settings.
+
+## Build and test
+
+Use JDK 17, Android SDK 35 and Node.js 22.12+ with npm. From the repository root, run the following commands.
+
+```sh
+./gradlew :app:assembleDebug testDebugUnitTest
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+For the Pixel Tablet playtest package, run the following command. Omit the arm64 property to include all supported architectures.
+
+```sh
+./gradlew :app:assemblePlaytest -PclubhouseArm64=true
+```
+
+The APK is in `app/build/outputs/apk/playtest/`. The playtest uses the development signing key for upgrade compatibility with the first Clubhouse APK. Install updates built with the same key. This variant disables debugging and omits the crash sender and development inspectors.
+
+Gradle installs the pinned npm packages if needed, runs the Vite build and copies the single HTML file to `assets/clubhouse/index.html`. No development server or Blender installation is needed on the device. The embedded module is authorized by SHA-256. The host blocks network loading, file and content access, external navigation and arbitrary Android routes.
+
+For the browser build, start in this directory.
+
+```sh
+npm ci
+npm run dev
+npm run build
+npm test
+CHROMIUM_PATH=/usr/bin/chromium npm run smoke
+CHROMIUM_PATH=/usr/bin/chromium npm run test:bridge
+CHROMIUM_PATH=/usr/bin/chromium npm run test:build-mode
+CHROMIUM_PATH=/usr/bin/chromium npm run test:garden
+```
+
+Open `dist/index.html` in a WebGL 2 browser or use `npm run preview` if the browser restricts local pages. The smoke test exercises the room, rewards, saved choices, touch layout, reduced motion and fallback. The build mode test exercises touch drags, rejected drops, rotations, colour selection, undo, redo, three saved plans, decoration purchases and the three moved activity stations. The garden test covers hints, pollen dragging, tap alternatives, field guide activities, rewards, reloading and portrait use. The bridge test uses a mock Android interface with two isolated origins and the native content policy. It covers lesson launches, profile names, reward imports, dressing, the garden deck, camera travel and Back. It cannot measure Android WebView performance.
+
+The active characters and equipment are procedural rigs in `src/`. After changing geometry, run `CHROMIUM_PATH=/usr/bin/chromium npm run thumbs` to regenerate the little catalogue images, then rebuild. The [standalone Blender and GLB exports](models/README.md) cover the original Bunny and Fox pilot.
+
+## Device checks before wider use
+
+- Open the app offline. Verify room rendering, sound, touch targets, gesture navigation, and returning from the background.
+- Finish an actual native lesson, return to the room and check the stars. Switch profiles twice and verify independent balances, pets and wardrobes.
+- Try both portrait and landscape, plus the tablet taskbar and split-screen. Check the camera transition and frame rate when the room is fully furnished.
+- Verify the classic fallback, the sound switch and reduced motion on the device's current Android System WebView.

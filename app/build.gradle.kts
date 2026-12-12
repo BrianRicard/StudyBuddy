@@ -6,15 +6,51 @@ plugins {
     alias(libs.plugins.licensee)
 }
 
+// The Clubhouse is an app asset, with no web server at runtime. A fresh checkout
+// needs Node 22+ and the dependencies pinned by studio/package-lock.json.
+val studio = rootProject.file("studio")
+val npm = if (System.getProperty("os.name").startsWith("Windows")) "npm.cmd" else "npm"
+val installClubhouseDependencies = tasks.register<Exec>("installClubhouseDependencies") {
+    workingDir(studio)
+    onlyIf {
+        !studio.resolve("node_modules/vite/bin/vite.js").isFile ||
+            studio.resolve("node_modules/.package-lock.json").lastModified() < studio.resolve("package-lock.json").lastModified()
+    }
+    commandLine(npm, "ci", "--ignore-scripts", "--no-audit", "--no-fund")
+    if (gradle.startParameter.isOffline) args("--offline")
+}
+
+abstract class PackageClubhouse : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val html: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val bundleDirectory: DirectoryProperty
+
+    @TaskAction
+    fun copyHtml() {
+        html.get().asFile.copyTo(bundleDirectory.file("clubhouse/index.html").get().asFile, overwrite = true)
+    }
+}
+
+val bundleClubhouse = tasks.register<Exec>("bundleClubhouse") {
+    dependsOn(installClubhouseDependencies)
+    workingDir(studio)
+    inputs.files(
+        fileTree(studio) {
+            include("index.html", "src/**", "public/**", "package*.json", "vite.config.js")
+        },
+    )
+    outputs.file(studio.resolve("dist/index.html"))
+    commandLine(npm, "run", "build")
+}
+
 android {
     namespace = "com.studybuddy.app"
 
     defaultConfig {
-        applicationId = "com.studybuddy.app"
-
-        val crashToken = System.getenv("CRASH_REPORT_TOKEN")
-            ?: providers.gradleProperty("CRASH_REPORT_TOKEN").getOrElse("")
-        buildConfigField("String", "CRASH_REPORT_TOKEN", "\"$crashToken\"")
+        applicationId = "com.studybuddy.app.clubhouse"
     }
 
     buildFeatures {
@@ -31,9 +67,49 @@ android {
     }
 
     buildTypes {
+        // A separately built, non-debuggable APK that updates the original
+        // Clubhouse beta in place on the tablet, preserving its local profiles.
+        create("playtest") {
+            signingConfig = signingConfigs.getByName("debug")
+            isDebuggable = false
+            isJniDebuggable = false
+            // The Pixel Tablet needs just its own set of offline speech and ink libraries.
+            if (providers.gradleProperty("clubhouseArm64").orNull == "true") {
+                ndk.abiFilters.add("arm64-v8a")
+            }
+            matchingFallbacks += "release"
+            versionNameSuffix = "-clubhouse-playtest"
+        }
         release {
             signingConfig = signingConfigs.getByName("release")
         }
+    }
+
+    // Keep the crash sender, its service registration and token out of playtest.
+    listOf("debug", "release").forEach { type ->
+        sourceSets.getByName(type) {
+            java.srcDir("src/reporting/kotlin")
+            resources.srcDir("src/reporting/resources")
+        }
+        val token = System.getenv("CRASH_REPORT_TOKEN")
+            ?: providers.gradleProperty("CRASH_REPORT_TOKEN").getOrElse("")
+        buildTypes.getByName(type).buildConfigField("String", "CRASH_REPORT_TOKEN", "\"$token\"")
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("playtest")) { variant ->
+        // A garden playtest must update the furniture build (263), even outside a Git checkout.
+        val code = maxOf(264, (android.defaultConfig.versionCode ?: 0) + 1)
+        variant.outputs.forEach { it.versionCode.set(code) }
+    }
+    onVariants { variant ->
+        val taskName = "package${variant.name.replaceFirstChar(Char::uppercase)}Clubhouse"
+        val assets = tasks.register<PackageClubhouse>(taskName) {
+            dependsOn(bundleClubhouse)
+            html.set(studio.resolve("dist/index.html"))
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(assets, PackageClubhouse::bundleDirectory)
     }
 }
 
@@ -67,8 +143,8 @@ dependencies {
     implementation(libs.material3.adaptive.navigation.suite)
     implementation(libs.work.runtime.ktx)
 
-    implementation(libs.acra.core)
-
+    debugImplementation(libs.acra.core)
+    releaseImplementation(libs.acra.core)
     debugImplementation(libs.leakcanary)
 }
 

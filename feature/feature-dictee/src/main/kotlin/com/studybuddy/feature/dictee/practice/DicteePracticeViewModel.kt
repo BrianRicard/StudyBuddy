@@ -398,6 +398,7 @@ class DicteePracticeViewModel @Inject constructor(
                     sessionResults = it.sessionResults + score,
                 )
             }
+            _effects.emit(DicteePracticeEffect.WordScored(score.isCorrect))
         }
     }
 

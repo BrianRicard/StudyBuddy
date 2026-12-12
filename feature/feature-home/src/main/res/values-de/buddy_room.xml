@@ -1,0 +1,23 @@
+<resources>
+    <string name="room_read">Lesen</string>
+    <string name="room_games">Spiele</string>
+    <string name="room_math">Mathe</string>
+    <string name="room_bed">Im Bett lesen</string>
+    <string name="room_tv">Am Fernseher ein Spiel auswählen</string>
+    <string name="room_desk">Am Schreibtisch rechnen</string>
+    <string name="room_skip">Weg überspringen</string>
+    <string name="room_decorate">Einrichten</string>
+    <string name="room_progress">Du hast insgesamt %1$d Sterne verdient. Beim Einrichten behältst du alle Sterne!</string>
+    <string name="room_unlock">Ab %1$d verdienten Sternen</string>
+    <string name="room_rug">Sternenteppich</string>
+    <string name="room_lamp">Schreibtischlampe</string>
+    <string name="room_bear">Teddybär</string>
+    <string name="room_flowers">Blumen am Fenster</string>
+    <string name="room_lights">Lichterkette</string>
+    <string name="room_mobile">Sternenmobile</string>
+    <string name="room_next">Als Nächstes</string>
+    <string name="room_show_tasks">Alle Aufgaben anzeigen</string>
+    <string name="room_hide_tasks">Weniger anzeigen</string>
+    <string name="room_walk_hint">Tippe zum Laufen. Tippe noch mal für eine Abkürzung.</string>
+    <string name="room_mix_hint">5-Minuten-Aufgabe</string>
+</resources>

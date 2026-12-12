@@ -1,18 +1,27 @@
 package com.studybuddy.core.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -21,27 +30,25 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.studybuddy.core.domain.model.AvatarConfig
 import com.studybuddy.core.domain.model.RewardCatalog
+import com.studybuddy.core.ui.animation.isReducedMotionEnabled
+import com.studybuddy.core.ui.avatar.AccessoryFit
 import com.studybuddy.core.ui.avatar.AccessoryLayer
-import com.studybuddy.core.ui.avatar.AccessoryVisualSpec
 import com.studybuddy.core.ui.avatar.AvatarAccessoryDrawables
+import com.studybuddy.core.ui.avatar.AvatarAnimator
 import com.studybuddy.core.ui.avatar.AvatarCharacterDrawables
 import com.studybuddy.core.ui.avatar.AvatarCharacterRegistry
-import com.studybuddy.core.ui.avatar.CreatureCanvas
+import com.studybuddy.core.ui.avatar.CharacterRig
+import com.studybuddy.core.ui.avatar.Headwear
+import com.studybuddy.core.ui.avatar.Pose
+import com.studybuddy.core.ui.avatar.drawCharacter
+import com.studybuddy.core.ui.avatar.hatBack
+import com.studybuddy.core.ui.avatar.hatFront
+import com.studybuddy.core.ui.avatar.oval
 import com.studybuddy.core.ui.theme.StudyBuddyTheme
 
 /**
- * Renders a creature avatar with calibrated headroom and Z-layered illustrated accessories:
- *
- * 1. Ground shadow oval under the character (and companion pet when equipped)
- * 2. **Back-layer outfits** (Hero Cape, Super Suit, Science Coat) drawn *behind* the character
- * 3. **Character illustration** inside a calibrated inner rect that preserves top headroom for
- *    tall hats and side room for capes & pets
- * 4. **Neck-layer outfits** (Scarf, Bowtie, Medal, Tuxedo collar) at the chin-to-chest crease
- * 5. **Face accessories** — eyewear aligned across the measured eye span (skipped when the
- *    character has baked-in glasses) and cheek decals (compatible with all characters)
- * 6. **Hats** anchored by their bottom resting rim onto the scalp line (skipped for characters
- *    with baked-in headgear)
- * 7. **Pet companion** placed on the clearer side of the stage ground
+ * One fitted canvas for the room, dressing room, companion banners and shop previews.
+ * All attached items live in local coordinates. Only the pet stays on the ground during a jump.
  */
 @Composable
 fun AvatarComposite(
@@ -50,252 +57,190 @@ fun AvatarComposite(
     size: Dp = DEFAULT_AVATAR_SIZE,
     showGroundShadow: Boolean = true,
     showCalibrationGrid: Boolean = false,
+    mood: CompanionMood = CompanionMood.IDLE,
+    walking: Boolean = false,
+    animated: Boolean = true,
 ) {
     val character = RewardCatalog.characters.firstOrNull { it.id == config.bodyId }
         ?: RewardCatalog.characters.first()
-    val hat = RewardCatalog.hats.firstOrNull { it.id == config.hatId }
-    val face = RewardCatalog.faceAccessories.firstOrNull { it.id == config.faceId }
-    val outfit = RewardCatalog.outfits.firstOrNull { it.id == config.outfitId }
-    val pet = RewardCatalog.pets.firstOrNull { it.id == config.petId }
+    val rig = CharacterRig.find(character.id)
+    val ap = AvatarCharacterRegistry.getSpec(character.id).attachmentPoints
+    val image = if (rig == null) {
+        AvatarCharacterDrawables.getDrawableOrNull(character.id)?.let { painterResource(it) }
+    } else {
+        null
+    }
 
-    val spec = AvatarCharacterRegistry.getSpec(config.bodyId)
-    val ap = spec.attachmentPoints
+    val faceAllowed = ap.supportsEyewear || !AvatarAccessoryDrawables.isEyewear(config.faceId)
+    val face = if (faceAllowed) {
+        accessory(
+            config.faceId,
+            if (rig != null) Offset(100f, 96f) else ap.faceAnchor * 200f,
+            if (rig != null) 166f else 200f * ap.faceScale,
+        )
+    } else null
+    val back = AvatarAccessoryDrawables.isBackLayerOutfit(config.outfitId)
+    val outfit = accessory(
+        config.outfitId,
+        if (rig != null) Offset(100f, 141f) else ap.chestAnchor * 200f,
+        if (rig != null) (if (back) 135f else 158f) else 200f * ap.chestScale,
+    )
+    val pet = accessory(config.petId, ap.petAnchor * 200f, 180f)
+    val frame = remember(character.id, config.hatId, outfit?.bounds, face?.bounds) {
+        AccessoryFit.calculate(character.id, config.hatId, outfit?.bounds, face?.bounds)
+    }
+    val description = remember(character, config) {
+        listOfNotNull(
+            character.name,
+            frame.hat?.let { RewardCatalog.getItemById(it.itemId)?.name },
+            face?.let { RewardCatalog.getItemById(config.faceId)?.name },
+            outfit?.let { RewardCatalog.getItemById(config.outfitId)?.name },
+            pet?.let { RewardCatalog.getItemById(config.petId)?.name },
+        ).joinToString()
+    }
 
-    val bodySize = size * BODY_SCALE
-    val bodyLeft = size * BODY_LEFT_FRACTION
-    val bodyTop = size * BODY_TOP_FRACTION
-
-    fun toStageX(normX: Float): Dp = bodyLeft + bodySize * normX
-    fun toStageY(normY: Float): Dp = bodyTop + bodySize * normY
-
-    val outfitSpec = outfit?.takeIf { it.id != "outfit_none" }
-        ?.let { AvatarAccessoryDrawables.getSpecOrNull(it.id) }
-    val faceSpec = face?.takeIf { it.id != "face_none" }
-        ?.let { AvatarAccessoryDrawables.getSpecOrNull(it.id) }
-    val hatSpec = hat?.takeIf { it.id != "hat_none" }
-        ?.let { AvatarAccessoryDrawables.getSpecOrNull(it.id) }
-    val petSpec = pet?.takeIf { it.id != "pet_none" }
-        ?.let { AvatarAccessoryDrawables.getSpecOrNull(it.id) }
-
-    val semanticsModifier = modifier
-        .size(size)
-        .semantics {
-            contentDescription = "Avatar: ${character.name}" +
-                (hat?.takeIf { it.id != "hat_none" && ap.supportsHat }?.let { " wearing ${it.name}" } ?: "") +
-                (face?.takeIf { it.id != "face_none" }?.let { " with ${it.name}" } ?: "") +
-                (outfit?.takeIf { it.id != "outfit_none" }?.let { ", ${it.name}" } ?: "") +
-                (pet?.takeIf { it.id != "pet_none" }?.let { " and ${it.name}" } ?: "")
+    val motion = animated && !showCalibrationGrid && !isReducedMotionEnabled()
+    val clock = if (motion) {
+        rememberInfiniteTransition(label = "buddy").animateFloat(
+            initialValue = 0f,
+            targetValue = 12f,
+            animationSpec = infiniteRepeatable(animation = tween(12_000, easing = LinearEasing)),
+            label = "breathing",
+        )
+    } else null
+    val reaction = remember { Animatable(1f) }
+    val lastOutfit = remember { mutableStateOf(config) }
+    LaunchedEffect(config, mood, motion) {
+        val changed = lastOutfit.value != config
+        lastOutfit.value = config
+        if (motion && (changed || mood != CompanionMood.IDLE)) {
+            reaction.snapTo(0f)
+            reaction.animateTo(1f, tween(if (mood == CompanionMood.VICTORY) 800 else 570, easing = LinearEasing))
+        } else {
+            reaction.snapTo(1f)
         }
+    }
 
-    Box(modifier = semanticsModifier) {
-        // ── 0. Ground shadows ─────────────────────────────────────────────
-        if (showGroundShadow) {
-            Canvas(modifier = Modifier.size(size)) {
-                val w = this.size.width
-                val h = this.size.height
-                drawOval(
-                    color = Color.Black.copy(alpha = 0.12f),
-                    topLeft = Offset(w * 0.24f, h * 0.87f),
-                    size = Size(w * 0.52f, h * 0.08f),
-                )
-                if (petSpec != null) {
-                    val petShadowW = w * 0.22f
-                    val petShadowH = h * 0.045f
-                    drawOval(
-                        color = Color.Black.copy(alpha = 0.11f),
-                        topLeft = Offset(
-                            w * ap.petAnchor.x - petShadowW / 2f,
-                            h * (ap.petAnchor.y + 0.09f) - petShadowH / 2f,
-                        ),
-                        size = Size(petShadowW, petShadowH),
-                    )
+    Canvas(modifier.size(size).semantics { contentDescription = description }) {
+        val pose = AvatarAnimator.pose(
+            seconds = if (motion) clock?.value ?: 0f else -1f,
+            reaction = reaction.value,
+            mood = mood,
+            walking = walking,
+        )
+        val unit = this.size.minDimension / AccessoryFit.UNITS
+        translate(center.x - 100f * unit, center.y - 100f * unit) {
+            scale(unit, pivot = Offset.Zero) {
+                if (showGroundShadow) {
+                    oval(100f, 183f, 53f - pose.jump, 8f, Color(0x253D1D46))
+                    pet?.let { oval(it.bounds.center.x, 185f, 23f, 5f, Color(0x253D1D46)) }
+                }
+                translate(frame.offset.x, frame.offset.y - pose.jump) {
+                    scale(frame.scale, pivot = Offset.Zero) {
+                        val feet = Offset(100f, frame.bounds.bottom)
+                        scale(1f + pose.press, 1f - pose.press, feet) {
+                            if (rig != null) {
+                                if (back) outfit?.drawAt(this)
+                                drawCharacter(
+                                    rig,
+                                    frame.hat,
+                                    pose,
+                                    hasOutfit = outfit != null,
+                                    drawFaceItem = { face?.drawAt(this) },
+                                    drawNeckItem = { if (!back) outfit?.drawAt(this) },
+                                )
+                            } else if (image != null) {
+                                scale(1f, 1f + pose.breath * 0.008f, feet) {
+                                    drawIllustration(frame, image, face, outfit, back, pose)
+                                }
+                            }
+                        }
+                        if (showCalibrationGrid) drawGrid(frame, rig != null, character.id)
+                    }
+                }
+                if (pet != null) {
+                    translate(0f, pose.swing * 1.6f) { pet.drawAt(this) }
+                }
+                if (pose.wave > 0f && mood != CompanionMood.ENCOURAGING) {
+                    val shine = Color(0xFFFFDC63)
+                    drawFourPointSparkle(Offset(23f, 61f - 13f * pose.wave), pose.wave * 10f, shine)
+                    drawFourPointSparkle(Offset(178f, 51f - 10f * pose.wave), pose.wave * 13f, shine)
+                    drawFourPointSparkle(Offset(164f, 23f - 5f * pose.wave), pose.wave * 6f, Color.White)
                 }
             }
         }
+    }
+}
 
-        // ── 1. Back-layer outfit (Hero Cape / Super Suit / Science Coat) ──
-        if (outfitSpec != null && outfitSpec.layer == AccessoryLayer.BACK_OUTFIT) {
-            PlacedAccessorySprite(
-                spec = outfitSpec,
-                anchorX = toStageX(ap.chestAnchor.x + outfitSpec.offsetXFraction * ap.chestScale),
-                anchorY = toStageY(ap.chestAnchor.y + outfitSpec.offsetYFraction * ap.chestScale),
-                targetWidth = bodySize * outfitSpec.baseWidthFraction * ap.chestScale,
-            )
-        }
+private fun DrawScope.drawIllustration(
+    frame: AccessoryFit,
+    image: Painter,
+    face: Sprite?,
+    outfit: Sprite?,
+    back: Boolean,
+    pose: Pose,
+) {
+    rotate(pose.tilt * 0.45f, Offset(100f, 100f)) {
+        if (back) outfit?.drawAt(this)
+        frame.drawHatLayer(this, rear = true)
+        with(image) { draw(Size(200f, 200f)) }
+        if (!back) outfit?.drawAt(this)
+        face?.drawAt(this)
+        frame.drawHatLayer(this, rear = false)
+    }
+}
 
-        // ── 2. Character body inside calibrated headroom stage ────────────
-        val bodyDrawable = AvatarCharacterDrawables.getDrawableOrNull(config.bodyId)
-        if (bodyDrawable != null) {
-            Image(
-                painter = painterResource(bodyDrawable),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .offset(x = bodyLeft, y = bodyTop)
-                    .size(bodySize),
-            )
-        } else {
-            Box(modifier = Modifier.offset(x = bodyLeft, y = bodyTop)) {
-                CreatureCanvas(spec = spec, size = bodySize)
+private fun AccessoryFit.drawHatLayer(scope: DrawScope, rear: Boolean) {
+    if (hat == null) return
+    scope.translate(socket.x - Headwear.socket.x, socket.y - Headwear.socket.y) {
+        scale(hatScale, pivot = Headwear.socket) {
+            rotate(rotation, Headwear.socket) {
+                if (rear) hatBack(hat) else hatFront(hat)
             }
         }
+    }
+}
 
-        // ── 3. Neck-layer outfit (Scarf / Bowtie / Medal / Tuxedo collar) ─
-        if (outfitSpec != null && outfitSpec.layer == AccessoryLayer.NECK_OUTFIT) {
-            PlacedAccessorySprite(
-                spec = outfitSpec,
-                anchorX = toStageX(ap.chestAnchor.x + outfitSpec.offsetXFraction * ap.chestScale),
-                anchorY = toStageY(ap.chestAnchor.y + outfitSpec.offsetYFraction * ap.chestScale),
-                targetWidth = bodySize * outfitSpec.baseWidthFraction * ap.chestScale,
-            )
-        }
-
-        // ── 4. Face accessory (eyewear or cheek decal) ────────────────────
-        if (faceSpec != null) {
-            val allowed = faceSpec.layer == AccessoryLayer.FACE_DECAL || ap.supportsEyewear
-            if (allowed) {
-                PlacedAccessorySprite(
-                    spec = faceSpec,
-                    anchorX = toStageX(ap.faceAnchor.x + faceSpec.offsetXFraction * ap.faceScale),
-                    anchorY = toStageY(ap.faceAnchor.y + faceSpec.offsetYFraction * ap.faceScale),
-                    targetWidth = bodySize * faceSpec.baseWidthFraction * ap.faceScale,
-                )
-            }
-        }
-
-        // ── 5. Hat (skipped for characters with baked-in headgear) ────────
-        if (hatSpec != null && ap.supportsHat) {
-            PlacedAccessorySprite(
-                spec = hatSpec,
-                anchorX = toStageX(ap.hatAnchor.x + hatSpec.offsetXFraction * ap.hatScale),
-                anchorY = toStageY(ap.hatAnchor.y + hatSpec.offsetYFraction * ap.hatScale),
-                targetWidth = bodySize * hatSpec.baseWidthFraction * ap.hatScale,
-                rotation = ap.hatRotation,
-            )
-        }
-
-        // ── 6. Pet companion ──────────────────────────────────────────────
-        if (petSpec != null) {
-            PlacedAccessorySprite(
-                spec = petSpec,
-                anchorX = size * ap.petAnchor.x,
-                anchorY = size * ap.petAnchor.y,
-                targetWidth = size * petSpec.baseWidthFraction,
-            )
-        }
-
-        // ── 7. Optional 10x10 normalized attachment-point grid overlay ────
-        if (showCalibrationGrid) {
-            CalibrationGridOverlay(
-                size = size,
-                ap = ap,
-            )
+private class Sprite(val painter: Painter, val bounds: Rect) {
+    fun drawAt(scope: DrawScope) {
+        scope.translate(bounds.left, bounds.top) {
+            with(painter) { draw(bounds.size) }
         }
     }
 }
 
 @Composable
-private fun CalibrationGridOverlay(
-    size: Dp,
-    ap: com.studybuddy.core.ui.avatar.AvatarAttachmentPoints,
-) {
-    Canvas(modifier = Modifier.size(size)) {
-        val bx = this.size.width * BODY_LEFT_FRACTION
-        val by = this.size.height * BODY_TOP_FRACTION
-        val bw = this.size.width * BODY_SCALE
-        val bh = this.size.height * BODY_SCALE
-
-        for (step in 0..GRID_DIVISIONS) {
-            val frac = step / GRID_DIVISIONS.toFloat()
-            val alpha = if (step == GRID_DIVISIONS / 2 || step == 0 || step == GRID_DIVISIONS) 0.45f else 0.22f
-            val lineColor = Color(0xFF334155).copy(alpha = alpha)
-            drawLine(
-                color = lineColor,
-                start = Offset(bx + bw * frac, by),
-                end = Offset(bx + bw * frac, by + bh),
-                strokeWidth = 1f,
-            )
-            drawLine(
-                color = lineColor,
-                start = Offset(bx, by + bh * frac),
-                end = Offset(bx + bw, by + bh * frac),
-                strokeWidth = 1f,
-            )
-        }
-
-        val dotRadius = (this.size.minDimension * 0.022f).coerceAtLeast(3f)
-
-        // Hat anchor (red) + hat width bar
-        if (ap.supportsHat) {
-            val hx = bx + bw * ap.hatAnchor.x
-            val hy = by + bh * ap.hatAnchor.y
-            val hw = bw * 0.46f * ap.hatScale / 2f
-            drawLine(Color(0xFFEF4444), Offset(hx - hw, hy), Offset(hx + hw, hy), strokeWidth = 2.5f)
-            drawCircle(Color(0xFFEF4444), radius = dotRadius, center = Offset(hx, hy))
-        }
-
-        // Face/Eye anchor (cyan) + eyewear width bar
-        if (ap.supportsEyewear) {
-            val fx = bx + bw * ap.faceAnchor.x
-            val fy = by + bh * ap.faceAnchor.y
-            val fw = bw * 0.54f * ap.faceScale / 2f
-            drawLine(Color(0xFF06B6D4), Offset(fx - fw, fy), Offset(fx + fw, fy), strokeWidth = 2.5f)
-            drawCircle(Color(0xFF06B6D4), radius = dotRadius, center = Offset(fx, fy))
-        }
-
-        // Chest/Neck anchor (green)
-        val cx = bx + bw * ap.chestAnchor.x
-        val cy = by + bh * ap.chestAnchor.y
-        drawCircle(Color(0xFF22C55E), radius = dotRadius, center = Offset(cx, cy))
-
-        // Pet anchor (amber)
-        val px = this.size.width * ap.petAnchor.x
-        val py = this.size.height * ap.petAnchor.y
-        drawCircle(Color(0xFFF59E0B), radius = dotRadius, center = Offset(px, py))
-    }
-}
-
-private const val GRID_DIVISIONS = 10
-
-@Composable
-private fun PlacedAccessorySprite(
-    spec: AccessoryVisualSpec,
-    anchorX: Dp,
-    anchorY: Dp,
-    targetWidth: Dp,
-    rotation: Float = 0f,
-) {
+private fun accessory(id: String, anchor: Offset, span: Float): Sprite? {
+    val spec = AvatarAccessoryDrawables.getSpecOrNull(id) ?: return null
     val painter = painterResource(spec.drawableRes)
-    val intrinsic = painter.intrinsicSize
-    val aspect = if (intrinsic.width > 0f && intrinsic.height > 0f) {
-        intrinsic.height / intrinsic.width
-    } else {
-        1f
+    return remember(id, anchor, span, painter) {
+        val width = span * spec.baseWidthFraction
+        val height = width * painter.intrinsicSize.height / painter.intrinsicSize.width
+        val x = anchor.x + span * spec.offsetXFraction - spec.pivotX * width
+        val y = anchor.y + span * spec.offsetYFraction - spec.pivotY * height
+        val topLeft = if (spec.layer == AccessoryLayer.PET) {
+            Offset(x.coerceIn(4f, 196f - width), minOf(y, 187f - height))
+        } else {
+            Offset(x, y)
+        }
+        Sprite(painter, Rect(topLeft, Size(width, height)))
     }
-    val targetHeight = targetWidth * aspect
-    val left = anchorX - targetWidth * spec.pivotX
-    val top = anchorY - targetHeight * spec.pivotY
+}
 
-    Image(
-        painter = painter,
-        contentDescription = null,
-        contentScale = ContentScale.FillBounds,
-        modifier = Modifier
-            .offset(x = left, y = top)
-            .size(width = targetWidth, height = targetHeight)
-            .graphicsLayer {
-                rotationZ = rotation
-                transformOrigin = TransformOrigin(spec.pivotX, spec.pivotY)
-            },
-    )
+private fun DrawScope.drawGrid(frame: AccessoryFit, rigged: Boolean, id: String) {
+    val ap = AvatarCharacterRegistry.getSpec(id).attachmentPoints
+    val grid = Color(0x55334155)
+    for (step in 0..10) {
+        val n = step * 20f
+        drawLine(grid, Offset(n, 0f), Offset(n, 200f))
+        drawLine(grid, Offset(0f, n), Offset(200f, n))
+    }
+    drawCircle(Color.Red, 4f, frame.socket)
+    drawCircle(Color.Cyan, 4f, if (rigged) Offset(100f, 96f) else ap.faceAnchor * 200f)
+    drawCircle(Color.Green, 4f, if (rigged) Offset(100f, 141f) else ap.chestAnchor * 200f)
 }
 
 private val DEFAULT_AVATAR_SIZE = 130.dp
-
-// Inner character stage box reserving 18% headroom for hats and 12% side margins for capes/pets.
-private const val BODY_SCALE = 0.76f
-private const val BODY_LEFT_FRACTION = 0.12f
-private const val BODY_TOP_FRACTION = 0.18f
 
 @Preview(showBackground = true)
 @Composable

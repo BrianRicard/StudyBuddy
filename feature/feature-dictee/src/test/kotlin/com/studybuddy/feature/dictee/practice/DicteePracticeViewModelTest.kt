@@ -217,6 +217,26 @@ class DicteePracticeViewModelTest {
     }
 
     @Test
+    fun `answers emit one feedback event apiece and moving to the next word is quiet`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        viewModel.effects.test {
+            viewModel.onIntent(DicteePracticeIntent.UpdateInput("maison"))
+            viewModel.onIntent(DicteePracticeIntent.CheckAnswer)
+            advanceUntilIdle()
+            assertEquals(DicteePracticeEffect.WordScored(true), awaitItem())
+            viewModel.onIntent(DicteePracticeIntent.NextWord)
+            advanceUntilIdle()
+            expectNoEvents()
+            viewModel.onIntent(DicteePracticeIntent.UpdateInput("wrong"))
+            viewModel.onIntent(DicteePracticeIntent.CheckAnswer)
+            advanceUntilIdle()
+            assertEquals(DicteePracticeEffect.WordScored(false), awaitItem())
+            expectNoEvents()
+        }
+    }
+
+    @Test
     fun `complete all words emits NavigateToResults`() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()

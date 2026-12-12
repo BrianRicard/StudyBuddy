@@ -1,0 +1,5 @@
+<resources>
+    <string name="clubhouse_open">3D Clubhouse</string>
+    <string name="clubhouse_loading">Getting your room ready…</string>
+    <string name="clubhouse_classic">Open classic Home</string>
+</resources>

@@ -49,6 +49,7 @@ class PerProfileSettingsIsolationTest {
         repo.setSelectedTheme("galaxy")
         repo.setSelectedEffect("effect_dragon")
         repo.setSelectedSound("sound_fanfare")
+        repo.setSoundEnabled(false)
         repo.setDailyGoal(8)
         repo.setStreakFreezeCount(3)
         repo.setWeeklyChestClaimedWeek("2026-W50")
@@ -63,12 +64,18 @@ class PerProfileSettingsIsolationTest {
 
         // Switch to Sibling B
         repo.setActiveProfileId("sibling_b")
+        repo.setSoundIfActive(AppConstants.DEFAULT_PROFILE_ID, false)
 
         // Sibling B starts with clean defaults and shares only global locale
         assertEquals("fr", repo.getAppLocale().first())
         assertEquals("sunset", repo.getSelectedTheme().first())
         assertEquals("effect_confetti", repo.getSelectedEffect().first())
         assertEquals("sound_chime", repo.getSelectedSound().first())
+        assertTrue(repo.isSoundEnabled().first())
+        repo.setSoundIfActive("sibling_b", false)
+        assertFalse(repo.isSoundEnabled().first())
+        repo.setSoundIfActive("sibling_b", true)
+        assertTrue(repo.isSoundEnabled().first())
         assertEquals(AppConstants.DEFAULT_DAILY_GOAL, repo.getDailyGoal().first())
         assertEquals(StreakAndChestEngine.STARTER_STREAK_FREEZES, repo.getStreakFreezeCount().first())
         assertNull(repo.getWeeklyChestClaimedWeek().first())
@@ -93,6 +100,7 @@ class PerProfileSettingsIsolationTest {
         assertEquals("galaxy", repo.getSelectedTheme().first())
         assertEquals("effect_dragon", repo.getSelectedEffect().first())
         assertEquals("sound_fanfare", repo.getSelectedSound().first())
+        assertFalse(repo.isSoundEnabled().first())
         assertEquals(8, repo.getDailyGoal().first())
         assertEquals(3, repo.getStreakFreezeCount().first())
         assertEquals("2026-W50", repo.getWeeklyChestClaimedWeek().first())

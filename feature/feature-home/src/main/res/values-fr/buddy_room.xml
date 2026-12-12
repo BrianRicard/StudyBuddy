@@ -1,0 +1,23 @@
+<resources>
+    <string name="room_read">Lire</string>
+    <string name="room_games">Jeux</string>
+    <string name="room_math">Maths</string>
+    <string name="room_bed">Lire au lit</string>
+    <string name="room_tv">Choisir un jeu à la télé</string>
+    <string name="room_desk">Faire des maths au bureau</string>
+    <string name="room_skip">Passer la marche</string>
+    <string name="room_decorate">Décorer</string>
+    <string name="room_progress">Tu as gagné %1$d étoiles en tout. Décore sans les dépenser !</string>
+    <string name="room_unlock">À partir de %1$d étoiles gagnées</string>
+    <string name="room_rug">Tapis étoilé</string>
+    <string name="room_lamp">Lampe de bureau</string>
+    <string name="room_bear">Nounours</string>
+    <string name="room_flowers">Fleurs à la fenêtre</string>
+    <string name="room_lights">Guirlande lumineuse</string>
+    <string name="room_mobile">Mobile étoilé</string>
+    <string name="room_next">À toi de jouer</string>
+    <string name="room_show_tasks">Voir toutes les tâches</string>
+    <string name="room_hide_tasks">Voir moins</string>
+    <string name="room_walk_hint">Touche pour avancer. Retouche pour arriver tout de suite.</string>
+    <string name="room_mix_hint">Quête de 5 minutes</string>
+</resources>

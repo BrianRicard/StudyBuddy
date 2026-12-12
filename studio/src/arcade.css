@@ -1,0 +1,929 @@
+/* The TV occupies the browser viewport inside the Android WebView as well.
+   Keep the controls reachable in short landscape windows. */
+dialog.sb-arcade[open] {
+    --ink: #332653;
+    --violet: #7046d7;
+    --gap: clamp(14px, 3vmin, 34px);
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    text-align: center;
+    color: var(--ink);
+    background: #472a84;
+    font-weight: 900;
+    user-select: none;
+    overscroll-behavior: none;
+    overflow: auto;
+}
+.sb-arcade button {
+    font-weight: 1000;
+    -webkit-tap-highlight-color: transparent;
+}
+.sb-arcade button:focus-visible {
+    outline: 4px solid #ffcf3b;
+    outline-offset: 5px;
+}
+.arc-screen {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    height: 100%;
+    min-height: 345px;
+    padding: max(env(safe-area-inset-top), var(--gap)) max(env(safe-area-inset-right), var(--gap))
+        max(env(safe-area-inset-bottom), var(--gap)) max(env(safe-area-inset-left), var(--gap));
+    isolation: isolate;
+    overflow: hidden;
+}
+.arc-screen[inert] * {
+    animation-play-state: paused !important;
+}
+.arc-menu,
+.sb-arcade .cloud-hop,
+.sb-arcade .jelly-jam {
+    color: #fff;
+    background:
+        radial-gradient(#fff9 1.4px, transparent 2px) 0 0 / 125px 107px,
+        radial-gradient(#ffe9ff80 1px, transparent 2px) 30px 41px / 71px 89px,
+        radial-gradient(ellipse at 50% 90%, #996bfe, transparent 75%),
+        linear-gradient(#302558, #583899 65%, #492f86);
+}
+.arc-menu::before,
+.arc-cover::before,
+.arc-screen.cloud-hop::before,
+.arc-screen.jelly-jam::before {
+    content: '✦';
+    position: absolute;
+    pointer-events: none;
+    top: 14%;
+    left: 12%;
+    font-size: clamp(20px, 4vmin, 45px);
+    color: #ffdf7c;
+    text-shadow:
+        20vw 10vh #ffbcee,
+        1vw 64vh #ffdb72,
+        30vw 66vh #8ff6ff,
+        66vw -1vh #aefaff,
+        76vw 52vh #ffbcee,
+        54vw 70vh #fde062;
+    animation: arc-sparkle 2.5s ease-in-out infinite alternate;
+}
+.arc-screen.cloud-hop::after,
+.arc-screen.word-picnic::after,
+.arc-screen.jelly-jam::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+        radial-gradient(ellipse 42% 24% at 0% 100%, #e2cafa 95%, transparent 96%),
+        radial-gradient(ellipse 44% 17% at 85% 105%, #c3bdfd 95%, transparent 96%),
+        radial-gradient(ellipse 36% 30% at 99% 100%, #cec1f6 95%, transparent 96%),
+        radial-gradient(ellipse 62% 22% at 47% 100%, #eedcfb 95%, transparent 96%);
+}
+.arc-bar,
+.arc-title,
+.arc-cost,
+.arc-card-label,
+.arc-count,
+.arc-prize,
+.arc-switches {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.arc-bar {
+    position: relative;
+    z-index: 1;
+    justify-content: space-between;
+    font-size: clamp(15px, 2.6vmin, 21px);
+}
+.arc-btn,
+.arc-count {
+    min-height: clamp(46px, 7vmin, 56px);
+    border-radius: 999px;
+    padding: 0 clamp(15px, 2.7vmin, 26px);
+    color: var(--ink);
+    box-shadow: 0 4px 0 #301c623b;
+    background: #fff;
+    font-size: clamp(16px, 2.6vmin, 20px);
+}
+.arc-count {
+    color: #fff;
+    box-shadow: none;
+    background: #24155170;
+}
+.arc-btn.arc-mute {
+    padding: 0;
+    width: clamp(46px, 7vmin, 56px);
+    height: clamp(46px, 7vmin, 56px);
+}
+.arc-mute span {
+    display: none;
+}
+.arc-coin {
+    width: 1.35em;
+    height: 1.35em;
+}
+.arc-picker,
+.arc-field {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5vmin;
+    position: relative;
+}
+.arc-picker h1 {
+    position: relative;
+    margin: 0;
+    font-size: clamp(36px, 9vmin, 91px);
+    letter-spacing: -0.05em;
+    font-weight: 1000;
+    line-height: 1.1;
+    text-shadow:
+        0 0.07em #412071,
+        0 0.12em 0.2em #25093875;
+    transform: rotate(-2deg);
+}
+.arc-picker h1 span {
+    color: #ffdc62;
+}
+.arc-cards {
+    width: min(100%, 139vh, 1140px);
+    display: grid;
+    gap: 2.6vmin;
+    grid-template-columns: repeat(3, 1fr);
+}
+.arc-card {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    align-items: stretch;
+    gap: 0;
+    color: var(--ink);
+    border-radius: clamp(20px, 4vmin, 38px);
+    background: #fff;
+    border: clamp(4px, 0.8vmin, 7px) solid white;
+    box-shadow:
+        0 7px #d2c2ff,
+        0 16px 34px #260f5257;
+    overflow: hidden;
+}
+@media (hover: hover) {
+    .arc-card:hover {
+        transform: translateY(-6px) rotate(-1deg);
+    }
+}
+.arc-card-label {
+    justify-content: space-between;
+    padding: 1.8vmin;
+    text-align: left;
+    font-size: clamp(13px, 1.9vmin, 19px);
+    color: #72658b;
+    line-height: 1.15;
+    font-weight: 800;
+}
+.arc-card-label b {
+    display: block;
+    font-size: clamp(18px, 3.8vmin, 34px);
+    font-weight: 1000;
+    margin-bottom: 0.16em;
+    color: var(--ink);
+    letter-spacing: -0.035em;
+}
+.arc-card-label > svg {
+    color: #fff;
+    fill: #fff;
+    border-radius: 50%;
+    background: var(--violet);
+    padding: 4%;
+    width: clamp(34px, 6vmin, 58px);
+    height: auto;
+}
+.arc-caption {
+    color: #fffcff;
+    text-shadow: 0 1px 5px #341663;
+    font-size: clamp(15px, 2.7vmin, 23px);
+}
+.arc-cost {
+    position: absolute;
+    left: 4%;
+    top: 5%;
+    background: #fffcee;
+    border-radius: 20px;
+    font-size: clamp(13px, 2.1vmin, 19px);
+    color: #573751;
+    gap: 5px;
+    padding: 0.3em 0.7em;
+    box-shadow: 0 3px 0 #49348133;
+}
+.arc-cover {
+    position: relative;
+    display: block;
+    aspect-ratio: 1.23;
+    border-radius: 2.6vmin;
+    overflow: hidden;
+}
+.arc-cover::before {
+    top: 8%;
+    left: 76%;
+    font-size: 4vmin;
+    text-shadow: none;
+}
+.arc-cover > svg,
+.arc-cover i {
+    position: absolute;
+    height: auto;
+}
+.sb-arcade .cloud-hop {
+    background-color: #548cec;
+    background-image:
+        radial-gradient(#fffc 1.5px, transparent 2px), radial-gradient(#fff8 1.5px, transparent 2px),
+        linear-gradient(#4975e7, #81cdf8 62%, #dbceff);
+}
+.arc-cover .arc-cloud {
+    width: 87%;
+    left: 6%;
+    bottom: -28%;
+}
+.arc-cover .arc-bunny {
+    width: 65%;
+    left: 17%;
+    bottom: 4%;
+    rotate: -10deg;
+    animation: arc-float 2.3s ease-in-out infinite alternate;
+}
+.arc-cover .arc-coin {
+    width: 15%;
+    left: 12%;
+    bottom: 25%;
+    rotate: -14deg;
+}
+.arc-cover .arc-coin:last-child {
+    left: 74%;
+    bottom: 40%;
+    rotate: 9deg;
+}
+.sb-arcade .word-picnic {
+    background:
+        radial-gradient(ellipse 70% 52% at 23% 116%, #8bd777 99%, transparent 100%),
+        radial-gradient(ellipse 80% 62% at 98% 122%, #a9e279 99%, transparent 100%),
+        radial-gradient(circle at 85% 22%, #ffed84 0 8%, transparent 8.2%), linear-gradient(#89e6dc, #e8ffde);
+}
+.arc-screen.word-picnic::after {
+    top: 77%;
+    background:
+        repeating-linear-gradient(#fff6 0 4vmin, transparent 4vmin 8vmin),
+        repeating-linear-gradient(90deg, #fff6 0 4vmin, transparent 4vmin 8vmin), #ff939e;
+    border-top: 0.9vmin solid #fff5ef;
+}
+.arc-cover.word-picnic::before {
+    display: none;
+}
+.arc-cover .arc-fox {
+    width: 70%;
+    left: 15%;
+    bottom: -1%;
+    transform-origin: bottom center;
+    animation: arc-sway 1.5s ease-in-out infinite alternate;
+}
+.arc-cover .arc-snack {
+    width: 21%;
+    left: 38%;
+    bottom: 0;
+}
+.arc-cover .arc-snack:nth-child(3) {
+    left: 5%;
+    bottom: 26%;
+    rotate: -23deg;
+}
+.arc-cover .arc-snack:nth-child(4) {
+    left: 75%;
+    bottom: 32%;
+    rotate: 20deg;
+}
+.sb-arcade .jelly-jam {
+    background:
+        linear-gradient(65deg, transparent 43%, #ffeeff1c 44% 61%, transparent 62%),
+        linear-gradient(-65deg, transparent 43%, #ffeeff1c 44% 61%, transparent 62%),
+        linear-gradient(#502e9e, #a361ef 65%, #ff9bdc);
+}
+.arc-screen.jelly-jam::after {
+    top: 73%;
+    background: linear-gradient(#491e8a, #2e1861);
+    border-top: 1vmin solid #ffc4ff;
+    box-shadow: 0 -1.3vmin 3vmin #ffcefd;
+}
+.arc-cover .arc-jelly {
+    width: 45%;
+    left: 2%;
+    bottom: 9%;
+    rotate: -8deg;
+    animation: arc-float 1.2s ease-in-out infinite alternate;
+}
+.arc-cover .arc-jelly:nth-child(2) {
+    left: 54%;
+    rotate: 9deg;
+    animation-delay: -0.6s;
+}
+.arc-cover .arc-jelly:nth-child(3) {
+    width: 49%;
+    left: 25%;
+    bottom: -1%;
+    rotate: 1deg;
+    animation-delay: -0.3s;
+}
+.arc-cover i {
+    font-style: normal;
+    top: 22%;
+    left: 21%;
+    font-size: 5vmin;
+    rotate: -15deg;
+}
+.arc-cover i:last-child {
+    top: 10%;
+    left: 56%;
+    rotate: 14deg;
+    color: #a6ffe0;
+}
+
+/* Game HUD and stages */
+.arc-title,
+.arc-prompt {
+    font-size: clamp(19px, 3.5vmin, 36px);
+    font-weight: 1000;
+    letter-spacing: -0.025em;
+}
+.arc-title small {
+    letter-spacing: normal;
+    font-size: 0.72em;
+}
+.arc-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.22em;
+}
+.arc-dots i {
+    width: 0.62em;
+    aspect-ratio: 1;
+    border: 0.11em solid;
+    border-radius: 50%;
+    background: #39245945;
+}
+.arc-dots .filled {
+    background: #ffe364;
+    border-color: #fda734;
+}
+.arc-field {
+    padding-top: 1vh;
+    gap: 1.4vmin;
+    width: min(100%, 1100px);
+    align-self: center;
+}
+.arc-field > .arc-btn {
+    flex: none;
+    min-height: clamp(44px, 6vmin, 54px);
+}
+.arc-prompt {
+    line-height: 1.12;
+    font-size: clamp(23px, 4.6vmin, 46px);
+}
+.cloud-hop .arc-title,
+.cloud-hop .arc-prompt {
+    text-shadow: 0 3px #3c5fb5;
+}
+.arc-feedback {
+    font-size: clamp(17px, 3vmin, 30px);
+    line-height: 1.15;
+    height: 2.1em;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+.cloud-hop .arc-feedback {
+    color: var(--ink);
+}
+.arc-field.won .arc-feedback {
+    font-size: clamp(19px, 3.5vmin, 35px);
+    animation: arc-pop 0.45s ease-out;
+}
+.arc-field.won > .arc-btn,
+.arc-btn:disabled {
+    visibility: hidden;
+}
+.arc-sum {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fff;
+    color: var(--ink);
+    box-shadow: 0 0.09em #6776dc;
+    font-size: clamp(32px, 8vmin, 88px);
+    font-weight: 1000;
+    border-radius: 0.55em;
+    padding: 0.12em 0.54em;
+    line-height: 1.15;
+}
+.arc-sky {
+    flex: 1;
+    width: min(100%, 93vh, 870px);
+    position: relative;
+}
+.arc-lanes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    position: absolute;
+    inset: 9% 0 auto;
+    height: 38%;
+}
+.arc-lanes button {
+    height: 100%;
+    min-height: 48px;
+    position: relative;
+}
+.arc-lanes .arc-cloud {
+    animation: arc-float 2s ease-in-out infinite alternate;
+}
+.arc-lanes button:nth-child(2) .arc-cloud {
+    animation-delay: -1.5s;
+}
+.arc-lanes button:nth-child(3) .arc-cloud {
+    animation-delay: -0.75s;
+}
+.arc-lanes .arc-cloud,
+.arc-start .arc-cloud {
+    position: absolute;
+    width: 93%;
+    height: 100%;
+}
+.arc-lanes b {
+    color: var(--ink);
+    font-size: min(8.8vw, 6.2vh, 60px);
+    position: relative;
+    font-weight: 1000;
+}
+.arc-start {
+    position: absolute;
+    top: 47%;
+    left: 33.333%;
+    width: 33.333%;
+    height: 53%;
+    pointer-events: none;
+}
+.arc-start .arc-cloud {
+    bottom: -3%;
+    left: 4%;
+    height: 51%;
+}
+.arc-start .arc-bunny {
+    position: absolute;
+    left: 5%;
+    bottom: 17%;
+    width: 90%;
+    height: 93%;
+    object-position: center bottom;
+    animation: arc-float 1.2s ease-in-out infinite alternate;
+}
+.arc-start.hop {
+    animation: arc-hop 0.82s cubic-bezier(0.22, 0.8, 0.65, 1) forwards;
+}
+.arc-start.hop .arc-cloud {
+    visibility: hidden;
+}
+.arc-lanes .lit {
+    filter: drop-shadow(0 0 16px #ffda23);
+}
+.arc-counter {
+    display: flex;
+    gap: 2px;
+    padding: 0.2em 0;
+}
+.arc-counter span {
+    display: flex;
+    gap: 2px;
+    margin-left: 5px;
+}
+.arc-counter i {
+    width: min(4vw, 2.7vmin);
+    aspect-ratio: 1;
+    background: #e89008;
+    clip-path: polygon(50% 0, 62% 30%, 100% 37%, 73% 62%, 82% 99%, 50% 81%, 18% 99%, 27% 62%, 0 37%, 38% 30%);
+}
+.arc-counter .minus i {
+    background: #736c90;
+    opacity: 0.5;
+}
+
+.arc-lunch {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    width: min(90%, 76vmin);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3vmin;
+}
+.arc-lunch .arc-fox {
+    width: 49%;
+    height: 95%;
+    transform-origin: center bottom;
+    animation: arc-sway 1.45s ease-in-out infinite alternate;
+}
+.arc-lunch .arc-snack {
+    width: 36%;
+    height: 60%;
+    margin-bottom: 6vmin;
+}
+.arc-lunch div {
+    position: absolute;
+    right: -5%;
+    width: 57%;
+    bottom: 0;
+    border-radius: 2em;
+    color: #49376a;
+    background: #ffffffc9;
+    font-size: clamp(15px, 2.6vmin, 25px);
+    padding: 0.25em 0.5em;
+    line-height: 1.17;
+}
+.won .arc-snack {
+    animation: arc-munch 0.87s ease-in-out forwards;
+}
+.arc-slots,
+.arc-letters {
+    display: flex;
+    gap: 1.3vmin;
+    color: var(--ink);
+    text-transform: uppercase;
+}
+.arc-slots b,
+.arc-letters button {
+    display: grid;
+    place-items: center;
+    width: clamp(44px, min(14vw, 11vh), 105px);
+    aspect-ratio: 1;
+    font-size: clamp(27px, 6vmin, 62px);
+    font-weight: 1000;
+    border-radius: 0.35em;
+    background: #ffffffab;
+    border: 3px dashed #4b997b;
+}
+.arc-slots b:not(:empty) {
+    background: #fff;
+    color: #237056;
+    border-style: solid;
+    animation: arc-pop 0.3s ease-out;
+}
+.arc-letters {
+    margin-top: 2vmin;
+    margin-bottom: 0.8vmin;
+}
+.arc-letters button {
+    background: #ffdd65;
+    border: 3px solid #fff1a9;
+    box-shadow:
+        0 0.13em #cc7024,
+        0 0.13em 0.25em #8646236e;
+}
+.arc-letters button:disabled {
+    visibility: hidden;
+}
+.arc-letters .lit {
+    box-shadow:
+        0 0.13em #6643ef,
+        0 0 0 0.12em #8465ff;
+}
+
+.arc-tune {
+    font-size: clamp(34px, 6.4vmin, 68px);
+    display: flex;
+    margin-top: 0.25em;
+}
+.arc-band {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    width: min(100%, 120vh);
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.4vmin;
+    align-items: center;
+}
+.arc-band button {
+    height: 100%;
+    min-height: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    background: radial-gradient(ellipse 49% 38% at 50% 48%, #35107445, transparent);
+    position: relative;
+}
+.arc-band .arc-jelly {
+    min-height: 0;
+    width: 100%;
+    max-height: 82%;
+    filter: drop-shadow(0 6px 0 #35107435);
+}
+.arc-band b {
+    border-radius: 2em;
+    background: #492383;
+    font-size: clamp(18px, 3.7vmin, 40px);
+    padding: 0 0.78em;
+    margin-top: 0.22em;
+}
+.arc-band button.lit {
+    transform: translateY(-2.6vmin) scale(1.08);
+    background: radial-gradient(closest-side, #fff9b2 45%, transparent);
+}
+.arc-band .lit .arc-jelly {
+    filter: drop-shadow(0 0 12px #fffbe9);
+}
+.arc-band .lit b {
+    color: var(--ink);
+    background: #fff7a8;
+}
+.arc-field button.oops {
+    animation: arc-oops 0.33s ease-out;
+}
+.arc-shade {
+    position: absolute;
+    inset: 0;
+    background: #21173e9e;
+    display: grid;
+    place-items: center;
+    overflow: auto;
+    padding: var(--gap);
+}
+.arc-sheet {
+    position: relative;
+    display: flex;
+    width: min(400px, 100%);
+    flex-direction: column;
+    gap: clamp(10px, 2vmin, 20px);
+    padding: clamp(20px, 4vmin, 44px);
+    border-radius: 30px;
+    background: #fffcf8;
+    box-shadow: 0 8px 0 #cab9eb;
+    animation: arc-pop 0.45s ease-out;
+}
+.arc-sheet > svg {
+    color: var(--violet);
+    align-self: center;
+}
+.sb-arcade .arc-sheet h2 {
+    margin: 0;
+    font-size: clamp(23px, 4vmin, 32px);
+    justify-content: center;
+}
+.arc-sheet .arc-mute {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+}
+.arc-prize {
+    align-self: center;
+    background: #ffecb6;
+    color: #794413;
+    padding: 0.4em 1.1em;
+    border-radius: 2em;
+    font-size: clamp(17px, 3vmin, 26px);
+}
+.arc-sheet .arc-btn {
+    box-shadow: 0 3px 0 #d7c9ff;
+    background: #f0ebff;
+}
+.arc-sheet .arc-primary {
+    background: var(--violet);
+    color: #fff;
+    box-shadow: 0 3px 0 #4d34a0;
+}
+@keyframes arc-hop {
+    0% {
+        transform: translate(0, 0);
+    }
+    55% {
+        transform: translate(calc(var(--lane) * 66%), -105%) scale(0.66) rotate(calc(var(--lane) * 14deg));
+    }
+    100% {
+        transform: translate(calc(var(--lane) * 100%), -106%) scale(0.45);
+    }
+}
+@keyframes arc-float {
+    to {
+        transform: translateY(-6%);
+    }
+}
+@keyframes arc-sway {
+    from {
+        transform: rotate(-4deg);
+    }
+    to {
+        transform: rotate(4deg);
+    }
+}
+@keyframes arc-munch {
+    60% {
+        transform: translateX(-121%) scale(0.65);
+    }
+    to {
+        transform: translateX(-121%) scale(0);
+    }
+}
+@keyframes arc-sparkle {
+    to {
+        opacity: 0.6;
+    }
+}
+@keyframes arc-oops {
+    25% {
+        transform: translateX(6%);
+    }
+    60% {
+        transform: translateX(-6%);
+    }
+}
+@keyframes arc-pop {
+    0% {
+        transform: scale(0.7);
+    }
+    65% {
+        transform: scale(1.06);
+    }
+}
+
+@media (max-aspect-ratio: 4/5) {
+    .arc-screen {
+        min-height: 550px;
+    }
+    .arc-picker {
+        gap: 3vh;
+    }
+    .arc-cards {
+        width: min(100%, 64vh);
+        grid-template-columns: 1fr;
+        gap: 2vh;
+    }
+    .arc-card {
+        flex-direction: row;
+        height: min(18vh, 36vw);
+    }
+    .arc-card-label {
+        flex: 1;
+        padding-inline: 3vw;
+    }
+    .arc-card-label b {
+        font-size: clamp(18px, 4.8vw, 35px);
+    }
+    .arc-cover {
+        width: 36%;
+        align-self: stretch;
+        aspect-ratio: auto;
+    }
+    .arc-cost {
+        top: 4px;
+        left: 4px;
+        padding: 0.12em 0.45em;
+    }
+    .arc-band {
+        grid-template-columns: repeat(2, 1fr);
+        grid-template-rows: repeat(2, 1fr);
+        gap: 3vmin;
+    }
+    .arc-lunch {
+        width: 100%;
+    }
+    .arc-lunch div {
+        right: 0;
+        width: 52%;
+    }
+    .arc-lunch .arc-snack {
+        margin-bottom: 11vmin;
+    }
+    .arc-field {
+        gap: 3vmin;
+        padding-top: 3vh;
+    }
+    .arc-sum {
+        font-size: 11vmin;
+    }
+    .arc-prompt {
+        font-size: 6vmin;
+    }
+    .arc-counter i {
+        width: 4vw;
+    }
+    .arc-start .arc-bunny {
+        height: min(38vw, 93%);
+        bottom: 17%;
+    }
+}
+@media (max-width: 680px) {
+    .arc-title .arc-dots,
+    .arc-bar .arc-btn span {
+        display: none;
+    }
+    .arc-bar .arc-btn {
+        padding: 0;
+        width: 46px;
+        height: 46px;
+    }
+    .arc-card-label > svg {
+        width: 27px;
+    }
+}
+@media (max-width: 730px) and (min-aspect-ratio: 4/5) {
+    .arc-card-label > svg {
+        display: none;
+    }
+    .arc-card-label b {
+        font-size: clamp(16px, 3.5vw, 22px);
+    }
+}
+@media (max-height: 520px) {
+    .arc-screen {
+        padding-top: 9px;
+        padding-bottom: 10px;
+    }
+    .arc-picker {
+        gap: 3vmin;
+    }
+    .arc-cards {
+        width: min(100%, 134vh);
+    }
+    .arc-card-label {
+        padding: 1vmin;
+    }
+    .arc-card-label > svg {
+        display: none;
+    }
+    .arc-card-label b {
+        font-size: 17px;
+    }
+    .arc-cost {
+        padding: 0.07em 0.5em;
+        font-size: 12px;
+        left: 3%;
+        top: 3%;
+    }
+    .arc-cover {
+        aspect-ratio: 1.36;
+    }
+    .arc-field {
+        gap: 1vmin;
+    }
+    .arc-prompt {
+        font-size: 21px;
+    }
+    .arc-lunch {
+        width: min(100%, 125vmin);
+    }
+    .arc-lunch .arc-fox,
+    .arc-lunch .arc-snack {
+        width: 25%;
+        height: 100%;
+        margin: 0;
+    }
+    .arc-lunch div {
+        position: static;
+        width: 43%;
+    }
+    .arc-sheet > svg {
+        display: none;
+    }
+    .arc-shade {
+        padding: 8px;
+    }
+    .arc-feedback {
+        height: 1.5em;
+    }
+    .arc-feedback:has(.arc-counter) {
+        flex-direction: row;
+        gap: 10px;
+    }
+    .arc-sheet .arc-mute {
+        top: 6px;
+        right: 8px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .sb-arcade *,
+    .sb-arcade *::before {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+.sb-arcade.arc-still *,
+.sb-arcade.arc-still *::before {
+    animation: none !important;
+    transition: none !important;
+}

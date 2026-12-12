@@ -22,10 +22,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -102,6 +102,7 @@ fun ThemedAvatarStage(
                 AvatarComposite(
                     config = config,
                     size = avatarSize,
+                    modifier = Modifier.drawBehind { drawPedestal(themeConfig) },
                 )
                 if (showTitleBadge && !config.equippedTitle.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(2.dp))
@@ -113,6 +114,26 @@ fun ThemedAvatarStage(
             }
         }
     }
+}
+
+/** Lit acrylic display stand under the fitting-room preview. */
+private fun DrawScope.drawPedestal(theme: ThemeConfig) {
+    val tint = when (theme) {
+        ThemeConfig.Sunset -> Color(0xFFF79963)
+        ThemeConfig.Ocean -> Color(0xFF37B5DE)
+        ThemeConfig.Forest -> Color(0xFF44B39C)
+        ThemeConfig.Arctic -> Color(0xFF87BCD8)
+        ThemeConfig.Maple -> Color(0xFFDD584A)
+        ThemeConfig.Candy -> Color(0xFFF179AC)
+        ThemeConfig.Galaxy -> Color(0xFF9274EE)
+    }
+    val w = size.minDimension
+    val top = Offset(center.x - w * 0.47f, center.y + w * 0.33f)
+    val extent = Size(w * 0.94f, w * 0.145f)
+    drawOval(Color(0x33411C4D), top.copy(y = top.y + w * 0.05f), extent)
+    drawOval(tint, top.copy(y = top.y + w * 0.028f), extent)
+    drawOval(Brush.verticalGradient(listOf(tint, Color.White), top.y, top.y + extent.height), top, extent)
+    drawOval(Color.White.copy(alpha = 0.90f), top, extent, style = Stroke(w * 0.011f))
 }
 
 /**
@@ -259,6 +280,7 @@ fun ThemeScenicBanner(
                 config = avatarConfig,
                 size = height - 8.dp,
                 showGroundShadow = true,
+                animated = false,
             )
         }
     }
@@ -296,11 +318,10 @@ fun AvatarEffectLayer(
     modifier: Modifier = Modifier,
 ) {
     val reducedMotion = isReducedMotionEnabled()
-    val phase = if (reducedMotion) {
-        0.25f
+    val animated = if (reducedMotion) {
+        null
     } else {
-        val transition = rememberInfiniteTransition(label = "avatarAmbientEffect")
-        val animated by transition.animateFloat(
+        rememberInfiniteTransition(label = "avatarAmbientEffect").animateFloat(
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
@@ -309,10 +330,10 @@ fun AvatarEffectLayer(
             ),
             label = "ambientPhase",
         )
-        animated
     }
 
     Canvas(modifier = modifier) {
+        val phase = animated?.value ?: 0.25f
         when (effectId) {
             "effect_stars" -> drawAmbientStars(phase)
             "effect_fireworks" -> drawAmbientFireworks(phase)
@@ -908,7 +929,7 @@ private fun DrawScope.drawPineTree(
     drawPath(path, color)
 }
 
-private fun DrawScope.drawFourPointSparkle(
+internal fun DrawScope.drawFourPointSparkle(
     center: Offset,
     radius: Float,
     color: Color,
