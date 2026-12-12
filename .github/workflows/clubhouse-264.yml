@@ -1,0 +1,91 @@
+name: Attach Clubhouse 264 to the playtest draft
+
+on:
+  push:
+    branches: [release/clubhouse-264]
+    paths: [.github/workflows/clubhouse-264.yml]
+
+permissions:
+  contents: write
+
+concurrency: clubhouse-playtest-264
+
+jobs:
+  pixel:
+    if: github.repository == 'BrianRicard/StudyBuddy'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      SOURCE_SHA: 175b73f98a119aee90c886c61f09073d9c2c247a
+      TAG: clubhouse-playtest-264
+      DRAFT_ID: '479153679'
+      APK: StudyBuddy-Clubhouse-Pixel-264.apk
+    steps:
+      - name: Check out the verified Clubhouse source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          persist-credentials: false
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Build the arm64 playtest with a fresh development certificate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            'platforms;android-35' 'build-tools;34.0.0' 'build-tools;35.0.0' \
+            'ndk;27.0.12077973' 'cmake;3.22.1'
+          ./gradlew --no-daemon --max-workers=3 :app:assemblePlaytest -PclubhouseArm64=true
+          cp app/build/outputs/apk/playtest/app-playtest.apk "$RUNNER_TEMP/$APK"
+
+      - name: Check the APK signature, package, CPU and embedded game
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="$RUNNER_TEMP/$APK"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify "$apk"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
+          grep -Fq "package: name='com.studybuddy.app.clubhouse' versionCode='264'" "$RUNNER_TEMP/badging.txt"
+          grep -Fxq "native-code: 'arm64-v8a'" "$RUNNER_TEMP/badging.txt"
+          if grep -q 'application-debuggable' "$RUNNER_TEMP/badging.txt"; then exit 1; fi
+          unzip -p "$apk" assets/clubhouse/index.html | cmp - studio/dist/index.html
+          echo '21dc3e4f66000f4e9c640a80081ea6e7926f2a5c779a93df06e5f9360a0866b9  studio/dist/index.html' | sha256sum --check -
+
+      - name: Attach only to the existing unpublished draft and refresh the file details
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          endpoint="repos/$GITHUB_REPOSITORY/releases/$DRAFT_ID"
+          draft() {
+            gh api "$endpoint" | jq -e '
+              select(.draft and .prerelease and .published_at == null
+                and .target_commitish == env.SOURCE_SHA and .tag_name == env.TAG)'
+          }
+          draft | jq -e '(.assets | length) == 0 and (.body | contains(env.APK))' >/dev/null
+          export BYTES="$(stat -c %s "$APK")"
+          export SHA="$(sha256sum "$APK" | cut -d " " -f 1)"
+          gh release upload "$TAG" "$APK" --repo "$GITHUB_REPOSITORY"
+          draft | jq -e '
+            select(any(.assets[]; .name == env.APK and .state == "uploaded"
+              and .size == (env.BYTES | tonumber) and .digest == ("sha256:" + env.SHA)))
+            | {name,tag_name,target_commitish,draft:true,prerelease:true,
+               body:(.body | split("\n") | map(
+                 if startswith("| File size |") then "| File size | " + env.BYTES + " bytes |"
+                 elif startswith("| SHA-256 |") then "| SHA-256 | `" + env.SHA + "` |"
+                 else . end) | join("\n"))}' > draft-update.json
+          gh api --method PATCH "$endpoint" --input draft-update.json --silent
+          draft | jq -e '(.body | contains(env.SHA)) and (.assets | length) == 1' >/dev/null
