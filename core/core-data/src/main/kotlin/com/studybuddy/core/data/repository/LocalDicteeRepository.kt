@@ -2,6 +2,7 @@ package com.studybuddy.core.data.repository
 
 import com.studybuddy.core.common.constants.AppConstants
 import com.studybuddy.core.data.db.dao.DicteeDao
+import com.studybuddy.core.data.mapper.isRetired
 import com.studybuddy.core.data.mapper.toDomain
 import com.studybuddy.core.data.mapper.toEntity
 import com.studybuddy.core.data.network.BundledDicteeListLoader
@@ -27,7 +28,9 @@ class LocalDicteeRepository @Inject constructor(
 ) : DicteeRepository {
 
     override fun getListsForProfile(profileId: String): Flow<List<DicteeList>> =
-        dao.getListsForProfile(profileId).flatMapLatest { lists ->
+        dao.getListsForProfile(profileId).flatMapLatest { stored ->
+            // Keep the former units and their attempt history in backups, out of active practice.
+            val lists = stored.filterNot { it.isRetired }
             if (lists.isEmpty()) {
                 flowOf(emptyList())
             } else {
@@ -43,7 +46,7 @@ class LocalDicteeRepository @Inject constructor(
         }
 
     override fun getList(listId: String): Flow<DicteeList?> = dao.getList(listId).flatMapLatest { entity ->
-        if (entity == null) {
+        if (entity == null || entity.isRetired) {
             flowOf(null)
         } else {
             combine(
@@ -110,20 +113,19 @@ class LocalDicteeRepository @Inject constructor(
             val list = DicteeList(
                 id = listId,
                 profileId = profileId,
-                title = "Unit ${bundled.unit}: ${bundled.title}",
+                title = bundled.title,
                 language = bundled.language,
                 createdAt = now,
                 updatedAt = now,
             )
-            dao.insertList(list.toEntity())
-            bundled.words.forEach { word ->
-                val dicteeWord = DicteeWord(
+            val words = bundled.words.map { word ->
+                DicteeWord(
                     id = UUID.randomUUID().toString(),
                     listId = listId,
                     word = word,
-                )
-                dao.insertWord(dicteeWord.toEntity())
+                ).toEntity()
             }
+            dao.installUnit(list.toEntity(), words)
         }
     }
 

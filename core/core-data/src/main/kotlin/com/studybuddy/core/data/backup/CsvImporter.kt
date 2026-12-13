@@ -6,6 +6,7 @@ import com.studybuddy.core.common.locale.SupportedLocale
 import com.studybuddy.core.data.db.StudyBuddyDatabase
 import com.studybuddy.core.data.db.entity.DicteeListEntity
 import com.studybuddy.core.data.db.entity.DicteeWordEntity
+import com.studybuddy.core.data.mapper.isRetired
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -73,7 +74,7 @@ class CsvImporter @Inject constructor(private val database: StudyBuddyDatabase) 
 
         val dao = database.dicteeDao()
         val existingListsByKey = dao.getAllLists()
-            .filter { it.profileId == profileId }
+            .filter { it.profileId == profileId && !it.isRetired }
             .associateBy {
                 Pair(it.title.trim().lowercase(), SupportedLocale.normalizedTag(it.language).lowercase())
             }

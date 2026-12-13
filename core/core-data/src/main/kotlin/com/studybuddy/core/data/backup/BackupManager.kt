@@ -381,6 +381,9 @@ class BackupManager @Inject constructor(
     suspend fun restoreFromBackup(jsonString: String) {
         val backup = withContext(Dispatchers.Default) { json.decodeBackup(jsonString) }
         val currentActive = settingsRepository.getActiveProfileId().first()
+        // A restore can replace all lists even when this device already installed the workbook.
+        // The next catalog read only inserts missing units and never replaces restored words.
+        backup.profiles.forEach { settingsRepository.setDicteeSeeded(it.id, false) }
         database.withTransaction { replace(backup) }
         drafts.clearAll()
         if (backup.profiles.none { it.id == currentActive }) {

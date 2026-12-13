@@ -6,11 +6,17 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import androidx.navigation.navigation
+import com.studybuddy.core.domain.model.conjugation.ConjugationTense
+import com.studybuddy.core.domain.model.conjugation.ConjugationVerb
+import com.studybuddy.core.domain.usecase.conjugation.DrillMode
 import com.studybuddy.core.ui.navigation.StudyBuddyRoutes
 import com.studybuddy.core.ui.navigation.navigateSafely
 import com.studybuddy.feature.dictee.add.AddDicteeScreen
 import com.studybuddy.feature.dictee.list.DicteeListScreen
 import com.studybuddy.feature.dictee.practice.DicteePracticeScreen
+
+internal fun ConjugationVerb.presentDrillRoute(): String =
+    StudyBuddyRoutes.conjugationDrill(DrillMode.CELL.name, id, ConjugationTense.PRESENT.name)
 
 fun NavGraphBuilder.dicteeNavGraph(navController: NavController) {
     navigation(
@@ -31,6 +37,7 @@ fun NavGraphBuilder.dicteeNavGraph(navController: NavController) {
                 onNavigateToEdit = { setId ->
                     navController.navigateSafely(StudyBuddyRoutes.dicteeEdit(setId))
                 },
+                onNavigateToVerbDrill = { route -> navController.navigateSafely(route) },
                 onNavigateBack = { navController.popBackStack() },
             )
         }

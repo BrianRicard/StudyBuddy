@@ -9,6 +9,8 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -29,7 +31,7 @@ class LocalDicteeRepositorySeedTest {
     private fun bundled(
         id: String,
         vararg words: String,
-    ) = BundledDicteeList(id = id, unit = 1, title = "Test", language = "fr", words = words.toList())
+    ) = BundledDicteeList(id = id, unit = "1.1", title = "Test", language = "fr", words = words.toList())
 
     private fun existingList(id: String) = DicteeListEntity(
         id = id,
@@ -43,45 +45,46 @@ class LocalDicteeRepositorySeedTest {
     @Test
     fun `seeding skips bundled lists that already exist`() = runTest {
         every { loader.loadFrenchLists() } returns listOf(
-            bundled("fr_dictee_01", "chat", "chien"),
-            bundled("fr_dictee_02", "maison"),
+            bundled("fr_dictee_unite_1_1", "chat", "chien"),
+            bundled("fr_dictee_unite_1_2", "maison"),
         )
-        // fr_dictee_01 was restored from a backup and must survive untouched.
-        coEvery { dao.getAllLists() } returns listOf(existingList("fr_dictee_01"))
+        // fr_dictee_unite_1_1 was restored from a backup and must survive untouched.
+        coEvery { dao.getAllLists() } returns listOf(existingList("fr_dictee_unite_1_1"))
 
         val insertedLists = mutableListOf<DicteeListEntity>()
         val listSlot = slot<DicteeListEntity>()
-        coEvery { dao.insertList(capture(listSlot)) } answers { insertedLists += listSlot.captured }
+        coEvery { dao.installUnit(capture(listSlot), any()) } answers { insertedLists += listSlot.captured }
 
         repository.seedDefaultLists("default")
 
-        assertEquals(listOf("fr_dictee_02"), insertedLists.map { it.id })
-        // Only the new list's single word is inserted — nothing for fr_dictee_01.
-        coVerify(exactly = 1) { dao.insertWord(any()) }
+        assertEquals(listOf("fr_dictee_unite_1_2"), insertedLists.map { it.id })
+        // Only the new list's single word is inserted — nothing for fr_dictee_unite_1_1.
+        coVerify(exactly = 1) { dao.installUnit(any(), match { it.single().word == "maison" }) }
     }
 
     @Test
     fun `seeding an empty database inserts everything`() = runTest {
         every { loader.loadFrenchLists() } returns listOf(
-            bundled("fr_dictee_01", "chat", "chien"),
-            bundled("fr_dictee_02", "maison"),
+            bundled("fr_dictee_unite_1_1", "chat", "chien"),
+            bundled("fr_dictee_unite_1_2", "maison"),
         )
         coEvery { dao.getAllLists() } returns emptyList()
 
         repository.seedDefaultLists("default")
 
-        coVerify(exactly = 2) { dao.insertList(any()) }
-        coVerify(exactly = 3) { dao.insertWord(any()) }
+        coVerify(exactly = 2) { dao.installUnit(any(), any()) }
+        coVerify { dao.installUnit(any(), match { words -> words.map { it.word } == listOf("chat", "chien") }) }
+        coVerify { dao.installUnit(any(), match { words -> words.map { it.word } == listOf("maison") }) }
     }
 
     @Test
     fun `a sibling gets their own starter words without touching the original list`() = runTest {
-        every { loader.loadFrenchLists() } returns listOf(bundled("fr_dictee_01", "chat"))
-        val original = existingList("fr_dictee_01")
+        every { loader.loadFrenchLists() } returns listOf(bundled("fr_dictee_unite_1_1", "chat"))
+        val original = existingList("fr_dictee_unite_1_1")
         coEvery { dao.getAllLists() } returns listOf(original)
 
         val inserted = slot<DicteeListEntity>()
-        coEvery { dao.insertList(capture(inserted)) } returns Unit
+        coEvery { dao.installUnit(capture(inserted), any()) } returns Unit
         repository.seedDefaultLists("sibling")
         val sibling = inserted.captured
         assertEquals("sibling", sibling.profileId)
@@ -89,19 +92,37 @@ class LocalDicteeRepositorySeedTest {
         coEvery { dao.getAllLists() } returns listOf(original, sibling)
         repository.seedDefaultLists("sibling")
 
-        coVerify(exactly = 1) { dao.insertList(any()) }
-        coVerify(exactly = 1) { dao.insertWord(match { it.listId == sibling.id && it.word == "chat" }) }
+        coVerify(exactly = 1) { dao.installUnit(any(), any()) }
+        coVerify(exactly = 1) { dao.installUnit(sibling, match { it.single().listId == sibling.id && it.single().word == "chat" }) }
     }
 
     @Test
     fun `re-running the seed is a no-op once everything exists`() = runTest {
-        every { loader.loadFrenchLists() } returns listOf(bundled("fr_dictee_01", "chat"))
-        coEvery { dao.getAllLists() } returns listOf(existingList("fr_dictee_01"))
+        every { loader.loadFrenchLists() } returns listOf(bundled("fr_dictee_unite_1_1", "chat"))
+        coEvery { dao.getAllLists() } returns listOf(existingList("fr_dictee_unite_1_1"))
 
         repository.seedDefaultLists("default")
 
-        coVerify(exactly = 0) { dao.insertList(any()) }
+        coVerify(exactly = 0) { dao.installUnit(any(), any()) }
         coVerify(exactly = 0) { dao.insertWord(any()) }
-        assertTrue(true)
+        coVerify(exactly = 0) { dao.deleteList(any()) }
+    }
+
+    @Test
+    fun `retire just the original French units without discarding child data`() = runTest {
+        val legacy = (1..17).map { existingList("fr_dictee_" + it.toString().padStart(2, '0')) }
+        val scoped = legacy.map { it.copy(id = it.id + "_default") }
+        val kept = listOf(
+            existingList("fr_dictee_unite_1_1"), existingList("custom"),
+            existingList("fr_dictee_02_edited"), existingList("fr_dictee_18"),
+            existingList("fr_dictee_05_default").copy(language = "de"),
+        )
+        every { dao.getListsForProfile("default") } returns flowOf(legacy + scoped.filterNot { it.id == "fr_dictee_05_default" } + kept)
+        every { dao.getWordCount(any()) } returns flowOf(4)
+        every { dao.getMasteredCount(any()) } returns flowOf(2)
+        every { dao.getList("fr_dictee_01") } returns flowOf(legacy.first())
+        assertEquals(kept.map { it.id }, repository.getListsForProfile("default").first().map { it.id })
+        assertEquals(null, repository.getList("fr_dictee_01").first())
+        coVerify(exactly = 0) { dao.deleteList(any()) }
     }
 }

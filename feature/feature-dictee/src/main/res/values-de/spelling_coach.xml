@@ -23,4 +23,5 @@
     <string name="spelling_hyphen">Ein kleiner Strich verbindet diese Teile. Das ist ein Bindestrich.</string>
     <string name="spelling_gap">Das Kästchen zeigt eine Lücke. Sprich das Wort langsam aus und fülle die Lücke.</string>
     <string name="spelling_change">Sprich das Wort langsam aus. Wie könntest du die unterstrichene Stelle anders schreiben?</string>
+    <string name="dictee_tile_lengths">Du kannst %1$d oder %2$d Buchstaben verwenden.</string>
 </resources>

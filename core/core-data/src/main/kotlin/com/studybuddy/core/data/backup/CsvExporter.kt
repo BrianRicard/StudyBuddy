@@ -1,6 +1,7 @@
 package com.studybuddy.core.data.backup
 
 import com.studybuddy.core.data.db.StudyBuddyDatabase
+import com.studybuddy.core.data.mapper.isRetired
 import com.studybuddy.core.data.mapper.toDomain
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -8,7 +9,7 @@ import javax.inject.Singleton
 @Singleton
 class CsvExporter @Inject constructor(private val database: StudyBuddyDatabase) {
     suspend fun exportWordLists(profileId: String): String {
-        val lists = database.dicteeDao().getAllLists().filter { it.profileId == profileId }
+        val lists = database.dicteeDao().getAllLists().filter { it.profileId == profileId && !it.isRetired }
         val allWords = database.dicteeDao().getAllWords()
 
         val sb = StringBuilder()

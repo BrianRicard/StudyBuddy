@@ -2,16 +2,7 @@ import { quickFrench } from './quickPractice.js'
 import { gardenFrench } from './frGarden.js'
 import { collectionFrench } from './frCollection.js'
 
-// Dictée clues describe a picture without spelling out the answer.
-export const frenchClues = {
-    Cat: 'Il miaule', Moon: 'Dans le ciel la nuit', Apple: 'Fruit à croquer',
-    Book: 'Des pages à lire', Rabbit: 'Longues oreilles', Flower: 'De jolis pétales',
-    Tree: 'Tronc et branches', Dog: 'Il aboie', House: 'Un toit pour vivre',
-    Fish: 'Il nage', Turtle: 'Une carapace', Carrot: 'Un légume orange',
-    Sun: 'Il éclaire le jour', Boat: 'Il flotte sur l’eau', Cherry: 'Petit fruit rouge',
-    Star: 'Elle brille la nuit', Bicycle: 'Deux roues et des pédales', Forest: 'Plein d’arbres',
-    Cake: 'Dessert de fête', Rocket: 'Cap sur l’espace', Arrow: 'Elle montre la direction',
-}
+export { frenchClues } from './workbookWords.js'
 
 const phrases = {
     ...collectionFrench,
@@ -144,16 +135,22 @@ const phrases = {
     Check: 'Vérifier',
     'Give it a try!': 'À toi de jouer !',
     'So close! Check the accent.': 'Presque ! Vérifie l’accent.',
-    'Between vowels, one s can sound like z.': 'Entre deux voyelles, un seul s peut faire le son « z ».',
-    'Between vowels, double the s to keep the “s” sound.': 'Entre deux voyelles, double le s pour garder le son « s ».',
-    'This word needs two m’s side by side.': 'Dans ce mot, il faut deux m côte à côte.',
-    'This word needs two t’s side by side.': 'Dans ce mot, il faut deux t côte à côte.',
-    'The “o” sound takes three letters here.': 'Ici, le son « o » s’écrit avec trois lettres.',
-    'The last letter is silent. Think of “chaton”.': 'La dernière lettre est muette. Pense à « chaton ».',
+    'This noun is masculine and singular.': 'Ce nom est masculin singulier.',
+    'This noun is masculine and plural.': 'Ce nom est masculin pluriel.',
+    'This noun is feminine and singular.': 'Ce nom est féminin singulier.',
+    'This noun is feminine and plural.': 'Ce nom est féminin pluriel.',
+    'The calendar word ends in a silent s.': 'Le mot du calendrier se termine par un s muet.',
+    'The pronoun has no final s.': 'Le pronom ne prend pas de s à la fin.',
+    'Write this consonant twice.': 'Écris cette consonne deux fois.',
+    'This verb needs just one r here.': 'Ce verbe prend un seul r ici.',
+    'Use the feminine form ending in e.': 'Utilise la forme féminine qui se termine par e.',
+    'Use the masculine form without a final e.': 'Utilise la forme masculine sans e à la fin.',
     'Use an acute accent. It slopes up to the right.': 'Ajoute un accent aigu. Il monte vers la droite.',
     'Use a grave accent. It slopes down to the right.': 'Ajoute un accent grave. Il descend vers la droite.',
     'The accent on the e looks like a little roof.': 'Sur le e, l’accent forme un petit toit.',
     'The accent on the a looks like a little roof.': 'Sur le a, l’accent forme un petit toit.',
+    'The accent on the i looks like a little roof.': 'Sur le i, l’accent forme un petit toit.',
+    'The accent on the o looks like a little roof.': 'Sur le o, l’accent forme un petit toit.',
     'This letter needs no accent.': 'Cette lettre ne prend pas d’accent.',
     'Show stars': 'Voir les étoiles',
     'Hide stars': 'Cacher les étoiles',
@@ -216,6 +213,8 @@ const stars = (n) => n + (Number(n) === 1 ? ' étoile' : ' étoiles')
 const messages = [
     [/^Bunny has (\d+) berries\. Fox brings (\d+) more\. How many berries are there\?$/, (a, b) =>
         'Lapin a ' + a + ' baies. Renard en apporte ' + b + ' de plus. Combien y en a-t-il en tout ?'],
+    [/^Unit (\d+\.\d+)$/, (unit) => 'Unité ' + unit],
+    [/^Starts with “(.)” · 3 or 4 letters$/, (letter) => 'Commence par « ' + letter + ' » · 3 ou 4 lettres'],
     [/^Starts with “(.)” · (\d+) letters$/, (letter, count) => 'Commence par « ' + letter + ' » · ' + count + ' lettres'],
     [/^((?:(?:Moon|Star|Sun), )+)what comes next\?$/, (sequence) =>
         sequence.slice(0, -2).split(', ').map(label).join(', ') + '. Quelle est la suite ?'],

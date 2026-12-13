@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
 import com.studybuddy.core.data.db.StudyBuddyDatabase
+import com.studybuddy.core.data.mapper.isRetired
 import com.studybuddy.core.data.mapper.toDomain
 import com.studybuddy.core.data.mapper.toDomainOrNull
 import com.studybuddy.core.domain.model.DicteeWordGardenScheduler
@@ -167,7 +168,7 @@ class PdfReportGenerator @Inject constructor(
 
     private suspend fun buildSummary(profileId: String): ParentReportSummary {
         val profile = database.profileDao().getAllProfiles().firstOrNull { it.id == profileId }
-        val dicteeLists = database.dicteeDao().getAllLists().filter { it.profileId == profileId }
+        val dicteeLists = database.dicteeDao().getAllLists().filter { it.profileId == profileId && !it.isRetired }
         val listIds = dicteeLists.map { it.id }.toSet()
         val profileWords = database.dicteeDao().getAllWords().filter { it.listId in listIds }
         val mathSessions = database.mathDao().getAllSessions().filter { it.profileId == profileId }

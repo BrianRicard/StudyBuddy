@@ -57,7 +57,6 @@ class DataStoreSettingsRepository internal constructor(
         val DAILY_REMINDER_MINUTE = intPreferencesKey("daily_reminder_minute")
 
         // Legacy unscoped keys (read as fallback only for DEFAULT_PROFILE_ID)
-        val DICTEE_SEEDED = booleanPreferencesKey("dictee_seeded")
         val ACCENT_STRICT = booleanPreferencesKey("accent_strict")
         val SOUND_ENABLED = booleanPreferencesKey("sound_enabled")
         val DAILY_GOAL = intPreferencesKey("daily_goal")
@@ -252,11 +251,12 @@ class DataStoreSettingsRepository internal constructor(
     }
 
     override fun isDicteeSeeded(profileId: String): Flow<Boolean> = dataStore.data.map { prefs ->
-        readScopedBool(prefs, profileId, "dictee_seeded", Keys.DICTEE_SEEDED, false)
+        // The original flag refers to the retired 17-list set. Every profile needs the new units.
+        prefs[scopedBoolKey(profileId, "dictee_seeded_v2")] == true
     }
 
     override suspend fun setDicteeSeeded(profileId: String, seeded: Boolean) {
-        dataStore.edit { it[scopedBoolKey(profileId, "dictee_seeded")] = seeded }
+        dataStore.edit { it[scopedBoolKey(profileId, "dictee_seeded_v2")] = seeded }
     }
 
     override fun isAccentStrict(): Flow<Boolean> = dataStore.data.map { prefs ->

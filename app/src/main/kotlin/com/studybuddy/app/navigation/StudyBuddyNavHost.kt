@@ -227,6 +227,7 @@ fun StudyBuddyNavHost(
                 onNavigateToEdit = { setId ->
                     navController.navigateSafely(StudyBuddyRoutes.dicteeEdit(setId))
                 },
+                onNavigateToVerbDrill = { route -> navController.navigateSafely(route) },
                 onNavigateBack = { navController.popBackStack() },
             )
         }

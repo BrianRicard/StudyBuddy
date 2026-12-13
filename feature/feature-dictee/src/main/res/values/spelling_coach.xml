@@ -23,4 +23,5 @@
     <string name="spelling_hyphen">A little dash joins these parts. It’s a hyphen.</string>
     <string name="spelling_gap">The little square is a gap. Say the word slowly and try filling it in.</string>
     <string name="spelling_change">Say the word slowly. Try a different spelling for the underlined part.</string>
+    <string name="dictee_tile_lengths">You can use %1$d or %2$d letters.</string>
 </resources>

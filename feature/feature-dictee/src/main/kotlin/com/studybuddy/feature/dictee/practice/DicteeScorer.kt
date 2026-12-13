@@ -5,6 +5,8 @@ import com.studybuddy.core.common.extensions.matchesWord
 import com.studybuddy.core.common.extensions.normalizedSpelling
 import com.studybuddy.core.common.extensions.stripAccents
 import com.studybuddy.core.domain.model.InputMode
+import com.studybuddy.core.domain.model.frenchSpellingVariant
+import com.studybuddy.core.domain.model.isHomeworkLanguage
 import com.studybuddy.core.ui.R as CoreUiR
 
 /**
@@ -51,8 +53,18 @@ object DicteeScorer {
         inputMode: InputMode = InputMode.KEYBOARD,
         accentStrict: Boolean = true,
     ): DicteeWordScore {
-        val normalizedRef = referenceWord.normalizedSpelling()
+        val assigned = referenceWord.normalizedSpelling()
         val normalizedAnswer = childAnswer.normalizedSpelling()
+        // Align a valid alternative against its own letters, including the extra f in clef.
+        // Keep the original assignment in the session and its checkpoint.
+        val variant = if (isHomeworkLanguage(language)) frenchSpellingVariant(assigned) else null
+        val normalizedRef = when {
+            variant == null -> assigned
+            normalizedAnswer == variant -> variant
+            normalizedAnswer.matchesWord(assigned, strict = accentStrict) -> assigned
+            normalizedAnswer.matchesWord(variant, strict = accentStrict) -> variant
+            else -> assigned
+        }
         val correct = normalizedAnswer.matchesWord(normalizedRef, strict = accentStrict)
         val scoredLetters = alignCharacters(normalizedRef, normalizedAnswer).map { letter ->
             if (!accentStrict && letter.status == LetterStatus.ACCENT_WRONG) {
@@ -70,7 +82,7 @@ object DicteeScorer {
         val encouragement = encouragementForStars(starRating)
 
         return DicteeWordScore(
-            referenceWord = referenceWord,
+            referenceWord = if (normalizedRef == assigned) referenceWord else normalizedRef,
             childAnswer = childAnswer,
             scoredLetters = scoredLetters,
             similarity = similarity,

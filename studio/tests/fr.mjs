@@ -32,18 +32,32 @@ try {
         assert.equal(await page.locator('html').getAttribute('lang'), 'fr')
         assert.equal(await text('nav [data-view=room]'), 'Ma chambre')
     }
-    const morning = new Date(2026, 6, 7, 9) // The final word is vélo.
+    const morning = new Date(2026, 6, 7, 9) // The third workbook word is boîte.
     await page.clock.setFixedTime(morning)
     await open()
     assert.equal(await text('aside h1'), 'Mes devoirs du jour')
     assert.equal(await page.locator('#audio').getAttribute('aria-label'), 'Couper le son')
     await click('#audio')
     assert.equal(await page.locator('#audio').getAttribute('aria-label'), 'Activer le son')
+    // The French voice should say a complete sentence even if two forms
+    // sound the same in isolation. Never select a network-only voice.
+    await page.evaluate(() => {
+        window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text } }
+        Object.defineProperty(window, 'speechSynthesis', { value: Object.assign(new EventTarget(), {
+            getVoices: () => [{ lang: 'fr-FR', localService: false }, { lang: 'fr-CA', localService: true }],
+            speak(line) { window.spoken = [line.lang, line.text] },
+            cancel() {},
+        }) })
+    })
     await click('aside [data-homework=dictee]')
     const words = dailyPractice('dictee', morning)
     const [{ prompt, answer }] = words
     assert.equal(await text('#practicePrompt'), frenchClues[prompt])
     assert.equal(await text('#practiceClue'), `Commence par « ${answer[0]} » · ${answer.length} lettres`)
+    await click('#audio')
+    await click('[data-listen]')
+    assert.deepEqual(await page.evaluate(() => window.spoken), ['fr-CA', 'âge. Quel âge as-tu ?'])
+    await click('#audio')
     await page.fill('#practiceAnswer', 'Garden')
     assert.equal(await page.inputValue('#practiceAnswer'), 'Garden')
     await click('[data-peek]')
@@ -53,9 +67,13 @@ try {
         await page.fill('#practiceAnswer', card.answer)
         await page.press('#practiceAnswer', 'Enter')
     }
-    assert.equal(await text('#practicePrompt'), 'Deux roues et des pédales')
-    assert.equal(await text('#practiceClue'), 'Commence par « v » · 4 lettres')
-    await click('#modal [data-action=close]')
+    assert.equal(await text('#practicePrompt'), words[2].sentence)
+    assert.equal(await text('#practiceUnit'), 'Unité 1.1')
+    assert.equal(await text('#practiceClue'), 'Commence par « b » · 5 lettres')
+    await page.fill('#practiceAnswer', 'boite')
+    await page.press('#practiceAnswer', 'Enter')
+    assert.equal(await text('.wordResults li:last-child b'), 'boîte')
+    await click('#modal [data-action=close][aria-label]')
     await click('nav [data-view=studio]')
     assert.equal(await text('aside h1'), 'Mon avatar')
     assert.equal(await text('[data-value=bunny] strong'), 'Lapin')

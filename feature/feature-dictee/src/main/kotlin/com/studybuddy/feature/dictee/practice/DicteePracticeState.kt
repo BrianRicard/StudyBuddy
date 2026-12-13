@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import com.google.mlkit.vision.digitalink.Ink
 import com.studybuddy.core.domain.model.DicteeWord
 import com.studybuddy.core.domain.model.InputMode
+import com.studybuddy.core.domain.model.frenchSpellingVariant
 import com.studybuddy.core.domain.model.isHomeworkList
 import kotlinx.serialization.Serializable
 
@@ -68,6 +69,8 @@ data class DicteePracticeState(
     val answerSlots: List<Char?> = emptyList(),
 ) {
     val currentWord: DicteeWord? get() = words.getOrNull(currentIndex)
+    internal val alternateSpelling: String? get() =
+        if (currentWordFrench) currentWord?.word?.let(::frenchSpellingVariant) else null
     val progress: Float get() = if (words.isEmpty()) 0f else currentIndex.toFloat() / words.size
     val isComplete: Boolean get() = words.isNotEmpty() && currentIndex >= words.size
     val attemptedEveryWord: Boolean get() = words.isNotEmpty() && sessionResults.size == words.size &&

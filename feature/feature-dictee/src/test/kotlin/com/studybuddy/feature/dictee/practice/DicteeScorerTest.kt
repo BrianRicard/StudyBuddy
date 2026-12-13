@@ -150,4 +150,30 @@ class DicteeScorerTest {
         val result = DicteeScorer.scoreWord("chat", "  chat  ", "fr")
         assertTrue(result.isCorrect)
     }
+
+    @Test
+    fun `a valid French variant earns full credit and shows the submitted letters without a correction`() {
+        for ((first, second) in listOf("boîte" to "boite", "clé" to "clef")) {
+            for ((target, answer) in listOf(first to second, second to first)) {
+                for (strict in listOf(false, true)) {
+                    val result = DicteeScorer.scoreWord(target, answer.uppercase(), "fr_CA", accentStrict = strict)
+                    assertTrue(result.isCorrect)
+                    assertEquals(1f, result.similarity)
+                    assertEquals(5, result.starRating)
+                    assertEquals(answer, result.referenceWord)
+                    assertEquals(answer.length, result.scoredLetters.size)
+                    assertTrue(result.scoredLetters.all { it.status == LetterStatus.CORRECT })
+                    assertTrue(result.spellingClues(true).isEmpty())
+                }
+                assertFalse(DicteeScorer.scoreWord(target, answer, "en-CA").isCorrect)
+            }
+        }
+        assertFalse(DicteeScorer.scoreWord("clé", "cle", "fr").isCorrect)
+        assertFalse(DicteeScorer.scoreWord("clef", "cle", "fr").isCorrect)
+        assertTrue(DicteeScorer.scoreWord("clef", "cle", "fr", accentStrict = false).isCorrect)
+        assertFalse(DicteeScorer.scoreWord("tache", "tâche", "fr").isCorrect)
+        assertFalse(DicteeScorer.scoreWord("clé", "clef", "de", accentStrict = false).isCorrect)
+        assertFalse(DicteeScorer.scoreWord("mètre", "mettre", "fr").isCorrect)
+        assertFalse(DicteeScorer.scoreWord("âge", "age", "fr").isCorrect)
+    }
 }

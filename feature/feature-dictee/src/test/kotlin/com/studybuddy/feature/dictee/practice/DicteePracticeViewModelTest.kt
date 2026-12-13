@@ -890,4 +890,48 @@ class DicteePracticeViewModelTest {
         val state = viewModel.state.value
         assertNull(state.answerSlots[0])
     }
+
+    @Test
+    fun `both spellings are playable with tiles and restored without a miss`() = runTest {
+        val words = listOf("clé", "boite", "école").mapIndexed { i, word -> testWords[i].copy(word = word) }
+        every { getPracticeWordsUseCase("list1") } returns flowOf(words)
+        coEvery { settingsRepository.isAccentStrict() } returns flowOf(true)
+        val drafts = PracticeDrafts()
+        val first = createViewModel(drafts = drafts)
+        advanceUntilIdle()
+        first.onIntent(DicteePracticeIntent.SwitchInputMode(InputMode.LETTER_TILES))
+        for (answer in listOf("clef", "boîte")) {
+            assertTrue(first.state.value.answerSlots.size >= answer.length)
+            for (letter in answer) {
+                val index = first.state.value.letterTiles.indexOfFirst { !it.isUsed && it.letter == letter }
+                assertTrue(index >= 0, answer)
+                first.onIntent(DicteePracticeIntent.TapTile(index))
+            }
+            first.onIntent(DicteePracticeIntent.CheckAnswer)
+            advanceUntilIdle()
+            assertEquals(true, first.state.value.feedback?.isCorrect)
+            if (answer == "clef") first.onIntent(DicteePracticeIntent.NextWord)
+        }
+        val restored = createViewModel(drafts = drafts)
+        advanceUntilIdle()
+        val state = restored.state.value
+        assertTrue(state.resumed)
+        assertEquals(words, state.words)
+        assertEquals(listOf("clef", "boîte"), state.sessionResults.map { it.referenceWord })
+        assertTrue(state.mistakes.isEmpty())
+        assertTrue(state.trickyWords.isEmpty())
+        assertEquals(2, state.streak)
+        coVerify(exactly = 2) { dicteeRepository.recordAttempt("default", any(), true) }
+    }
+
+    @Test
+    fun `a legacy alternative is regraded but a genuine retry survives resume`() {
+        val words = listOf(testWords[0].copy(word = "clé"))
+        val score = DicteeScorer.scoreWord("clé", "clef", "fr")
+        val state = DicteePracticeState(words = words, sessionResults = listOf(score), mistakes = listOf(0))
+        val draft = kotlinx.serialization.json.Json.decodeFromString<DicteeCheckpoint>(state.snapshot())
+        assertTrue(draft.copy(version = 2).restore(state, words) { "fr" }.mistakes.isEmpty())
+        assertEquals(listOf(0), draft.copy(version = 2, retried = true).restore(state, words) { "fr" }.mistakes)
+        assertEquals(listOf(0), draft.restore(state, words) { "fr" }.mistakes)
+    }
 }

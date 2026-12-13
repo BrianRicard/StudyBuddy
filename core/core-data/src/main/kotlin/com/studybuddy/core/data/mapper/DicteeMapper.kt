@@ -49,3 +49,13 @@ fun DicteeWord.toEntity() = DicteeWordEntity(
     correctCount = correctCount,
     lastAttemptAt = lastAttemptAt?.toEpochMilliseconds(),
 )
+
+// Match only original, app-generated IDs. Older devices used unscoped IDs, then
+// appended the owning profile ID. Personal lists and the five new units are separate.
+private val retiredIds = (1..17).map { "fr_dictee_" + it.toString().padStart(2, '0') }.toSet()
+
+internal fun retiredFrenchList(id: String?, profileId: String): Boolean =
+    id != null && (id in retiredIds || id.removeSuffix("_$profileId") in retiredIds)
+
+internal val DicteeListEntity.isRetired: Boolean
+    get() = language == "fr" && retiredFrenchList(id, profileId)

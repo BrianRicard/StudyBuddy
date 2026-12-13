@@ -41,11 +41,16 @@ class PerProfileSettingsIsolationTest {
     }
 
     @Test
-    fun `a sibling can seed their own dictee without re-seeding the original child`() = runTest(
+    fun `old dictée flag does not hide the workbook and each child seeds independently`() = runTest(
         UnconfinedTestDispatcher(),
     ) {
         val (repo, dataStore) = createRepo(this, "dictee")
-        dataStore.edit { it[booleanPreferencesKey("dictee_seeded")] = true }
+        dataStore.edit {
+            it[booleanPreferencesKey("dictee_seeded")] = true
+            it[booleanPreferencesKey("profile_sibling_dictee_seeded")] = true
+        }
+        assertFalse(repo.isDicteeSeeded(AppConstants.DEFAULT_PROFILE_ID).first())
+        repo.setDicteeSeeded(AppConstants.DEFAULT_PROFILE_ID, true)
         assertTrue(repo.isDicteeSeeded(AppConstants.DEFAULT_PROFILE_ID).first())
         assertFalse(repo.isDicteeSeeded("sibling").first())
         repo.setDicteeSeeded("sibling", true)

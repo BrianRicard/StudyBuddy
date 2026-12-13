@@ -284,7 +284,7 @@ class DicteePracticeViewModel @Inject constructor(
                     french = it.words.all { word -> isHomeworkLanguage(getCurrentLanguage(word)) },
                     spellingClue = clueFor(it.currentWord),
                     currentWordFrench = it.currentWord?.let { word -> isHomeworkLanguage(getCurrentLanguage(word)) } == true,
-                )
+                ).withVariantTiles()
             }
             // Re-index older drafts whose skipped words previously hid Continue.
             if (state.value.resumed && state.value.sessionResults.any { it.childAnswer.isBlank() }) checkpoint()
@@ -425,7 +425,20 @@ class DicteePracticeViewModel @Inject constructor(
             LetterTile(letter = letter, originalIndex = index)
         }
         val slots = List<Char?>(letters.size) { null }
-        return state.copy(letterTiles = tiles, answerSlots = slots)
+        return state.copy(letterTiles = tiles, answerSlots = slots).withVariantTiles()
+    }
+
+    /** Older saved rounds can have a shorter answer row or only one accepted set of letters. */
+    private fun DicteePracticeState.withVariantTiles(): DicteePracticeState {
+        if (inputMode != InputMode.LETTER_TILES) return this
+        val variant = alternateSpelling ?: return this
+        val extra = variant.filterNot { letter -> letterTiles.any { it.letter == letter } }
+        val pool = letterTiles + extra.mapIndexed { i, letter -> LetterTile(letter, letterTiles.size + i) }
+        val slots = answerSlots + List((variant.length - answerSlots.size).coerceAtLeast(0)) { null }
+        return copy(
+            letterTiles = if (extra.isEmpty()) pool else pool.shuffled().mapIndexed { i, tile -> tile.copy(originalIndex = i) },
+            answerSlots = slots,
+        )
     }
 
     private fun generateDistractors(

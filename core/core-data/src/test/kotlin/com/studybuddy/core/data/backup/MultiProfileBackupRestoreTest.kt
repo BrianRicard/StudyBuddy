@@ -131,6 +131,8 @@ class MultiProfileBackupRestoreTest {
         coVerify(exactly = 2) { mocks.profileDao.insert(any()) }
         coVerify(exactly = 2) { mocks.pointsDao.insert(any()) }
         coVerify(exactly = 1) { settings.setActiveProfileId("emma") }
+        coVerify(exactly = 1) { settings.setDicteeSeeded("emma", false) }
+        coVerify(exactly = 1) { settings.setDicteeSeeded("leo", false) }
     }
 
     @Test

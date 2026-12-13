@@ -599,13 +599,24 @@ private fun SlowReplayAndHint(
     Spacer(modifier = Modifier.height(12.dp))
 
     val copyMode = state.speechUnavailable && state.spellingClue == null
+    val word = state.currentWord?.word.orEmpty()
+    val spelling = word.normalizedSpelling()
+    val lengths = listOfNotNull(spelling.length, state.alternateSpelling?.length).distinct().sorted()
+    if (lengths.size > 1 && state.canAnswer && state.inputMode == InputMode.LETTER_TILES && !state.hintVisible) {
+        Text(
+            text = stringResource(R.string.dictee_tile_lengths, lengths.first(), lengths.last()),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
     AnimatedVisibility(visible = state.hintVisible) {
-        val word = state.currentWord?.word.orEmpty()
-        val spelling = word.normalizedSpelling()
         if (spelling.isNotBlank()) {
-            val masked = spelling.take(1) + "_".repeat(spelling.length - 1)
+            val hints = lengths.map { length ->
+                val masked = spelling.take(1) + "_".repeat(length - 1)
+                stringResource(CoreUiR.string.dictee_hint_format, masked, length)
+            }
             Text(
-                text = if (copyMode) word else stringResource(CoreUiR.string.dictee_hint_format, masked, spelling.length),
+                text = if (copyMode) word else hints.joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

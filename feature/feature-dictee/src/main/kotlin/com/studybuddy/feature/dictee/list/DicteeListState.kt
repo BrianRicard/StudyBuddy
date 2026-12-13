@@ -2,6 +2,9 @@ package com.studybuddy.feature.dictee.list
 
 import androidx.annotation.StringRes
 import com.studybuddy.core.domain.model.DicteeList
+import com.studybuddy.core.domain.model.conjugation.ConjugationVerb
+import com.studybuddy.core.domain.model.conjugation.FrenchVerbs
+import com.studybuddy.core.domain.model.isHomeworkLanguage
 
 data class DicteeListItem(
     val list: DicteeList,
@@ -10,6 +13,17 @@ data class DicteeListItem(
     val practiceOnly: Boolean = false,
 ) {
     val isDefault: Boolean get() = list.id.startsWith("fr_dictee_")
+
+    // The workbook lists these as separate conjugation exercises.
+    internal val presentVerb: ConjugationVerb?
+        get() {
+            if (!isHomeworkLanguage(list.language)) return null
+            return when (list.id) {
+                "fr_dictee_unite_1_4", "fr_dictee_unite_1_4_${list.profileId}" -> FrenchVerbs.AIMER
+                "fr_dictee_unite_2_1", "fr_dictee_unite_2_1_${list.profileId}" -> FrenchVerbs.FINIR
+                else -> null
+            }
+        }
 }
 
 data class DicteeListState(

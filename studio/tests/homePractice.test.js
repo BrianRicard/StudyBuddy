@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { frenchText } from '../src/fr.js'
+import banks from '../../core/core-data/src/main/res/raw/dictee_fr_default.json' with { type: 'json' }
 import { accents, checkPractice, dailyPractice, spellingHint } from '../src/practiceRounds.js'
 
 test('a local calendar day keeps one practice set until midnight, including DST changes', () => {
@@ -14,27 +15,48 @@ test('a local calendar day keeps one practice set until midnight, including DST 
     assert.throws(() => dailyPractice('tv'), RangeError)
 })
 
-test('dictée asks three different words including one accent, and accepts equivalent French spelling', () => {
-    const available = /^[a-z]+$/
-    const words = new Set()
-    for (let day = 1; day <= 28; day++) {
+test('dictée balances all five workbook units and reaches all 84 words in 37 days', () => {
+    assert.deepEqual(banks.map(({ unit }) => unit), ['1.1', '1.2', '1.3', '1.4', '2.1'])
+    assert.deepEqual(banks.map(({ words }) => words.length), [16, 15, 15, 16, 22])
+    const seen = new Set()
+    const visits = new Map()
+    for (let day = 1; day <= 37; day++) {
         const cards = dailyPractice('dictee', new Date(2026, 10, day))
         assert.equal(cards.length, 3)
-        assert.equal(new Set(cards.map(({ answer }) => answer)).size, 3)
-        assert.ok(cards.some(({ answer }) => !available.test(answer)))
+        assert.equal(new Set(cards.map(({ unit }) => unit)).size, 3)
         for (const card of cards) {
-            const word = card.answer
-            words.add(word)
-            assert.ok([...word].every((letter) => available.test(letter) || accents.includes(letter)))
-            assert.equal(checkPractice(card, '  ' + word.toUpperCase().normalize('NFD') + '  ', 0), null)
+            const { answer, unit } = card
+            seen.add(answer)
+            const bank = banks.find((item) => item.unit === unit)
+            assert(bank.words.includes(answer))
+            visits.set(unit, (visits.get(unit) || 0) + 1)
+            assert([...answer].every((letter) => /[a-z]/.test(letter) || accents.includes(letter)))
+            assert.equal(checkPractice(card, '  ' + answer.toUpperCase().normalize('NFD') + '  ', 0), null)
             assert.match(checkPractice(card, '   ', 0), /try/)
             assert.match(checkPractice(card, 'x', 0), /Start/)
             assert.match(checkPractice(card, 'x', 1), /Peek/)
-            const plain = word.normalize('NFD').replace(/\p{M}/gu, '')
-            if (plain !== word) assert.match(checkPractice(card, plain, 0), /accent/)
+            const plain = answer.normalize('NFD').replace(/\p{M}/gu, '')
+            if (plain !== answer && answer !== 'boîte') assert.match(checkPractice(card, plain, 0), /accent/)
         }
     }
-    assert.equal(words.size, 21)
+    assert.equal(seen.size, 84)
+    assert.deepEqual(seen, new Set(banks.flatMap(({ words }) => words)))
+    assert.deepEqual([...visits.values()].sort(), [22, 22, 22, 22, 23])
+    for (const word of ['aimer', 'finir', 'maison', 'soleil']) assert(!seen.has(word))
+})
+
+test('accepted spelling variants do not weaken accent or agreement checks', () => {
+    for (const [a, b] of [['boîte', 'boite'], ['clé', 'clef']]) {
+        assert.equal(checkPractice({ answer: a }, b.toUpperCase(), 0), null)
+        assert.equal(checkPractice({ answer: b }, a, 0), null)
+        assert.equal(spellingHint(a, b), null)
+    }
+    assert.match(checkPractice({ answer: 'clé' }, 'cle', 0), /accent/)
+    for (const group of [['quel', 'quels', 'quelle', 'quelles'], ['moi', 'mois'], ['professeur', 'professeure']]) {
+        for (const answer of group) for (const guess of group) {
+            if (answer !== guess) assert(spellingHint(answer, guess))
+        }
+    }
 })
 
 test('five daily problems cycle through all multipliers for the 2–10 tables, with guided retries', () => {
@@ -63,18 +85,24 @@ test('five daily problems cycle through all multipliers for the 2–10 tables, w
 
 test('targeted spelling tips cover only a matching slip and pinpoint the letters to replace', () => {
     for (const [answer, guess, replacement, hint] of [
-        ['maison', 'maizon', 's', /vowels/],
-        ['cerise', 'cerisse', 's', /vowels/],
-        ['poisson', 'poison', 'ss', /double/],
-        ['pomme', 'pome', 'mm', /two m/],
-        ['carotte', 'carote', 'tt', /two t/],
-        ['bateau', 'bato', 'eau', /three letters/],
-        ['chat', 'cha', 't', /silent/],
-        ['flèche', 'fléche', 'è', /grave/],
-        ['forêt', 'foret', 'ê', /little roof/],
-        ['gâteau', 'gateau', 'â', /little roof/],
+        ['allure', 'alure', 'll', /twice/],
+        ['année', 'anée', 'nn', /twice/],
+        ['trottoir', 'trotoir', 'tt', /twice/],
+        ['réussir', 'réusir', 'ss', /twice/],
+        ['nourrir', 'nourir', 'rr', /twice/],
+        ['courir', 'courrir', 'r', /one r/],
+        ['mois', 'moi', 's', /calendar/],
+        ['moi', 'mois', '', /pronoun/],
+        ['quelle', 'quel', 'le', /feminine/],
+        ['quels', 'quelles', 's', /masculine/],
+        ['professeure', 'professeur', 'e', /feminine/],
+        ['professeur', 'professeure', '', /masculine/],
+        ['crème', 'créme', 'è', /grave/],
+        ['rêver', 'rever', 'ê', /little roof/],
+        ['bâton', 'baton', 'â', /little roof/],
+        ['hôpital', 'hopital', 'ô', /little roof/],
         ['étoile', 'etoile', 'é', /acute/],
-        ['livre', 'livré', 'e', /no accent/],
+        ['professeur', 'profésseur', 'e', /no accent/],
     ]) {
         const { start, length, message } = spellingHint(answer, guess)
         assert.equal(guess.slice(0, start) + replacement + guess.slice(start + length), answer)
@@ -84,7 +112,7 @@ test('targeted spelling tips cover only a matching slip and pinpoint the letters
         assert.equal(spellingHint(answer, answer), null)
         assert.equal(spellingHint(answer, ''), null)
     }
-    assert.equal(spellingHint('forêt', 'forê'), null)
-    assert.equal(spellingHint('maison', 'maizno'), null)
-    assert.equal(spellingHint('poisson', 'poissonx'), null)
+    assert.equal(spellingHint('hôpital', 'hôpita'), null)
+    assert.equal(spellingHint('nourrir', 'nuorir'), null)
+    assert.equal(spellingHint('trottoir', 'trottoirx'), null)
 })

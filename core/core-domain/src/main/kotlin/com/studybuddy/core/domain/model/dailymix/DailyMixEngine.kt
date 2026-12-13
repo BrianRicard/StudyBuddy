@@ -9,6 +9,7 @@ import com.studybuddy.core.domain.model.conjugation.ConjugationTense
 import com.studybuddy.core.domain.model.conjugation.FrenchVerbs
 import com.studybuddy.core.domain.model.conjugation.sentence
 import com.studybuddy.core.domain.model.frenchSpellingClue
+import com.studybuddy.core.domain.model.frenchSpellingVariant
 import com.studybuddy.core.domain.model.grammar.FrenchGrammarEngine
 import com.studybuddy.core.domain.model.grammar.GrammarCardProgress
 import java.text.Normalizer
@@ -47,14 +48,16 @@ object DailyMixEngine {
         val sentence: String,
     )
 
+    private fun workbookExample(word: String, vararg choices: String) =
+        SpellingQuickItem(word, choices.toList(), requireNotNull(frenchSpellingClue(word)))
+
     private val fallbackSpelling = mapOf(
         SupportedLocale.FRENCH to listOf(
-            SpellingQuickItem("château", listOf("châtau", "chateau", "châteaux"), "Le roi habite dans un ___."),
-            SpellingQuickItem("papillon", listOf("papilon", "pappillon", "papilyon"), "Le ___ vole de fleur en fleur."),
-            SpellingQuickItem(
-                "aujourd’hui", listOf("aujourdhui", "aujord’hui", "aujour’dhui"), "Hier, il pleuvait. Et ___ ?",
-            ),
-            SpellingQuickItem("fenêtre", listOf("fenetre", "fenaître", "fenêttre"), "J’ouvre la ___ pour aérer."),
+            workbookExample("mois", "moi", "moix", "moit"),
+            workbookExample("joyeux", "joieux", "joyeu", "joyeus"),
+            workbookExample("herbe", "erbe", "herb", "herp"),
+            workbookExample("bâton", "baton", "bâthon", "bâtonn"),
+            workbookExample("quelles", "quel", "quels", "quelle"),
         ),
         SupportedLocale.ENGLISH to listOf(
             SpellingQuickItem("beautiful", listOf("beutiful", "beautifull", "bueatiful"), "What a ___ rainbow!"),
@@ -210,15 +213,21 @@ object DailyMixEngine {
             SupportedLocale.GERMAN -> "Wähle die richtige Schreibweise."
             SupportedLocale.ENGLISH -> "Choose the correct spelling."
         }
+        fun alternative(word: String) = if (language == SupportedLocale.FRENCH) frenchSpellingVariant(word) else null
         val due = dueWords.map { Normalizer.normalize(it.trim(), Normalizer.Form.NFC) }
-            .filter { word -> word.count { it.isLetter() } >= 4 }
-            .distinctBy { it.normalizedSpelling() }.take(desired)
+            .filter { word -> word.count { it.isLetter() } >= 4 || alternative(word) != null }
+            .distinctBy { word ->
+                // Two spellings of one word need only one card. Preserve the assigned form.
+                val key = word.normalizedSpelling()
+                minOf(key, alternative(word) ?: key)
+            }.take(desired)
         val cards = due.map { word ->
             val clue = if (language == SupportedLocale.FRENCH) frenchSpellingClue(word) else null
             val letters = word.indices.filter { word[it].isLetter() }
             val middle = letters[letters.size / 2]
             val variants = linkedSetOf<String>()
-            if (clue != null) {
+            if (clue != null && alternative(word) == null) {
+                // Never offer another accepted spelling as a wrong answer.
                 // An unaccented form can be another word (tâche / tache).
                 val unaccented = Normalizer.normalize(word, Normalizer.Form.NFD)
                     .filterNot { it.category == CharCategory.NON_SPACING_MARK }

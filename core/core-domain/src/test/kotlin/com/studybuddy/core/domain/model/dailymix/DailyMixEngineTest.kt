@@ -123,7 +123,7 @@ class DailyMixEngineTest {
         for (locale in listOf("fr", "fr_CA", "FR", "fr-FR")) {
             val cards = mix(locale = locale).filter { it.subject == DailyMixSubject.SPELLING }
             assertEquals(2, cards.size)
-            assertTrue(cards.all { it.correctAnswer in setOf("fenêtre", "château", "papillon", "aujourd’hui") })
+            assertTrue(cards.all { it.correctAnswer in setOf("mois", "joyeux", "herbe", "bâton", "quelles") })
             assertTrue(cards.all { it.subPrompt.contains("orthographe") })
         }
     }
@@ -137,5 +137,24 @@ class DailyMixEngineTest {
             val letters = card.prompt.filter { it.isLetter() }.toList().sorted()
             assertEquals(listOf(card.correctAnswer), card.options.filter { it.toList().sorted() == letters })
         }
+    }
+
+    @Test
+    fun `daily mix shows one accepted French spelling per card without repeating the variant`() {
+        for ((assigned, variant) in listOf("boîte" to "boite", "clé" to "clef")) {
+            for ((first, second) in listOf(assigned to variant, variant to assigned)) {
+                val cards = mix(words = listOf(first, second, "château"))
+                    .filter { it.subject == DailyMixSubject.SPELLING }
+                assertEquals(listOf(first, "château"), cards.map { it.correctAnswer })
+                val card = cards.first()
+                assertTrue("___" in card.prompt)
+                assertEquals(4, card.options.distinct().size)
+                assertTrue(first in card.options)
+                assertTrue(second !in card.options)
+            }
+        }
+        val other = mix(words = listOf("clé", "test"), locale = "en")
+            .first { it.subject == DailyMixSubject.SPELLING }
+        assertEquals("test", other.correctAnswer)
     }
 }

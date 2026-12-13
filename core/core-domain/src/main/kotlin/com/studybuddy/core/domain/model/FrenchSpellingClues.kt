@@ -67,9 +67,115 @@ private val frenchSentences = mapOf(
     "café" to "Ma mère boit un ___ le matin.",
     "m." to "Écris l’abréviation de monsieur dans « ___ Dupont ».",
     "monsieur" to "Écris en toutes lettres « Bonjour, ___ Dupont ! ».",
+
+    // 1.1
+    "alphabet" to "Les lettres de l’___ vont de A à Z.",
+    "boîte" to "Je range mes crayons dans une ___.",
+    "bonjour" to "Le matin, je dis ___ à mon voisin.",
+    "bonsoir" to "À la tombée de la nuit, je dis ___ à ma voisine.",
+    "coin" to "Je m’arrête au ___ de la rue.",
+    "étoile" to "Une ___ brille près de la lune.",
+    "mois" to "Février est le ___ le plus court de l’année.",
+    "point" to "À la fin de ma phrase, je mets un ___.",
+    "septembre" to "Le mois de ___ vient juste après août.",
+    "soin" to "Je prends ___ de mon chat.",
+    "trottoir" to "Je marche sur le ___ à côté de la rue.",
+    "boire" to "Quand j’ai soif, j’aime ___ de l’eau.",
+    "croire" to "J’ai du mal à ___ que les dragons existent.",
+    "rejoindre" to "Je vais ___ mes amis dans la cour.",
+    "valoir" to "Combien peut ___ cette pièce de monnaie ?",
+    "moi" to "Veux-tu t’asseoir près de ___ ?",
+
+    // 1.2
+    "amoureux" to "Mon oncle est ___ de sa fiancée.",
+    "choix" to "Tu as le ___ entre la pomme et la poire.",
+    "moyen" to "Le train est un ___ de transport.",
+    "pays" to "Le Canada est un grand ___.",
+    "prix" to "Je regarde le ___ du livre avant de l’acheter.",
+    "rayon" to "Un ___ de soleil traverse la fenêtre.",
+    "voyage" to "Nous partons en ___ demain.",
+    "zoo" to "Au ___, nous observons les singes.",
+    "fixe" to "Le banc est ___ et ne bouge pas.",
+    "joyeux" to "Mon frère est tout ___ de voir la neige.",
+    "vieux" to "Un ___ chêne pousse dans notre cour.",
+    "payer" to "Je vais ___ mon goûter à la caisse.",
+    "assez" to "Il reste ___ de soupe pour nous deux.",
+    "chez" to "Après l’école, je vais ___ mon ami.",
+    "mieux" to "Mon rhume est presque fini. Je vais ___.",
+
+    // 1.3
+    "abri" to "Nous cherchons un ___ contre la pluie.",
+    "adulte" to "Demande l’aide d’un ___ pour allumer le four.",
+    "allure" to "Le train passe à toute ___.",
+    "amour" to "Je prépare ce gâteau avec beaucoup d’___.",
+    "autobus" to "Je monte dans l’___ scolaire.",
+    "avion" to "Un ___ décolle de la piste.",
+    "enfant" to "Un ___ joue dans le sable.",
+    "herbe" to "Le lapin mange de l’___ fraîche.",
+    "invitation" to "Je reçois une ___ pour la fête de mon amie.",
+    "or" to "La bague de ma grand-mère est en ___.",
+    "horrible" to "Quelle odeur ___ !",
+    "avaler" to "Il faut bien mâcher avant d’___.",
+    "écouter" to "J’aime ___ les oiseaux chanter.",
+    "habiter" to "J’aimerais ___ près d’un lac.",
+    "oublier" to "J’ai peur d’___ mon sac.",
+
+    // 1.4
+    "âge" to "Quel ___ as-tu ?",
+    "année" to "Il y a douze mois dans une ___.",
+    "bâton" to "Un petit ___ de bois flotte sur l’eau.",
+    "clé" to "Je tourne la ___ dans la serrure.",
+    "crème" to "Je mange une ___ glacée à la vanille.",
+    "hôpital" to "Le médecin soigne les blessés à l’___.",
+    "lumière" to "J’allume la ___ pour lire.",
+    "métier" to "Quel ___ aimerais-tu faire plus tard ?",
+    "mètre" to "Il y a cent centimètres dans un ___.",
+    "mettre" to "Je vais ___ la table pour le souper.",
+    "minute" to "Une ___ dure soixante secondes.",
+    "téléphone" to "Le ___ sonne et je réponds.",
+    "télévision" to "Nous regardons un film à la ___.",
+    "pâle" to "Son visage est tout ___.",
+    "écrire" to "Je prends un crayon pour ___ mon nom.",
+    "préparer" to "Papa va ___ le repas.",
+    "rêver" to "Cette histoire me fait ___ de voyages.",
+
+    // 2.1
+    "joue" to "Un bisou sur la ___ me fait sourire.",
+    "lapin" to "Le ___ grignote une carotte.",
+    "lapine" to "La ___ nourrit ses lapereaux.",
+    "octobre" to "Le mois d’___ vient juste avant novembre.",
+    "ours" to "Un ___ brun attrape un poisson.",
+    "ourse" to "Une ___ brune protège ses oursons.",
+    "partie" to "On fait une ___ de cartes ?",
+    "professeur" to "Mon ___ de musique s’appelle monsieur Roy.",
+    "professeure" to "Ma ___ de musique s’appelle madame Roy.",
+    "rat" to "Un petit ___ gris agite ses moustaches.",
+    "rate" to "La ___ est la femelle du rat.",
+    "renard" to "Le ___ roux traverse le sentier.",
+    "renarde" to "La ___ rousse rentre au terrier.",
+    "quel" to "___ est ton livre préféré ?",
+    "quels" to "___ sont tes livres préférés ?",
+    "quelle" to "___ est ta couleur préférée ?",
+    "quelles" to "___ sont tes couleurs préférées ?",
+    "courir" to "J’aime ___ dans le parc.",
+    "découvrir" to "Nous allons ___ une grotte.",
+    "mourir" to "Sans eau, cette plante risque de ___.",
+    "nourrir" to "Je vais ___ les poissons de l’aquarium.",
+    "réussir" to "Je m’entraîne pour ___ ce saut.",
 )
 
-fun frenchSpellingClue(word: String): String? = frenchSentences[word.normalizedSpelling()]
+// Only these two pairs are interchangeable. Removing accents in general would
+// merge different words, such as « tache » and « tâche ».
+private val frenchVariants = listOf("boîte" to "boite", "clé" to "clef")
+    .flatMap { (first, second) -> listOf(first to second, second to first) }
+    .toMap()
+
+fun frenchSpellingVariant(word: String): String? = frenchVariants[word.normalizedSpelling()]
+
+fun frenchSpellingClue(word: String): String? {
+    val key = word.normalizedSpelling()
+    return frenchSentences[key] ?: frenchVariants[key]?.let(frenchSentences::get)
+}
 
 fun frenchSpellingPrompt(word: String): String {
     val clue = frenchSpellingClue(word) ?: return word

@@ -40,4 +40,44 @@ class FrenchSpellingCluesTest {
         assertEquals(Locale.FRANCE, SupportedLocale.voiceLocale("fr-FR"))
         assertEquals(Locale.FRENCH, SupportedLocale.voiceLocale("FR"))
     }
+
+    @Test
+    fun `each school word has one written gap and a spoken sentence followed by the target`() {
+        val words = """
+            alphabet boîte bonjour bonsoir coin étoile mois point septembre soin trottoir boire croire rejoindre valoir moi
+            amoureux choix moyen pays prix rayon voyage zoo fixe joyeux vieux payer assez chez mieux
+            abri adulte allure amour autobus avion enfant herbe invitation or horrible avaler écouter habiter oublier
+            âge année bâton clé crème hôpital lumière métier mètre minute téléphone télévision pâle écrire préparer rêver
+            joue lapin lapine octobre ours ourse partie professeur professeure rat rate renard renarde
+            quel quels quelle quelles courir découvrir mourir nourrir réussir
+        """.trimIndent().split(Regex("\\s+"))
+        assertEquals(84, words.distinct().size)
+        for (word in words + listOf("boite", "clef", "mettre")) {
+            val clue = requireNotNull(frenchSpellingClue(word)) { word }
+            assertEquals(2, clue.split("___").size, word)
+            assertFalse(Regex("\\b$word\\b", RegexOption.IGNORE_CASE).containsMatchIn(clue), word)
+            val spoken = frenchSpellingPrompt(word)
+            assertTrue(spoken.startsWith(clue.replace("___", word)), word)
+            assertTrue(spoken.endsWith(" $word"), word)
+        }
+        assertEquals(frenchSpellingClue("clé"), frenchSpellingClue("CLEF"))
+        assertEquals(frenchSpellingClue("boîte"), frenchSpellingClue("Boite"))
+        assertEquals("clef", frenchSpellingVariant(" CLE\u0301 "))
+        assertEquals("boîte", frenchSpellingVariant("boite"))
+        assertNull(frenchSpellingVariant("tâche"))
+    }
+
+    @Test
+    fun `the surrounding sentence identifies number gender and meaning`() {
+        for ((word, cue) in mapOf(
+            "quel" to "est ton livre", "quels" to "sont tes livres",
+            "quelle" to "est ta couleur", "quelles" to "sont tes couleurs",
+            "professeur" to "Mon ___", "professeure" to "Ma ___",
+            "rat" to "Un petit ___ gris", "rate" to "la femelle",
+            "mètre" to "centimètres", "mettre" to "la table",
+            "mois" to "Février", "moi" to "près de",
+        )) {
+            assertTrue(cue in requireNotNull(frenchSpellingClue(word)), word)
+        }
+    }
 }

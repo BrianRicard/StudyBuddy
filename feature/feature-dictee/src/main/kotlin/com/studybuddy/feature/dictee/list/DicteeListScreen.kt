@@ -68,6 +68,8 @@ import com.studybuddy.core.ui.components.SearchField
 import com.studybuddy.core.ui.components.StudyBuddyCard
 import com.studybuddy.core.ui.components.SwipeableListCard
 import com.studybuddy.core.ui.modifier.animateItemAppearance
+import com.studybuddy.feature.dictee.R
+import com.studybuddy.feature.dictee.navigation.presentDrillRoute
 
 @Composable
 fun DicteeListScreen(
@@ -75,6 +77,7 @@ fun DicteeListScreen(
     onNavigateToChallenge: (List<String>) -> Unit,
     onNavigateToAdd: () -> Unit,
     onNavigateToEdit: (String) -> Unit,
+    onNavigateToVerbDrill: (String) -> Unit,
     onNavigateBack: () -> Unit,
     viewModel: DicteeListViewModel = hiltViewModel(),
 ) {
@@ -116,6 +119,7 @@ fun DicteeListScreen(
         snackbarHostState = snackbarHostState,
         onIntent = viewModel::onIntent,
         onNavigateToAdd = onNavigateToAdd,
+        onNavigateToVerbDrill = onNavigateToVerbDrill,
         onNavigateBack = onNavigateBack,
     )
 }
@@ -127,6 +131,7 @@ private fun DicteeListContent(
     snackbarHostState: SnackbarHostState,
     onIntent: (DicteeListIntent) -> Unit,
     onNavigateToAdd: () -> Unit = {},
+    onNavigateToVerbDrill: (String) -> Unit = {},
     onNavigateBack: () -> Unit = {},
 ) {
     Scaffold(
@@ -236,6 +241,7 @@ private fun DicteeListContent(
                                 onEdit = {
                                     onIntent(DicteeListIntent.EditList(item.list.id))
                                 },
+                                onNavigateToVerbDrill = onNavigateToVerbDrill,
                                 modifier = Modifier.animateItemAppearance(index),
                             )
                         }
@@ -345,6 +351,7 @@ private fun DicteeListCard(
     isSelected: Boolean,
     onTap: () -> Unit,
     onEdit: () -> Unit,
+    onNavigateToVerbDrill: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val borderColor by animateColorAsState(
@@ -384,6 +391,14 @@ private fun DicteeListCard(
             modifier = modifier,
         ) {
             DicteeCardContent(item = item)
+            item.presentVerb?.let { verb ->
+                FilledTonalButton(
+                    onClick = { onNavigateToVerbDrill(verb.presentDrillRoute()) },
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                ) {
+                    Text(stringResource(R.string.dictee_study_present, verb.infinitive))
+                }
+            }
         }
     } else {
         SwipeableListCard(

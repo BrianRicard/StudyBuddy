@@ -23,4 +23,5 @@
     <string name="spelling_hyphen">Un petit trait relie ces deux parties. C’est un trait d’union !</string>
     <string name="spelling_gap">Le petit carré indique un trou. Dis le mot lentement et essaie de le remplir.</string>
     <string name="spelling_change">Dis le mot lentement. Comment écrire autrement la partie soulignée ?</string>
+    <string name="dictee_tile_lengths">Tu peux utiliser %1$d ou %2$d lettres.</string>
 </resources>

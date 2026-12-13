@@ -12,6 +12,24 @@ By default each child practices **one dictée list and one times-tables drill pe
 - Leave a round and use **Continue** on the same day. Android saves unfinished practice on the device for each profile and exercise. The report in **Daily plan** separates practice from homework credit, shows first-try accuracy and lists words and facts to revisit. One completed drill counts as one session regardless of how many star awards it generates. The Garden and Arcade open without spending stars.
 - The **standalone browser** uses its own daily set of three French words and five multiplication facts. **Listen** uses a local French voice when installed. Picture clues, accent keys and **Peek** also work offline. The browser saves the number of questions completed for the current local day. Typed answers stay out of browser storage and progress is separate from Android.
 
+## French workbook in build 270
+
+Open **Spelling → Dictée** or choose a unit in **Parent Zone → Daily plan**. Android and the standalone browser read the same [five word lists](../core/core-data/src/main/res/raw/dictee_fr_default.json). The browser demo rotates through three different units each day. The Android lesson covers the selected list.
+
+| Unit | Focus | Words | Separate verb practice |
+| --- | --- | ---: | --- |
+| 1.1 | Les sons « oin » et « oi » | 16 | |
+| 1.2 | Les lettres x, y et z | 15 | |
+| 1.3 | Les voyelles et le h muet | 15 | |
+| 1.4 | Les accents | 16 | *aimer* au présent |
+| 2.1 | Le féminin et le masculin | 22 | *finir* au présent |
+
+The voice reads the target in context and repeats it. Use the gap in the sentence to distinguish *moi* from *mois* and the four forms of *quel*. Both *boîte / boite* and *clé / clef* are accepted, even with **Accents stricts** enabled. Each pair counts as one word. Units 1.4 and 2.1 have an optional button for the corresponding present-tense exercise.
+
+If you installed the GitHub playtests, build with `-PclubhouseArm64=true -PclubhouseWorkbook=true` to install **Clubhouse Dictée** alongside both 264 and 269. Export a JSON backup in 269 before starting, and restore it in the new app before doing any new work. Restoring replaces the covered data in the receiving app. Keep the original installation until you have checked the imported profiles and room.
+
+The previous 17 default lists leave active practice. Their records stay in the backup alongside personal lists and study history. An assignment for a retired list keeps its weekday and session count and accepts any eligible French list until the parent picks a new one. Assignments for personal lists remain unchanged.
+
 ## Guided practice in build 269
 
 Try these activities on Android. The optional exercises don't award points or change homework credit.

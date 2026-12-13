@@ -1,21 +1,26 @@
 import {
-    Apple, ArrowRight, Bike, BookOpen, Cake, Carrot, Cat, Check, Cherry, Dog, Eye, EyeOff,
-    Fish, Flower2, House, Minus, Moon, Plus, Rabbit, Rocket, Sailboat, Star, Sun, TreeDeciduous, Trees,
-    Turtle, Volume2, createElement,
+    ALargeSmall, Banknote, BookOpen, Box, Bus, CalendarDays, Cake, Check, Clock, CloudMoon, Coins,
+    Eye, EyeOff, Footprints, GlassWater, Globe, GraduationCap, Heart, Hospital, House, KeyRound, Leaf,
+    Lightbulb, Mail, Map as MapIcon, Minus, Mouse, Music, Phone, Plane, Plus, Rabbit, Ruler, Star, Sun, Sunrise,
+    Sunset, Tv, Volume2, createElement,
 } from 'lucide'
 import { accents, checkPractice, dailyPractice, spellingHint } from './practiceRounds.js'
 import './homePractice.css'
 
 const pictures = {
-    Apple, Arrow: ArrowRight, Bicycle: Bike, Book: BookOpen, Cake, Carrot, Cat, Cherry, Dog,
-    Fish, Flower: Flower2, House, Moon, Rabbit, Rocket, Boat: Sailboat, Star, Sun,
-    Tree: TreeDeciduous, Forest: Trees, Turtle,
+    alphabet: ALargeSmall, boîte: Box, bonjour: Sunrise, bonsoir: Sunset, étoile: Star, mois: CalendarDays,
+    septembre: CalendarDays, boire: GlassWater, valoir: Coins, amoureux: Heart, pays: Globe, prix: Banknote,
+    rayon: Sun, voyage: MapIcon, payer: Coins, amour: Heart, autobus: Bus, avion: Plane, herbe: Leaf,
+    invitation: Mail, or: Coins, écouter: Music, habiter: House, âge: Cake, année: CalendarDays,
+    clé: KeyRound, hôpital: Hospital, lumière: Lightbulb, mètre: Ruler, minute: Clock, téléphone: Phone,
+    télévision: Tv, rêver: CloudMoon, lapin: Rabbit, lapine: Rabbit, octobre: CalendarDays,
+    professeur: GraduationCap, professeure: GraduationCap, rat: Mouse, rate: Mouse, courir: Footprints,
 }
 const icon = (shape, size = 19) =>
     createElement(shape, { width: size, height: size, 'stroke-width': 2.5, 'aria-hidden': 'true' }).outerHTML
 
-// Only use an explicitly local French voice. A picture and a spelling peek
-// keep the same words playable offline, with no voice pack or muted audio.
+// An offline French voice reads the target with its context. The visible
+// clue and peek also work without a voice pack or when sound is muted.
 function setupSpeech(button, sound, getWord, hint, signal, onVoiceChanged) {
     const synth = window.speechSynthesis
     if (!synth || !window.SpeechSynthesisUtterance) return () => {}
@@ -134,6 +139,7 @@ export function startPractice({ id, host, sound, react, chime, completed, onProg
             <h2 id="title">${review ? 'My tricky words' : spelling ? 'Dictée' : 'Times tables'}</h2>
             <div class="practiceTrack">
                 <span id="practiceProgress"></span>
+                ${spelling ? '<span id="practiceUnit"></span>' : ''}
                 <div aria-hidden="true">${'<i></i>'.repeat(cards.length)}</div>
             </div>
             <div id="practicePrompt" class="practiceCard" data-practice-prompt aria-live="polite"></div>
@@ -154,7 +160,7 @@ export function startPractice({ id, host, sound, react, chime, completed, onProg
             <label for="practiceAnswer">${spelling ? 'Spell the French word' : 'What is the product?'}</label>
             <input name="answer" id="practiceAnswer" type="text" autocapitalize="none" autocorrect="off"
                 autocomplete="off" spellcheck="false"
-                aria-describedby="practiceProgress practicePrompt ${spelling ? 'practiceClue ' : ''}practiceFeedback"
+                aria-describedby="practiceProgress practicePrompt ${spelling ? 'practiceUnit practiceClue ' : ''}practiceFeedback"
                 ${spelling ? 'lang="fr" maxlength="18"' : 'inputmode="numeric" maxlength="3"'} enterkeyhint="go" />
             ${spelling ? `<div class="practiceKeys" lang="fr">${accents.map((letter) =>
                 '<button type="button" data-accent="' + letter + '">' + letter + '</button>').join('')}</div>` : ''}
@@ -171,30 +177,34 @@ export function startPractice({ id, host, sound, react, chime, completed, onProg
     const clue = find('#practiceClue')
     const stars = !spelling && starBoard(find, signal, react)
     const current = () => cards[index]
-    const stop = spelling
-        ? setupSpeech(listen, sound, () => current().answer, showHint, signal, updateClue)
-        : () => {}
+    const stop = spelling ? setupSpeech(listen, sound, () => {
+        const { answer, sentence } = current()
+        return answer + '. ' + sentence.replace('___', answer)
+    }, showHint, signal, updateClue) : () => {}
 
     function showHint(message) {
         feedback.classList.remove('correct')
         feedback.textContent = message
     }
 
-    // A picture alone may have several names (vélo or bicyclette). Narrow the
-    // target before the first attempt when a spoken prompt is unavailable.
+    // A written clue can allow several synonyms. Include the initial and
+    // length when sound is off, accounting for both clé and clef.
     function updateClue() {
         if (!spelling) return
         const silent = !sound() || listen.hidden
         clue.hidden = !silent || peek.getAttribute('aria-pressed') === 'true'
         const { answer } = current()
-        clue.textContent = clue.hidden ? '' : 'Starts with “' + answer[0] + '” · ' + answer.length + ' letters'
+        const length = answer === 'clé' || answer === 'clef' ? '3 or 4' : answer.length
+        clue.textContent = clue.hidden ? '' : 'Starts with “' + answer[0] + '” · ' + length + ' letters'
     }
 
     function showPrompt(reveal = false) {
         const card = current()
         if (spelling) {
-            prompt.innerHTML = icon(pictures[card.prompt], 34) +
-                (reveal ? '<span lang="fr">' + card.answer + '</span>' : '<span>' + card.prompt + '</span>')
+            find('#practiceUnit').textContent = 'Unit ' + card.unit
+            prompt.innerHTML = icon(pictures[card.answer] || BookOpen, 30) +
+                (reveal ? '<span lang="fr" translate="no">' + card.answer + '</span>'
+                    : '<span class="contextClue">' + card.prompt + '</span>')
             peek.setAttribute('aria-pressed', String(reveal))
             updateClue()
             peek.innerHTML = reveal ? icon(EyeOff) + ' Hide' : icon(Eye) + ' Peek'

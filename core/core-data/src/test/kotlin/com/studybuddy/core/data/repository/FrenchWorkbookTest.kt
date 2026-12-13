@@ -1,0 +1,97 @@
+package com.studybuddy.core.data.repository
+
+import com.studybuddy.core.data.backup.CsvExporter
+import com.studybuddy.core.data.backup.CsvImporter
+import com.studybuddy.core.data.db.StudyBuddyDatabase
+import com.studybuddy.core.data.db.dao.DicteeDao
+import com.studybuddy.core.data.db.dao.PlanDao
+import com.studybuddy.core.data.db.entity.DicteeListEntity
+import com.studybuddy.core.data.db.entity.DicteeWordEntity
+import com.studybuddy.core.data.db.entity.PlanActivityEntity
+import com.studybuddy.core.data.db.entity.PlanTaskEntity
+import com.studybuddy.core.data.network.BundledDicteeList
+import com.studybuddy.core.domain.model.frenchSpellingClue
+import com.studybuddy.core.domain.model.frenchSpellingPrompt
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
+import java.io.File
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.Instant
+import kotlinx.serialization.json.Json
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+class FrenchWorkbookTest {
+    @Test
+    fun `the same five book units are complete and have spoken and written prompts`() {
+        val raw = File("src/main/res/raw/dictee_fr_default.json").readText()
+        val units = Json.decodeFromString<List<BundledDicteeList>>(raw)
+        val numbers = listOf("1.1", "1.2", "1.3", "1.4", "2.1")
+        assertEquals(numbers, units.map { it.unit })
+        assertEquals(numbers.map { "fr_dictee_unite_" + it.replace('.', '_') }, units.map { it.id })
+        assertEquals(numbers.map { "Unité $it" }, units.map { it.title.substringBefore(" ·") })
+        assertTrue(units.all { it.language == "fr" })
+        assertEquals(listOf(16, 15, 15, 16, 22), units.map { it.words.size })
+        val words = units.flatMap { it.words }
+        assertEquals(84, words.distinct().size)
+        assertTrue(words.containsAll(listOf("boîte", "clé", "moi", "mois", "quel", "quelle", "quels", "quelles")))
+        for (word in words) {
+            assertTrue(frenchSpellingClue(word)?.contains("___") == true, word)
+            assertTrue(frenchSpellingPrompt(word).contains(word, ignoreCase = true), word)
+        }
+    }
+
+    @Test
+    fun `one CSV imports the five units and does not export retired vocabulary or duplicate a second import`() = runTest {
+        val units = Json.decodeFromString<List<BundledDicteeList>>(File("src/main/res/raw/dictee_fr_default.json").readText())
+        val csv = buildString {
+            appendLine("List,Language,Word")
+            for (unit in units) {
+                val title = if (',' in unit.title) "\"${unit.title}\"" else unit.title
+                for (word in unit.words) appendLine("$title,fr,$word")
+            }
+        }
+        val db = mockk<StudyBuddyDatabase>()
+        val dao = mockk<DicteeDao>(relaxed = true)
+        val lists = mutableListOf(DicteeListEntity("fr_dictee_01", "child", "Old", "fr", 1, 1))
+        val words = mutableListOf(DicteeWordEntity("old", "fr_dictee_01", "campagne"))
+        every { db.dicteeDao() } returns dao
+        coEvery { dao.getAllLists() } answers { lists.toList() }
+        coEvery { dao.getAllWords() } answers { words.toList() }
+        coEvery { dao.insertList(capture(lists)) } returns Unit
+        coEvery { dao.insertWord(capture(words)) } returns Unit
+        val importer = CsvImporter(db)
+        assertEquals(84, importer.importWordLists(csv, "child"))
+        assertEquals(0, importer.importWordLists(csv, "child"))
+        assertEquals(units.map { it.title }, lists.drop(1).map { it.title })
+        val exported = CsvExporter(db).exportWordLists("child")
+        assertTrue("campagne" !in exported)
+        assertEquals(84, exported.lines().count { it.endsWith(",false,0,0") })
+    }
+
+    @Test
+    fun `old homework still earns credit without locking a child to a retired list`() = runTest {
+        val dao = mockk<PlanDao>()
+        val repo = LocalParentPlanRepository(dao)
+        val old = PlanTaskEntity("old", "child", 1, "DICTEE", 2, 0, "fr_dictee_17_child")
+        val personal = old.copy(id = "custom", dayOfWeek = 2, assignment = "personal")
+        val current = old.copy(id = "new", dayOfWeek = 3, assignment = "fr_dictee_unite_1_4_child")
+        every { dao.getPlan("child") } returns flowOf(listOf(old, personal, current))
+        val tasks = repo.getPlan("child").first()
+        assertEquals(2, tasks.first().targetCount)
+        assertEquals(listOf(null, personal.assignment, current.assignment), tasks.map { it.assignment })
+        val row = PlanActivityEntity("a", "child", "DICTEE", 1, old.assignment, 3, 4, """["prince"]""")
+        every { dao.getActivities("child", 0L, 10L) } returns flowOf(
+            listOf(row, row.copy(id = "b", assignment = "personal", review = """["chat"]""")),
+        )
+        val history = repo.getPractice("child", Instant.fromEpochMilliseconds(0), Instant.fromEpochMilliseconds(10)).first()
+        assertTrue(history.first().eligible)
+        assertEquals(3, history.first().correct)
+        assertTrue(history.first().review.isEmpty())
+        assertEquals(listOf("chat"), history.last().review)
+    }
+}

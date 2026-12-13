@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface DicteeDao {
-    @Query("SELECT * FROM dictee_lists WHERE profileId = :profileId ORDER BY updatedAt DESC")
+    @Query("SELECT * FROM dictee_lists WHERE profileId = :profileId ORDER BY updatedAt DESC, title ASC")
     fun getListsForProfile(profileId: String): Flow<List<DicteeListEntity>>
 
     @Query("SELECT * FROM dictee_lists WHERE id = :listId")
@@ -25,6 +25,16 @@ interface DicteeDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertList(list: DicteeListEntity)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertListIfMissing(list: DicteeListEntity): Long
+
+    // The child and parent screens can open the catalog concurrently. A second
+    // seed must never REPLACE the first list or append another copy of its words.
+    @Transaction
+    suspend fun installUnit(list: DicteeListEntity, words: List<DicteeWordEntity>) {
+        if (insertListIfMissing(list) != -1L) words.forEach { insertWord(it) }
+    }
 
     @Update
     suspend fun updateList(list: DicteeListEntity)

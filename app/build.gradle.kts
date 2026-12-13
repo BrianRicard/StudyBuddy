@@ -37,6 +37,7 @@ abstract class PackageClubhouse : DefaultTask() {
 val bundleClubhouse = tasks.register<Exec>("bundleClubhouse") {
     dependsOn(installClubhouseDependencies)
     workingDir(studio)
+    inputs.file(rootProject.file("core/core-data/src/main/res/raw/dictee_fr_default.json"))
     inputs.files(
         fileTree(studio) {
             include("index.html", "src/**", "public/**", "package*.json", "vite.config.js")
@@ -72,7 +73,12 @@ android {
         // Clubhouse beta in place on the tablet, preserving its local profiles.
         create("playtest") {
             // Allow tablets with a differently signed build to keep it and its saves intact.
-            if (providers.gradleProperty("clubhousePreview").orNull == "true") {
+            // GitHub builds 264 and 269 used different temporary signing keys.
+            // Leave both installed while a parent transfers a backup to the workbook.
+            if (providers.gradleProperty("clubhouseWorkbook").orNull == "true") {
+                applicationIdSuffix = ".workbook"
+                manifestPlaceholders["clubhouseLabel"] = "Clubhouse Dictée"
+            } else if (providers.gradleProperty("clubhousePreview").orNull == "true") {
                 applicationIdSuffix = ".preview"
                 manifestPlaceholders["clubhouseLabel"] = "Clubhouse Preview"
             }
@@ -105,8 +111,8 @@ android {
 
 androidComponents {
     onVariants(selector().withBuildType("playtest")) { variant ->
-        // Allow upgrades from the talking buddies build (268), including source archives.
-        val code = maxOf(269, (android.defaultConfig.versionCode ?: 0) + 1)
+        // Allow upgrades from the homework coach build (269), including source archives.
+        val code = maxOf(270, (android.defaultConfig.versionCode ?: 0) + 1)
         variant.outputs.forEach { it.versionCode.set(code) }
     }
     onVariants { variant ->

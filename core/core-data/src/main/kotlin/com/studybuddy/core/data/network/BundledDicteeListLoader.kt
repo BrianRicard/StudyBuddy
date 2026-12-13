@@ -11,7 +11,7 @@ import kotlinx.serialization.json.Json
 @Serializable
 data class BundledDicteeList(
     val id: String,
-    val unit: Int,
+    val unit: String,
     val title: String,
     val language: String,
     val words: List<String>,

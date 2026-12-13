@@ -3,6 +3,7 @@ package com.studybuddy.core.data.repository
 import com.studybuddy.core.data.db.dao.PlanDao
 import com.studybuddy.core.data.db.entity.PlanActivityEntity
 import com.studybuddy.core.data.db.entity.PlanTaskEntity
+import com.studybuddy.core.data.mapper.retiredFrenchList
 import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.PlanTask
 import com.studybuddy.core.domain.model.PracticeSession
@@ -74,7 +75,10 @@ class LocalParentPlanRepository @Inject constructor(private val dao: PlanDao) : 
             rows.mapNotNull { row ->
                 val mode = row.mode.toModeOrNull() ?: return@mapNotNull null
                 val review = row.review?.let { runCatching { Json.decodeFromString<List<String>>(it) }.getOrNull() }
-                PracticeSession(mode, row.assignment, row.correct, row.attempted, review.orEmpty(), row.eligible)
+                val retired = mode == LearningMode.DICTEE && retiredFrenchList(row.assignment, profileId)
+                // Keep the original score and credit, without offering old words in warm-ups.
+                val prompts = if (retired) emptyList() else review.orEmpty()
+                PracticeSession(mode, row.assignment, row.correct, row.attempted, prompts, row.eligible)
             }
         }
 
@@ -108,7 +112,9 @@ private fun PlanTaskEntity.toDomain(): PlanTask? {
         mode = mode,
         targetCount = targetCount,
         updatedAt = Instant.fromEpochMilliseconds(updatedAt),
-        assignment = assignment,
+        // Preserve the parent's weekday and session count. A retired unit permits
+        // any eligible French list until the parent chooses a replacement.
+        assignment = assignment.takeUnless { mode == LearningMode.DICTEE && retiredFrenchList(it, profileId) },
     )
 }
 

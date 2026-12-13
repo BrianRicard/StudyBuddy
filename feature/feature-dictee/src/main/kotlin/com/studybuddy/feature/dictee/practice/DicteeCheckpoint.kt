@@ -1,5 +1,6 @@
 package com.studybuddy.feature.dictee.practice
 
+import com.studybuddy.core.common.extensions.matchesWord
 import com.studybuddy.core.domain.model.DicteeWord
 import com.studybuddy.core.domain.model.InputMode
 import kotlinx.serialization.Serializable
@@ -50,6 +51,15 @@ internal data class DicteeCheckpoint(
         } else {
             mistakes
         }
+        // A draft from before accepted variants may have counted a correct first
+        // answer as a miss. Never erase a known retry or a new draft's history.
+        val regraded = if (version < 3) {
+            scores.indices.filter { i ->
+                val answer = scores[i]
+                !(i == index && retried) && answer.isCorrect &&
+                    !answer.childAnswer.matchesWord(ordered[i].word, strict = answer.accentStrict)
+            }
+        } else emptyList()
         return state.copy(
             words = ordered,
             currentIndex = index,
@@ -61,7 +71,7 @@ internal data class DicteeCheckpoint(
             feedback = feedback,
             sessionState = if (feedback == null) DicteeSessionState.IDLE else DicteeSessionState.SCORED,
             retriedCurrentWord = retried,
-            mistakes = misses,
+            mistakes = misses - regraded.toSet(),
             hasListenedAtLeastOnce = listened,
             streak = streak,
             letterTiles = tiles,
@@ -77,6 +87,6 @@ internal fun DicteePracticeState.snapshot(): String = Json.encodeToString(
         currentIndex, userInput, inputMode,
         sessionResults.map { DicteeCheckpoint.Answer(it.childAnswer, it.inputMode, it.accentStrict) },
         mistakes, retriedCurrentWord, hasListenedAtLeastOnce, streak, letterTiles, answerSlots, revisitingSkipped,
-        version = 2,
+        version = 3,
     ),
 )

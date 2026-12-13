@@ -20,6 +20,12 @@
     font-size: 14px;
     font-weight: 900;
 }
+#practiceUnit {
+    border-radius: 10px;
+    background: #ede7ff;
+    color: #563da3;
+    padding: 2px 7px;
+}
 .homePractice .practiceTrack > div {
     flex: 1;
     gap: 5px;
@@ -47,6 +53,14 @@
 .homePractice .practiceCard:has(svg) {
     background: #e0f7ee;
     color: #106457;
+    padding: 9px 12px;
+}
+.homePractice .practiceCard svg { flex-shrink: 0; }
+.homePractice .practiceCard .contextClue {
+    font-size: clamp(16px, 1.55vw, 20px);
+    font-weight: 900;
+    line-height: 1.2;
+    text-wrap: balance;
 }
 .homePractice #practiceClue {
     text-align: center;
@@ -63,8 +77,14 @@
     min-height: 44px;
     font-weight: 900;
 }
-.homePractice .practiceKeys button {
-    font-size: 20px;
+.homePractice .practiceKeys {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 5px;
+}
+.homePractice .practiceKeys button { font-size: 20px; }
+@media (max-width: 350px) {
+    .homePractice .practiceKeys { grid-template-columns: repeat(3, 1fr); }
 }
 .homePractice label {
     font-weight: 900;
