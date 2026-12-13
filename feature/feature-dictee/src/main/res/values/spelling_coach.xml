@@ -29,6 +29,9 @@
     <string name="spelling_pin">This tree has needles. Its name has just three letters.</string>
     <string name="spelling_chant">Listen to the birds. Say « chanter » to hear the silent letter at the end.</string>
     <string name="spelling_pot">This container has three letters. Say « poterie » to hear the last one.</string>
+    <string name="spelling_lievre">Think of the animal with long ears. Listen for the little “i” sound before “è”.</string>
+    <string name="spelling_levre">Think of your mouth. The “è” comes right after “l”.</string>
+    <string name="spelling_vacances">When you mean time off school, this French word is plural. Check the last letter.</string>
     <string name="spelling_poids">Think of a scale. This word ends in two silent letters, d and s.</string>
     <string name="spelling_qu">Here the q needs a silent u right after it.</string>
     <string name="spelling_double_s">Between two vowels, write ss to keep the s sound.</string>

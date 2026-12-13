@@ -29,6 +29,9 @@
     <string name="spelling_pin">Dieser Baum hat Nadeln. Sein Name hat nur drei Buchstaben.</string>
     <string name="spelling_chant">Hör auf die Vögel. Sag « chanter », um den stummen Buchstaben am Ende zu hören.</string>
     <string name="spelling_pot">Dieses Gefäß hat drei Buchstaben. Sag « poterie », um den letzten zu hören.</string>
+    <string name="spelling_lievre">Denk an das Tier mit den langen Ohren. Vor dem „è“ steht noch ein „i“.</string>
+    <string name="spelling_levre">Denk an deinen Mund. Das „è“ kommt direkt nach dem „l“.</string>
+    <string name="spelling_vacances">Wenn es um Schulferien geht, steht dieses Wort im Plural. Prüfe den letzten Buchstaben.</string>
     <string name="spelling_poids">Denk an eine Waage. Dieses Wort endet mit zwei stummen Buchstaben, d und s.</string>
     <string name="spelling_qu">Nach dem q steht hier ein stummes u.</string>
     <string name="spelling_double_s">Zwischen zwei Vokalen schreibst du für den stimmlosen s-Laut ein doppeltes s.</string>

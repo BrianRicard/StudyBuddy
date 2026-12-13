@@ -1,5 +1,6 @@
 import {
-    ALargeSmall, AlarmClock, Armchair, Banknote, Bath, Bird, BookOpen, Box, Bus, CalendarDays, Cake, Castle, Check,
+    ALargeSmall, AlarmClock, Armchair, Banknote, Bath, Battery, Bird, BookOpen, Box, Building2, Bus,
+    CalendarDays, Cake, Camera, Castle, Check,
     ChefHat, Circle, CircleHelp, Clock, Cloud, CloudMoon, Coins, DoorOpen, Droplet, Eye, EyeOff, Factory,
     Film, Flag, Footprints, Gift, GlassWater, Globe, GraduationCap, Hand, Hash, Heart, Hospital, House,
     KeyRound, LampDesk, Laugh, Leaf,
@@ -32,6 +33,9 @@ const pictures = {
     but: Flag, chant: Music, doigt: Hand, jus: GlassWater, nid: Bird, repas: ChefHat, retard: Clock, vue: Eye,
     joyeuse: Laugh, joyeux: Laugh, mars: CalendarDays, nuage: Cloud, question: CircleHelp, village: House,
     'quelqu’un': User, 'quelqu’une': User, 'quelques-uns': Users, 'quelques-unes': Users,
+    appartement: Building2, courant: Waves, lièvre: Rabbit, pile: Battery, sourcil: Eye, taille: Ruler,
+    riche: Coins, août: CalendarDays, bonheur: Laugh, branche: Leaf, date: CalendarDays, film: Film,
+    genre: Music, juillet: CalendarDays, juin: CalendarDays, parc: TreePine, photo: Camera, vacances: Sun,
 }
 const icon = (shape, size = 19) =>
     createElement(shape, { width: size, height: size, 'stroke-width': 2.5, 'aria-hidden': 'true' }).outerHTML

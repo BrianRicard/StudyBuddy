@@ -79,6 +79,11 @@ class LocalDicteeRepositorySeedTest {
         verifyWorkbookUpgrade(installed = 15)
     }
 
+    @Test
+    fun `upgrading from build 273 adds only the supplied units`() = runTest {
+        verifyWorkbookUpgrade(installed = 19)
+    }
+
     private suspend fun verifyWorkbookUpgrade(installed: Int) {
         val raw = File("src/main/res/raw/dictee_fr_default.json").readText()
         val units = Json.decodeFromString<List<BundledDicteeList>>(raw)

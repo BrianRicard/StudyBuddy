@@ -29,6 +29,9 @@
     <string name="spelling_pin">Cet arbre a des aiguilles. Son nom a seulement trois lettres.</string>
     <string name="spelling_chant">Écoute les oiseaux. Dis « chanter » pour entendre la lettre muette à la fin du mot.</string>
     <string name="spelling_pot">Ce récipient a trois lettres. Dis « poterie » pour entendre la dernière.</string>
+    <string name="spelling_lievre">Pense à l’animal aux longues oreilles. On glisse un « i » juste avant le « è ».</string>
+    <string name="spelling_levre">Pense à ta bouche. Le « è » vient juste après le « l ».</string>
+    <string name="spelling_vacances">Quand on parle des jours de congé, ce mot est au pluriel. Vérifie la dernière lettre.</string>
     <string name="spelling_poids">Pense à la balance. Ce mot se termine par deux lettres muettes, « d » et « s ».</string>
     <string name="spelling_qu">Ici, le « q » est suivi d’un « u » muet.</string>
     <string name="spelling_double_s">Entre deux voyelles, on écrit « ss » pour garder le son [s].</string>

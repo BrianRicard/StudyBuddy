@@ -351,12 +351,52 @@ const hints = {
     'quelqu’une': ['One of my cousins, feminine singular', '___ de mes cousines est venue.'],
     'quelques-unes': ['A few of my cousins, feminine plural', '___ de mes cousines sont venues.'],
     'sans que': ['Without, followed by a clause', 'Je sors ___ le bébé se réveille.'],
+
+    appartement: ['An apartment in a building', 'Notre ___ est au deuxième étage.'],
+    courant: ['The current in a river', 'Le ___ de la rivière emporte les feuilles.'],
+    guerre: ['War, the opposite of peace', 'La paix est le contraire de la ___.'],
+    lèvre: ['One lip on your mouth', 'Je me mords la ___ du bas.'],
+    lièvre: ['A hare with long ears', 'Le ___ court plus vite que la tortue.'],
+    machine: ['A device for sewing', 'On utilise une ___ à coudre.'],
+    mari: ['A husband', 'Le ___ de ma tante est mon oncle.'],
+    pierre: ['A small stone on the path', 'Je ramasse une petite ___ sur le chemin.'],
+    pile: ['A battery for a watch', 'Je change la ___ de ma montre.'],
+    poil: ['A single hair from a pet', 'Je trouve un ___ de chat sur mon chandail.'],
+    poudre: ['Powder, like ground cocoa', 'J’ajoute du cacao en ___ dans mon lait.'],
+    salle: ['A room for a class', 'Nous entrons dans la ___ de classe.'],
+    sourcil: ['An eyebrow', 'Je lève un ___ au-dessus de mon œil.'],
+    taille: ['How tall someone is', 'Je mesure ma ___ contre le mur.'],
+    trou: ['A hole in the sand', 'Je creuse un ___ dans le sable.'],
+    riche: ['Wealthy', 'Ce roi est très ___ et possède un trésor.'],
+    battre: ['To whisk eggs', 'Je vais ___ les œufs avec un fouet.'],
+    jeter: ['To throw something away', 'Je vais ___ ce déchet à la poubelle.'],
+    rappeler: ['To call someone back', 'Je vais te ___ au téléphone.'],
+
+    août: ['The eighth month', 'Après juillet vient le mois d’___.'],
+    bas: ['Low, masculine form', 'Le plafond est très ___.'],
+    bonheur: ['Happiness', 'Ce câlin me remplit de ___.'],
+    branche: ['A branch of a tree', 'L’oiseau se pose sur une ___ de l’arbre.'],
+    date: ['The day, month and year', 'J’écris la ___ du jour dans mon cahier.'],
+    film: ['A movie', 'Nous regardons un ___ au cinéma.'],
+    genre: ['A type of music', 'Quel ___ de musique aimes-tu ?'],
+    juillet: ['The seventh month', 'Après juin vient le mois de ___.'],
+    juin: ['The sixth month', 'Après mai vient le mois de ___.'],
+    parc: ['A park with swings', 'Nous allons au ___ pour faire de la balançoire.'],
+    photo: ['A picture taken with a camera', 'Je prends une ___ de ma famille.'],
+    réaction: ['How someone responds to a surprise', 'Quelle est ta ___ devant cette surprise ?'],
+    souvenir: ['A memory from childhood', 'Je garde un bon ___ de cette sortie.'],
+    vacances: ['School holidays, plural', 'Les grandes ___ commencent à la fin des classes.'],
+    basse: ['Low, feminine form', 'La table est très ___.'],
+    perdre: ['To lose a key', 'Je ne veux pas ___ ma clé.'],
+    rendre: ['To return a borrowed book', 'Je dois ___ ce livre à la bibliothèque.'],
+    reprendre: ['To resume after a break', 'Après la pause, je vais ___ mon travail.'],
+    sentir: ['To smell a flower', 'J’aime ___ le parfum des roses.'],
 }
 
 export const frenchClues = Object.fromEntries(Object.values(hints))
 export const acceptedVariants = {
     boîte: 'boite', boite: 'boîte', clé: 'clef', clef: 'clé', fraîche: 'fraiche', fraiche: 'fraîche',
-    paraître: 'paraitre', paraitre: 'paraître',
+    paraître: 'paraitre', paraitre: 'paraître', août: 'aout', aout: 'août',
 }
 
 // Each slot visits the next unit. Every complete pass through the

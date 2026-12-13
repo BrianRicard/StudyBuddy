@@ -428,6 +428,48 @@ private val frenchSentences = mapOf(
     "quelqu'une" to "Est-ce que ___ de ces filles sait nager ?",
     "quelques-unes" to "Dans ma classe, ___ des filles savent nager.",
     "sans que" to "Le chat est entré ___ je le voie.",
+
+    // 6.4
+    "appartement" to "Notre ___ est au deuxième étage.",
+    "courant" to "Le ___ de la rivière emporte une feuille.",
+    "guerre" to "La paix est le contraire de la ___.",
+    "lèvre" to "J’ai une miette sur la ___ du bas.",
+    "lièvre" to "Dans la fable, le ___ fait la course avec la tortue.",
+    "machine" to "Je mets mes chaussettes dans la ___ à laver.",
+    "mari" to "Le ___ de ma tante est mon oncle.",
+    "pierre" to "Je ramasse une petite ___ au bord du lac.",
+    "pile" to "Il y a une ___ de livres sur mon bureau.",
+    "poil" to "Le chat a laissé un ___ sur mon pantalon.",
+    "poudre" to "Je mets du cacao en ___ dans mon lait.",
+    "salle" to "Nous mangeons dans la ___ à manger.",
+    "sourcil" to "Je sais lever un seul ___.",
+    "taille" to "Je mesure ma ___ pour voir si j’ai grandi.",
+    "trou" to "La taupe creuse un ___ dans le jardin.",
+    "riche" to "Le lait est ___ en calcium.",
+    "battre" to "Je sens mon cœur ___ plus vite quand je cours.",
+    "jeter" to "Je vais ___ ce mouchoir à la poubelle.",
+    "rappeler" to "Peux-tu me ___ ton prénom ?",
+
+    // 6.5
+    "août" to "Le mois d’___ vient juste après juillet.",
+    "bas" to "Ce banc est trop ___ pour moi.",
+    "bonheur" to "Quel ___ de revoir mes amis !",
+    "branche" to "Un oiseau se pose sur une ___ du sapin.",
+    "date" to "J’écris la ___ du jour dans mon cahier.",
+    "film" to "Nous regardons un ___ au cinéma.",
+    "genre" to "Quel ___ de musique aimes-tu ?",
+    "juillet" to "Le mois de ___ vient juste après juin.",
+    "juin" to "Le mois de ___ vient juste après mai.",
+    "parc" to "Nous allons jouer au ___ après l’école.",
+    "photo" to "Je prends une ___ de mon chat.",
+    "réaction" to "Quelle a été ta ___ en ouvrant le cadeau ?",
+    "souvenir" to "Je garde un bon ___ de ce voyage.",
+    "vacances" to "Les grandes ___ d’été commencent bientôt.",
+    "basse" to "Cette table est trop ___ pour moi.",
+    "perdre" to "Je range mes clés pour ne pas les ___.",
+    "rendre" to "Je dois ___ ce livre à la bibliothèque.",
+    "reprendre" to "Après la pause, nous allons ___ la marche.",
+    "sentir" to "Approche ton nez pour ___ le parfum de la rose.",
 )
 
 // Only these listed pairs are interchangeable. Removing accents in general would
@@ -437,6 +479,7 @@ private val frenchVariants = listOf(
     "clé" to "clef",
     "fraîche" to "fraiche",
     "paraître" to "paraitre",
+    "août" to "aout",
 ).flatMap { (first, second) -> listOf(first to second, second to first) }
     .toMap()
 

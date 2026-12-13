@@ -4,4 +4,7 @@
     <string name="dictee_study_future">Conjuguer « %1$s » au futur simple</string>
     <string name="dictee_study_conditional">Conjuguer « %1$s » au conditionnel présent</string>
     <string name="dictee_choose_verb">Choisir un verbe à conjuguer</string>
+    <string name="dictee_study_passe_compose">Conjuguer « %1$s » au passé composé</string>
+    <string name="dictee_choose_tense">Choisir un temps pour « %1$s »</string>
+    <string name="dictee_change_verb">Changer de verbe</string>
 </resources>

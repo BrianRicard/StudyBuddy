@@ -4,4 +4,7 @@
     <string name="dictee_study_future">Practise “%1$s” in the simple future tense</string>
     <string name="dictee_study_conditional">Practise “%1$s” in the present conditional</string>
     <string name="dictee_choose_verb">Choose a verb to practise</string>
+    <string name="dictee_study_passe_compose">Practise “%1$s” in the passé composé</string>
+    <string name="dictee_choose_tense">Choose a tense for “%1$s”</string>
+    <string name="dictee_change_verb">Change verb</string>
 </resources>

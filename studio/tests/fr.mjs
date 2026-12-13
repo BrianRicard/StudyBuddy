@@ -32,7 +32,7 @@ try {
         assert.equal(await page.locator('html').getAttribute('lang'), 'fr')
         assert.equal(await text('nav [data-view=room]'), 'Ma chambre')
     }
-    const morning = new Date(2028, 6, 13, 9) // beau, grand, fraîche
+    const morning = new Date(2027, 10, 7, 9) // beau, gagner, fraîche
     await page.clock.setFixedTime(morning)
     await open()
     assert.equal(await text('aside h1'), 'Mes devoirs du jour')

@@ -16,7 +16,7 @@ try {
     })
     const errors = []
     page.on('pageerror', (error) => { errors.push(error.message); console.error(error) })
-    const day = new Date(2027, 5, 15, 9) // brutale, déposer, pousser and 8 × 7
+    const day = new Date(2027, 5, 15, 9) // terrain, paraître, joyeuse and 8 × 7
     await page.clock.setFixedTime(day)
     await page.route('https://tutor.invalid/', (route) =>
         route.fulfill({ contentType: 'text/html;charset=utf-8', body: html }))
@@ -34,40 +34,40 @@ try {
     await click('aside [data-homework=dictee]')
     const words = dailyPractice('dictee', day)
     await answer(words[0].answer)
-    await answer('deposer')
-    assert.equal(await text('#practiceUnit'), 'Unité 2.3')
-    assert.match(await text('[data-feedback]'), /accent aigu/)
-    assert.deepEqual(await input.evaluate((el) => [el.selectionStart, el.selectionEnd]), [1, 2])
+    await answer('paraìtre')
+    assert.equal(await text('#practiceUnit'), 'Unité 4.4')
+    assert.match(await text('[data-feedback]'), /petit toit/)
+    assert.deepEqual(await input.evaluate((el) => [el.selectionStart, el.selectionEnd]), [4, 5])
     await shot('Spelling')
-    await page.locator('[data-accent=é]').tap()
-    assert.equal(await input.inputValue(), 'déposer')
+    await page.locator('[data-accent=î]').tap()
+    assert.equal(await input.inputValue(), 'paraître')
     await input.press('Enter')
-    await answer('poser')
-    assert.equal(await text('#practiceUnit'), 'Unité 2.4')
-    assert.match(await text('[data-feedback]'), /« ou » et « s »/)
-    await shot('Vowels')
-    await input.press('u')
+    await answer('joyeux')
+    assert.equal(await text('#practiceUnit'), 'Unité 4.5')
+    assert.match(await text('[data-feedback]'), /féminin/)
+    await shot('Agreement')
     await input.press('s')
-    assert.equal(await input.inputValue(), 'pousser')
+    await input.press('e')
+    assert.equal(await input.inputValue(), 'joyeuse')
     await input.press('Enter')
     const beforeReview = await readSavedRoom(page)
     assert.deepEqual(beforeReview.homeworkDone, ['dictee'])
-    assert(!JSON.stringify(beforeReview).includes('deposer'))
+    assert(!JSON.stringify(beforeReview).includes('paraìtre'))
     assert.equal(await text('[data-review] span'), '2')
     assert.equal(await page.locator('.wordResults .fixed').count(), 2)
-    assert.equal(await text('.wordResults .first b'), 'brutale')
+    assert.equal(await text('.wordResults .first b'), 'terrain')
     await page.evaluate(() => document.activeElement.blur())
     await shot('Review')
     await click('[data-review]')
     assert.equal(await text('#title'), 'Mes mots difficiles')
     assert.equal(await text('#practiceProgress'), 'Mot 1 sur 2')
-    await answer(words[1].answer)
+    await answer('paraitre')
     assert.equal(await text('#practiceProgress'), 'Mot 2 sur 2')
     await click('[data-peek]')
     await answer(words[2].answer)
     assert.equal(await text('#title'), 'Révision terminée !')
     assert(!await page.isVisible('[data-review]'))
-    assert.equal(await text('.wordResults .peeked b'), 'pousser')
+    assert.equal(await text('.wordResults .peeked b'), 'joyeuse')
     assert.deepEqual(await readSavedRoom(page), beforeReview)
     await click('dialog [data-homework=tables]')
     const facts = dailyPractice('tables', day)
@@ -101,82 +101,76 @@ try {
     assert.deepEqual((await readSavedRoom(page)).homeworkDone, ['dictee', 'tables'])
     assert.equal(await page.locator('body[data-locked]').count(), 0)
 
-    // Check the later units and earlier contrasts on a phone.
-    for (const [date, slips] of [
-        [new Date(2027, 8, 15, 9), [
-            ['combien', 'combien', /billes/],
-            ['paraître', 'paraître', /septembre/],
-            ['chant', 'champ', /oiseaux/, /t muet/],
-        ]],
-        [new Date(2027, 8, 18, 9), [
-            ['docteure', 'docteur', /La ___/, /féminine/],
-            ['mauvaise', 'mauvais', /odeur/, /féminine/],
-            ['pousser', 'pousser', /balançoire/],
-        ]],
-        [new Date(2027, 10, 22, 9), [
-            ['grande', 'grand', /sœur/, /féminine/],
-            ['fol', 'fou', /un ___ espoir/, /voyelle/],
-            ['congé', 'conge', /Demain/, /accent/],
-        ]],
-        [new Date(2027, 11, 7, 9), [
-            ['d’abord', 'dabord', /mains/, /apostrophe/, '’'],
-            ['quelques-uns', 'quelques uns', /cousins sont venus/, /trait d’union/, '-'],
-            ['rejoindre', 'rejoindre', /amis/],
-        ]],
-        [new Date(2028, 1, 5, 9), [
-            ['son', 'sont', /le ___ de la cloche/, /nom/],
-            ['champ', 'chant', /blé/, /p muet/],
-            ['museau', 'museau', /chien/],
-        ]],
-        [new Date(2028, 2, 30, 9), [
-            ['joyeuse', 'joyeux', /fille/, /féminin/],
-            ['quelques-unes', 'quelques-uns', /cousines sont venues/, /féminin pluriel/],
-            ['moi', 'mois', /cadeau/, /pronom/],
-        ]],
-        [new Date(2028, 3, 3, 9), [
-            ['changer', 'changer', /place/],
-            ['neuf', 'neuve', /vélo/, /masculin/],
-            ['bonshommes', 'bonhommes', /deux ___ de neige/, /deux parties/],
-        ]],
-        [new Date(2028, 3, 5, 9), [
-            ['souhaiter', 'souhaiter', /anniversaire/],
-            ['d’abord', 'd’abord', /mains/],
-            ['sans que', 'sansque', /bébé/, /espace/, ' '],
-        ]],
-    ]) {
+    // Follow the actual rotation so adding a unit never silently skips a
+    // targeted phone check. Finish each selected day without additional peeks.
+    const cases = new Map([
+        ['chant', ['champ', /oiseaux/, /t muet/]],
+        ['docteure', ['docteur', /La ___/, /féminine/]],
+        ['mauvaise', ['mauvais', /odeur/, /féminine/]],
+        ['fol', ['fou', /un ___ espoir/, /voyelle/]],
+        ['d’abord', ['dabord', /mains/, /apostrophe/, '’']],
+        ['quelques-uns', ['quelques uns', /cousins sont venus/, /trait d’union/, '-']],
+        ['son', ['sont', /le ___ de la cloche/, /nom/]],
+        ['champ', ['chant', /blé/, /p muet/]],
+        ['quelques-unes', ['quelques-uns', /cousines sont venues/, /féminin pluriel/]],
+        ['bonshommes', ['bonhommes', /deux ___ de neige/, /deux parties/]],
+        ['sans que', ['sansque', /bébé/, /espace/, ' ']],
+        ['appartement', ['apartement', /étage/, /deux fois/]],
+        ['lèvre', ['lièvre', /mords/, /bouche/]],
+        ['lièvre', ['lèvre', /tortue/, /animal/]],
+        ['août', ['aoùt', /juillet/, /petit toit/, 'û']],
+        ['vacances', ['vacance', /fin des classes/, /pluriel/]],
+    ])
+    const date = new Date(day)
+    for (let offset = 1; cases.size && offset <= 161; offset++) {
+        date.setDate(date.getDate() + 1)
+        const cards = dailyPractice('dictee', date)
+        if (!cards.some(({ answer }) => cases.has(answer))) continue
         await page.clock.setFixedTime(date)
         await page.reload()
         await click('aside [data-homework=dictee]')
-        const cards = dailyPractice('dictee', date)
-        for (const [i, [word, guess, context, hint, key]] of slips.entries()) {
-            assert.equal(cards[i].answer, word)
-            assert.equal(await text('#practiceUnit'), 'Unité ' + cards[i].unit)
-            assert.match(await text('#practicePrompt'), context)
+        for (const [i, { answer: word, unit }] of cards.entries()) {
+            assert.equal(await text('#practiceUnit'), 'Unité ' + unit)
             assert.equal(await page.isVisible('.joinKeys'), /[’ -]/.test(word))
+            if (!cases.has(word)) {
+                await answer(word.replace('’', "'"))
+                continue
+            }
+            const [guess, context, hint, key] = cases.get(word)
+            cases.delete(word)
+            assert.match(await text('#practicePrompt'), context)
             const letters = word.replace(/[’ -]/g, '').length
             assert.equal(await text('#practiceClue'), 'Commence par « ' + word[0] + ' » · ' + letters + ' lettres')
-            if (word !== guess) {
-                await answer(guess)
-                assert.match(await text('[data-feedback]'), hint)
-                assert.equal(await text('#practiceProgress'), 'Mot ' + (i + 1) + ' sur 3')
-                assert(await page.locator('#modal').evaluate((modal) => modal.scrollWidth <= modal.clientWidth))
-                if (key || word === 'quelques-unes') {
-                    await page.locator('#modal .primary').scrollIntoViewIfNeeded()
-                    await shot(word)
-                }
+            await answer(guess)
+            assert.match(await text('[data-feedback]'), hint)
+            assert.equal(await text('#practiceProgress'), 'Mot ' + (i + 1) + ' sur 3')
+            assert(await page.locator('#modal').evaluate((modal) => modal.scrollWidth <= modal.clientWidth))
+            if (key === 'û') {
+                await page.setViewportSize({ width: 320, height: 760 })
+                const keys = await page.locator('[data-accent]').evaluateAll((buttons) =>
+                    buttons.map((b) => b.getBoundingClientRect().toJSON()))
+                assert.equal(keys.length, 7)
+                assert(keys.every((k) => k.width >= 44 && k.height >= 44 && k.left >= 0 && k.right <= 320))
+                assert(keys[0].top < keys[6].top)
+            }
+            if (key || ['lièvre', 'vacances'].includes(word)) {
+                await page.locator('#modal .primary').scrollIntoViewIfNeeded()
+                await shot(word)
             }
             if (key) {
-                const button = page.locator('[data-join="' + key + '"]')
-                assert.match(await button.getAttribute('aria-label'), /Insérer/)
+                const button = page.locator(key === 'û' ? '[data-accent=û]' : '[data-join="' + key + '"]')
+                if (key !== 'û') assert.match(await button.getAttribute('aria-label'), /Insérer/)
                 await button.tap()
                 assert.equal(await input.inputValue(), word)
                 await input.press('Enter')
+                if (key === 'û') await page.setViewportSize({ width: 390, height: 844 })
             } else {
-                await answer(word === 'paraître' ? 'paraitre' : word.replace('’', "'"))
+                await answer(word)
             }
         }
         assert.deepEqual((await readSavedRoom(page)).homeworkDone, ['dictee'])
     }
+    assert.deepEqual([...cases.keys()], [])
     assert.deepEqual(errors, [])
     console.log('Passed French spelling, accents, homophones, agreement, review, star rows and homework credit.')
 } finally {

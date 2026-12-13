@@ -15,6 +15,10 @@ internal data class WorkbookDrill(val verb: ConjugationVerb, val tense: Conjugat
 
 private fun ConjugationTense.drills(vararg verbs: ConjugationVerb) = verbs.map { WorkbookDrill(it, this) }
 
+private fun allTenses(vararg verbs: ConjugationVerb) = verbs.flatMap { verb ->
+    ConjugationTense.entries.map { tense -> WorkbookDrill(verb, tense) }
+}
+
 private val drillsByUnit = with(FrenchVerbs) {
     mapOf(
         "fr_dictee_unite_1_4" to PRESENT.drills(AIMER),
@@ -33,6 +37,8 @@ private val drillsByUnit = with(FrenchVerbs) {
         "fr_dictee_unite_4_4" to FUTUR.drills(ALLER),
         "fr_dictee_unite_4_5" to FUTUR.drills(AIMER, FINIR, AVOIR, ETRE, ALLER),
         "fr_dictee_unite_5_1" to CONDITIONNEL.drills(AIMER),
+        "fr_dictee_unite_6_4" to allTenses(FINIR),
+        "fr_dictee_unite_6_5" to allTenses(AVOIR, ETRE, ALLER),
     )
 }
 

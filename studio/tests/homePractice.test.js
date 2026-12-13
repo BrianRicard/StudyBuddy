@@ -15,12 +15,14 @@ test('a local calendar day keeps one practice set until midnight, including DST 
     assert.throws(() => dailyPractice('tv'), RangeError)
 })
 
-test('dictée balances 19 units and reaches all 336 entries, including repeated words, in 146 days', () => {
+test('dictée balances 21 units and reaches all 374 entries, including repeated words, in 161 days', () => {
     assert.deepEqual(banks.map(({ unit }) => unit), [
         '1.1', '1.2', '1.3', '1.4', '2.1', '2.2', '2.3', '2.4', '3.1', '3.2', '3.3', '3.4', '3.5', '4.1', '4.2',
-        '4.3', '4.4', '4.5', '5.1',
+        '4.3', '4.4', '4.5', '5.1', '6.4', '6.5',
     ])
-    assert.deepEqual(banks.map(({ words }) => words.length), [16, 15, 15, 16, 22, 19, 17, 15, 17, 21, 19, 17, 23, 18, 18, 18, 15, 19, 16])
+    assert.deepEqual(banks.map(({ words }) => words.length), [
+        16, 15, 15, 16, 22, 19, 17, 15, 17, 21, 19, 17, 23, 18, 18, 18, 15, 19, 16, 19, 19,
+    ])
     // Each round uses three consecutive banks. Check all possible word
     // collisions, even those that would take years to line up on a date.
     for (let i = 0; i < banks.length; i++) {
@@ -30,7 +32,7 @@ test('dictée balances 19 units and reaches all 336 entries, including repeated 
     const seen = new Set()
     const entries = new Set()
     const visits = new Map()
-    for (let day = 1; day <= 146; day++) {
+    for (let day = 1; day <= 161; day++) {
         const cards = dailyPractice('dictee', new Date(2026, 10, day))
         assert.equal(cards.length, 3)
         assert.equal(new Set(cards.map(({ unit }) => unit)).size, 3)
@@ -48,14 +50,14 @@ test('dictée balances 19 units and reaches all 336 entries, including repeated 
             assert.match(checkPractice(card, 'x', 0), /Start/)
             assert.match(checkPractice(card, 'x', 1), /Peek/)
             const plain = answer.normalize('NFD').replace(/\p{M}/gu, '')
-            if (plain !== answer && !['boîte', 'fraîche', 'paraître'].includes(answer)) assert.match(checkPractice(card, plain, 0), /accent/)
+            if (plain !== answer && !['boîte', 'fraîche', 'paraître', 'août'].includes(answer)) assert.match(checkPractice(card, plain, 0), /accent/)
         }
     }
-    assert.equal(entries.size, 336)
+    assert.equal(entries.size, 374)
     assert.deepEqual(entries, new Set(banks.flatMap(({ unit, words }) => words.map((word) => unit + '/' + word))))
-    assert.equal(seen.size, 329)
+    assert.equal(seen.size, 367)
     assert.deepEqual(seen, new Set(banks.flatMap(({ words }) => words)))
-    assert.deepEqual([...visits.values()].sort(), [...Array(18).fill(23), 24])
+    assert.deepEqual([...visits.values()], Array(21).fill(23))
     for (const [word, first, second] of [
         ['vieux', '1.2', '3.5'], ['hôpital', '1.4', '3.5'], ['brutal', '2.2', '3.5'], ['brutale', '2.2', '3.5'],
         ['mauvais', '2.3', '4.4'], ['mauvaise', '2.3', '4.4'], ['joyeux', '1.2', '4.5'],
@@ -67,7 +69,7 @@ test('dictée balances 19 units and reaches all 336 entries, including repeated 
 })
 
 test('accepted spelling variants do not weaken accent or agreement checks', () => {
-    for (const [a, b] of [['boîte', 'boite'], ['clé', 'clef'], ['fraîche', 'fraiche'], ['paraître', 'paraitre']]) {
+    for (const [a, b] of [['boîte', 'boite'], ['clé', 'clef'], ['fraîche', 'fraiche'], ['paraître', 'paraitre'], ['août', 'aout']]) {
         assert.equal(checkPractice({ answer: a }, b.toUpperCase(), 0), null)
         assert.equal(checkPractice({ answer: b }, a, 0), null)
         assert.equal(spellingHint(a, b), null)
@@ -87,6 +89,7 @@ test('accepted spelling variants do not weaken accent or agreement checks', () =
         ['court', 'courte'], ['gentil', 'gentille'],
         ['prochain', 'prochaine'], ['meilleur', 'meilleure'], ['joyeux', 'joyeuse'], ['chant', 'champ'],
         ['quelqu’un', 'quelqu’une', 'quelques-uns', 'quelques-unes'],
+        ['lèvre', 'lièvre'], ['bas', 'basse'],
     ]) {
         for (const answer of group) for (const guess of group) {
             if (answer === guess) continue
@@ -197,6 +200,18 @@ test('targeted spelling tips cover only a matching slip and pinpoint the letters
         ['fond', 'font', 'd', /pool/],
         ['poids', 'pois', 'd', /weight/],
         ['pot', 'peau', 'ot', /flower/],
+        ['appartement', 'apartement', 'pp', /twice/],
+        ['guerre', 'guere', 'rr', /twice/],
+        ['lèvre', 'lièvre', '', /lip/],
+        ['lièvre', 'lèvre', 'i', /animal/],
+        ['salle', 'sale', 'll', /twice/],
+        ['battre', 'batre', 'tt', /twice/],
+        ['jeter', 'jetter', '', /one t/],
+        ['rappeler', 'rapeler', 'pp', /twice/],
+        ['rappeler', 'rappeller', '', /one l/],
+        ['date', 'datte', '', /calendar/],
+        ['août', 'aoùt', 'û', /little roof/],
+        ['vacances', 'vacance', 's', /plural/],
         ['crème', 'créme', 'è', /grave/],
         ['rêver', 'rever', 'ê', /little roof/],
         ['bâton', 'baton', 'â', /little roof/],

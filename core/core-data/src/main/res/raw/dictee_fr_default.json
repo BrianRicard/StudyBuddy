@@ -199,5 +199,25 @@
       "tranquille", "manquer", "remarquer", "presque", "quelqu’un", "quelques-uns",
       "quelqu’une", "quelques-unes", "sans que"
     ]
+  },
+  {
+    "id": "fr_dictee_unite_6_4",
+    "unit": "6.4",
+    "title": "Unité 6.4 · Les consonnes doubles",
+    "language": "fr",
+    "words": [
+      "appartement", "courant", "guerre", "lèvre", "lièvre", "machine", "mari", "pierre", "pile", "poil",
+      "poudre", "salle", "sourcil", "taille", "trou", "riche", "battre", "jeter", "rappeler"
+    ]
+  },
+  {
+    "id": "fr_dictee_unite_6_5",
+    "unit": "6.5",
+    "title": "Unité 6.5 · Les mois de l’année et les verbes en -re",
+    "language": "fr",
+    "words": [
+      "août", "bas", "bonheur", "branche", "date", "film", "genre", "juillet", "juin", "parc",
+      "photo", "réaction", "souvenir", "vacances", "basse", "perdre", "rendre", "reprendre", "sentir"
+    ]
   }
 ]

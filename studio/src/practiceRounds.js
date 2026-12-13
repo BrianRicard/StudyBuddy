@@ -1,6 +1,6 @@
 import { acceptedVariants, workbookCards } from './workbookWords.js'
 
-export const accents = ['é', 'è', 'ê', 'â', 'î', 'ô']
+export const accents = ['é', 'è', 'ê', 'â', 'î', 'ô', 'û']
 
 // Match the workbook's typography without merging apostrophes, hyphens
 // and spaces. A missing separator is still a spelling error.
@@ -33,7 +33,7 @@ const feminineWithE = new Set([
 const genderPairs = [
     ['lion', 'lionne'], ['épais', 'épaisse'], ['fier', 'fière'], ['frais', 'fraîche'],
     ['neuf', 'neuve'], ['sec', 'sèche'], ['vieux', 'vieille'], ['gentil', 'gentille'],
-    ['joyeux', 'joyeuse'],
+    ['joyeux', 'joyeuse'], ['bas', 'basse'],
 ]
 const pluralPairs = [
     ['hôpital', 'hôpitaux'], ['journal', 'journaux'], ['métal', 'métaux'], ['travail', 'travaux'],
@@ -78,6 +78,12 @@ const contrasts = {
     'quelqu’une': [['quelqu’un', 'quelques-uns', 'quelques-unes'], 'One female cousin. Use the singular with an apostrophe.'],
     'quelques-uns': [['quelqu’un', 'quelqu’une', 'quelques-unes'], 'Several male cousins. Use the masculine plural with a hyphen.'],
     'quelques-unes': [['quelqu’un', 'quelqu’une', 'quelques-uns'], 'Several female cousins. Use the feminine plural with a hyphen.'],
+    lèvre: [['lièvre'], 'The word for a lip has no i before the è.'],
+    lièvre: [['lèvre'], 'The animal has an i before the è.'],
+    jeter: [['jetter'], 'This infinitive needs just one t.'],
+    rappeler: [['rappeller'], 'This infinitive has two p’s and just one l.'],
+    date: [['datte'], 'The calendar word needs just one t.'],
+    vacances: [['vacance'], 'School holidays are plural. Add a silent s.'],
 }
 
 for (const [masculine, feminine] of genderPairs) {
@@ -97,6 +103,7 @@ const accentHints = {
     â: 'The accent on the a looks like a little roof.',
     î: 'The accent on the i looks like a little roof.',
     ô: 'The accent on the o looks like a little roof.',
+    û: 'The accent on the u looks like a little roof.',
 }
 
 // The range identifies the letters the child can change in the input.

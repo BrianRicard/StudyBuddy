@@ -111,8 +111,8 @@ android {
 
 androidComponents {
     onVariants(selector().withBuildType("playtest")) { variant ->
-        // Allow upgrades from the previous workbook build (272), including source archives.
-        val code = maxOf(273, (android.defaultConfig.versionCode ?: 0) + 1)
+        // Allow upgrades from the previous workbook build (273), including source archives.
+        val code = maxOf(274, (android.defaultConfig.versionCode ?: 0) + 1)
         variant.outputs.forEach { it.versionCode.set(code) }
     }
     onVariants { variant ->

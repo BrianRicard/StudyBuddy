@@ -32,7 +32,7 @@ class FrenchWorkbookTest {
         val units = Json.decodeFromString<List<BundledDicteeList>>(raw)
         val numbers = listOf(
             "1.1", "1.2", "1.3", "1.4", "2.1", "2.2", "2.3", "2.4", "3.1", "3.2",
-            "3.3", "3.4", "3.5", "4.1", "4.2", "4.3", "4.4", "4.5", "5.1",
+            "3.3", "3.4", "3.5", "4.1", "4.2", "4.3", "4.4", "4.5", "5.1", "6.4", "6.5",
         )
         assertEquals(LAST_WORKBOOK_UNIT, units.last().unit)
         assertEquals(numbers, units.map { it.unit })
@@ -40,18 +40,20 @@ class FrenchWorkbookTest {
         assertEquals(numbers.map { "Unité $it" }, units.map { it.title.substringBefore(" ·") })
         assertTrue(units.all { it.language == "fr" })
         assertEquals(
-            listOf(16, 15, 15, 16, 22, 19, 17, 15, 17, 21, 19, 17, 23, 18, 18, 18, 15, 19, 16),
+            listOf(16, 15, 15, 16, 22, 19, 17, 15, 17, 21, 19, 17, 23, 18, 18, 18, 15, 19, 16, 19, 19),
             units.map { it.words.size },
         )
         val words = units.flatMap { it.words }
-        assertEquals(336, words.size)
-        assertEquals(329, words.distinct().size)
+        assertEquals(374, words.size)
+        assertEquals(367, words.distinct().size)
         assertTrue(units.all { it.words.distinct().size == it.words.size })
         val earlier = units.take(10).flatMap { it.words }.toSet()
         val review = units.single { it.unit == "3.5" }.words.intersect(earlier)
         assertEquals(setOf("hôpital", "brutal", "brutale", "vieux"), review)
         val previousWords = units.take(15).flatMap { it.words }.toSet()
-        assertEquals(setOf("mauvais", "mauvaise", "joyeux"), units.drop(15).flatMap { it.words }.intersect(previousWords))
+        assertEquals(setOf("mauvais", "mauvaise", "joyeux"), units.subList(15, 19).flatMap { it.words }.intersect(previousWords))
+        assertTrue(units.single { it.unit == "6.4" }.words.containsAll(listOf("lèvre", "lièvre", "jeter", "rappeler")))
+        assertTrue(units.single { it.unit == "6.5" }.words.containsAll(listOf("août", "bas", "basse", "vacances")))
         assertTrue(words.containsAll(listOf("d’abord", "quelqu’un", "quelqu’une", "quelques-uns", "quelques-unes", "sans que")))
         assertTrue(words.containsAll(listOf("boîte", "clé", "moi", "mois", "quel", "quelle", "quels", "quelles")))
         for (word in words) {
@@ -86,12 +88,14 @@ class FrenchWorkbookTest {
         assertEquals(89, importer.importWordLists(throughUnit32, "child"))
         val throughUnit42 = csv.lineSequence().take(269).joinToString("\n")
         assertEquals(95, importer.importWordLists(throughUnit42, "child"))
-        assertEquals(68, importer.importWordLists(csv, "child"))
+        val throughUnit51 = csv.lineSequence().take(337).joinToString("\n")
+        assertEquals(68, importer.importWordLists(throughUnit51, "child"))
+        assertEquals(38, importer.importWordLists(csv, "child"))
         assertEquals(0, importer.importWordLists(csv, "child"))
         assertEquals(units.map { it.title }, lists.drop(1).map { it.title })
         val exported = CsvExporter(db).exportWordLists("child")
         assertTrue("campagne" !in exported)
-        assertEquals(336, exported.lines().count { it.endsWith(",false,0,0") })
+        assertEquals(374, exported.lines().count { it.endsWith(",false,0,0") })
     }
 
     @Test

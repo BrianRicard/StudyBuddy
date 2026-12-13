@@ -94,9 +94,14 @@ class FrenchSpellingCluesTest {
             approcher rouler
             mars ménage nuage passage plastique question village tranquille manquer remarquer presque
             quelqu’un quelques-uns quelqu’une quelques-unes
-        """.trimIndent().split(Regex("\\s+")) + "sans que"
-        assertEquals(336, words.size)
-        assertEquals(329, words.distinct().size)
+        """.trimIndent().split(Regex("\\s+")) + "sans que" + """
+            appartement courant guerre lèvre lièvre machine mari pierre pile poil poudre salle sourcil
+            taille trou riche battre jeter rappeler
+            août bas bonheur branche date film genre juillet juin parc photo réaction souvenir vacances
+            basse perdre rendre reprendre sentir
+        """.trimIndent().split(Regex("\\s+"))
+        assertEquals(374, words.size)
+        assertEquals(367, words.distinct().size)
         val repeats = words.groupingBy { it }.eachCount().filterValues { it > 1 }
         assertEquals(
             mapOf(
@@ -105,7 +110,7 @@ class FrenchSpellingCluesTest {
             ),
             repeats,
         )
-        for (word in words + listOf("boite", "clef", "fraiche", "paraitre", "mettre")) {
+        for (word in words + listOf("boite", "clef", "fraiche", "paraitre", "aout", "mettre")) {
             val clue = requireNotNull(frenchSpellingClue(word)) { word }
             assertEquals(2, clue.split("___").size, word)
             assertFalse(Regex("\\b$word\\b", RegexOption.IGNORE_CASE).containsMatchIn(clue), word)
@@ -118,7 +123,7 @@ class FrenchSpellingCluesTest {
     @Test
     fun `accepted variants share a clue but the voice keeps the assigned spelling`() {
         val pairs = listOf(
-            "clé" to "clef", "boîte" to "boite", "fraîche" to "fraiche", "paraître" to "paraitre",
+            "clé" to "clef", "boîte" to "boite", "fraîche" to "fraiche", "paraître" to "paraitre", "août" to "aout",
         )
         for ((standard, variant) in pairs) {
             val clue = requireNotNull(frenchSpellingClue(standard))
@@ -133,8 +138,11 @@ class FrenchSpellingCluesTest {
             }
         }
         assertEquals("clef", frenchSpellingVariant(" CLE\u0301 "))
+        assertEquals("aout", frenchSpellingVariant(" AOU\u0302T "))
         assertNull(frenchSpellingVariant("tâche"))
         assertNull(frenchSpellingVariant("hopital"))
+        assertNull(frenchSpellingVariant("levre"))
+        assertNull(frenchSpellingVariant("lievre"))
     }
 
     @Test
@@ -175,6 +183,10 @@ class FrenchSpellingCluesTest {
             "quelqu’un" to "de ces garçons sait", "quelques-uns" to "des garçons savent",
             "quelqu’une" to "de ces filles sait", "quelques-unes" to "des filles savent",
             "sans que" to "___ je le voie",
+            "lèvre" to "miette sur la ___", "lièvre" to "le ___ fait la course avec la tortue",
+            "bas" to "Ce banc", "basse" to "Cette table",
+            "date" to "la ___ du jour", "vacances" to "Les grandes ___ d’été",
+            "juin" to "après mai", "juillet" to "après juin", "août" to "après juillet",
         )) {
             assertTrue(cue in requireNotNull(frenchSpellingClue(word)), word)
         }

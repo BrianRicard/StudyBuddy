@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -52,6 +53,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -62,6 +64,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -418,7 +423,8 @@ private fun WorkbookDrill.label(): String {
         ConjugationTense.IMPARFAIT -> R.string.dictee_study_imperfect
         ConjugationTense.FUTUR -> R.string.dictee_study_future
         ConjugationTense.CONDITIONNEL -> R.string.dictee_study_conditional
-        else -> R.string.dictee_study_present
+        ConjugationTense.PASSE_COMPOSE -> R.string.dictee_study_passe_compose
+        ConjugationTense.PRESENT -> R.string.dictee_study_present
     }
     return stringResource(label, verb.infinitive)
 }
@@ -427,41 +433,86 @@ private fun WorkbookDrill.label(): String {
 private fun WorkbookVerbButton(drills: List<WorkbookDrill>, onNavigate: (String) -> Unit) {
     if (drills.isEmpty()) return
     val single = drills.singleOrNull()
+    val groups = remember(drills) { drills.groupBy { it.verb.id } }
+    val onlyVerb = groups.values.singleOrNull()?.first()?.verb
     var choosing by rememberSaveable { mutableStateOf(false) }
 
     FilledTonalButton(
         onClick = {
             if (single == null) choosing = true else onNavigate(single.drillRoute())
         },
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp).heightIn(min = 48.dp),
     ) {
-        Text(single?.label() ?: stringResource(R.string.dictee_choose_verb))
+        Text(
+            when {
+                single != null -> single.label()
+                onlyVerb != null -> stringResource(R.string.dictee_choose_tense, onlyVerb.infinitive)
+                else -> stringResource(R.string.dictee_choose_verb)
+            },
+        )
     }
-    if (!choosing) return
+    if (choosing) {
+        WorkbookDrillPicker(
+            groups = groups,
+            onClose = { choosing = false },
+            onStart = { drill ->
+                choosing = false
+                onNavigate(drill.drillRoute())
+            },
+        )
+    }
+}
+
+@Composable
+private fun WorkbookDrillPicker(
+    groups: Map<String, List<WorkbookDrill>>,
+    onClose: () -> Unit,
+    onStart: (WorkbookDrill) -> Unit,
+) {
+    var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    // Single-verb units skip the verb picker. Single-tense verbs start immediately.
+    val tenses = groups.values.singleOrNull() ?: selectedId?.let { groups[it] }
+    val options = tenses ?: groups.values.map { it.first() }
+    val title = if (tenses == null) {
+        stringResource(R.string.dictee_choose_verb)
+    } else {
+        stringResource(R.string.dictee_choose_tense, tenses.first().verb.infinitive)
+    }
 
     AlertDialog(
-        onDismissRequest = { choosing = false },
-        title = { Text(stringResource(R.string.dictee_choose_verb)) },
+        onDismissRequest = { if (selectedId == null) onClose() else selectedId = null },
+        title = {
+            Text(title, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        },
         text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                drills.forEach { drill ->
-                    FilledTonalButton(
-                        onClick = {
-                            choosing = false
-                            onNavigate(drill.drillRoute())
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(drill.label())
+            key(selectedId) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    options.forEach { drill ->
+                        val chooseTense = tenses == null && groups.getValue(drill.verb.id).size > 1
+                        FilledTonalButton(
+                            onClick = {
+                                if (chooseTense) selectedId = drill.verb.id else onStart(drill)
+                            },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        ) {
+                            Text(if (chooseTense) drill.verb.infinitive else drill.label())
+                        }
                     }
                 }
             }
         },
+        dismissButton = {
+            if (selectedId != null) {
+                TextButton(onClick = { selectedId = null }) {
+                    Text(stringResource(R.string.dictee_change_verb))
+                }
+            }
+        },
         confirmButton = {
-            TextButton(onClick = { choosing = false }) { Text(stringResource(CoreUiR.string.cancel)) }
+            TextButton(onClick = onClose) { Text(stringResource(CoreUiR.string.cancel)) }
         },
     )
 }

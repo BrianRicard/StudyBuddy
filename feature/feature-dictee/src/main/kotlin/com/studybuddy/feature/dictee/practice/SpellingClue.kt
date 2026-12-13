@@ -42,6 +42,8 @@ private val silentEndings = mapOf(
     "nid" to "nidifier",
     "pot" to "poterie",
     "retard" to "retarder",
+    "courant" to "courante",
+    "bas" to "basse",
 )
 
 // Treat real words with the wrong meaning or agreement as a single teaching moment.
@@ -65,6 +67,9 @@ private fun contrastHint(target: String, answer: String): Int? = when {
     target == "pin" && answer == "pain" -> R.string.spelling_pin
     target == "chant" && answer == "champ" -> R.string.spelling_chant
     target == "pot" && answer == "peau" -> R.string.spelling_pot
+    target == "lièvre" && answer == "lèvre" -> R.string.spelling_lievre
+    target == "lèvre" && answer == "lièvre" -> R.string.spelling_levre
+    target == "vacances" && answer == "vacance" -> R.string.spelling_vacances
     target == "poids" && answer == "pois" -> R.string.spelling_poids
     target == "mer" && (answer == "mère" || answer == "maire") -> R.string.spelling_mer
     target == "fol" && (answer == "fou" || answer == "folle") -> R.string.spelling_fol

@@ -4,4 +4,7 @@
     <string name="dictee_study_future">„%1$s“ im Futur simple üben</string>
     <string name="dictee_study_conditional">„%1$s“ im Conditionnel présent üben</string>
     <string name="dictee_choose_verb">Ein Verb zum Üben auswählen</string>
+    <string name="dictee_study_passe_compose">„%1$s“ im Passé composé üben</string>
+    <string name="dictee_choose_tense">Eine Zeitform für „%1$s“ auswählen</string>
+    <string name="dictee_change_verb">Verb wechseln</string>
 </resources>
