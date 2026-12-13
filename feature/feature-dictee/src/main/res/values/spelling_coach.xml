@@ -25,6 +25,12 @@
     <string name="spelling_soft_c">Before e, i or y, a soft c sounds like s.</string>
     <string name="spelling_en">Here the sound in « vent » is written en.</string>
     <string name="spelling_an">Here the sound in « gant » is written an.</string>
+    <string name="spelling_faim">Think of wanting to eat. This word ends in « aim ».</string>
+    <string name="spelling_pin">This tree has needles. Its name has just three letters.</string>
+    <string name="spelling_chant">Listen to the birds. Say « chanter » to hear the silent letter at the end.</string>
+    <string name="spelling_pot">This container has three letters. Say « poterie » to hear the last one.</string>
+    <string name="spelling_poids">Think of a scale. This word ends in two silent letters, d and s.</string>
+    <string name="spelling_qu">Here the q needs a silent u right after it.</string>
     <string name="spelling_double_s">Between two vowels, write ss to keep the s sound.</string>
     <string name="spelling_before_bp">Before b or p, French often uses m in place of n. Try it here!</string>
     <string name="spelling_double">This consonant comes twice in a row. Try writing it twice!</string>

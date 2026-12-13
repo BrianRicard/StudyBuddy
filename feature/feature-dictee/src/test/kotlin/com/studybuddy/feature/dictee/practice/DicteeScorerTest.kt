@@ -152,8 +152,26 @@ class DicteeScorerTest {
     }
 
     @Test
+    fun `keyboard punctuation is flexible but the separator must be right`() {
+        for ((word, answer) in listOf(
+            "d’abord" to "D'ABORD", "quelqu’un" to "quelquʼun", "quelqu’une" to "quelqu'une",
+            "quelques-uns" to "quelques‑uns", "quelques-unes" to "quelques‐unes", "sans que" to "sans  que",
+        )) {
+            val result = DicteeScorer.scoreWord(word, answer, "fr-CA", accentStrict = true)
+            assertTrue(result.isCorrect, answer)
+            assertEquals(5, result.starRating)
+        }
+        for ((word, answer) in listOf(
+            "d’abord" to "dabord", "quelqu’un" to "quelqu un", "quelques-uns" to "quelques uns",
+            "quelques-unes" to "quelques-uns", "sans que" to "sansque",
+        )) {
+            assertFalse(DicteeScorer.scoreWord(word, answer, "fr-CA", accentStrict = false).isCorrect, answer)
+        }
+    }
+
+    @Test
     fun `a valid French variant earns full credit and shows the submitted letters without a correction`() {
-        for ((first, second) in listOf("boîte" to "boite", "clé" to "clef", "fraîche" to "fraiche")) {
+        for ((first, second) in listOf("boîte" to "boite", "clé" to "clef", "fraîche" to "fraiche", "paraître" to "paraitre")) {
             for ((target, answer) in listOf(first to second, second to first)) {
                 for (strict in listOf(false, true)) {
                     val result = DicteeScorer.scoreWord(target, answer.uppercase(), "fr_CA", accentStrict = strict)

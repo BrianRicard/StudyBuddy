@@ -48,6 +48,14 @@ class WorkbookVerbTest {
     fun `chapter four uses the simple future`() {
         assertRoutes("4_1", "FUTUR", "aimer")
         assertRoutes("4_2", "FUTUR", "finir")
+        assertRoutes("4_3", "FUTUR", "avoir", "etre")
+        assertRoutes("4_4", "FUTUR", "aller")
+        assertRoutes("4_5", "FUTUR", "aimer", "finir", "avoir", "etre", "aller")
+    }
+
+    @Test
+    fun `chapter five introduces the present conditional`() {
+        assertRoutes("5_1", "CONDITIONNEL", "aimer")
     }
 
     @Test

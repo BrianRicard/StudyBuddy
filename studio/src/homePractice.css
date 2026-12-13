@@ -83,6 +83,8 @@
     gap: 5px;
 }
 .homePractice .practiceKeys button { font-size: 20px; }
+.homePractice .joinKeys { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.homePractice .joinKeys button { font-size: 25px; }
 @media (max-width: 350px) {
     .homePractice .practiceKeys { grid-template-columns: repeat(3, 1fr); }
 }

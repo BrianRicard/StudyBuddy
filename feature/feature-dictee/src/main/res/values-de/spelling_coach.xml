@@ -25,6 +25,12 @@
     <string name="spelling_soft_c">Vor e, i oder y klingt ein weiches c wie ein stimmloses s.</string>
     <string name="spelling_en">Hier schreibst du den Laut aus « vent » mit en.</string>
     <string name="spelling_an">Hier schreibst du den Laut aus « gant » mit an.</string>
+    <string name="spelling_faim">Denk an Hunger. Dieses Wort endet auf « aim ».</string>
+    <string name="spelling_pin">Dieser Baum hat Nadeln. Sein Name hat nur drei Buchstaben.</string>
+    <string name="spelling_chant">Hör auf die Vögel. Sag « chanter », um den stummen Buchstaben am Ende zu hören.</string>
+    <string name="spelling_pot">Dieses Gefäß hat drei Buchstaben. Sag « poterie », um den letzten zu hören.</string>
+    <string name="spelling_poids">Denk an eine Waage. Dieses Wort endet mit zwei stummen Buchstaben, d und s.</string>
+    <string name="spelling_qu">Nach dem q steht hier ein stummes u.</string>
     <string name="spelling_double_s">Zwischen zwei Vokalen schreibst du für den stimmlosen s-Laut ein doppeltes s.</string>
     <string name="spelling_before_bp">Vor b oder p steht im Französischen oft ein m statt eines n. Versuch es hier!</string>
     <string name="spelling_double">Dieser Konsonant kommt zweimal hintereinander vor. Schreib ihn zweimal!</string>

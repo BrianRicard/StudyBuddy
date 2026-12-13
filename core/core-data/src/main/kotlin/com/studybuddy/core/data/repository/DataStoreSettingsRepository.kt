@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 // Each profile installs missing lists once per workbook update, including after a restore.
-internal const val LAST_WORKBOOK_UNIT = "4.2"
+internal const val LAST_WORKBOOK_UNIT = "5.1"
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 

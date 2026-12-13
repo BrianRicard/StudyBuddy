@@ -27,9 +27,26 @@ class FrenchSpellingCluesTest {
                 assertTrue(prompt.endsWith(word))
             }
         }
-        assertEquals(frenchSpellingClue("aujourd’hui"), frenchSpellingClue("aujourd'hui"))
         assertNull(frenchSpellingClue("zébu"))
         assertEquals("zébu", frenchSpellingPrompt("zébu"))
+    }
+
+    @Test
+    fun `printed and typed apostrophes share clues and preserve the assigned form in speech`() {
+        val words = listOf(
+            "aujourd'hui", "c'est", "s'est", "qu'", "lorsqu'", "parce qu'", "d'abord", "quelqu'un", "quelqu'une",
+        )
+        for (word in words) {
+            val clue = requireNotNull(frenchSpellingClue(word)) { word }
+            for (mark in listOf("'", "’", "ʼ")) {
+                val printed = word.replace("'", mark)
+                assertEquals(clue, frenchSpellingClue(printed.uppercase()))
+                assertTrue(frenchSpellingPrompt(printed).startsWith(clue.replace("___", printed)), printed)
+            }
+        }
+        for (misspelled in listOf("quelquun", "quelqu une", "quelques uns", "quelquesunes", "sansque")) {
+            assertNull(frenchSpellingClue(misspelled), misspelled)
+        }
     }
 
     @Test
@@ -69,12 +86,26 @@ class FrenchSpellingCluesTest {
             court courte continuer précipiter
             argent attention bande demande gens janvier pantalon plan restaurant ventre vêtement viande
             gentil gentille apprendre comprendre descendre présenter
-        """.trimIndent().split(Regex("\\s+"))
-        assertEquals(268, words.size)
-        assertEquals(264, words.distinct().size)
+            bain chagrin faim lendemain pin prochain prochaine recherche rire terrain terminer traverser
+            vivre bien bientôt combien demain rien
+            affaire bouteille février jouet mauvais mauvaise naissance sujet vinaigre meilleur meilleure
+            aider paraître réveiller souhaiter
+            bord but chant doigt dos fond jus nid poids pot repas retard vue joyeux joyeuse d’abord apporter
+            approcher rouler
+            mars ménage nuage passage plastique question village tranquille manquer remarquer presque
+            quelqu’un quelques-uns quelqu’une quelques-unes
+        """.trimIndent().split(Regex("\\s+")) + "sans que"
+        assertEquals(336, words.size)
+        assertEquals(329, words.distinct().size)
         val repeats = words.groupingBy { it }.eachCount().filterValues { it > 1 }
-        assertEquals(mapOf("hôpital" to 2, "brutal" to 2, "brutale" to 2, "vieux" to 2), repeats)
-        for (word in words + listOf("boite", "clef", "fraiche", "mettre")) {
+        assertEquals(
+            mapOf(
+                "hôpital" to 2, "brutal" to 2, "brutale" to 2, "vieux" to 2,
+                "mauvais" to 2, "mauvaise" to 2, "joyeux" to 2,
+            ),
+            repeats,
+        )
+        for (word in words + listOf("boite", "clef", "fraiche", "paraitre", "mettre")) {
             val clue = requireNotNull(frenchSpellingClue(word)) { word }
             assertEquals(2, clue.split("___").size, word)
             assertFalse(Regex("\\b$word\\b", RegexOption.IGNORE_CASE).containsMatchIn(clue), word)
@@ -86,7 +117,10 @@ class FrenchSpellingCluesTest {
 
     @Test
     fun `accepted variants share a clue but the voice keeps the assigned spelling`() {
-        for ((standard, variant) in listOf("clé" to "clef", "boîte" to "boite", "fraîche" to "fraiche")) {
+        val pairs = listOf(
+            "clé" to "clef", "boîte" to "boite", "fraîche" to "fraiche", "paraître" to "paraitre",
+        )
+        for ((standard, variant) in pairs) {
             val clue = requireNotNull(frenchSpellingClue(standard))
             assertEquals(clue, frenchSpellingClue(variant.uppercase()))
             assertEquals(variant, frenchSpellingVariant(standard))
@@ -134,6 +168,13 @@ class FrenchSpellingCluesTest {
             "vieux" to "Un ___ chêne", "vieille" to "Une ___ horloge",
             "cours" to "de piano", "court" to "Le pantalon", "courte" to "Ma jupe",
             "gentil" to "Mon voisin", "gentille" to "Ma voisine",
+            "prochain" to "samedi ___", "prochaine" to "la semaine ___",
+            "meilleur" to "mon ___ ami", "meilleure" to "ma ___ amie",
+            "joyeux" to "Mon frère", "joyeuse" to "Ma sœur",
+            "d’abord" to "puis mes souliers",
+            "quelqu’un" to "de ces garçons sait", "quelques-uns" to "des garçons savent",
+            "quelqu’une" to "de ces filles sait", "quelques-unes" to "des filles savent",
+            "sans que" to "___ je le voie",
         )) {
             assertTrue(cue in requireNotNull(frenchSpellingClue(word)), word)
         }

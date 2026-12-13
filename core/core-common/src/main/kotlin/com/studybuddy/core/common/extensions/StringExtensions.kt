@@ -18,9 +18,16 @@ fun String.matchesWord(
     return if (strict) answer == expected else normalize(answer) == normalize(expected)
 }
 
-/** Text entry and dictation may use composed accents or a typographic apostrophe. */
+private val spellingSpaces = Regex("[\\s\\p{Zs}]+")
+private val spellingApostrophes = Regex("[‘’ʼ]")
+private val spellingHyphens = Regex("[‐‑–]")
+
+/** Keyboards and dictation can change the typography, but separators still matter. */
 fun String.normalizedSpelling(): String =
-    Normalizer.normalize(trim().lowercase().replace('’', '\'').replace('ʼ', '\''), Normalizer.Form.NFC)
+    Normalizer.normalize(trim().lowercase(), Normalizer.Form.NFC)
+        .replace(spellingApostrophes, "'")
+        .replace(spellingHyphens, "-")
+        .replace(spellingSpaces, " ")
 
 /**
  * Strips diacritical marks from a string using Unicode NFD normalization.

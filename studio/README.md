@@ -12,9 +12,9 @@ By default each child practices **one dictée list and one times-tables drill pe
 - Leave a round and use **Continue** on the same day. Android saves unfinished practice on the device for each profile and exercise. The report in **Daily plan** separates practice from homework credit, shows first-try accuracy and lists words and facts to revisit. One completed drill counts as one session regardless of how many star awards it generates. The Garden and Arcade open without spending stars.
 - The **standalone browser** uses its own daily set of three French words and five multiplication facts. **Listen** uses a local French voice when installed. Picture clues, accent keys and **Peek** also work offline. The browser saves the number of questions completed for the current local day. Typed answers stay out of browser storage and progress is separate from Android.
 
-## French workbook in build 272
+## French workbook in build 273
 
-Open **Spelling → Dictée** or choose a unit in **Parent Zone → Daily plan**. Android and the standalone browser read the same [15 word lists](../core/core-data/src/main/res/raw/dictee_fr_default.json). The browser demo rotates through three different units each day. The Android lesson covers the selected list.
+Open **Spelling → Dictée** or choose a unit in **Parent Zone → Daily plan**. Android and the standalone browser read the same [19 word lists](../core/core-data/src/main/res/raw/dictee_fr_default.json). The browser demo rotates through three different units each day. The Android lesson covers the selected list.
 
 | Unit | Focus | Words | Separate verb practice |
 | --- | --- | ---: | --- |
@@ -33,14 +33,20 @@ Open **Spelling → Dictée** or choose a unit in **Parent Zone → Daily plan**
 | 3.5 | Le pluriel en « s » ou en « aux » | 23 | *aimer*, *finir*, *avoir*, *être*, *aller* à l’imparfait |
 | 4.1 | Le c dur et le c doux | 18 | *aimer* au futur simple |
 | 4.2 | Les graphies « en » et « an » | 18 | *finir* au futur simple |
+| 4.3 | Les sons « in » et « ien » | 18 | *avoir*, *être* au futur simple |
+| 4.4 | Les lettres « ai », « et » et « eille » | 15 | *aller* au futur simple |
+| 4.5 | Les lettres muettes en fin de mot | 19 | *aimer*, *finir*, *avoir*, *être*, *aller* au futur simple |
+| 5.1 | Les lettres « qu » et « age » | 16 | *aimer* au conditionnel présent |
 
-Each word has a sentence with a gap and a spoken prompt. The sentence helps a child choose between *court* and *cours*, or between *fou*, *fol* and *folle*. The workbook accepts *boîte / boite*, *clé / clef* and *fraîche / fraiche*, even with **Accents stricts** enabled. Each pair counts as one entry.
+Each entry has a sentence with a gap and a spoken prompt. The sentence helps a child choose between *court* and *cours*, *champ* and *chant*, or *quelqu’une* and *quelques-unes*. The workbook accepts *boîte / boite*, *clé / clef*, *fraîche / fraiche* and *paraître / paraitre*, even with **Accents stricts** enabled. Each pair counts as one entry.
 
-The 268 entries cover 264 distinct words. Unit 3.5 repeats *hôpital*, *brutal*, *brutale* and *vieux* so the child can practise them alongside their related forms. Practice records stay separate for each unit.
+Type a straight or curly apostrophe for *d’abord* or *quelqu’un*. Keep the hyphen in *quelques-uns* and the space in *sans que*. With letter tiles, the ␣ tile adds a space.
 
-The Android dictée cards link to the verb exercises listed above. Tap **Choisir un verbe à conjuguer** in 2.2, 2.4, 3.3 or 3.5 to choose a verb. A single verb opens directly. These drills are separate from spelling practice.
+The 336 entries cover 329 distinct words and expressions. Seven words return for review in another unit. Practice records stay separate for each unit.
 
-To update an existing **Clubhouse Dictée** installation from build 270 or 271, use an APK built with the same application ID and signing key. Opening **Dictée** or **Daily plan** adds the missing units for that profile. Previous lists, assignments and attempts keep their IDs.
+The Android dictée cards link to the verb exercises listed above. Tap **Choisir un verbe à conjuguer** in 2.2, 2.4, 3.3, 3.5, 4.3 or 4.5 to choose a verb. A single verb opens directly. These drills are separate from spelling practice.
+
+To update an existing **Clubhouse Dictée** installation from build 270, 271 or 272, use an APK built with the same application ID and signing key. Opening **Dictée** or **Daily plan** adds the missing units for that profile. Previous lists, assignments and attempts keep their IDs.
 
 If you installed the GitHub playtests, build with `-PclubhouseArm64=true -PclubhouseWorkbook=true` to install **Clubhouse Dictée** alongside both 264 and 269. Export a JSON backup in 269 before starting, and restore it in the new app before doing any new work. Restoring replaces the covered data in the receiving app. Keep the original installation until you have checked the imported profiles and room.
 

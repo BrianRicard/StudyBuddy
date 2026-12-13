@@ -70,8 +70,13 @@ class LocalDicteeRepositorySeedTest {
     }
 
     @Test
-    fun `upgrading from build 271 adds five units including review words`() = runTest {
+    fun `upgrading from build 271 adds missing units including review words`() = runTest {
         verifyWorkbookUpgrade(installed = 10)
+    }
+
+    @Test
+    fun `upgrading from build 272 appends the remaining workbook units`() = runTest {
+        verifyWorkbookUpgrade(installed = 15)
     }
 
     private suspend fun verifyWorkbookUpgrade(installed: Int) {

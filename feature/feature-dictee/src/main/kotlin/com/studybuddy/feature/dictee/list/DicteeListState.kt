@@ -3,6 +3,7 @@ package com.studybuddy.feature.dictee.list
 import androidx.annotation.StringRes
 import com.studybuddy.core.domain.model.DicteeList
 import com.studybuddy.core.domain.model.conjugation.ConjugationTense
+import com.studybuddy.core.domain.model.conjugation.ConjugationTense.CONDITIONNEL
 import com.studybuddy.core.domain.model.conjugation.ConjugationTense.FUTUR
 import com.studybuddy.core.domain.model.conjugation.ConjugationTense.IMPARFAIT
 import com.studybuddy.core.domain.model.conjugation.ConjugationTense.PRESENT
@@ -28,6 +29,10 @@ private val drillsByUnit = with(FrenchVerbs) {
         "fr_dictee_unite_3_5" to IMPARFAIT.drills(AIMER, FINIR, AVOIR, ETRE, ALLER),
         "fr_dictee_unite_4_1" to FUTUR.drills(AIMER),
         "fr_dictee_unite_4_2" to FUTUR.drills(FINIR),
+        "fr_dictee_unite_4_3" to FUTUR.drills(AVOIR, ETRE),
+        "fr_dictee_unite_4_4" to FUTUR.drills(ALLER),
+        "fr_dictee_unite_4_5" to FUTUR.drills(AIMER, FINIR, AVOIR, ETRE, ALLER),
+        "fr_dictee_unite_5_1" to CONDITIONNEL.drills(AIMER),
     )
 }
 

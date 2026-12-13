@@ -25,6 +25,12 @@
     <string name="spelling_soft_c">Devant e, i ou y, le « c » doux fait le son [s].</string>
     <string name="spelling_en">Ici, le son que tu entends dans « vent » s’écrit « en ».</string>
     <string name="spelling_an">Ici, le son que tu entends dans « gant » s’écrit « an ».</string>
+    <string name="spelling_faim">Pense à l’envie de manger. Ce mot se termine par « aim ».</string>
+    <string name="spelling_pin">Cet arbre a des aiguilles. Son nom a seulement trois lettres.</string>
+    <string name="spelling_chant">Écoute les oiseaux. Dis « chanter » pour entendre la lettre muette à la fin du mot.</string>
+    <string name="spelling_pot">Ce récipient a trois lettres. Dis « poterie » pour entendre la dernière.</string>
+    <string name="spelling_poids">Pense à la balance. Ce mot se termine par deux lettres muettes, « d » et « s ».</string>
+    <string name="spelling_qu">Ici, le « q » est suivi d’un « u » muet.</string>
     <string name="spelling_double_s">Entre deux voyelles, on écrit « ss » pour garder le son [s].</string>
     <string name="spelling_before_bp">Devant un « b » ou un « p », on écrit souvent « m » à la place de « n ». Essaie ici !</string>
     <string name="spelling_double">Cette consonne se répète. Essaie de l’écrire deux fois de suite !</string>

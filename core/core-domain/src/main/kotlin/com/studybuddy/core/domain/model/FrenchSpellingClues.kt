@@ -356,12 +356,88 @@ private val frenchSentences = mapOf(
     "comprendre" to "Ce dessin m’aide à ___ le problème.",
     "descendre" to "Je vais ___ du train à la prochaine gare.",
     "présenter" to "Je vais te ___ mon nouvel ami.",
+
+    // 4.3
+    "bain" to "Je prends un ___ avant de me coucher.",
+    "chagrin" to "Mon ami me console quand j’ai du ___.",
+    "faim" to "Je mange une pomme quand j’ai ___.",
+    "lendemain" to "Nous dormons sous la tente et repartons le ___.",
+    "pin" to "Ce grand ___ garde ses aiguilles en hiver.",
+    "prochain" to "Nous irons au zoo samedi ___.",
+    "prochaine" to "Nous irons au zoo la semaine ___.",
+    "recherche" to "Je pars à la ___ de mon chat.",
+    "rire" to "Cette blague me fait ___.",
+    "terrain" to "Notre équipe se rend sur le ___ de soccer.",
+    "terminer" to "Je veux ___ mon dessin avant le souper.",
+    "traverser" to "Je regarde des deux côtés avant de ___ la rue.",
+    "vivre" to "Les plantes ont besoin d’eau pour ___.",
+    "bien" to "Mon frère sait très ___ nager.",
+    "bientôt" to "Les vacances vont ___ commencer.",
+    "combien" to "Sais-tu ___ de pattes a une araignée ?",
+    "demain" to "Aujourd’hui, c’est lundi et ___, ce sera mardi.",
+    "rien" to "Ma poche est vide. Il n’y a ___ dedans.",
+
+    // 4.4
+    "affaire" to "Ce vélo à moitié prix est une bonne ___.",
+    "bouteille" to "Je remplis ma ___ d’eau.",
+    "février" to "Le mois de ___ vient après janvier.",
+    "jouet" to "Mon ___ préféré est un petit train.",
+    "naissance" to "Nous fêtons la ___ de ma petite sœur.",
+    "sujet" to "Quel est le ___ de ton histoire ?",
+    "vinaigre" to "Je mélange de l’huile et du ___ pour la salade.",
+    "meilleur" to "Noé est mon ___ ami.",
+    "meilleure" to "Zoé est ma ___ amie.",
+    "aider" to "Veux-tu m’___ à mettre la table ?",
+    "paraître" to "Le nouveau livre va ___ demain.",
+    "réveiller" to "Je marche sans bruit pour ne pas ___ le bébé.",
+    "souhaiter" to "Je t’appelle pour te ___ un bon anniversaire.",
+
+    // 4.5
+    "bord" to "Nous marchons au ___ du lac.",
+    "but" to "Mon équipe vient de marquer un ___ !",
+    "doigt" to "Je lève le ___ pour poser une question.",
+    "dos" to "Je porte mon sac sur le ___.",
+    "fond" to "Un caillou tombe au ___ de l’eau.",
+    "jus" to "Je bois un verre de ___ de pomme.",
+    "nid" to "La pie construit son ___ dans un arbre.",
+    "poids" to "La balance indique le ___ de mon sac.",
+    "pot" to "Je plante une graine dans un ___ de terre.",
+    "repas" to "Nous partageons un bon ___ en famille.",
+    "retard" to "Dépêche-toi, nous allons être en ___ !",
+    "vue" to "Du sommet, la ___ sur le lac est magnifique.",
+    "joyeuse" to "Ma sœur est toute ___ de voir la neige.",
+    "d'abord" to "Je mets ___ mes chaussettes, puis mes souliers.",
+    "apporter" to "Peux-tu m’___ un verre d’eau ?",
+    "approcher" to "Le chat essaie de s’___ du papillon.",
+    "rouler" to "Je fais ___ une bille sur la table.",
+
+    // 5.1
+    "mars" to "Le mois de ___ vient juste avant avril.",
+    "ménage" to "Nous faisons le ___ dans la maison.",
+    "nuage" to "Un gros ___ cache le soleil.",
+    "passage" to "Je traverse la rue au ___ pour piétons.",
+    "plastique" to "Cette règle est en ___ transparent.",
+    "question" to "Je cherche la réponse à cette ___.",
+    "village" to "Nous habitons un petit ___ près du lac.",
+    "tranquille" to "La bibliothèque est un endroit ___.",
+    "manquer" to "Je me dépêche pour ne pas ___ l’autobus.",
+    "remarquer" to "Je viens de ___ un nid dans l’arbre.",
+    "presque" to "Il me reste une page. J’ai ___ fini !",
+    "quelqu'un" to "Est-ce que ___ de ces garçons sait nager ?",
+    "quelques-uns" to "Dans ma classe, ___ des garçons savent nager.",
+    "quelqu'une" to "Est-ce que ___ de ces filles sait nager ?",
+    "quelques-unes" to "Dans ma classe, ___ des filles savent nager.",
+    "sans que" to "Le chat est entré ___ je le voie.",
 )
 
 // Only these listed pairs are interchangeable. Removing accents in general would
 // merge different words, such as « tache » and « tâche ».
-private val frenchVariants = listOf("boîte" to "boite", "clé" to "clef", "fraîche" to "fraiche")
-    .flatMap { (first, second) -> listOf(first to second, second to first) }
+private val frenchVariants = listOf(
+    "boîte" to "boite",
+    "clé" to "clef",
+    "fraîche" to "fraiche",
+    "paraître" to "paraitre",
+).flatMap { (first, second) -> listOf(first to second, second to first) }
     .toMap()
 
 fun frenchSpellingVariant(word: String): String? = frenchVariants[word.normalizedSpelling()]

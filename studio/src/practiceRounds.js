@@ -2,6 +2,18 @@ import { acceptedVariants, workbookCards } from './workbookWords.js'
 
 export const accents = ['é', 'è', 'ê', 'â', 'î', 'ô']
 
+// Match the workbook's typography without merging apostrophes, hyphens
+// and spaces. A missing separator is still a spelling error.
+export function practiceInput(value) {
+    return value.normalize('NFC').trim().replace(/['‘ʼ]/g, '’').replace(/[‐‑–]/g, '-').replace(/\s+/gu, ' ')
+}
+
+const joinHints = {
+    '’': 'Join the two parts with an apostrophe.',
+    '-': 'Join the two parts with a hyphen.',
+    ' ': 'Write two words with a space between them.',
+}
+
 // These contrasts sound alike in dictation. The sentence determines which
 // form to use, so give an agreement cue rather than asking the child to listen again.
 const questionHints = {
@@ -14,12 +26,14 @@ const questionHints = {
 const feminineWithE = new Set([
     'lapin', 'ours', 'professeur', 'rat', 'renard', 'docteur', 'mort', 'brutal', 'dur',
     'méchant', 'ouvert', 'rond', 'voisin', 'mauvais', 'important', 'haut', 'grand', 'certain', 'clair', 'court',
+    'prochain', 'meilleur',
 ])
 
 // Changes of stem or ending need a different cue from adding a final e.
 const genderPairs = [
     ['lion', 'lionne'], ['épais', 'épaisse'], ['fier', 'fière'], ['frais', 'fraîche'],
     ['neuf', 'neuve'], ['sec', 'sèche'], ['vieux', 'vieille'], ['gentil', 'gentille'],
+    ['joyeux', 'joyeuse'],
 ]
 const pluralPairs = [
     ['hôpital', 'hôpitaux'], ['journal', 'journaux'], ['métal', 'métaux'], ['travail', 'travaux'],
@@ -53,6 +67,17 @@ const contrasts = {
     brutales: [['brutal', 'brutale', 'brutaux'], 'Two falls. Use the feminine plural in es.'],
     cours: [['cour', 'court'], 'The word for a lesson ends in a silent s.'],
     court: [['cour', 'cours'], 'For length, the masculine form ends in a silent t.'],
+    faim: [['fin'], 'An empty stomach calls for the word ending in m.'],
+    pin: [['pain'], 'The tree has just three letters.'],
+    chant: [['champ'], 'The word for birdsong ends in a silent t.'],
+    doigt: [['doit'], 'The word for a finger has a silent g before the t.'],
+    fond: [['font'], 'The bottom of the pool ends in a silent d.'],
+    poids: [['pois', 'poid'], 'The word for weight ends in two silent letters.'],
+    pot: [['peau'], 'The flower container ends in a silent t.'],
+    'quelqu’un': [['quelqu’une', 'quelques-uns', 'quelques-unes'], 'One male cousin. Use the singular with an apostrophe.'],
+    'quelqu’une': [['quelqu’un', 'quelques-uns', 'quelques-unes'], 'One female cousin. Use the singular with an apostrophe.'],
+    'quelques-uns': [['quelqu’un', 'quelqu’une', 'quelques-unes'], 'Several male cousins. Use the masculine plural with a hyphen.'],
+    'quelques-unes': [['quelqu’un', 'quelqu’une', 'quelques-uns'], 'Several female cousins. Use the feminine plural with a hyphen.'],
 }
 
 for (const [masculine, feminine] of genderPairs) {
@@ -75,8 +100,17 @@ const accentHints = {
 }
 
 // The range identifies the letters the child can change in the input.
-export function spellingHint(answer, guess) {
+export function spellingHint(answer, input) {
+    const guess = practiceInput(input).toLowerCase()
     if (!guess || guess === answer || guess === acceptedVariants[answer]) return null
+    const separator = answer.match(/[’ -]/)
+    if (separator) {
+        const [left, right] = answer.split(separator[0])
+        const gap = guess.slice(left.length, -right.length)
+        if (guess.startsWith(left) && guess.endsWith(right) && /^[’ -]*$/.test(gap)) {
+            return { start: left.length, length: gap.length, message: joinHints[separator[0]] }
+        }
+    }
     if (plain(guess) === plain(answer)) {
         const start = [...answer].findIndex((letter, i) => letter !== guess[i])
         return { start, length: 1, message: accentHints[answer[start]] || 'This letter needs no accent.' }
@@ -103,7 +137,7 @@ export function spellingHint(answer, guess) {
         while (end > start && tail > start && guess[end - 1] === answer[tail - 1]) { end--; tail-- }
         return { start, length: end - start, message: contrast[1] }
     }
-    const doubled = answer.match(/([lmnprst])\1/)
+    const doubled = answer.match(/([flmnprst])\1/)
     if (doubled && guess === answer.replace(doubled[0], doubled[1])) {
         return { start: doubled.index, length: 1, message: 'Write this consonant twice.' }
     }
@@ -151,8 +185,9 @@ export function dailyPractice(id, date = new Date()) {
 }
 
 export function checkPractice(card, input, retries) {
-    const text = input.trim().normalize('NFC').toLowerCase()
-    const { table, groups, answer } = card
+    const text = practiceInput(input).toLowerCase()
+    const { table, groups } = card
+    const answer = practiceInput(card.answer)
     if (!text) return 'Give it a try!'
     if (text === answer || text === acceptedVariants[answer]) return null
     if (!table) {

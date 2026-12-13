@@ -1,11 +1,13 @@
 import {
-    ALargeSmall, Armchair, Banknote, Bird, BookOpen, Box, Bus, CalendarDays, Cake, Castle, Check,
-    ChefHat, Circle, Clock, CloudMoon, Coins, DoorOpen, Droplet, Eye, EyeOff, Factory, Film, Footprints, Gift,
-    GlassWater, Globe, GraduationCap, Hash, Heart, Hospital, House, KeyRound, LampDesk, Leaf,
+    ALargeSmall, AlarmClock, Armchair, Banknote, Bath, Bird, BookOpen, Box, Bus, CalendarDays, Cake, Castle, Check,
+    ChefHat, Circle, CircleHelp, Clock, Cloud, CloudMoon, Coins, DoorOpen, Droplet, Eye, EyeOff, Factory,
+    Film, Flag, Footprints, Gift, GlassWater, Globe, GraduationCap, Hand, Hash, Heart, Hospital, House,
+    KeyRound, LampDesk, Laugh, Leaf,
     Lightbulb, Mail, Map as MapIcon, Minus, Mouse, Music, Newspaper, Phone, Plane, Plus, Rabbit, Ruler, Sailboat,
-    Snowflake, Star, Stethoscope, Store, Sun, Sunrise, Sunset, TreePine, Truck, Tv, Users, Volume2, Waves, createElement,
+    Snowflake, Space, Star, Stethoscope, Store, Sun, Sunrise, Sunset, TreePine, Truck, Tv, User, Users,
+    Volume2, Waves, createElement,
 } from 'lucide'
-import { accents, checkPractice, dailyPractice, spellingHint } from './practiceRounds.js'
+import { accents, checkPractice, dailyPractice, practiceInput, spellingHint } from './practiceRounds.js'
 import './homePractice.css'
 
 const pictures = {
@@ -25,6 +27,11 @@ const pictures = {
     fleuve: Waves, mer: Waves, rivière: Waves, congé: CalendarDays, glace: Snowflake, hôpitaux: Hospital,
     journal: Newspaper, journaux: Newspaper, sapin: TreePine, camion: Truck, cinéma: Film, cours: GraduationCap,
     pièce: Coins, argent: Coins, gens: Users, janvier: CalendarDays, plan: MapIcon, restaurant: ChefHat,
+    bain: Bath, faim: ChefHat, lendemain: CalendarDays, pin: TreePine, rire: Laugh, traverser: Footprints,
+    bientôt: Clock, demain: CalendarDays, bouteille: GlassWater, février: CalendarDays, réveiller: AlarmClock,
+    but: Flag, chant: Music, doigt: Hand, jus: GlassWater, nid: Bird, repas: ChefHat, retard: Clock, vue: Eye,
+    joyeuse: Laugh, joyeux: Laugh, mars: CalendarDays, nuage: Cloud, question: CircleHelp, village: House,
+    'quelqu’un': User, 'quelqu’une': User, 'quelques-uns': Users, 'quelques-unes': Users,
 }
 const icon = (shape, size = 19) =>
     createElement(shape, { width: size, height: size, 'stroke-width': 2.5, 'aria-hidden': 'true' }).outerHTML
@@ -173,7 +180,12 @@ export function startPractice({ id, host, sound, react, chime, completed, onProg
                 aria-describedby="practiceProgress practicePrompt ${spelling ? 'practiceUnit practiceClue ' : ''}practiceFeedback"
                 ${spelling ? 'lang="fr" maxlength="18"' : 'inputmode="numeric" maxlength="3"'} enterkeyhint="go" />
             ${spelling ? `<div class="practiceKeys" lang="fr">${accents.map((letter) =>
-                '<button type="button" data-accent="' + letter + '">' + letter + '</button>').join('')}</div>` : ''}
+                '<button type="button" data-accent="' + letter + '">' + letter + '</button>').join('')}</div>
+                <div class="practiceKeys joinKeys" hidden>
+                    <button type="button" data-join="’" aria-label="Insert an apostrophe">’</button>
+                    <button type="button" data-join="-" aria-label="Insert a hyphen">-</button>
+                    <button type="button" data-join=" " aria-label="Insert a space">${icon(Space)}</button>
+                </div>` : ''}
             <p id="practiceFeedback" role="status" data-feedback></p>
             <button class="primary" type="submit">${icon(Check)} Check</button>
         </form>`
@@ -204,7 +216,7 @@ export function startPractice({ id, host, sound, react, chime, completed, onProg
         const silent = !sound() || listen.hidden
         clue.hidden = !silent || peek.getAttribute('aria-pressed') === 'true'
         const { answer } = current()
-        const length = answer === 'clé' || answer === 'clef' ? '3 or 4' : answer.length
+        const length = answer === 'clé' || answer === 'clef' ? '3 or 4' : answer.replace(/[’ -]/g, '').length
         clue.textContent = clue.hidden ? '' : 'Starts with “' + answer[0] + '” · ' + length + ' letters'
     }
 
@@ -212,6 +224,8 @@ export function startPractice({ id, host, sound, react, chime, completed, onProg
         const card = current()
         if (spelling) {
             find('#practiceUnit').textContent = 'Unit ' + card.unit
+            find('.joinKeys').hidden = !/[’ -]/.test(card.answer)
+            find('label').textContent = card.answer.includes(' ') ? 'Spell the French phrase' : 'Spell the French word'
             prompt.innerHTML = icon(pictures[card.answer] || BookOpen, 30) +
                 (reveal ? '<span lang="fr" translate="no">' + card.answer + '</span>'
                     : '<span class="contextClue">' + card.prompt + '</span>')
@@ -261,11 +275,11 @@ export function startPractice({ id, host, sound, react, chime, completed, onProg
         input.addEventListener('input', () => {
             if (peek.getAttribute('aria-pressed') === 'true') showPrompt()
         }, { signal })
-        for (const key of host.querySelectorAll('[data-accent]')) {
+        for (const key of host.querySelectorAll('[data-accent], [data-join]')) {
             key.addEventListener('click', () => {
                 input.focus()
                 if (input.value.length >= input.maxLength && input.selectionStart === input.selectionEnd) return
-                input.setRangeText(key.dataset.accent, input.selectionStart, input.selectionEnd, 'end')
+                input.setRangeText(key.dataset.accent ?? key.dataset.join, input.selectionStart, input.selectionEnd, 'end')
                 showPrompt()
             }, { signal })
         }
@@ -279,7 +293,7 @@ export function startPractice({ id, host, sound, react, chime, completed, onProg
         stop()
         const hint = checkPractice(current(), input.value, retries)
         if (hint) {
-            const guess = input.value.trim().normalize('NFC')
+            const guess = practiceInput(input.value)
             if (guess) {
                 retries++
                 if (!spelling) stars.expand(true)
@@ -288,11 +302,10 @@ export function startPractice({ id, host, sound, react, chime, completed, onProg
             react('think')
             input.focus()
             if (spelling) {
-                const correction = spellingHint(current().answer, guess.toLowerCase())
+                const correction = spellingHint(current().answer, guess)
                 if (correction) {
-                    input.value = input.value.normalize('NFC')
-                    const offset = input.value.indexOf(guess) + correction.start
-                    input.setSelectionRange(offset, offset + correction.length)
+                    input.value = guess
+                    input.setSelectionRange(correction.start, correction.start + correction.length)
                 }
             }
             return

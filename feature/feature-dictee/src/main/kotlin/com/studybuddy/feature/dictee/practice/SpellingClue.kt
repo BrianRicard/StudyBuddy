@@ -35,13 +35,20 @@ private val silentEndings = mapOf(
     "important" to "importante",
     "épais" to "épaisse",
     "court" to "courte",
+    "bord" to "bordure",
+    "chant" to "chanter",
+    "dos" to "dossier",
+    "fond" to "fonder",
+    "nid" to "nidifier",
+    "pot" to "poterie",
+    "retard" to "retarder",
 )
 
 // Treat real words with the wrong meaning or agreement as a single teaching moment.
 private val feminineWithE = setOf(
     "lapin", "ours", "professeur", "rat", "renard", "docteur", "mort", "brutal",
     "dur", "méchant", "ouvert", "rond", "voisin", "mauvais", "important", "haut",
-    "grand", "certain", "clair", "court",
+    "grand", "certain", "clair", "court", "prochain", "meilleur",
 )
 
 private val pluralInAux = mapOf(
@@ -54,6 +61,11 @@ private fun contrastHint(target: String, answer: String): Int? = when {
     target == "bel" && (answer == "beau" || answer == "belle") -> R.string.spelling_bel
     target == "beau" && (answer == "bel" || answer == "belle") -> R.string.spelling_beau
     target == "belle" && (answer == "beau" || answer == "bel") -> R.string.spelling_belle
+    target == "faim" && answer == "fin" -> R.string.spelling_faim
+    target == "pin" && answer == "pain" -> R.string.spelling_pin
+    target == "chant" && answer == "champ" -> R.string.spelling_chant
+    target == "pot" && answer == "peau" -> R.string.spelling_pot
+    target == "poids" && answer == "pois" -> R.string.spelling_poids
     target == "mer" && (answer == "mère" || answer == "maire") -> R.string.spelling_mer
     target == "fol" && (answer == "fou" || answer == "folle") -> R.string.spelling_fol
     target == "bonshommes" && (answer == "bonhomme" || answer == "bonhommes") -> R.string.spelling_bonshommes
@@ -111,6 +123,7 @@ internal fun DicteeWordScore.spellingClues(french: Boolean): List<SpellingClue> 
                 in 'a'..'z' -> R.string.spelling_plain
                 else -> R.string.spelling_mark
             }
+            expected == 'u' && previous == 'q' && missing -> R.string.spelling_qu
             expected == 'g' && following == 'n' && missing -> R.string.spelling_gn
             expected == 'g' && letter.character == 'j' && following != null && following in "eéièêy" ->
                 R.string.spelling_soft_g

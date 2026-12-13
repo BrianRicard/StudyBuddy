@@ -892,6 +892,29 @@ class DicteePracticeViewModelTest {
     }
 
     @Test
+    fun `words with punctuation and spaces can be completed with the letter tiles`() = runTest {
+        val targets = listOf("d’abord", "quelques-unes", "sans que", "paraître")
+        val words = targets.mapIndexed { i, word -> testWords.first().copy(id = "target$i", word = word) }
+        every { getPracticeWordsUseCase("list1") } returns flowOf(words)
+        coEvery { settingsRepository.isAccentStrict() } returns flowOf(true)
+        val vm = createViewModel()
+        advanceUntilIdle()
+        vm.onIntent(DicteePracticeIntent.SwitchInputMode(InputMode.LETTER_TILES))
+        for ((i, answer) in listOf("d'abord", "quelques-unes", "sans que", "paraitre").withIndex()) {
+            for (letter in answer) {
+                val index = vm.state.value.letterTiles.indexOfFirst { !it.isUsed && it.letter == letter }
+                assertTrue(index >= 0, answer)
+                vm.onIntent(DicteePracticeIntent.TapTile(index))
+            }
+            vm.onIntent(DicteePracticeIntent.CheckAnswer)
+            advanceUntilIdle()
+            assertEquals(true, vm.state.value.feedback?.isCorrect, answer)
+            if (i < targets.lastIndex) vm.onIntent(DicteePracticeIntent.NextWord)
+        }
+        assertTrue(vm.state.value.mistakes.isEmpty())
+    }
+
+    @Test
     fun `both spellings are playable with tiles and restored without a miss`() = runTest {
         val words = listOf("clé", "boite", "école").mapIndexed { i, word -> testWords[i].copy(word = word) }
         every { getPracticeWordsUseCase("list1") } returns flowOf(words)

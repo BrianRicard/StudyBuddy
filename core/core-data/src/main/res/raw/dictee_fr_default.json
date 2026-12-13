@@ -157,5 +157,47 @@
       "restaurant", "ventre", "vêtement", "viande", "gentil", "gentille", "apprendre",
       "comprendre", "descendre", "présenter"
     ]
+  },
+  {
+    "id": "fr_dictee_unite_4_3",
+    "unit": "4.3",
+    "title": "Unité 4.3 · Les sons « in » et « ien »",
+    "language": "fr",
+    "words": [
+      "bain", "chagrin", "faim", "lendemain", "pin", "prochain", "prochaine",
+      "recherche", "rire", "terrain", "terminer", "traverser", "vivre", "bien",
+      "bientôt", "combien", "demain", "rien"
+    ]
+  },
+  {
+    "id": "fr_dictee_unite_4_4",
+    "unit": "4.4",
+    "title": "Unité 4.4 · Les lettres « ai », « et » et « eille »",
+    "language": "fr",
+    "words": [
+      "affaire", "bouteille", "février", "jouet", "mauvais", "mauvaise", "naissance",
+      "sujet", "vinaigre", "meilleur", "meilleure", "aider", "paraître", "réveiller", "souhaiter"
+    ]
+  },
+  {
+    "id": "fr_dictee_unite_4_5",
+    "unit": "4.5",
+    "title": "Unité 4.5 · Les lettres muettes en fin de mot",
+    "language": "fr",
+    "words": [
+      "bord", "but", "chant", "doigt", "dos", "fond", "jus", "nid", "poids", "pot",
+      "repas", "retard", "vue", "joyeux", "joyeuse", "d’abord", "apporter", "approcher", "rouler"
+    ]
+  },
+  {
+    "id": "fr_dictee_unite_5_1",
+    "unit": "5.1",
+    "title": "Unité 5.1 · Les lettres « qu » et « age »",
+    "language": "fr",
+    "words": [
+      "mars", "ménage", "nuage", "passage", "plastique", "question", "village",
+      "tranquille", "manquer", "remarquer", "presque", "quelqu’un", "quelques-uns",
+      "quelqu’une", "quelques-unes", "sans que"
+    ]
   }
 ]
