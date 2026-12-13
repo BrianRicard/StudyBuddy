@@ -1,0 +1,26 @@
+<resources>
+    <string name="spelling_detective">Détective des mots</string>
+    <string name="spelling_notice">Regarde la partie soulignée à la position %1$d. Que pourrais-tu changer ici ?</string>
+    <string name="spelling_next">Autre indice (%1$d/%2$d)</string>
+    <string name="spelling_reveal">Voir le mot</string>
+    <string name="spelling_answer">Voici le mot</string>
+    <string name="spelling_recall">Observe bien le mot. Peux-tu le réécrire de mémoire ?</string>
+    <string name="spelling_between_vowels">Entre deux voyelles, un seul « s » peut faire le son « z ». Essaie ici !</string>
+    <string name="spelling_double">Cette consonne se répète. Essaie de l’écrire deux fois de suite !</string>
+    <string name="spelling_silent">Dis « %1$s ». Entends-tu la lettre qui est muette à la fin de ton mot ?</string>
+    <string name="spelling_acute">Ajoute un accent aigu. Il monte vers la droite, comme sur le « é ».</string>
+    <string name="spelling_grave">Essaie un accent grave. Il descend vers la droite, comme sur le « è ».</string>
+    <string name="spelling_circumflex">Cette lettre porte un petit chapeau, l’accent circonflexe du « ê ».</string>
+    <string name="spelling_trema">Ajoute un tréma, deux petits points comme sur le « ï ».</string>
+    <string name="spelling_cedilla">Le « c » a besoin d’un petit crochet en dessous. C’est la cédille !</string>
+    <string name="spelling_plain">Garde cette lettre et enlève le signe qui l’accompagne.</string>
+    <string name="spelling_mark">Garde la même lettre. Vérifie le signe au-dessus ou en dessous.</string>
+    <string name="spelling_vowel">Il faut une voyelle ici. Laquelle choisirais-tu ?</string>
+    <string name="spelling_consonant">Il faut une consonne ici. Dis cette partie du mot lentement.</string>
+    <string name="spelling_extra">Un intrus s’est glissé ici. Essaie d’enlever la partie soulignée.</string>
+    <string name="spelling_space">Laisse un petit espace entre les mots.</string>
+    <string name="spelling_apostrophe">Essaie une apostrophe ici. Elle ressemble à une petite virgule en hauteur.</string>
+    <string name="spelling_hyphen">Un petit trait relie ces deux parties. C’est un trait d’union !</string>
+    <string name="spelling_gap">Le petit carré indique un trou. Dis le mot lentement et essaie de le remplir.</string>
+    <string name="spelling_change">Dis le mot lentement. Comment écrire autrement la partie soulignée ?</string>
+</resources>

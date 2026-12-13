@@ -61,7 +61,7 @@ import { reminderTasks, requestLine } from './buddyLines.js'
 import { finishPractice, homework } from './homework.js'
 import { browserRoom } from './browserSave.js'
 import { quickPractice } from './quickPractice.js'
-import { startPractice } from './homePractice.js'
+import { spellingResults, startPractice } from './homePractice.js'
 import { localizeClubhouse } from './i18n.js'
 import { createGarden } from './garden/garden.js'
 
@@ -622,41 +622,55 @@ function startHomework(id) {
     }
     stage.go('desk', null, () => {
         beginActivity('desk')
-        show('<div class="homePractice"></div>')
-        practiceCleanup = startPractice({
-            id, host: $('.homePractice'), sound: () => s.sound, react: stage.react, chime,
-            completed: s.practiceProgress[id] || 0,
-            isCurrent() {
-                checkDay()
-                return practiceCleanup?.id === id
-            },
-            onProgress(n) {
-                if (!s.homeworkDone.includes(id)) s.practiceProgress[id] = n
-                save()
-            },
-            onComplete() {
-                practiceCleanup = null
+        openRound(id)
+    })
+}
+function openRound(id, review = null) {
+    show('<div class="homePractice"></div>')
+    practiceCleanup = startPractice({
+        id, review, host: $('.homePractice'), sound: () => s.sound, react: stage.react, chime,
+        completed: s.practiceProgress[id] || 0,
+        isCurrent() {
+            checkDay()
+            return practiceCleanup?.id === id
+        },
+        onProgress(n) {
+            if (!s.homeworkDone.includes(id)) s.practiceProgress[id] = n
+            save()
+        },
+        onComplete(outcomes) {
+            const tricky = outcomes.filter(({ result }) => result === 'fixed' || result === 'peeked').map(({ card }) => card)
+            practiceCleanup = null
+            if (!review) {
                 finishPractice(s, id)
-                const plan = homework(s, profile)
-                updateLocks(plan)
+                updateLocks(homework(s, profile))
                 save()
-                stage.react('celebrate')
-                chime([523, 659, 784, 1047], 0.48)
-                const next = plan.tasks.find((task) => !task.complete)
-                const followUp = next
-                    ? '<p>One more task to unlock Garden and Arcade.</p>' +
-                      '<button class="primary" data-homework="' + next.id + '">' + icon(Pencil) +
-                      (next.id === 'dictee' ? 'Continue Dictée' : 'Continue Times tables') + '</button>'
-                    : '<p>Garden and Arcade are open!</p>' + unlockedActivities()
-                // The result card already has a return button. Retire the desk controls.
-                toolbar.replaceChildren()
-                show('<div class="homeworkWin">' + icon(next ? Star : Trophy, 76) +
-                    '<h2 id="title">' + (next ? 'You did it!' : 'Homework complete!') + '</h2>' +
-                    followUp + '<button class="' + (next ? 'secondary' : 'primary') +
-                    '" data-action="close">' + icon(Check) + 'Back to room</button></div>')
-                burst()
-            },
-        })
+            }
+            stage.react('celebrate')
+            chime([523, 659, 784, 1047], 0.48)
+            const next = homework(s, profile).tasks.find((task) => !task.complete)
+            const followUp = next
+                ? '<p>One more task to unlock Garden and Arcade.</p>' +
+                  '<button class="primary" data-homework="' + next.id + '">' + icon(Pencil) +
+                  (next.id === 'dictee' ? 'Continue Dictée' : 'Continue Times tables') + '</button>'
+                : '<p>Garden and Arcade are open!</p>' + unlockedActivities()
+            const heading = review ? 'Review complete!' : next ? 'You did it!' : 'Homework complete!'
+            const extra = !review && tricky.length
+                ? '<button class="secondary" data-review>' + icon(RotateCcw, 18) +
+                  'Practise my tricky words<span>' + tricky.length + '</span></button>' : ''
+            // The result card already has a return button. Retire the desk controls.
+            toolbar.replaceChildren()
+            show('<div class="homeworkWin">' + icon(next ? Star : Trophy, 76) +
+                '<h2 id="title">' + heading + '</h2>' + spellingResults(outcomes) + followUp + extra +
+                '<button class="' + (next ? 'secondary' : 'primary') +
+                '" data-action="close">' + icon(Check) + 'Back to room</button></div>')
+            // Keep missed cards only for this optional pass, never a child's answers.
+            modal.querySelector('[data-review]')?.addEventListener('click', () => {
+                checkDay()
+                if (modal.open) openRound(id, tricky)
+            }, { once: true })
+            burst()
+        },
     })
 }
 let activeQuestion
@@ -800,7 +814,7 @@ function back() {
 function onRoomChange({ homework, wallet, rejected }) {
     if (!stage) return
     if (wallet || rejected) renderWallet()
-    if (homework && practiceCleanup) {
+    if (homework && practiceCleanup && !practiceCleanup.review) {
         const id = practiceCleanup.id
         if (s.homeworkDone.includes(id)) closeQuestion(false)
         else practiceCleanup.resume(s.practiceProgress[id] || 0)

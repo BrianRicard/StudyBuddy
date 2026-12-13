@@ -1,0 +1,11 @@
+<resources>
+    <string name="tricky_title">Knifflige Wörter</string>
+    <string name="tricky_finished">Wiederholung geschafft!</string>
+    <string name="tricky_explanation">Bei dieser Übung bleiben deine Punkte und dein Hausaufgabenergebnis gleich.</string>
+    <string name="tricky_practise">Knifflige Wörter üben</string>
+    <string name="tricky_return">Zurück zu meinen Ergebnissen</string>
+    <string name="tricky_first">Auf Anhieb richtig · %1$d</string>
+    <string name="tricky_fixed">Selbst verbessert · %1$d</string>
+    <string name="tricky_learning">Übe ich noch · %1$d</string>
+    <string name="tricky_skipped">Noch nicht versucht · %1$d</string>
+</resources>

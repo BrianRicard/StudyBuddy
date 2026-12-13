@@ -1,0 +1,11 @@
+<resources>
+    <string name="tricky_title">Mots difficiles</string>
+    <string name="tricky_finished">Révision terminée !</string>
+    <string name="tricky_explanation">Tu peux t’entraîner sans changer tes points ni le résultat de tes devoirs.</string>
+    <string name="tricky_practise">Revoir mes mots difficiles</string>
+    <string name="tricky_return">Revoir mes résultats</string>
+    <string name="tricky_first">Du premier coup · %1$d</string>
+    <string name="tricky_fixed">J’ai corrigé · %1$d</string>
+    <string name="tricky_learning">Je m’entraîne encore · %1$d</string>
+    <string name="tricky_skipped">Pas encore essayé · %1$d</string>
+</resources>

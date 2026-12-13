@@ -1,0 +1,11 @@
+<resources>
+    <string name="tricky_title">Tricky words</string>
+    <string name="tricky_finished">Review complete!</string>
+    <string name="tricky_explanation">Extra practice keeps your original score and homework result.</string>
+    <string name="tricky_practise">Practise my tricky words</string>
+    <string name="tricky_return">Back to my results</string>
+    <string name="tricky_first">Got it first try · %1$d</string>
+    <string name="tricky_fixed">Fixed it · %1$d</string>
+    <string name="tricky_learning">Still learning · %1$d</string>
+    <string name="tricky_skipped">Not tried yet · %1$d</string>
+</resources>

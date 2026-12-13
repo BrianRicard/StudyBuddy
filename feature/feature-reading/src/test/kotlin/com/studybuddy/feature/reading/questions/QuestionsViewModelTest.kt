@@ -7,10 +7,16 @@ import com.studybuddy.core.domain.model.ReadingQuestion
 import com.studybuddy.core.domain.model.ReadingQuestionType
 import com.studybuddy.core.domain.model.ReadingTheme
 import com.studybuddy.core.domain.repository.ReadingRepository
+import com.studybuddy.shared.tts.TtsManager
+import com.studybuddy.shared.tts.TtsState
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -29,6 +35,9 @@ class QuestionsViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
     private val readingRepository: ReadingRepository = mockk()
+
+    private val voice = MutableStateFlow<TtsState>(TtsState.Ready)
+    private val tts = mockk<TtsManager>(relaxed = true)
 
     private val testQuestions = listOf(
         ReadingQuestion(
@@ -82,6 +91,7 @@ class QuestionsViewModelTest {
     @BeforeEach
     fun setup() {
         Dispatchers.setMain(testDispatcher)
+        every { tts.state } returns voice
         coEvery { readingRepository.getPassageById("p1") } returns testPassage
     }
 
@@ -95,6 +105,7 @@ class QuestionsViewModelTest {
             mapOf("passageId" to "p1", "readingTimeMs" to 5000L),
         ),
         readingRepository = readingRepository,
+        ttsManager = tts,
     )
 
     @Test
@@ -233,5 +244,81 @@ class QuestionsViewModelTest {
             assertTrue(results.allCorrectFirstTry)
             assertEquals(1, results.tier)
         }
+    }
+
+    @Test
+    fun `missed answers wait for the child and do not leak later answers`() = runTest {
+        val vm = createViewModel()
+        advanceUntilIdle()
+        val show = QuestionsIntent.ShowClue(sound = true, slow = false)
+        vm.onIntent(show)
+        vm.onIntent(QuestionsIntent.NextQuestion)
+        assertFalse(vm.state.value.isClueVisible)
+        assertEquals(0, vm.state.value.currentQuestionIndex)
+        vm.onIntent(QuestionsIntent.SelectAnswer("Walk slowly"))
+        vm.onIntent(QuestionsIntent.ConfirmAnswer)
+        vm.onIntent(show)
+        assertFalse(vm.state.value.isClueVisible)
+        vm.onIntent(QuestionsIntent.NextQuestion)
+        vm.onIntent(QuestionsIntent.SelectAnswer("true"))
+        vm.onIntent(QuestionsIntent.ConfirmAnswer)
+        advanceUntilIdle() // The last correct answer had a pending timer.
+        assertEquals(1, vm.state.value.currentQuestionIndex)
+        assertTrue(vm.state.value.reviewingMiss)
+        vm.onIntent(QuestionsIntent.ShowClue(sound = false, slow = true))
+        assertTrue(vm.state.value.isClueVisible)
+        assertEquals("Sentence four.", vm.state.value.clue?.sentence)
+        verify(exactly = 0) { tts.speak(any(), any(), any()) }
+        vm.onIntent(QuestionsIntent.NextQuestion)
+        assertFalse(vm.state.value.isClueVisible)
+        assertNull(vm.state.value.clue)
+    }
+
+    @Test
+    fun `hearing the evidence respects the passage language and leaves the final score intact`() = runTest {
+        val french = testPassage.copy(
+            language = "fr_CA",
+            passage = "Un lièvre court. Il fait une sieste. La tortue gagne.",
+            questions = listOf(testQuestions.first()),
+        )
+        coEvery { readingRepository.getPassageById("p1") } returns french
+        val vm = createViewModel()
+        advanceUntilIdle()
+        vm.effects.test {
+            vm.onIntent(QuestionsIntent.SelectAnswer("Run"))
+            vm.onIntent(QuestionsIntent.ConfirmAnswer)
+            advanceUntilIdle()
+            expectNoEvents()
+            vm.onIntent(QuestionsIntent.ShowClue(sound = true, slow = true))
+            assertEquals(
+                ReadingClue("Un lièvre court.", "Il fait une sieste.", "La tortue gagne."),
+                vm.state.value.clue,
+            )
+            verify(exactly = 1) { tts.speak("Il fait une sieste.", Locale.CANADA_FRENCH, TtsManager.SPEED_SLOW) }
+            voice.value = TtsState.Speaking("Il fait une sieste.")
+            vm.onIntent(QuestionsIntent.SelectAnswer("Walk slowly"))
+            vm.onIntent(QuestionsIntent.ConfirmAnswer)
+            vm.onIntent(QuestionsIntent.NextQuestion)
+            vm.onIntent(QuestionsIntent.NextQuestion)
+            advanceUntilIdle()
+            val results = awaitItem() as QuestionsEffect.NavigateToResults
+            assertEquals(0, results.score)
+            assertFalse(results.allCorrectFirstTry)
+            assertEquals(1, vm.state.value.answers.size)
+            verify(exactly = 1) { tts.stop() }
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `only highlight evidence that belongs to the passage and agrees with the answer`() {
+        val question = testQuestions.first()
+        assertNull(testPassage.clueFor(question.copy(evidenceSentenceIndex = -1)))
+        assertNull(testPassage.clueFor(question.copy(evidenceSentenceIndex = 4)))
+        assertNull(testPassage.clueFor(question.copy(passageId = "other")))
+        assertNull(testPassage.clueFor(testQuestions.last().copy(correctAnswer = "1")))
+        assertNull(testPassage.copy(source = ReadingPassage.SOURCE_USER_SCAN).clueFor(question))
+        assertNull(testPassage.clueFor(question.copy(evidenceSentenceIndex = 0))?.before)
+        assertNull(testPassage.clueFor(question.copy(evidenceSentenceIndex = 3))?.after)
     }
 }

@@ -538,6 +538,9 @@ function homeworkHeading(plan, native) {
         <span class="spacer"></span><span class="taskCount">${plan.completed} / ${plan.tasks.length}</span></div>
         ${greeting}
         ${homeworkList(plan, native)}
+        ${plan.ready && native?.warmUp
+            ? '<button class="warmUp" data-launch="warmUp">' + icon(Sparkles, 17) +
+                'Optional warm-up' + icon(ChevronRight, 18) + '</button>' : ''}
         <div class="unlockNote">${icon(LockKeyhole, 16)} Finish to open Garden &amp; Arcade</div>`
 }
 

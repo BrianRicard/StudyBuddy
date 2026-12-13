@@ -76,4 +76,14 @@
     <string name="reading_listen_normal">Écouter</string>
     <string name="reading_listen_slow">Lent</string>
     <string name="reading_word_helper_tip">Appuie sur Lent pour bien entendre chaque son.</string>
+
+    <string name="reading_detective">Détective de lecture</string>
+    <string name="reading_show_clue">Montre-moi l’indice</string>
+    <string name="reading_next">Question suivante</string>
+    <string name="reading_see_results">Voir mes résultats</string>
+    <string name="reading_order">Remets le texte dans l’ordre</string>
+    <string name="reading_order_prompt">Touche les phrases dans l’ordre du texte.</string>
+    <string name="reading_order_retry">Une autre phrase vient avant celle-là. Réessaie !</string>
+    <string name="reading_order_win">Tu as trouvé le bon ordre !</string>
+    <string name="reading_order_close">Retour aux résultats</string>
 </resources>

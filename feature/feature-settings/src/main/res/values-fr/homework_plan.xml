@@ -23,4 +23,12 @@
     <string name="plan_reset">Rétablir les valeurs par défaut pour %1$s</string>
     <string name="plan_custom_bonus">Terminer tous les devoirs personnalisés et les activités supplémentaires rapporte des étoiles. Les séances par défaut ne comptent pas pour ce bonus.</string>
     <string name="plan_bonus_history">Activités bonus · 7 derniers jours</string>
+    <string name="week_first_tries">7 derniers jours · Réussites du premier coup</string>
+    <string name="week_suggestion">À revoir demain en quelques minutes · %1$s</string>
+    <string name="week_guide">Guider une révision de 2 minutes</string>
+    <string name="week_guide_step">Réviser ensemble · %1$d sur %2$d</string>
+    <string name="week_dictate">Dis le mot, utilise-le dans une phrase, puis répète-le. Demande à ton enfant de l’écrire de mémoire. Vérifiez ensemble l’orthographe.</string>
+    <string name="week_calculate">Lis le calcul à voix haute sans donner la réponse. Demande à ton enfant d’expliquer sa méthode. Au besoin, dessinez des groupes égaux ensemble.</string>
+    <string name="week_evidence">À revoir selon les résultats de %1$s sur les 7 derniers jours.</string>
+    <string name="week_optional">Cette révision facultative ne donne pas d’étoiles et ne valide pas les devoirs.</string>
 </resources>

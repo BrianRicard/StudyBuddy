@@ -93,6 +93,15 @@ try {
     await stillQuiet()
     await page.evaluate(() => window.clubhouseResume())
 
+    // Android supplies only availability. Rehearsing must leave both locks intact.
+    assert(!await page.isVisible('.warmUp'))
+    await update({ warmUp: true })
+    assert(await page.isVisible('.warmUp'))
+    await shot('WarmUp')
+    await click('.warmUp')
+    assert.equal(await launched(), 'warmUp')
+    assert.equal(await page.locator('.assignment:not(.complete)').count(), 2)
+
     await click('.pin.books')
     assert.match(await page.innerText('.stationAssignment'), /Animals/)
     assert(await page.isVisible('dialog [data-launch=dictee]'))
@@ -186,6 +195,7 @@ try {
         return data.homework
     })
     await update({ homework: done, locale: 'en', pending: ['reading'], next: 'reading' })
+    assert(!await page.isVisible('.warmUp'))
     assert.match(await page.innerText('.next'), /Up next/)
     await advance(7_000)
     await click('nav [data-view=garden]')

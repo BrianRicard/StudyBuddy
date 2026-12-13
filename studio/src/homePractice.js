@@ -1,9 +1,9 @@
 import {
     Apple, ArrowRight, Bike, BookOpen, Cake, Carrot, Cat, Check, Cherry, Dog, Eye, EyeOff,
-    Fish, Flower2, House, Moon, Rabbit, Rocket, Sailboat, Star, Sun, TreeDeciduous, Trees,
+    Fish, Flower2, House, Minus, Moon, Plus, Rabbit, Rocket, Sailboat, Star, Sun, TreeDeciduous, Trees,
     Turtle, Volume2, createElement,
 } from 'lucide'
-import { accents, checkPractice, dailyPractice } from './practiceRounds.js'
+import { accents, checkPractice, dailyPractice, spellingHint } from './practiceRounds.js'
 import './homePractice.css'
 
 const pictures = {
@@ -62,16 +62,76 @@ function setupSpeech(button, sound, getWord, hint, signal, onVoiceChanged) {
     return stop
 }
 
-// Resume at the first unanswered card. Only a fully answered round calls onComplete.
-export function startPractice({ id, host, sound, react, chime, completed, onProgress, onComplete, isCurrent }) {
+function starBoard(find, signal, react) {
+    const board = find('#starBoard')
+    const toggle = find('[data-stars]')
+    const row = find('[data-row]')
+    const grid = find('.starGrid')
+    let card, added
+
+    function expand(open) {
+        board.hidden = !open
+        toggle.setAttribute('aria-expanded', String(open))
+        toggle.querySelector('span').textContent = open ? 'Hide stars' : 'Show stars'
+    }
+    function drawRow() {
+        const { groups, table } = card
+        const previous = (groups - 1) * table
+        grid.classList.toggle('filled', added)
+        const count = added ? groups : groups - 1
+        find('[data-count]').textContent = count + (count === 1 ? ' row of ' : ' rows of ') + table
+        find('[data-equation]').textContent = groups === 1 ? card.prompt + ' = ?'
+            : added ? previous + ' + ' + table + ' = ?' : (groups - 1) + ' × ' + table + ' = ' + previous
+        row.innerHTML = added ? icon(Minus) + ' Remove a row' : icon(Plus) + ' Add a row'
+    }
+    toggle.addEventListener('click', () => expand(board.hidden), { signal })
+    row.addEventListener('click', () => {
+        added = !added
+        drawRow()
+        if (added) react('happy')
+    }, { signal })
+    return {
+        reset(next) {
+            card = next
+            added = false
+            expand(false)
+            const stars = '<i></i>'.repeat(card.table)
+            grid.style.setProperty('--columns', card.table)
+            grid.innerHTML = stars.repeat(card.groups - 1) + '<div>' + stars + '</div>'
+            drawRow()
+        },
+        expand,
+    }
+}
+
+// Browser saves contain progress counts only. Don't infer the number of
+// attempts for a word completed in another tab or before resuming.
+export function spellingResults(outcomes) {
+    if (!outcomes.length) return ''
+    const labels = {
+        first: [Star, 'First try'],
+        fixed: [Check, 'Fixed it'],
+        peeked: [Eye, 'With a peek'],
+        earlier: [Check, 'Already done'],
+    }
+    return '<ul class="wordResults">' + outcomes.map(({ card, result }) => {
+        const [shape, label] = labels[result]
+        return '<li class="' + result + '"><b lang="fr" translate="no">' + card.answer + '</b>' +
+            icon(shape, 16) + label + '</li>'
+    }).join('') + '</ul>'
+}
+
+// The optional second pass has its own index. Only a full daily set saves progress.
+export function startPractice({ id, host, sound, react, chime, completed, onProgress, onComplete, isCurrent, review }) {
     const spelling = id === 'dictee'
-    const cards = dailyPractice(id)
+    const cards = review || dailyPractice(id)
+    const results = new Map()
     const controls = new AbortController()
     const { signal } = controls
-    let index = completed, retries = 0
+    let index = review ? 0 : completed, retries = 0, peeked = false
     host.innerHTML = `
         <form method="dialog" autocomplete="off">
-            <h2 id="title">${spelling ? 'Dictée' : 'Times tables'}</h2>
+            <h2 id="title">${review ? 'My tricky words' : spelling ? 'Dictée' : 'Times tables'}</h2>
             <div class="practiceTrack">
                 <span id="practiceProgress"></span>
                 <div aria-hidden="true">${'<i></i>'.repeat(cards.length)}</div>
@@ -82,7 +142,15 @@ export function startPractice({ id, host, sound, react, chime, completed, onProg
                 <div class="practiceTools">
                     <button type="button" data-listen hidden>${icon(Volume2)} Listen</button>
                     <button type="button" data-peek></button>
-                </div>` : ''}
+                </div>` : `
+                <button type="button" data-stars aria-controls="starBoard">${icon(Star)}<span></span></button>
+                <div id="starBoard" hidden>
+                    <div class="starGrid" aria-hidden="true"></div>
+                    <div class="rowTools">
+                        <div role="status"><span data-count></span><strong data-equation></strong></div>
+                        <button type="button" data-row></button>
+                    </div>
+                </div>`}
             <label for="practiceAnswer">${spelling ? 'Spell the French word' : 'What is the product?'}</label>
             <input name="answer" id="practiceAnswer" type="text" autocapitalize="none" autocorrect="off"
                 autocomplete="off" spellcheck="false"
@@ -101,6 +169,7 @@ export function startPractice({ id, host, sound, react, chime, completed, onProg
     const peek = find('[data-peek]')
     const listen = find('[data-listen]')
     const clue = find('#practiceClue')
+    const stars = !spelling && starBoard(find, signal, react)
     const current = () => cards[index]
     const stop = spelling
         ? setupSpeech(listen, sound, () => current().answer, showHint, signal, updateClue)
@@ -131,11 +200,13 @@ export function startPractice({ id, host, sound, react, chime, completed, onProg
             peek.innerHTML = reveal ? icon(EyeOff) + ' Hide' : icon(Eye) + ' Peek'
         } else {
             prompt.textContent = card.prompt + ' = ?'
+            stars.reset(card)
         }
     }
 
     function next() {
         retries = 0
+        peeked = false
         progress.textContent = (spelling ? 'Word ' : 'Fact ') + (index + 1) + ' of ' + cards.length
         host.querySelectorAll('.practiceTrack i').forEach((dot, i) => dot.classList.toggle('active', i <= index))
         showPrompt()
@@ -154,6 +225,7 @@ export function startPractice({ id, host, sound, react, chime, completed, onProg
         updateClue()
     }
     cleanup.id = id
+    cleanup.review = !!review
     cleanup.resume = (answered) => {
         if (answered <= index) return
         stop()
@@ -162,7 +234,10 @@ export function startPractice({ id, host, sound, react, chime, completed, onProg
         next()
     }
     if (spelling) {
-        peek.addEventListener('click', () => showPrompt(peek.getAttribute('aria-pressed') !== 'true'), { signal })
+        peek.addEventListener('click', () => {
+            peeked = true
+            showPrompt(peek.getAttribute('aria-pressed') !== 'true')
+        }, { signal })
         input.addEventListener('input', () => {
             if (peek.getAttribute('aria-pressed') === 'true') showPrompt()
         }, { signal })
@@ -184,19 +259,32 @@ export function startPractice({ id, host, sound, react, chime, completed, onProg
         stop()
         const hint = checkPractice(current(), input.value, retries)
         if (hint) {
-            if (input.value.trim()) retries++
+            const guess = input.value.trim().normalize('NFC')
+            if (guess) {
+                retries++
+                if (!spelling) stars.expand(true)
+            }
             showHint(hint)
             react('think')
             input.focus()
+            if (spelling) {
+                const correction = spellingHint(current().answer, guess.toLowerCase())
+                if (correction) {
+                    input.value = input.value.normalize('NFC')
+                    const offset = input.value.indexOf(guess) + correction.start
+                    input.setSelectionRange(offset, offset + correction.length)
+                }
+            }
             return
         }
+        if (spelling) results.set(current(), peeked ? 'peeked' : retries ? 'fixed' : 'first')
         index++
         if (index === cards.length) {
             cleanup()
-            onComplete()
+            onComplete(spelling ? cards.map((card) => ({ card, result: results.get(card) || 'earlier' })) : [])
             return
         }
-        onProgress(index)
+        if (!review) onProgress(index)
         react('cheer')
         chime([523, 784], 0.15)
         feedback.classList.add('correct')

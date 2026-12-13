@@ -1,0 +1,31 @@
+<resources>
+    <string name="board_explore">À ton rythme · Sans points</string>
+    <string name="board_share">Partager des friandises</string>
+    <string name="board_build">Compter les étoiles</string>
+    <string name="board_divide_cue">Partage %1$d friandises en parts égales entre %2$d animaux. Touche ou fais glisser le bouton pour en donner une à chacun.</string>
+    <string name="board_empty_cue">Comptons par groupes de %1$d. Touche le bouton ou fais glisser une rangée sur le tapis.</string>
+    <string name="board_next_cue">%1$d × %2$d = %3$d. Touche ou fais glisser le bouton pour ajouter une rangée de %1$d étoiles.</string>
+    <string name="board_built">Avec tes étoiles, tu as fait %1$d × %2$d. Si tu inverses les nombres, le total reste le même !</string>
+    <string name="board_shared">Bravo, les parts sont égales ! %1$d × %2$d = %3$d.</string>
+    <string name="board_remaining">Chacun en a %1$d · Il en reste %2$d</string>
+    <string name="board_stars_description">Nombre de rangées : %1$d. Étoiles par rangée : %2$d. Total : %3$d.</string>
+    <string name="board_pets_description">Nombre d’animaux : %1$d. Friandises par animal : %2$d.</string>
+    <string name="board_feed">En donner une à chacun</string>
+    <string name="board_add">Ajouter %1$d étoiles</string>
+    <string name="board_reset">Effacer</string>
+    <string name="board_retry">À moi !</string>
+    <string name="board_done">Terminé</string>
+    <string name="board_less">Diminuer %1$d</string>
+    <string name="board_more">Augmenter %1$d</string>
+    <string name="board_teach">À toi de m’apprendre</string>
+    <string name="board_ask">J’ai bien calculé ? Dis-moi si tu es d’accord ou écris la bonne réponse.</string>
+    <string name="board_agreed">On a la même réponse ! Merci d’avoir vérifié.</string>
+    <string name="board_corrected">Merci de m’avoir aidé à corriger ma réponse !</string>
+    <string name="board_recount">On vérifie ensemble. Combien y a-t-il d’étoiles en tout ?</string>
+    <string name="board_recount_pets">On recompte ensemble. Combien de friandises chaque animal a-t-il reçues ?</string>
+    <string name="board_agree">Je suis d’accord</string>
+    <string name="board_check">Vérifier ma correction</string>
+    <string name="board_your_answer">Ma réponse est %1$s</string>
+    <string name="board_another">Encore un calcul</string>
+    <string name="board_leave">Retour au tapis</string>
+</resources>

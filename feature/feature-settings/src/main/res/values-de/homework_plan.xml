@@ -23,4 +23,12 @@
     <string name="plan_reset">Standard für %1$s wiederherstellen</string>
     <string name="plan_custom_bonus">Für alle angepassten Aufgaben und zusätzlichen Übungen gibt es zusammen einen Sternenbonus. Standardübungen zählen dafür nicht.</string>
     <string name="plan_bonus_history">Bonusaufgaben · Letzte 7 Tage</string>
+    <string name="week_first_tries">Letzte 7 Tage · Beim ersten Versuch richtig</string>
+    <string name="week_suggestion">Für morgen zum Wiederholen · %1$s</string>
+    <string name="week_guide">In 2 Minuten gemeinsam üben</string>
+    <string name="week_guide_step">Gemeinsam üben · %1$d von %2$d</string>
+    <string name="week_dictate">Sprich das Wort vor, verwende es in einem Satz und wiederhole es. Lass dein Kind das Wort aus dem Gedächtnis schreiben. Prüft gemeinsam die Schreibweise.</string>
+    <string name="week_calculate">Lies die Aufgabe ohne die Lösung vor. Lass dir den Rechenweg erklären. Wenn nötig, zeichnet gemeinsam gleich große Gruppen.</string>
+    <string name="week_evidence">In den letzten 7 Tagen in %1$s zum Wiederholen markiert.</string>
+    <string name="week_optional">Diese freiwillige Übung bringt keine Sterne und zählt nicht als Hausaufgabe.</string>
 </resources>

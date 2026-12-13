@@ -1,0 +1,12 @@
+<resources>
+    <string name="warm_study">Look closely. Which letters do you see?</string>
+    <string name="warm_right">You got it!</string>
+    <string name="warm_notice">Take a look, then try again.</string>
+    <string name="warm_letter">Which letter is missing?</string>
+    <string name="warm_solve">Can you solve this one?</string>
+    <string name="warm_progress">Warm-up · %1$d / %2$d</string>
+    <string name="warm_hide">Hide a letter</string>
+    <string name="warm_again">Try again</string>
+    <string name="warm_next">Next</string>
+    <string name="warm_back">Back to homework</string>
+</resources>

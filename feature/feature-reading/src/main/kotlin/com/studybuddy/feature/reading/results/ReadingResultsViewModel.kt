@@ -29,6 +29,7 @@ data class ReadingResultsState(
     val pointsEarned: Int = 0,
     val allCorrectFirstTry: Boolean = false,
     val isLoading: Boolean = true,
+    val orderingLines: List<String> = emptyList(),
 )
 
 sealed interface ReadingResultsIntent {
@@ -128,6 +129,7 @@ class ReadingResultsViewModel @Inject constructor(
                     pointsEarned = rewardResult.totalPoints,
                     allCorrectFirstTry = allCorrectFirstTry,
                     isLoading = false,
+                    orderingLines = passage?.orderingLines().orEmpty(),
                 )
             }
         }

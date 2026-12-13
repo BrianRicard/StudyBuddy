@@ -181,6 +181,8 @@ private fun AtelierHeader(
         ) {
             Text(stringResource(CoreUiR.string.srs_surprise))
         }
+        Spacer(modifier = Modifier.height(8.dp))
+        TeachVerbsButton()
     }
 }
 

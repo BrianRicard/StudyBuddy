@@ -1,0 +1,26 @@
+<resources>
+    <string name="spelling_detective">Word detective</string>
+    <string name="spelling_notice">Look at spot %1$d. What could you change there?</string>
+    <string name="spelling_next">Next clue (%1$d/%2$d)</string>
+    <string name="spelling_reveal">Show the spelling</string>
+    <string name="spelling_answer">Here’s the word</string>
+    <string name="spelling_recall">Look closely. Can you spell it from memory?</string>
+    <string name="spelling_between_vowels">Between two vowels, a single s can sound like z. Try it here!</string>
+    <string name="spelling_double">This consonant comes twice in a row. Try writing it twice!</string>
+    <string name="spelling_silent">Say “%1$s”. Can you hear the letter that’s silent at the end of your word?</string>
+    <string name="spelling_acute">Give this letter an acute accent. It slopes up to the right, like é.</string>
+    <string name="spelling_grave">Try a grave accent. It slopes down to the right, like è.</string>
+    <string name="spelling_circumflex">This letter wears a little hat, a circumflex like the one on ê.</string>
+    <string name="spelling_trema">Two little dots belong above this letter, like the ones on ï.</string>
+    <string name="spelling_cedilla">Look for a little hook under the c. That’s a cedilla.</string>
+    <string name="spelling_plain">Keep this letter and leave off the mark.</string>
+    <string name="spelling_mark">Keep the same letter. Check the mark above or below it.</string>
+    <string name="spelling_vowel">A vowel goes here. Which vowel would you try?</string>
+    <string name="spelling_consonant">This spot needs a consonant. Try saying this part slowly.</string>
+    <string name="spelling_extra">Something extra slipped in. Try leaving out the underlined part.</string>
+    <string name="spelling_space">Leave a space here to separate the words.</string>
+    <string name="spelling_apostrophe">Try an apostrophe here. It looks like a tiny raised comma.</string>
+    <string name="spelling_hyphen">A little dash joins these parts. It’s a hyphen.</string>
+    <string name="spelling_gap">The little square is a gap. Say the word slowly and try filling it in.</string>
+    <string name="spelling_change">Say the word slowly. Try a different spelling for the underlined part.</string>
+</resources>

@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -46,6 +47,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.studybuddy.core.domain.model.PracticePick
 import com.studybuddy.core.domain.repository.ClubhouseStore
 import com.studybuddy.core.ui.animation.isReducedMotionEnabled
 import com.studybuddy.core.ui.components.LocalClubhouseCompanion
@@ -67,6 +69,7 @@ private class ClubhouseBridge(
     private val speech: BuddySpeech,
     private val isResumed: () -> Boolean,
     private val onHomework: (String) -> Unit,
+    private val onWarmUp: () -> Unit,
     private val onIntent: (HomeIntent) -> Unit,
     private val onBuddy: (String?) -> Unit,
     private val onReady: () -> Unit,
@@ -99,6 +102,13 @@ private class ClubhouseBridge(
 
     @JavascriptInterface
     fun launch(route: String?) {
+        if (route == "warmUp") {
+            dispatch {
+                speech.stop()
+                if (isResumed()) onWarmUp()
+            }
+            return
+        }
         if (route == "homeworkDictee" || route == "homeworkTables") {
             dispatch {
                 speech.stop()
@@ -162,11 +172,22 @@ internal fun ClubhouseScreen(
         }
     }
     val soundEnabled = LocalSoundEnabled.current
-    val snapshot = state.clubhouseSnapshot(soundEnabled, isReducedMotionEnabled(), links)
+    // The bridge only needs availability. Keep review prompts, including
+    // parent-supplied spellings, out of the web document and its storage.
+    val picks by key(state.profileId, homework) {
+        produceState(emptyList<PracticePick>(), lifecycle) {
+            if (homework != null) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                viewModel.warmUp(state.profileId, homework).collect { value = it }
+            }
+        }
+    }
+    val snapshot = state.clubhouseSnapshot(soundEnabled, isReducedMotionEnabled(), links, picks.isNotEmpty())
     val speech = remember { BuddySpeech(context.applicationContext) }
     var document by remember { mutableStateOf<String?>(null) }
     var browser by remember { mutableStateOf<WebView?>(null) }
     var ready by remember { mutableStateOf(false) }
+    var warmingUp by remember { mutableStateOf(false) }
+    val openWarmUp by rememberUpdatedState { if (picks.isNotEmpty()) warmingUp = true }
     val bridge = remember {
         ClubhouseBridge(
             current = snapshot,
@@ -176,6 +197,7 @@ internal fun ClubhouseScreen(
             speech = speech,
             isResumed = { lifecycle.currentState == Lifecycle.State.RESUMED },
             onHomework = { launchHomework(it) },
+            onWarmUp = { openWarmUp() },
             onIntent = { if (lifecycle.currentState == Lifecycle.State.RESUMED) onIntent(it) },
             onBuddy = { companion?.equip(state.profileId, state.profileCreatedAt, it) },
             onReady = { ready = true },
@@ -214,7 +236,7 @@ internal fun ClubhouseScreen(
                 }
                 Lifecycle.Event.ON_RESUME -> {
                     browser?.onResume()
-                    browser?.evaluateJavascript("window.clubhouseResume?.()", null)
+                    if (!warmingUp) browser?.evaluateJavascript("window.clubhouseResume?.()", null)
                 }
                 else -> Unit
             }
@@ -224,6 +246,19 @@ internal fun ClubhouseScreen(
             lifecycle.removeObserver(observer)
             bridge.dispose()
         }
+    }
+    if (warmingUp && picks.isNotEmpty()) {
+        DisposableEffect(browser) {
+            browser?.evaluateJavascript("window.clubhousePause?.()", null)
+            onDispose {
+                if (lifecycle.currentState == Lifecycle.State.RESUMED) {
+                    browser?.evaluateJavascript("window.clubhouseResume?.()", null)
+                }
+            }
+        }
+        key(picks) { WarmUpDialog(picks) { warmingUp = false } }
+    } else if (warmingUp) {
+        LaunchedEffect(Unit) { warmingUp = false }
     }
     BackHandler {
         if (!ready) {

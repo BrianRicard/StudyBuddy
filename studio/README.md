@@ -12,6 +12,19 @@ By default each child practices **one dictée list and one times-tables drill pe
 - Leave a round and use **Continue** on the same day. Android saves unfinished practice on the device for each profile and exercise. The report in **Daily plan** separates practice from homework credit, shows first-try accuracy and lists words and facts to revisit. One completed drill counts as one session regardless of how many star awards it generates. The Garden and Arcade open without spending stars.
 - The **standalone browser** uses its own daily set of three French words and five multiplication facts. **Listen** uses a local French voice when installed. Picture clues, accent keys and **Peek** also work offline. The browser saves the number of questions completed for the current local day. Typed answers stay out of browser storage and progress is separate from Android.
 
+## Guided practice in build 269
+
+Try these activities on Android. The optional exercises don't award points or change homework credit.
+
+- **Dictée** — After a mistake, the buddy marks the part to check. For example, typing *maizon* prompts a clue about the sound of a single *s* between vowels. Tap **Show the spelling** to reveal the word. Results separate first tries, corrections, words still in progress and skipped words. Choose **Practise my tricky words** to revisit them. Back returns to the original results.
+- **Times tables** — After a miss, tap **Build with stars** or **Share treats**. Tap or drag to add a row or give each pet a treat, then answer the original question. For untimed practice, open **Explore at your pace** from the tables screen. Change the numbers or choose **Teach your buddy** to check a proposed answer and correct it when needed.
+- **Word games → Verb Workshop** — Choose **Teach your buddy the passé composé**. Use the subject to fix the auxiliary, participle and ending in six sentences.
+- **Reading** — After a missed question in a bundled story, choose **Show me the clue** to find the relevant sentence in context and listen to it. Try **Put the story in order** from results when three suitable sentences are available. These activities skip scanned texts.
+- **Parent Zone → Daily plan** — The seven-day report shows first-try counts for dictée and tables. It suggests up to two prompts per subject, prioritizing recurring difficulties and then recent ones. **Guide a 2-minute warm-up** gives a parent instructions to practise them together.
+- **My room** — **Optional warm-up** appears when recent practice has flagged words or facts from unfinished homework. A specific assignment restricts suggestions to that list or table. The child can try up to four cards, mix missing letters with math facts, and leave at any time. The plan and unlock requirements stay the same.
+
+The standalone browser demo includes spelling clues, a review round and an interactive multiplication board for its shorter daily practice. The parent report and assignment-based warm-up run on Android.
+
 ## Talking buddies in build 268
 
 On Android, set today’s activities in **Parent Zone → Daily plan**. Try assigning Reading, then visit the desk. Tap the buddy’s suggestion to open a story or choose any of the usual math activities. The buddy recognizes every unfinished activity in the plan, even when the child chooses a different order. An assigned list or multiplication table also has a direct shortcut at its station.
@@ -122,6 +135,7 @@ CHROMIUM_PATH=/usr/bin/chromium npm run test:homework
 CHROMIUM_PATH=/usr/bin/chromium npm run test:bridge
 CHROMIUM_PATH=/usr/bin/chromium node tests/fr.mjs
 CHROMIUM_PATH=/usr/bin/chromium node tests/buddyTalk.mjs
+CHROMIUM_PATH=/usr/bin/chromium node tests/practiceTutor.mjs
 CHROMIUM_PATH=/usr/bin/chromium node tests/tabs.mjs
 CHROMIUM_PATH=/usr/bin/chromium npm run test:build-mode
 CHROMIUM_PATH=/usr/bin/chromium npm run test:garden
@@ -133,6 +147,8 @@ The active characters and equipment are procedural rigs in `src/`. After changin
 
 ## Device checks before wider use
 
+- Miss a word, fix it and finish the list. Revisit the word from results and back out halfway. Verify that the original first-try count, score and homework credit are unchanged.
+- Open the practice board in both orientations. Compare tapping and dragging for multiplication and division. Try a warm-up with sound off, then check that the same homework is still due.
 - Open the app offline. Verify room rendering, sound, touch targets, gesture navigation, and returning from the background.
 - Repeatedly tap the floor. Check for a tap highlight or text selection. Let the buddy visit the desk, then interrupt a pet greeting by tapping the bed.
 - Try entering a feminine passé composé answer and a masculine answer for *je*. Replay the prompt, select text backwards and tap an accent. Draw a stylus answer and advance before recognition finishes. Confirm the next card starts blank.

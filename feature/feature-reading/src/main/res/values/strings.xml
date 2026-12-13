@@ -76,4 +76,14 @@
     <string name="reading_listen_normal">Listen</string>
     <string name="reading_listen_slow">Slow</string>
     <string name="reading_word_helper_tip">Tap Slow to hear every sound clearly.</string>
+
+    <string name="reading_detective">Reading detective</string>
+    <string name="reading_show_clue">Show me the clue</string>
+    <string name="reading_next">Next question</string>
+    <string name="reading_see_results">See my results</string>
+    <string name="reading_order">Put the story in order</string>
+    <string name="reading_order_prompt">Tap the sentences in the order you read them.</string>
+    <string name="reading_order_retry">Another sentence came before that one. Try again!</string>
+    <string name="reading_order_win">You found the right order!</string>
+    <string name="reading_order_close">Back to results</string>
 </resources>

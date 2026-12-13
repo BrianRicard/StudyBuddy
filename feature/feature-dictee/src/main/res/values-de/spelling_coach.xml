@@ -1,0 +1,26 @@
+<resources>
+    <string name="spelling_detective">Wortdetektiv</string>
+    <string name="spelling_notice">Schau dir Stelle %1$d an. Was könntest du dort ändern?</string>
+    <string name="spelling_next">Nächster Tipp (%1$d/%2$d)</string>
+    <string name="spelling_reveal">Schreibweise zeigen</string>
+    <string name="spelling_answer">So schreibt man das Wort</string>
+    <string name="spelling_recall">Schau genau hin. Kannst du das Wort aus dem Kopf schreiben?</string>
+    <string name="spelling_between_vowels">Zwischen zwei Vokalen kann ein einzelnes s wie ein französisches z klingen. Versuch es hier!</string>
+    <string name="spelling_double">Dieser Konsonant kommt zweimal hintereinander vor. Schreib ihn zweimal!</string>
+    <string name="spelling_silent">Sag „%1$s“. Hörst du den Buchstaben, der am Ende deines Wortes stumm ist?</string>
+    <string name="spelling_acute">Hier gehört ein Accent aigu hin. Er steigt nach rechts an, wie beim é.</string>
+    <string name="spelling_grave">Versuch es mit einem Accent grave. Er fällt nach rechts ab, wie beim è.</string>
+    <string name="spelling_circumflex">Dieser Buchstabe trägt ein kleines Dach, einen Zirkumflex wie beim ê.</string>
+    <string name="spelling_trema">Über diesen Buchstaben gehören zwei Pünktchen wie beim ï.</string>
+    <string name="spelling_cedilla">Unter das c gehört ein kleiner Haken. Er heißt Cedille.</string>
+    <string name="spelling_plain">Behalte den Buchstaben und lass das Zusatzzeichen weg.</string>
+    <string name="spelling_mark">Der Buchstabe stimmt. Prüfe das Zeichen darüber oder darunter.</string>
+    <string name="spelling_vowel">Hier fehlt ein Vokal. Welcher könnte passen?</string>
+    <string name="spelling_consonant">Hier gehört ein Konsonant hin. Sprich diesen Teil langsam aus.</string>
+    <string name="spelling_extra">Hier ist etwas zu viel. Lass die unterstrichene Stelle weg.</string>
+    <string name="spelling_space">Trenne die Wörter hier durch ein Leerzeichen.</string>
+    <string name="spelling_apostrophe">Versuch es mit einem Apostroph. Er sieht aus wie ein kleines Komma oben.</string>
+    <string name="spelling_hyphen">Ein kleiner Strich verbindet diese Teile. Das ist ein Bindestrich.</string>
+    <string name="spelling_gap">Das Kästchen zeigt eine Lücke. Sprich das Wort langsam aus und fülle die Lücke.</string>
+    <string name="spelling_change">Sprich das Wort langsam aus. Wie könntest du die unterstrichene Stelle anders schreiben?</string>
+</resources>

@@ -1,0 +1,16 @@
+<resources>
+    <string name="repair_verbs">Erkläre deinem Freund das Passé composé</string>
+    <string name="repair_progress">Hilf mir · %1$d/%2$d</string>
+    <string name="repair_draft">Ich habe einen Fehler gemacht. Hilf mir, den Satz zu verbessern!\n„%1$s“</string>
+    <string name="repair_helper">Welche Hilfsverbform passt hier zu „%1$s“?</string>
+    <string name="repair_helper_hint">Setze „%1$s“ mit „%2$s“ ins Präsens.</string>
+    <string name="repair_participle">Wähle zuerst das Partizip ohne zusätzliche Endung.</string>
+    <string name="repair_participle_hint">Stell dir dieselbe Handlung mit „il“ vor. Was passt nach „il %1$s“?</string>
+    <string name="repair_agreement">Was hängen wir bei „%1$s“ an das Partizip an?</string>
+    <string name="repair_no_ending">Nichts anhängen</string>
+    <string name="repair_avoir">Hier steht das direkte Objekt nach dem Verb. Bei „avoir“ bleibt das Partizip in diesem Satz unverändert.</string>
+    <string name="repair_ils">„Ils“ steht im Plural. Hänge bei „être“ ein „s“ an das Partizip an.</string>
+    <string name="repair_thanks">Danke für deine Hilfe! Jetzt stimmt mein Satz.</string>
+    <string name="repair_next">Nächsten Satz verbessern</string>
+    <string name="repair_back">Zurück zur Verbenwerkstatt</string>
+</resources>

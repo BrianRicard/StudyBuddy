@@ -11,6 +11,7 @@ import com.studybuddy.core.domain.model.PointSource
 import com.studybuddy.core.domain.model.mathfacts.FactDrillStyle
 import com.studybuddy.core.domain.model.mathfacts.MathFact
 import com.studybuddy.core.domain.model.mathfacts.TablesCard
+import com.studybuddy.core.domain.model.srs.LeitnerSchedule
 import com.studybuddy.core.domain.repository.MathFactsReviewRepository
 import com.studybuddy.core.domain.repository.ProfileRepository
 import com.studybuddy.core.domain.usecase.mathfacts.BuildTablesSessionUseCase
@@ -28,7 +29,9 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -106,6 +109,7 @@ data class TablesDrillState(
     val mistakes: List<String> = emptyList(),
     val resumed: Boolean = false,
     val homeworkCredit: Boolean? = null,
+    val previouslyMissed: Set<MathFact> = emptySet(),
 ) {
     val currentCard: TablesCard? get() = cards.getOrNull(index)
     val isCurrentDivision: Boolean get() = cardIsDivision.getOrElse(index) { false }
@@ -115,6 +119,13 @@ data class TablesDrillState(
             return if (isCurrentDivision) fact.divisionPrompt else fact.prompt
         }
     val total: Int get() = cards.size
+    // Keep the first attempt (including the bonus lap) unaided.
+    internal val coachingBoard: FactBoard?
+        get() {
+            val fact = currentCard?.fact ?: return null
+            if (isResolved || wrongAttempts == 0) return null
+            return FactBoard.start(fact, isCurrentDivision, isBonusLap || fact in previouslyMissed)
+        }
     val isCopyMode: Boolean get() = feedback is TablesFeedback.Copy
     val isResolved: Boolean get() = feedback is TablesFeedback.Correct
 
@@ -226,12 +237,18 @@ class TablesDrillViewModel @Inject constructor(
                 table?.takeIf { drillMode == TablesMode.TABLE }?.toString(), drillStyle.name,
             )
             key = slot
+            // Fall back to the standard strategy when review history is unavailable.
+            val previous = reviewRepository.getReviews(sessionProfileId)
+                .catch { emit(emptyList()) }
+                .firstOrNull().orEmpty()
+                .filter { it.profileId == sessionProfileId && it.lapses > 0 && it.box < LeitnerSchedule.MAX_BOX }
+                .mapTo(mutableSetOf()) { it.fact }
             drafts.load(slot)?.let { raw ->
                 val restored = runCatching { Json.decodeFromString<TablesCheckpoint>(raw).restore(drillStyle) }
                     .getOrNull()
                 if (restored != null) {
                     requeuedFacts.addAll(restored.cards.drop(restored.plannedTotal).map { it.fact })
-                    _state.value = restored
+                    _state.value = restored.copy(previouslyMissed = previous)
                     if (!restored.isResolved) replay()
                     return@launch
                 }
@@ -263,6 +280,7 @@ class TablesDrillViewModel @Inject constructor(
                     cards = cards,
                     cardIsDivision = divisionFlags,
                     plannedTotal = cards.size,
+                    previouslyMissed = previous,
                 )
             }
             speakCurrent()

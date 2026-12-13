@@ -188,6 +188,9 @@ private fun DrillBody(
         PromptCard(card = card, state = state, onIntent = onIntent)
         Spacer(Modifier.height(12.dp))
         FeedbackArea(state = state)
+        state.coachingBoard?.let { board ->
+            FactBoardButton(board, explore = false)
+        }
         Spacer(Modifier.height(12.dp))
 
         if (!state.isResolved) {

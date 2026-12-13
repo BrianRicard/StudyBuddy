@@ -250,3 +250,14 @@
     flex-direction: column;
     padding: 12px 8px;
 }
+.warmUp {
+    width: 100%;
+    min-height: 44px;
+    margin-top: 12px;
+    padding: 8px 12px;
+    font-size: 15px;
+    font-weight: 900;
+    background: #f3efff;
+    color: #5637a4;
+}
+.warmUp + .unlockNote { margin-top: 10px; }

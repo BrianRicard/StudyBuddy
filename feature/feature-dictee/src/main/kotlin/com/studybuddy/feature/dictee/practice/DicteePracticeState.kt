@@ -48,6 +48,8 @@ data class DicteePracticeState(
     val spellingClue: String? = null,
     val speechUnavailable: Boolean = false,
     val french: Boolean = true,
+    val currentWordFrench: Boolean = true,
+    val isReview: Boolean = false,
     val homeworkCredit: Boolean? = null,
     val streak: Int = 0,
     val isPlaying: Boolean = false,
@@ -71,18 +73,31 @@ data class DicteePracticeState(
     val attemptedEveryWord: Boolean get() = words.isNotEmpty() && sessionResults.size == words.size &&
         sessionResults.all { it.childAnswer.isNotBlank() }
     val totalWords: Int get() = words.size
-    val homeworkList: Boolean get() = french && isHomeworkList(words)
+    val homeworkList: Boolean get() = !isReview && french && isHomeworkList(words)
     val mayFinishAsPractice: Boolean get() = revisitingSkipped && currentIndex == words.lastIndex
     val canAnswer: Boolean get() = hasListenedAtLeastOnce || speechUnavailable
     val isInputEnabled: Boolean get() = canAnswer &&
         sessionState != DicteeSessionState.CHECKING &&
         sessionState != DicteeSessionState.SCORED
+    internal fun outcome(index: Int): SpellingOutcome = when {
+        sessionResults[index].childAnswer.isBlank() -> SpellingOutcome.SKIPPED
+        !sessionResults[index].isCorrect -> SpellingOutcome.LEARNING
+        index in mistakes -> SpellingOutcome.CORRECTED
+        else -> SpellingOutcome.FIRST_TRY
+    }
+
+    internal val trickyWords: List<DicteeWord> get() = sessionResults.indices
+        .filter { outcome(it) != SpellingOutcome.FIRST_TRY }
+        .map { words[it] }
+
     val averageStars: Int get() {
         if (sessionResults.none { it.childAnswer.isNotBlank() }) return 0
         val avg = sessionResults.map { it.starRating }.average()
         return kotlin.math.ceil(avg).toInt().coerceIn(1, 5)
     }
 }
+
+internal enum class SpellingOutcome { FIRST_TRY, CORRECTED, LEARNING, SKIPPED }
 
 @Serializable
 data class LetterTile(
@@ -92,6 +107,8 @@ data class LetterTile(
 )
 
 sealed interface DicteePracticeIntent {
+    data object ReviewTrickyWords : DicteePracticeIntent
+    data object ReturnToSummary : DicteePracticeIntent
     data object PlayWord : DicteePracticeIntent
     data object PlayWordSlow : DicteePracticeIntent
     data class UpdateInput(val text: String) : DicteePracticeIntent

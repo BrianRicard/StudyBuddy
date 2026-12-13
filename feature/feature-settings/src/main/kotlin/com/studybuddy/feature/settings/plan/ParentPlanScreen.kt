@@ -15,12 +15,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -40,6 +43,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -141,6 +145,9 @@ private fun ParentPlanContent(
             item {
                 SectionTitle(stringResource(R.string.practice_today, state.profileName))
                 HomeworkPair { mode -> PracticeCard(mode, state.report(mode)) }
+            }
+            if (state.weekly.isNotEmpty()) {
+                item { WeeklyPracticeCard(state) }
             }
             item {
                 SectionTitle(stringResource(R.string.plan_weekly))
@@ -253,6 +260,84 @@ private fun PracticeCard(
             }
         }
     }
+}
+
+@Composable
+private fun WeeklyPracticeCard(state: ParentPlanState) {
+    val prompts = state.weekly.flatMap { it.picks }
+    var step by remember(state.profileId, state.today, prompts) { mutableStateOf<Int?>(null) }
+    val surface = MaterialTheme.colorScheme.surface
+    val label = MaterialTheme.colorScheme.primary.ensureContrastWith(surface, TEXT_MIN_RATIO)
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = surface),
+        shape = RoundedCornerShape(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.week_first_tries), fontWeight = FontWeight.Bold)
+            state.weekly.forEach { subject ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(subject.mode.visuals().nameRes),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text("${subject.correct} / ${subject.attempted}", fontWeight = FontWeight.SemiBold)
+                }
+            }
+            if (prompts.isNotEmpty()) {
+                Text(
+                    text = stringResource(R.string.week_suggestion, prompts.joinToString("  ·  ") { it.prompt }),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                OutlinedButton(
+                    onClick = { step = 0 },
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = label),
+                ) {
+                    Text(stringResource(R.string.week_guide))
+                }
+            }
+        }
+    }
+
+    // Parent-guided, off-screen recall. This never launches a graded session or edits the plan.
+    val index = step ?: return
+    val pick = prompts[index]
+    val last = index == prompts.lastIndex
+    val close = { step = null }
+    AlertDialog(
+        onDismissRequest = close,
+        containerColor = surface,
+        title = { Text(stringResource(R.string.week_guide_step, index + 1, prompts.size)) },
+        text = {
+            val scroll = key(index) { rememberScrollState() }
+            Column(
+                Modifier.verticalScroll(scroll),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text = if (pick.mathAnswer == null) pick.prompt else "${pick.prompt} = ${pick.mathAnswer}",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = label,
+                )
+                val instruction = if (pick.mathAnswer == null) R.string.week_dictate else R.string.week_calculate
+                Text(stringResource(instruction), style = MaterialTheme.typography.bodyLarge)
+                val count = pluralStringResource(CoreUiR.plurals.plan_sessions, pick.sessions, pick.sessions)
+                Text(stringResource(R.string.week_evidence, count), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.week_optional), style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { step = if (last) null else index + 1 }) {
+                Text(stringResource(if (last) CoreUiR.string.dictee_done else CoreUiR.string.drill_next), color = label)
+            }
+        },
+        dismissButton = {
+            if (!last) TextButton(onClick = close) { Text(stringResource(CoreUiR.string.cancel), color = label) }
+        },
+    )
 }
 
 @Composable

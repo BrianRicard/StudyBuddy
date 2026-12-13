@@ -1,0 +1,16 @@
+<resources>
+    <string name="repair_verbs">Teach your buddy the passé composé</string>
+    <string name="repair_progress">Teach your buddy · %1$d/%2$d</string>
+    <string name="repair_draft">I made a mistake. Help me fix this sentence!\n“%1$s”</string>
+    <string name="repair_helper">Which helper verb goes with “%1$s” here?</string>
+    <string name="repair_helper_hint">Use the present tense of “%1$s” with “%2$s”.</string>
+    <string name="repair_participle">Now choose the past participle before we add any endings.</string>
+    <string name="repair_participle_hint">Imagine the same action with “il”. What fits after “il %1$s”?</string>
+    <string name="repair_agreement">What should we add to the participle for “%1$s”?</string>
+    <string name="repair_no_ending">Add nothing</string>
+    <string name="repair_avoir">Here the object follows the verb. With “avoir”, the participle stays the same in this sentence.</string>
+    <string name="repair_ils">“Ils” is plural. With “être”, add “s” to the past participle.</string>
+    <string name="repair_thanks">Thanks for teaching me! Now my sentence is right.</string>
+    <string name="repair_next">Fix the next sentence</string>
+    <string name="repair_back">Back to Verb Workshop</string>
+</resources>

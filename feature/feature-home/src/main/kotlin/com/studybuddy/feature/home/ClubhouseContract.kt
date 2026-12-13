@@ -52,6 +52,7 @@ internal fun HomeState.clubhouseSnapshot(
     sound: Boolean,
     reduced: Boolean,
     links: HomeworkLinks = HomeworkLinks(),
+    hasWarmUp: Boolean = false,
 ): String {
     val quest = buildHomeQuest(todayPlan, tablesDue, atelierDueVerbs, planBonusPoints, wordGardenDue) as? HomeQuest.Ready
     val remaining = quest?.tasks.orEmpty().filterNot { it.isDone }.map { task ->
@@ -69,6 +70,7 @@ internal fun HomeState.clubhouseSnapshot(
         put("streak", dayStreak)
         put("chestReady", weeklyChest?.isReadyToClaim == true)
         put("next", remaining.firstOrNull())
+        put("warmUp", hasWarmUp)
         putJsonArray("pending") {
             // Spaced review can suggest a next lesson, but only a parent's plan prompts reminders.
             if (quest?.fromParent == true) {

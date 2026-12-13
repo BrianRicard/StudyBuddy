@@ -105,8 +105,8 @@ android {
 
 androidComponents {
     onVariants(selector().withBuildType("playtest")) { variant ->
-        // Allow upgrades from the learning fixes (267), including source archives.
-        val code = maxOf(268, (android.defaultConfig.versionCode ?: 0) + 1)
+        // Allow upgrades from the talking buddies build (268), including source archives.
+        val code = maxOf(269, (android.defaultConfig.versionCode ?: 0) + 1)
         variant.outputs.forEach { it.versionCode.set(code) }
     }
     onVariants { variant ->

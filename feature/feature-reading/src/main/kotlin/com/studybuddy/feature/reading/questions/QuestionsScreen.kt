@@ -3,6 +3,7 @@ package com.studybuddy.feature.reading.questions
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +16,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -31,13 +34,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -45,11 +51,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studybuddy.core.domain.model.ReadingQuestion
 import com.studybuddy.core.domain.model.ReadingQuestionType
 import com.studybuddy.core.ui.R as CoreUiR
+import com.studybuddy.core.ui.components.TutorCard
+import com.studybuddy.core.ui.components.TutorStepButton
+import com.studybuddy.core.ui.theme.LocalAccessibilityConfig
+import com.studybuddy.core.ui.theme.LocalSoundEnabled
 import com.studybuddy.feature.reading.R
+import com.studybuddy.shared.tts.TtsState
 
 private val CorrectColor = Color(0xFF4CAF50)
 private val IncorrectColor = Color(0xFFE53935)
@@ -61,6 +74,13 @@ fun QuestionsScreen(
     viewModel: QuestionsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+    val speech by viewModel.speech.collectAsStateWithLifecycle()
+    val sound = LocalSoundEnabled.current
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { viewModel.onIntent(QuestionsIntent.StopClue) }
+    LaunchedEffect(sound) {
+        if (!sound) viewModel.onIntent(QuestionsIntent.StopClue)
+    }
 
     LaunchedEffect(Unit) {
         viewModel.effects.collect { effect ->
@@ -80,6 +100,7 @@ fun QuestionsScreen(
 
     QuestionsContent(
         state = state,
+        speech = speech,
         onIntent = viewModel::onIntent,
         onNavigateBack = onNavigateBack,
     )
@@ -89,6 +110,7 @@ fun QuestionsScreen(
 @Composable
 private fun QuestionsContent(
     state: QuestionsState,
+    speech: TtsState,
     onIntent: (QuestionsIntent) -> Unit,
     onNavigateBack: () -> Unit,
 ) {
@@ -128,11 +150,13 @@ private fun QuestionsContent(
             return@Scaffold
         }
 
+        val scroll = rememberScrollState()
+        LaunchedEffect(state.currentQuestionIndex) { scroll.scrollTo(0) }
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .padding(horizontal = 16.dp),
         ) {
             // Progress bar
@@ -166,6 +190,10 @@ private fun QuestionsContent(
                     onSelectAnswer = { onIntent(QuestionsIntent.SelectAnswer(it)) },
                     onConfirm = { onIntent(QuestionsIntent.ConfirmAnswer) },
                 )
+                if (state.reviewingMiss) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    ClueCard(state, question, speech, onIntent)
+                }
             }
 
             Spacer(modifier = Modifier.height(80.dp))
@@ -273,7 +301,7 @@ private fun QuestionCard(
                 }
             }
 
-            if (isRevealed) {
+            if (isRevealed && selectedAnswer == question.correctAnswer) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     text = question.explanation,
@@ -292,6 +320,68 @@ private fun QuestionCard(
                 }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ClueCard(
+    state: QuestionsState,
+    question: ReadingQuestion,
+    speech: TtsState,
+    onIntent: (QuestionsIntent) -> Unit,
+) {
+    val clue = state.clue
+    val sound = LocalSoundEnabled.current
+    val slow = LocalAccessibilityConfig.current.slowReadAloud
+    val focus = remember { BringIntoViewRequester() }
+    LaunchedEffect(state.isClueVisible) { focus.bringIntoView() }
+    TutorCard(
+        title = stringResource(R.string.reading_detective),
+        message = question.explanation,
+        modifier = Modifier.bringIntoViewRequester(focus),
+    ) {
+        if (clue != null && !state.isClueVisible) {
+            OutlinedButton(
+                onClick = { onIntent(QuestionsIntent.ShowClue(sound, slow)) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.reading_show_clue))
+            }
+        } else if (clue != null) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                clue.before?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = clue.sentence,
+                        modifier = Modifier.padding(12.dp),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+                clue.after?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            }
+            if (sound) {
+                val playing = (speech as? TtsState.Speaking)?.text == clue.sentence
+                OutlinedButton(onClick = {
+                    onIntent(if (playing) QuestionsIntent.StopClue else QuestionsIntent.ShowClue(true, slow))
+                }) {
+                    Text(stringResource(if (playing) R.string.reading_stop_reading else R.string.reading_listen_normal))
+                }
+            }
+        }
+        TutorStepButton(
+            label = stringResource(if (state.isLastQuestion) R.string.reading_see_results else R.string.reading_next),
+            onClick = { onIntent(QuestionsIntent.NextQuestion) },
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 

@@ -1,0 +1,12 @@
+<resources>
+    <string name="warm_study">Observe bien le mot. Quelles lettres vois-tu ?</string>
+    <string name="warm_right">Tu as trouvé !</string>
+    <string name="warm_notice">Regarde bien, puis réessaie.</string>
+    <string name="warm_letter">Quelle lettre manque-t-il ?</string>
+    <string name="warm_solve">Peux-tu faire ce calcul ?</string>
+    <string name="warm_progress">Échauffement · %1$d / %2$d</string>
+    <string name="warm_hide">Cacher une lettre</string>
+    <string name="warm_again">Réessayer</string>
+    <string name="warm_next">Continuer</string>
+    <string name="warm_back">Retour aux devoirs</string>
+</resources>

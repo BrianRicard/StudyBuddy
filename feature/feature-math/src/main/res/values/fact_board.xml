@@ -1,0 +1,31 @@
+<resources>
+    <string name="board_explore">Explore at your pace · No points</string>
+    <string name="board_share">Share treats</string>
+    <string name="board_build">Build with stars</string>
+    <string name="board_divide_cue">Share %1$d treats equally among %2$d pets. Tap or drag to give each pet one treat at a time.</string>
+    <string name="board_empty_cue">Let’s count in groups of %1$d. Tap or drag a row onto the mat.</string>
+    <string name="board_next_cue">%1$d × %2$d = %3$d. Tap or drag to add another row of %1$d stars.</string>
+    <string name="board_built">You made %1$d × %2$d with stars. Swapping the numbers gives the same total!</string>
+    <string name="board_shared">Fair shares! %1$d × %2$d = %3$d.</string>
+    <string name="board_remaining">Each pet gets %1$d so far · %2$d left</string>
+    <string name="board_stars_description">Rows of stars: %1$d. Stars per row: %2$d. Total: %3$d.</string>
+    <string name="board_pets_description">Pets: %1$d. Treats per pet: %2$d.</string>
+    <string name="board_feed">Give each pet one</string>
+    <string name="board_add">Add %1$d stars</string>
+    <string name="board_reset">Clear</string>
+    <string name="board_retry">Let me try</string>
+    <string name="board_done">Done</string>
+    <string name="board_less">Decrease %1$d</string>
+    <string name="board_more">Increase %1$d</string>
+    <string name="board_teach">Teach your buddy</string>
+    <string name="board_ask">Did I get this right? Agree with me or type the right answer.</string>
+    <string name="board_agreed">We got the same answer! Thanks for checking.</string>
+    <string name="board_corrected">Thanks for helping me fix my answer!</string>
+    <string name="board_recount">Let’s check again. How many stars are there in all?</string>
+    <string name="board_recount_pets">Let’s count again. How many treats did each pet get?</string>
+    <string name="board_agree">I agree</string>
+    <string name="board_check">Check my correction</string>
+    <string name="board_your_answer">My answer is %1$s</string>
+    <string name="board_another">Try another one</string>
+    <string name="board_leave">Back to the mat</string>
+</resources>

@@ -1,0 +1,16 @@
+<resources>
+    <string name="repair_verbs">Apprends le passé composé à ton ami</string>
+    <string name="repair_progress">À toi de m’aider · %1$d/%2$d</string>
+    <string name="repair_draft">J’ai fait une erreur. Aide-moi à corriger ma phrase !\n« %1$s »</string>
+    <string name="repair_helper">Quel auxiliaire va avec « %1$s » dans cette phrase ?</string>
+    <string name="repair_helper_hint">Conjugue « %1$s » au présent avec « %2$s ».</string>
+    <string name="repair_participle">Choisis le participe passé avant de faire l’accord.</string>
+    <string name="repair_participle_hint">Imagine la même action avec « il ». Quel mot vient après « il %1$s » ?</string>
+    <string name="repair_agreement">Que faut-il ajouter au participe passé avec « %1$s » ?</string>
+    <string name="repair_no_ending">Ne rien ajouter</string>
+    <string name="repair_avoir">Ici, le complément direct suit le verbe. Avec « avoir », le participe passé ne change pas dans cette phrase.</string>
+    <string name="repair_ils">« Ils » est au pluriel. Avec « être », ajoute un « s » au participe passé.</string>
+    <string name="repair_thanks">Merci pour ton aide ! Maintenant, ma phrase est correcte.</string>
+    <string name="repair_next">Corriger la phrase suivante</string>
+    <string name="repair_back">Retour à l’Atelier des Verbes</string>
+</resources>

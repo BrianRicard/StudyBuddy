@@ -76,4 +76,14 @@
     <string name="reading_listen_normal">Anhören</string>
     <string name="reading_listen_slow">Langsam</string>
     <string name="reading_word_helper_tip">Tippe auf Langsam, um jeden Laut deutlich zu hören.</string>
+
+    <string name="reading_detective">Lesedetektiv</string>
+    <string name="reading_show_clue">Zeig mir den Hinweis</string>
+    <string name="reading_next">Nächste Frage</string>
+    <string name="reading_see_results">Meine Ergebnisse</string>
+    <string name="reading_order">Den Text ordnen</string>
+    <string name="reading_order_prompt">Tippe die Sätze in der Reihenfolge an, in der du sie gelesen hast.</string>
+    <string name="reading_order_retry">Ein anderer Satz kam davor. Versuch es noch einmal!</string>
+    <string name="reading_order_win">Du hast die richtige Reihenfolge gefunden!</string>
+    <string name="reading_order_close">Zurück zu den Ergebnissen</string>
 </resources>

@@ -3,9 +3,12 @@ package com.studybuddy.feature.reading.questions
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.studybuddy.core.common.locale.SupportedLocale
 import com.studybuddy.core.domain.model.ReadingPassage
 import com.studybuddy.core.domain.model.ReadingQuestion
 import com.studybuddy.core.domain.repository.ReadingRepository
+import com.studybuddy.shared.tts.TtsManager
+import com.studybuddy.shared.tts.TtsState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.delay
@@ -26,10 +29,17 @@ data class QuestionsState(
     val isAnswerRevealed: Boolean = false,
     val answers: List<AnswerRecord> = emptyList(),
     val showPassageExpanded: Boolean = false,
+    val isClueVisible: Boolean = false,
     val questionsStartTime: Long = 0L,
 ) {
     val currentQuestion: ReadingQuestion?
         get() = passage?.questions?.getOrNull(currentQuestionIndex)
+
+    val reviewingMiss: Boolean
+        get() = isAnswerRevealed && answers.lastOrNull()?.isCorrect == false
+
+    internal val clue: ReadingClue?
+        get() = if (reviewingMiss) currentQuestion?.let { passage?.clueFor(it) } else null
 
     val totalQuestions: Int
         get() = passage?.questions?.size ?: 0
@@ -50,6 +60,8 @@ sealed interface QuestionsIntent {
     data object ConfirmAnswer : QuestionsIntent
     data object NextQuestion : QuestionsIntent
     data object TogglePassage : QuestionsIntent
+    data class ShowClue(val sound: Boolean, val slow: Boolean) : QuestionsIntent
+    data object StopClue : QuestionsIntent
 }
 
 sealed interface QuestionsEffect {
@@ -70,6 +82,7 @@ private const val FEEDBACK_DELAY_MS = 2000L
 class QuestionsViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val readingRepository: ReadingRepository,
+    private val ttsManager: TtsManager,
 ) : ViewModel() {
 
     private val passageId: String = checkNotNull(savedStateHandle["passageId"])
@@ -81,7 +94,9 @@ class QuestionsViewModel @Inject constructor(
     private val _effects = MutableSharedFlow<QuestionsEffect>()
     val effects: SharedFlow<QuestionsEffect> = _effects.asSharedFlow()
 
-    private var firstAnswerPerQuestion = mutableMapOf<Int, String>()
+    internal val speech get() = ttsManager.state
+    private var finished = false
+    private val firstAnswerPerQuestion = mutableMapOf<Int, String>()
 
     init {
         loadPassage()
@@ -92,6 +107,8 @@ class QuestionsViewModel @Inject constructor(
             is QuestionsIntent.SelectAnswer -> selectAnswer(intent.answer)
             is QuestionsIntent.ConfirmAnswer -> confirmAnswer()
             is QuestionsIntent.NextQuestion -> nextQuestion()
+            is QuestionsIntent.ShowClue -> showClue(intent)
+            QuestionsIntent.StopClue -> stopClue()
             is QuestionsIntent.TogglePassage -> {
                 _state.update { it.copy(showPassageExpanded = !it.showPassageExpanded) }
             }
@@ -144,27 +161,52 @@ class QuestionsViewModel @Inject constructor(
             )
         }
 
-        if (!state.isLastQuestion) {
+        // Leave mistakes visible until the child has read the explanation.
+        // A delayed advance must never skip feedback on the next question.
+        if (isCorrect) {
             viewModelScope.launch {
                 delay(FEEDBACK_DELAY_MS)
-                if (_state.value.isAnswerRevealed) {
-                    nextQuestion()
-                }
-            }
-        } else {
-            viewModelScope.launch {
-                delay(FEEDBACK_DELAY_MS)
-                finishQuestions()
+                if (_state.value.currentQuestionIndex == qIndex) nextQuestion()
             }
         }
     }
 
+    private fun showClue(intent: QuestionsIntent.ShowClue) {
+        val current = _state.value
+        val passage = current.passage ?: return
+        val clue = current.clue ?: return
+        if (finished) return
+        _state.update { it.copy(isClueVisible = true) }
+        if (intent.sound) {
+            ttsManager.speak(
+                clue.sentence,
+                SupportedLocale.voiceLocale(passage.language),
+                if (intent.slow) TtsManager.SPEED_SLOW else TtsManager.SPEED_NORMAL,
+            )
+        }
+    }
+
+    private fun stopClue() {
+        if (!_state.value.isClueVisible) return
+        val speaking = speech.value as? TtsState.Speaking ?: return
+        if (speaking.text == _state.value.clue?.sentence) ttsManager.stop()
+    }
+
     private fun nextQuestion() {
+        val current = _state.value
+        if (!current.isAnswerRevealed || finished) return
+        stopClue()
+        if (current.isLastQuestion) {
+            finished = true
+            finishQuestions()
+            return
+        }
         _state.update {
             it.copy(
                 currentQuestionIndex = it.currentQuestionIndex + 1,
                 selectedAnswer = null,
                 isAnswerRevealed = false,
+                isClueVisible = false,
             )
         }
     }

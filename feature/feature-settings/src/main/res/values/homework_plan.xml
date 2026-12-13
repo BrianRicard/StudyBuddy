@@ -23,4 +23,12 @@
     <string name="plan_reset">Restore defaults for %1$s</string>
     <string name="plan_custom_bonus">Earn extra stars for finishing all custom tasks and extra activities. Default sessions don’t count toward the bonus.</string>
     <string name="plan_bonus_history">Bonus tasks · Last 7 days</string>
+    <string name="week_first_tries">Last 7 days · Correct on the first try</string>
+    <string name="week_suggestion">For tomorrow, try a quick review of %1$s</string>
+    <string name="week_guide">Guide a 2-minute warm-up</string>
+    <string name="week_guide_step">Practise together · %1$d of %2$d</string>
+    <string name="week_dictate">Say the word, use it in a sentence, then say it again. Ask your child to write it from memory. Compare the spelling together.</string>
+    <string name="week_calculate">Read the question aloud without the answer. Ask your child to explain how they worked it out. If needed, draw equal groups together.</string>
+    <string name="week_evidence">Flagged for review in %1$s over the last 7 days.</string>
+    <string name="week_optional">This optional warm-up gives no stars or homework credit.</string>
 </resources>

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { accents, checkPractice, dailyPractice } from '../src/practiceRounds.js'
+import { frenchText } from '../src/fr.js'
+import { accents, checkPractice, dailyPractice, spellingHint } from '../src/practiceRounds.js'
 
 test('a local calendar day keeps one practice set until midnight, including DST changes', () => {
     for (const id of ['dictee', 'tables']) {
@@ -58,4 +59,32 @@ test('five daily problems cycle through all multipliers for the 2–10 tables, w
         }
     }
     assert.equal(tasks.size, 90)
+})
+
+test('targeted spelling tips cover only a matching slip and pinpoint the letters to replace', () => {
+    for (const [answer, guess, replacement, hint] of [
+        ['maison', 'maizon', 's', /vowels/],
+        ['cerise', 'cerisse', 's', /vowels/],
+        ['poisson', 'poison', 'ss', /double/],
+        ['pomme', 'pome', 'mm', /two m/],
+        ['carotte', 'carote', 'tt', /two t/],
+        ['bateau', 'bato', 'eau', /three letters/],
+        ['chat', 'cha', 't', /silent/],
+        ['flèche', 'fléche', 'è', /grave/],
+        ['forêt', 'foret', 'ê', /little roof/],
+        ['gâteau', 'gateau', 'â', /little roof/],
+        ['étoile', 'etoile', 'é', /acute/],
+        ['livre', 'livré', 'e', /no accent/],
+    ]) {
+        const { start, length, message } = spellingHint(answer, guess)
+        assert.equal(guess.slice(0, start) + replacement + guess.slice(start + length), answer)
+        assert.match(message, hint)
+        assert.notEqual(message, frenchText(message))
+        assert.equal(checkPractice({ answer }, guess.toUpperCase(), 0), message)
+        assert.equal(spellingHint(answer, answer), null)
+        assert.equal(spellingHint(answer, ''), null)
+    }
+    assert.equal(spellingHint('forêt', 'forê'), null)
+    assert.equal(spellingHint('maison', 'maizno'), null)
+    assert.equal(spellingHint('poisson', 'poissonx'), null)
 })

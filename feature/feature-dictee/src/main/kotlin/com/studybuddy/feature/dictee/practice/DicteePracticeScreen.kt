@@ -1,5 +1,6 @@
 package com.studybuddy.feature.dictee.practice
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -26,9 +27,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -40,9 +38,7 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Star
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Draw
-import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material3.Button
@@ -96,7 +92,6 @@ import com.studybuddy.core.ui.adaptive.LayoutType
 import com.studybuddy.core.ui.adaptive.LocalLayoutType
 import com.studybuddy.core.ui.adaptive.TwoPaneLayout
 import com.studybuddy.core.ui.animation.CelebrationOverlay
-import com.studybuddy.core.ui.animation.PointsFlyUp
 import com.studybuddy.core.ui.animation.isReducedMotionEnabled
 import com.studybuddy.core.ui.components.AvatarCompanionBanner
 import com.studybuddy.core.ui.components.CompanionMood
@@ -108,7 +103,8 @@ import com.studybuddy.core.ui.sound.SoundCue
 import com.studybuddy.core.ui.sound.SoundEffectPlayer
 import com.studybuddy.core.ui.theme.LocalAccessibilityConfig
 import com.studybuddy.core.ui.theme.LocalSelectedSound
-import com.studybuddy.core.ui.theme.SyllableHighlighter
+import com.studybuddy.core.ui.components.TutorStepButton
+import com.studybuddy.feature.dictee.R
 import com.studybuddy.shared.ink.HandwritingCanvas
 
 // Shared feedback colors — identical to poems section
@@ -146,10 +142,15 @@ fun DicteePracticeScreen(
         }
     }
 
+    BackHandler(enabled = state.isReview) {
+        viewModel.onIntent(DicteePracticeIntent.ReturnToSummary)
+    }
     DicteePracticeContent(
         state = state,
         onIntent = viewModel::onIntent,
-        onNavigateBack = onNavigateBack,
+        onNavigateBack = {
+            if (state.isReview) viewModel.onIntent(DicteePracticeIntent.ReturnToSummary) else onNavigateBack()
+        },
     )
 }
 
@@ -166,7 +167,13 @@ private fun DicteePracticeContent(
             TopAppBar(
                 title = {
                     val resumed = stringResource(CoreUiR.string.practice_resumed)
-                    Text(if (state.resumed && !state.isComplete) "$resumed · ${state.listTitle}" else state.listTitle)
+                    Text(
+                        when {
+                            state.isReview -> stringResource(R.string.tricky_title)
+                            state.resumed && !state.isComplete -> "$resumed · ${state.listTitle}"
+                            else -> state.listTitle
+                        },
+                    )
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
@@ -177,7 +184,7 @@ private fun DicteePracticeContent(
                     }
                 },
                 actions = {
-                    PointsBadge(points = state.sessionScore.toLong())
+                    if (!state.isReview) PointsBadge(points = state.sessionScore.toLong())
                     Spacer(modifier = Modifier.width(8.dp))
                     if (state.streak > 0) {
                         StreakIndicator(streak = state.streak)
@@ -191,6 +198,7 @@ private fun DicteePracticeContent(
                 SessionSummaryContent(
                     state = state,
                     onNavigateBack = onNavigateBack,
+                    onReview = { onIntent(DicteePracticeIntent.ReviewTrickyWords) },
                 )
             } else {
                 val layoutType = LocalLayoutType.current
@@ -218,26 +226,6 @@ private fun DicteePracticeContent(
                 exit = fadeOut(),
             ) {
                 CelebrationOverlay(visible = true, playSound = false)
-            }
-
-            // Points fly-up animation
-            AnimatedVisibility(
-                visible = state.sessionState == DicteeSessionState.SCORED &&
-                    state.feedback?.isCorrect == true,
-                enter = fadeIn(),
-                exit = fadeOut(),
-            ) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    PointsFlyUp(
-                        points = when (state.inputMode) {
-                            InputMode.KEYBOARD, InputMode.LETTER_TILES -> 10
-                            InputMode.HANDWRITING -> 15
-                        },
-                    )
-                }
             }
         }
     }
@@ -279,6 +267,7 @@ private fun PracticeWordCompact(
         if (state.sessionState == DicteeSessionState.SCORED && state.feedback != null) {
             ScoredContent(
                 score = state.feedback,
+                french = state.currentWordFrench,
                 onRetry = { onIntent(DicteePracticeIntent.RetryWord) },
                 onNext = { onIntent(DicteePracticeIntent.NextWord) },
             )
@@ -329,6 +318,7 @@ private fun PracticeWordMedium(
             if (state.sessionState == DicteeSessionState.SCORED && state.feedback != null) {
                 ScoredContent(
                     score = state.feedback,
+                    french = state.currentWordFrench,
                     onRetry = { onIntent(DicteePracticeIntent.RetryWord) },
                     onNext = { onIntent(DicteePracticeIntent.NextWord) },
                 )
@@ -359,7 +349,7 @@ private fun PracticeWordExpanded(
         leftWeight = 0.35f,
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
         leftPane = {
-            // Left pane: progress, speaker, hint, scored content
+            // Keep audio controls available alongside the feedback.
             Column(
                 modifier = Modifier
                     .fillMaxHeight()
@@ -385,18 +375,21 @@ private fun PracticeWordExpanded(
                 if (state.sessionState == DicteeSessionState.CHECKING) {
                     ProcessingOverlay()
                 }
-
-                if (state.sessionState == DicteeSessionState.SCORED && state.feedback != null) {
+            }
+        },
+        rightPane = {
+            // Use the wide pane for coaching once the keyboard or ink canvas closes.
+            if (state.feedback != null) {
+                Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
                     ScoredContent(
                         score = state.feedback,
+                        french = state.currentWordFrench,
                         onRetry = { onIntent(DicteePracticeIntent.RetryWord) },
                         onNext = { onIntent(DicteePracticeIntent.NextWord) },
                     )
                 }
+                return@TwoPaneLayout
             }
-        },
-        rightPane = {
-            // Right pane: input mode selector + input area (fills pane)
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -466,10 +459,7 @@ private fun PracticeWordExpanded(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    // Check + Skip buttons
-                    if (state.feedback == null) {
-                        CheckSkipButtons(state = state, onIntent = onIntent)
-                    }
+                    CheckSkipButtons(state = state, onIntent = onIntent)
                 }
             }
         },
@@ -497,6 +487,7 @@ private fun ProgressSection(state: DicteePracticeState) {
         modifier = Modifier.padding(top = 4.dp),
     )
     Spacer(modifier = Modifier.height(10.dp))
+    if (state.feedback?.isCorrect == false && LocalLayoutType.current != LayoutType.EXPANDED) return
     PracticeCompanion(
         index = state.currentIndex,
         total = state.totalWords,
@@ -884,79 +875,38 @@ private fun ProcessingOverlay() {
 @Composable
 private fun ScoredContent(
     score: DicteeWordScore,
+    french: Boolean,
     onRetry: () -> Unit,
     onNext: () -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        AnimatedStarRating(starCount = score.starRating)
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = stringResource(score.encouragementResId),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
-            textAlign = TextAlign.Center,
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        LetterFeedbackDisplay(scoredLetters = score.scoredLetters)
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        if (!score.isCorrect) {
-            val accessibility = LocalAccessibilityConfig.current
+        if (score.isCorrect) {
+            AnimatedStarRating(starCount = score.starRating)
             Text(
-                text = stringResource(CoreUiR.string.dictee_correct_spelling),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = stringResource(score.encouragementResId),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center,
             )
-            if (accessibility.syllableHighlightEnabled) {
-                Text(
-                    text = SyllableHighlighter.formatLineForBackground(
-                        score.referenceWord,
-                        MaterialTheme.colorScheme.surface,
-                    ),
-                    style = MaterialTheme.typography.headlineMedium.copy(
-                        letterSpacing = 2.sp,
-                        fontWeight = FontWeight.Bold,
-                    ),
-                )
-            } else {
-                Text(
-                    text = score.referenceWord,
-                    style = MaterialTheme.typography.headlineMedium.copy(
-                        letterSpacing = 2.sp,
-                    ),
-                    color = MaterialTheme.colorScheme.primary,
-                )
+            LetterFeedbackDisplay(score.scoredLetters)
+            TutorStepButton(stringResource(CoreUiR.string.dictee_next_word), onNext, Modifier.fillMaxWidth())
+        } else {
+            SpellingCoach(score = score, french = french)
+            TutorStepButton(stringResource(CoreUiR.string.dictee_try_again), onRetry, Modifier.fillMaxWidth())
+            OutlinedButton(onClick = onNext, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(CoreUiR.string.dictee_next_word))
             }
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Button(
-            onClick = onRetry,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(stringResource(CoreUiR.string.dictee_try_again))
-        }
-        Spacer(modifier = Modifier.height(8.dp))
-        OutlinedButton(
-            onClick = onNext,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(stringResource(CoreUiR.string.dictee_next_word))
         }
     }
 }
 
 @Composable
 private fun AnimatedStarRating(starCount: Int) {
+    val reduced = isReducedMotionEnabled()
     var animatedStars by remember { mutableStateOf(0) }
 
     LaunchedEffect(starCount) {
@@ -968,7 +918,7 @@ private fun AnimatedStarRating(starCount: Int) {
             val targetAlpha = if (i <= animatedStars) 1f else 0.3f
             val alpha by animateFloatAsState(
                 targetValue = targetAlpha,
-                animationSpec = tween(durationMillis = 300, delayMillis = i * 100),
+                animationSpec = if (reduced) tween(0) else tween(durationMillis = 300, delayMillis = i * 100),
                 label = "star_$i",
             )
 
@@ -1076,30 +1026,30 @@ private fun ScoredLetterCard(scored: ScoredLetter) {
 
 // region Session Summary
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SessionSummaryContent(
     state: DicteePracticeState,
     onNavigateBack: () -> Unit,
+    onReview: () -> Unit,
 ) {
-    val layoutType = LocalLayoutType.current
-    val useGrid = layoutType != LayoutType.COMPACT
-    val attemptedEveryWord = state.attemptedEveryWord
-
+    val groups = state.sessionResults.indices.groupBy { state.outcome(it) }
+    val canReview = !state.isReview && state.trickyWords.isNotEmpty()
+    val colors = MaterialTheme.colorScheme
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            text = stringResource(CoreUiR.string.dictee_session_complete),
+            stringResource(if (state.isReview) R.string.tricky_finished else CoreUiR.string.dictee_session_complete),
             style = MaterialTheme.typography.headlineMedium,
+            textAlign = TextAlign.Center,
         )
-        Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = when {
-                !attemptedEveryWord -> stringResource(CoreUiR.string.buddy_skipped_words)
+                state.isReview -> stringResource(R.string.tricky_explanation)
+                !state.attemptedEveryWord -> stringResource(CoreUiR.string.buddy_skipped_words)
                 !state.homeworkList -> stringResource(CoreUiR.string.practice_short)
                 state.homeworkCredit == false -> stringResource(CoreUiR.string.practice_wrong_target)
                 state.homeworkCredit == true -> stringResource(CoreUiR.string.practice_recorded)
@@ -1107,131 +1057,72 @@ private fun SessionSummaryContent(
             },
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = colors.onSurfaceVariant,
         )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
         AvatarCompanionBanner(
-            mood = if (attemptedEveryWord) CompanionMood.VICTORY else CompanionMood.ENCOURAGING,
+            mood = if (state.attemptedEveryWord) CompanionMood.VICTORY else CompanionMood.ENCOURAGING,
             message = stringResource(
-                if (attemptedEveryWord) CoreUiR.string.companion_victory else CoreUiR.string.buddy_try_again,
+                if (state.attemptedEveryWord) CoreUiR.string.companion_victory else CoreUiR.string.buddy_try_again,
             ),
+            compact = true,
         )
-        Spacer(modifier = Modifier.height(12.dp))
-
-        if (state.averageStars > 0) {
-            AnimatedStarRating(starCount = state.averageStars)
+        if (!state.isReview) {
+            if (state.averageStars > 0) AnimatedStarRating(starCount = state.averageStars)
+            Text(
+                text = stringResource(CoreUiR.string.dictee_score_points, state.sessionScore),
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.primary,
+            )
         }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = stringResource(CoreUiR.string.dictee_score_points, state.sessionScore),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.primary,
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Word-by-word results — grid on tablet, FlowRow on phone
-        if (useGrid) {
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 120.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height((state.sessionResults.size * 24).coerceAtLeast(120).dp),
+        if (canReview) {
+            TutorStepButton(stringResource(R.string.tricky_practise), onReview)
+            Text(
+                stringResource(R.string.tricky_explanation),
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+            )
+        }
+        Button(onClick = onNavigateBack, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(if (state.isReview) R.string.tricky_return else CoreUiR.string.dictee_done))
+        }
+        for (outcome in SpellingOutcome.entries) {
+            val indices = groups[outcome] ?: continue
+            val (label, background, ink) = when (outcome) {
+                SpellingOutcome.FIRST_TRY -> Triple(R.string.tricky_first, CorrectBg, CorrectText)
+                SpellingOutcome.CORRECTED -> Triple(R.string.tricky_fixed, colors.primaryContainer, colors.onPrimaryContainer)
+                SpellingOutcome.LEARNING -> Triple(R.string.tricky_learning, colors.tertiaryContainer, colors.onTertiaryContainer)
+                SpellingOutcome.SKIPPED -> Triple(R.string.tricky_skipped, colors.surfaceVariant, colors.onSurfaceVariant)
+            }
+            Text(
+                text = stringResource(label, indices.size),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(state.sessionResults) { result ->
-                    WordResultChip(result)
+                for (index in indices) {
+                    val result = state.sessionResults[index]
+                    Row(
+                        modifier = Modifier.background(background, RoundedCornerShape(12.dp))
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        val mode = when (result.inputMode) {
+                            InputMode.KEYBOARD -> Icons.Rounded.Keyboard
+                            InputMode.HANDWRITING -> Icons.Rounded.Draw
+                            InputMode.LETTER_TILES -> Icons.Rounded.Extension
+                        }
+                        Icon(mode, contentDescription = null, tint = ink, modifier = Modifier.size(16.dp))
+                        Text(result.referenceWord, fontWeight = FontWeight.SemiBold, color = ink)
+                    }
                 }
             }
-        } else {
-            @OptIn(ExperimentalLayoutApi::class)
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                state.sessionResults.forEach { result ->
-                    WordResultChip(result)
-                }
-            }
         }
-
-        // Words to practice
-        val missedWords = state.sessionResults.filterIndexed { index, score -> !score.isCorrect || index in state.mistakes }
-        if (missedWords.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = stringResource(CoreUiR.string.dictee_words_to_practice),
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = missedWords.joinToString(", ") { it.referenceWord },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = stringResource(CoreUiR.string.dictee_handwriting_tip),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Button(
-            onClick = onNavigateBack,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(stringResource(CoreUiR.string.dictee_done))
-        }
-    }
-}
-
-@Composable
-private fun WordResultChip(result: DicteeWordScore) {
-    val bgColor = if (result.isCorrect) CorrectBg else AccentWrongBg
-    val tintColor = if (result.isCorrect) CorrectText else AccentWrongText
-    val statusIcon = if (result.isCorrect) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline
-    val modeIcon = when (result.inputMode) {
-        InputMode.KEYBOARD -> Icons.Rounded.Keyboard
-        InputMode.HANDWRITING -> Icons.Rounded.Draw
-        InputMode.LETTER_TILES -> Icons.Rounded.Extension
-    }
-
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(bgColor)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Icon(
-            imageVector = statusIcon,
-            contentDescription = null,
-            tint = tintColor,
-            modifier = Modifier.size(16.dp),
-        )
-        Text(
-            text = result.referenceWord,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = tintColor,
-        )
-        Icon(
-            imageVector = modeIcon,
-            contentDescription = null,
-            tint = tintColor.copy(alpha = 0.75f),
-            modifier = Modifier.size(14.dp),
-        )
     }
 }
 

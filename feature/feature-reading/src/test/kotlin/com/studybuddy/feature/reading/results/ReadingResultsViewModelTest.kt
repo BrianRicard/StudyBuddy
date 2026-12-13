@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.studybuddy.core.domain.model.PointSource
 import com.studybuddy.core.domain.model.ReadingPassage
+import com.studybuddy.core.domain.model.ReadingQuestion
 import com.studybuddy.core.domain.model.ReadingTheme
 import com.studybuddy.core.domain.repository.ActiveProfileProvider
 import com.studybuddy.core.domain.repository.ReadingRepository
@@ -138,5 +139,26 @@ class ReadingResultsViewModelTest {
             vm.onIntent(ReadingResultsIntent.GoHome)
             assertTrue(awaitItem() is ReadingResultsEffect.NavigateHome)
         }
+    }
+
+    @Test
+    fun `story practice only uses distinct complete lines from a quiz passage`() = runTest {
+        val story = testPassage.copy(
+            passage = "The door opens. The bell rings. The bell rings. The cat runs away.",
+            questions = listOf(mockk<ReadingQuestion>()),
+        )
+        coEvery { readingRepository.getPassageById("p1") } returns story
+        val vm = createViewModel()
+        advanceUntilIdle()
+        val lines = vm.state.value.orderingLines
+        assertEquals(listOf("The door opens.", "The bell rings.", "The cat runs away."), lines)
+        assertFalse(shuffledIndices(lines) == listOf(0, 1, 2))
+        assertEquals(listOf(0, 1, 2), shuffledIndices(lines).sorted())
+        assertEquals(shuffledIndices(lines), shuffledIndices(lines))
+        assertTrue(story.copy(source = ReadingPassage.SOURCE_USER_SCAN).orderingLines().isEmpty())
+        assertTrue(story.copy(questions = emptyList()).orderingLines().isEmpty())
+        assertTrue(story.copy(passage = "The door opens. The bell rings. The bell rings.").orderingLines().isEmpty())
+        coVerify(exactly = 1) { readingRepository.saveResult(any()) }
+        coVerify(exactly = 1) { awardPointsUseCase(any(), any(), any(), any(), any()) }
     }
 }

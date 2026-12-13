@@ -1,0 +1,12 @@
+<resources>
+    <string name="warm_study">Schau genau hin. Welche Buchstaben siehst du?</string>
+    <string name="warm_right">Geschafft!</string>
+    <string name="warm_notice">Schau genau hin und versuche es noch einmal.</string>
+    <string name="warm_letter">Welcher Buchstabe fehlt?</string>
+    <string name="warm_solve">Kannst du diese Aufgabe lösen?</string>
+    <string name="warm_progress">Aufwärmen · %1$d / %2$d</string>
+    <string name="warm_hide">Buchstaben verstecken</string>
+    <string name="warm_again">Noch einmal</string>
+    <string name="warm_next">Weiter</string>
+    <string name="warm_back">Zurück zu den Hausaufgaben</string>
+</resources>

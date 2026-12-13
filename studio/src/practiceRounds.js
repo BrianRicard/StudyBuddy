@@ -32,6 +32,42 @@ const words = [
 
 export const accents = ['é', 'è', 'ê', 'â']
 
+// Match only patterns we can actually identify in this small word bank.
+// A different mistake in the same word shouldn't trigger the rule.
+const spellingRules = [
+    ['s', /[aeioué]s[aeioué]/, ['z', 'ss'], 'Between vowels, one s can sound like z.'],
+    ['ss', /ss/, ['s', 'z'], 'Between vowels, double the s to keep the “s” sound.'],
+    ['mm', /mm/, ['m'], 'This word needs two m’s side by side.'],
+    ['tt', /tt/, ['t'], 'This word needs two t’s side by side.'],
+    ['eau', /eau$/, ['o', 'au'], 'The “o” sound takes three letters here.'],
+    ['t', /^chat$/, [''], 'The last letter is silent. Think of “chaton”.'],
+]
+
+const plain = (word) => word.normalize('NFD').replace(/\p{M}/gu, '')
+const accentHints = {
+    é: 'Use an acute accent. It slopes up to the right.',
+    è: 'Use a grave accent. It slopes down to the right.',
+    ê: 'The accent on the e looks like a little roof.',
+    â: 'The accent on the a looks like a little roof.',
+}
+
+// The range identifies the letters the child can change in the input.
+export function spellingHint(answer, guess) {
+    if (!guess || guess === answer) return null
+    if (plain(guess) === plain(answer)) {
+        const start = [...answer].findIndex((letter, i) => letter !== guess[i])
+        return { start, length: 1, message: accentHints[answer[start]] || 'This letter needs no accent.' }
+    }
+    for (const [letters, pattern, alternatives, message] of spellingRules) {
+        if (!pattern.test(answer)) continue
+        const start = answer.indexOf(letters)
+        for (const other of alternatives) {
+            if (answer.replace(letters, other) === guess) return { start, length: other.length, message }
+        }
+    }
+    return null
+}
+
 export function dailyPractice(id, date = new Date()) {
     // Count local calendar days, including days that are not 24 hours long.
     const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000
@@ -57,8 +93,8 @@ export function checkPractice(card, input, retries) {
     if (!text) return 'Give it a try!'
     if (text === answer) return null
     if (!table) {
-        const plain = (word) => word.normalize('NFD').replace(/\p{M}/gu, '')
-        if (plain(text) === plain(answer)) return 'So close! Check the accent.'
+        const hint = spellingHint(answer, text)
+        if (hint) return hint.message
         return retries ? 'Tap Peek, then try spelling it again.' : 'You can do it! Start with “' + answer[0] + '”.'
     }
     if (retries >= 2) return card.prompt + ' = ' + answer + '. Type it to practice.'

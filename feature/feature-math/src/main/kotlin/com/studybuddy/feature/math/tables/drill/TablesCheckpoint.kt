@@ -2,6 +2,7 @@ package com.studybuddy.feature.math.tables.drill
 
 import com.studybuddy.core.domain.model.mathfacts.FactDrillStyle
 import com.studybuddy.core.domain.model.mathfacts.MathFact
+import com.studybuddy.core.domain.model.mathfacts.MathFactsRoster
 import com.studybuddy.core.domain.model.mathfacts.TablesCard
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -32,6 +33,7 @@ internal data class TablesCheckpoint(
     fun restore(style: FactDrillStyle): TablesDrillState {
         require(planned in 1..cards.size && index in cards.indices)
         val deck = cards.map { TablesCard(MathFact(it.table, it.factor), it.box, it.fresh) }
+        require(deck.all { MathFactsRoster.isValid(it.fact) })
         val fact = deck[index].fact
         val neighbor = fact.hintNeighbor
         val division = cards[index].division

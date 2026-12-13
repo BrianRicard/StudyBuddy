@@ -8,6 +8,7 @@ import com.studybuddy.core.domain.model.LearningMode.READING
 import com.studybuddy.core.domain.model.LearningMode.TABLES
 import com.studybuddy.core.domain.model.PlanTask
 import com.studybuddy.core.domain.model.PracticeSession
+import com.studybuddy.core.domain.model.PracticePick
 import com.studybuddy.core.domain.model.Profile
 import com.studybuddy.core.domain.repository.DicteeRepository
 import com.studybuddy.core.domain.repository.ParentPlanRepository
@@ -36,8 +37,11 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.Clock
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.Instant
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -204,10 +208,30 @@ class ParentPlanViewModelTest {
         assertEquals(listOf("Sibling"), state.wordLists.map { it.id })
         assertTrue(state.tasks.isEmpty())
         assertTrue(state.report(DICTEE).review.isEmpty())
+        assertTrue(state.weekly.isEmpty())
         vm.onIntent(Assign(DICTEE, "Animals"))
         runCurrent()
         assertTrue(state.tasks.isEmpty())
         assertEquals("a", rows.value.single().profileId)
+    }
+
+    @Test
+    fun `a session stays in the weekly report for seven local days without affecting new homework`() = planTest {
+        val day = clock.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+        practice.value = listOf(PracticeSession(TABLES, "7", 2, 3, listOf("7 × 7"), true))
+        runCurrent()
+        assertEquals(3, state.weekly.single().attempted)
+        assertEquals(1, state.report(TABLES).credited)
+        clock.instant = day.plus(DatePeriod(days = 6)).atStartOfDayIn(TimeZone.currentSystemDefault())
+        vm.onResume()
+        runCurrent()
+        assertEquals(0, state.report(TABLES).credited)
+        assertEquals(listOf(PracticePick("7 × 7", 1, 49)), state.weekly.single().picks)
+        clock.instant = day.plus(DatePeriod(days = 7)).atStartOfDayIn(TimeZone.currentSystemDefault())
+        vm.onResume()
+        runCurrent()
+        assertTrue(state.weekly.isEmpty())
+        assertTrue(rows.value.isEmpty())
     }
 
     @Test

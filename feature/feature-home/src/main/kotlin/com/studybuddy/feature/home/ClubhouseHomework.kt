@@ -5,15 +5,23 @@ import com.studybuddy.core.common.practice.PracticeDrafts
 import com.studybuddy.core.common.practice.PracticeKey
 import com.studybuddy.core.domain.model.DailyHomework
 import com.studybuddy.core.domain.model.DicteeList
+import com.studybuddy.core.domain.model.warmUp
 import com.studybuddy.core.domain.repository.ClubhouseStore
+import com.studybuddy.core.domain.repository.ParentPlanRepository
 import com.studybuddy.core.domain.repository.DicteeRepository
 import com.studybuddy.core.ui.navigation.StudyBuddyRoutes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.net.URLEncoder
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 
 internal data class HomeworkLink(val route: String, val label: String? = null, val resume: Boolean = false)
 
@@ -27,7 +35,15 @@ internal class ClubhouseViewModel @Inject constructor(
     val store: ClubhouseStore,
     private val drafts: PracticeDrafts,
     private val lists: DicteeRepository,
+    private val plans: ParentPlanRepository,
 ) : ViewModel() {
+    fun warmUp(id: String, homework: DailyHomework) = TimeZone.currentSystemDefault().let { zone ->
+        val start = homework.day.minus(DatePeriod(days = 6)).atStartOfDayIn(zone)
+        val end = homework.day.plus(DatePeriod(days = 1)).atStartOfDayIn(zone)
+        plans.getPractice(id, start, end).map { homework.warmUp(it) }
+            .catch { emit(emptyList()) }.flowOn(Dispatchers.IO)
+    }
+
     fun links(id: String, createdAt: Long, homework: DailyHomework) =
         lists.getListsForProfile(id).map { owned ->
             fun draft(subject: String, assignment: String?) =

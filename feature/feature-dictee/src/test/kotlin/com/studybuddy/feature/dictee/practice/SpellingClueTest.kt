@@ -1,0 +1,86 @@
+package com.studybuddy.feature.dictee.practice
+
+import com.studybuddy.feature.dictee.R
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+class SpellingClueTest {
+    private fun score(
+        word: String,
+        answer: String,
+        strict: Boolean = true,
+    ) = DicteeScorer.scoreWord(word, answer, "fr-CA", accentStrict = strict)
+
+    @Test
+    fun `a z in maison points to the sound of s only at a French intervocalic substitution`() {
+        val result = score("Maison", "MAIZON")
+        assertEquals(SpellingClue(3, R.string.spelling_between_vowels), result.spellingClues(true).single())
+        assertEquals(R.string.spelling_change, result.spellingClues(false).single().explanation)
+        for ((word, answer) in listOf("sac" to "zac", "piste" to "pizte", "tapis" to "tapiz")) {
+            val clue = score(word, answer).spellingClues(true).single()
+            assertEquals(R.string.spelling_consonant, clue.explanation)
+        }
+    }
+
+    @Test
+    fun `hidden gaps and changed letters use only the submitted glyphs`() {
+        val result = score("pomme", "pome")
+        val clue = result.spellingClues(true).single()
+        assertEquals(R.string.spelling_double, clue.explanation)
+        assertEquals('□', result.scoredLetters[clue.position].attemptGlyph())
+        assertEquals("pome", result.scoredLetters.map { it.attemptGlyph() }.filterNot { it == '□' }.joinToString(""))
+        val extra = score("chat", "chats").spellingClues(true).single()
+        assertEquals(SpellingClue(4, R.string.spelling_extra), extra)
+        assertEquals("maizon", score("maison", "maizon").scoredLetters.map { it.attemptGlyph() }.joinToString(""))
+    }
+
+    @Test
+    fun `silent ending clues need a known word family and a French target`() {
+        val chat = score("CHAT", "cha")
+        assertEquals(SpellingClue(3, R.string.spelling_silent, "chaton"), chat.spellingClues(true).single())
+        assertEquals(R.string.spelling_gap, chat.spellingClues(false).single().explanation)
+        val unknown = score("sac", "sa").spellingClues(true).single()
+        assertNull(unknown.relatedWord)
+        assertEquals(R.string.spelling_consonant, unknown.explanation)
+    }
+
+    @Test
+    fun `the lesson follows grading for accent marks and accepted variations`() {
+        assertTrue(score("école", "ecole", strict = false).spellingClues(true).isEmpty())
+        assertTrue(score("École", "e\u0301cole").spellingClues(true).isEmpty())
+        assertTrue(score("chat", "").spellingClues(true).isEmpty())
+        val mixed = score("école", "ecolee", strict = false)
+        assertEquals(R.string.spelling_extra, mixed.spellingClues(true).single().explanation)
+        assertEquals('e', mixed.scoredLetters.first().attemptGlyph())
+        assertEquals(R.string.spelling_mark, score("école", "ecole").spellingClues(false).single().explanation)
+    }
+
+    @Test
+    fun `the first clue names the relevant pattern`() {
+        val examples = listOf(
+            Triple("école", "ecole", R.string.spelling_acute),
+            Triple("mère", "mére", R.string.spelling_grave),
+            Triple("château", "chateau", R.string.spelling_circumflex),
+            Triple("Noël", "Noel", R.string.spelling_trema),
+            Triple("garçon", "garcon", R.string.spelling_cedilla),
+            Triple("tache", "tâche", R.string.spelling_plain),
+            Triple("mot", "motz", R.string.spelling_extra),
+            Triple("sac", "soc", R.string.spelling_vowel),
+            Triple("parce que", "parceque", R.string.spelling_space),
+            Triple("aujourd’hui", "aujourdhui", R.string.spelling_apostrophe),
+            Triple("peut-être", "peutêtre", R.string.spelling_hyphen),
+        )
+        examples.forEach { (target, answer, explanation) ->
+            assertEquals(explanation, score(target, answer).spellingClues(true).single().explanation, target)
+        }
+    }
+
+    @Test
+    fun `multiple clues keep their aligned positions as the child moves across the word`() {
+        val clues = score("école", "ecol").spellingClues(true)
+        assertEquals(listOf(0, 4), clues.map { it.position })
+        assertEquals(listOf(R.string.spelling_acute, R.string.spelling_vowel), clues.map { it.explanation })
+    }
+}

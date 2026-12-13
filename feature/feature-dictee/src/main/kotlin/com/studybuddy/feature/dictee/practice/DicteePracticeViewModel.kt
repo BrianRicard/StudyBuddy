@@ -34,6 +34,7 @@ import com.studybuddy.shared.tts.TtsState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -98,11 +99,14 @@ class DicteePracticeViewModel @Inject constructor(
     private lateinit var sessionProfileId: String
     private var key: PracticeKey? = null
     private var gardenWords = emptyList<DicteeWord>()
+    private var originalSummary: DicteePracticeState? = null
+    private var scoringJob: Job? = null
+    private var recognitionJob: Job? = null
 
     private fun checkpoint() {
         val slot = key ?: return
         val current = state.value
-        if (isFinishing || current.currentWord == null) return
+        if (isFinishing || current.isReview || current.currentWord == null) return
         if (current.sessionResults.isEmpty() && current.userInput.isBlank() &&
             current.mistakes.isEmpty() && !current.revisitingSkipped
         ) {
@@ -118,17 +122,58 @@ class DicteePracticeViewModel @Inject constructor(
         observeTtsState()
     }
 
+    /** A review lives only on this screen. Keep the original first-try history and homework receipt intact. */
+    private fun startReview() {
+        val summary = state.value
+        if (!summary.isComplete || summary.isReview) return
+        val words = summary.trickyWords
+        if (words.isEmpty()) return
+        originalSummary = summary
+        isFinishing = false
+        presentWord(
+            DicteePracticeState(
+                listTitle = summary.listTitle,
+                words = words,
+                inputMode = summary.inputMode,
+                isInkModelReady = summary.isInkModelReady,
+                french = summary.french,
+                isReview = true,
+            ),
+            0,
+        )
+    }
+
+    private fun returnToSummary() {
+        val summary = originalSummary ?: return
+        scoringJob?.cancel()
+        recognitionJob?.cancel()
+        ttsManager.stop()
+        originalSummary = null
+        isFinishing = true
+        _state.value = summary
+    }
+
     fun onIntent(intent: DicteePracticeIntent) {
-        if (key == null || isFinishing || state.value.sessionState == DicteeSessionState.CHECKING) return
+        if (key == null) return
+        if (intent != DicteePracticeIntent.ReturnToSummary && intent != DicteePracticeIntent.ReviewTrickyWords &&
+            (isFinishing || state.value.sessionState == DicteeSessionState.CHECKING)
+        ) return
         when (intent) {
+            DicteePracticeIntent.ReturnToSummary -> returnToSummary()
+            DicteePracticeIntent.ReviewTrickyWords -> startReview()
             is DicteePracticeIntent.PlayWord -> playCurrentWord(
                 if (isSlowReadAloud) TtsManager.SPEED_SLOW else TtsManager.SPEED_NORMAL,
             )
             is DicteePracticeIntent.PlayWordSlow -> playCurrentWord(TtsManager.SPEED_SLOW)
             is DicteePracticeIntent.UpdateInput -> {
+                // A typed edit, Clear or Undo supersedes any outstanding stroke.
+                recognitionJob?.cancel()
                 _state.update {
                     it.copy(
                         userInput = intent.text,
+                        recognizedText = null,
+                        recognitionPending = false,
+                        recognitionErrorResId = null,
                         sessionState = when (it.inputMode) {
                             InputMode.HANDWRITING -> DicteeSessionState.HANDWRITING
                             else -> DicteeSessionState.TYPING
@@ -163,7 +208,8 @@ class DicteePracticeViewModel @Inject constructor(
 
     private fun recognizeInk(ink: Ink) {
         _state.update { it.copy(recognitionPending = true, recognitionErrorResId = null) }
-        viewModelScope.launch {
+        recognitionJob?.cancel()
+        recognitionJob = viewModelScope.launch {
             val result = inkRecognitionManager.recognize(ink)
             result.onSuccess { text ->
                 if (text.isNotBlank()) {
@@ -237,6 +283,7 @@ class DicteePracticeViewModel @Inject constructor(
                 it.copy(
                     french = it.words.all { word -> isHomeworkLanguage(getCurrentLanguage(word)) },
                     spellingClue = clueFor(it.currentWord),
+                    currentWordFrench = it.currentWord?.let { word -> isHomeworkLanguage(getCurrentLanguage(word)) } == true,
                 )
             }
             // Re-index older drafts whose skipped words previously hid Continue.
@@ -343,9 +390,11 @@ class DicteePracticeViewModel @Inject constructor(
     }
 
     private fun switchInputMode(mode: InputMode) {
+        recognitionJob?.cancel()
         _state.update { currentState ->
             val newState = currentState.copy(
                 inputMode = mode,
+                recognitionPending = false,
                 userInput = "",
                 recognizedText = null,
                 recognitionErrorResId = null,
@@ -440,9 +489,10 @@ class DicteePracticeViewModel @Inject constructor(
         val input = currentState.userInput.trim()
         if (input.isBlank()) return
 
-        _state.update { it.copy(sessionState = DicteeSessionState.CHECKING) }
+        _state.update { it.copy(sessionState = DicteeSessionState.CHECKING, recognitionPending = false) }
 
-        viewModelScope.launch {
+        recognitionJob?.cancel()
+        scoringJob = viewModelScope.launch {
             // Artificial delay to match poems rhythm (the scoring is instant)
             delay(CHECKING_DELAY_MS)
 
@@ -454,7 +504,9 @@ class DicteePracticeViewModel @Inject constructor(
                 accentStrict = isAccentStrict,
             )
 
-            dicteeRepository.recordAttempt(sessionProfileId, word.id, score.isCorrect)
+            if (!currentState.isReview) {
+                dicteeRepository.recordAttempt(sessionProfileId, word.id, score.isCorrect)
+            }
             _state.update {
                 it.copy(
                     streak = if (score.isCorrect) it.streak + 1 else 0,
@@ -479,7 +531,13 @@ class DicteePracticeViewModel @Inject constructor(
         // Ignore a second Next tap before an answer (or explicit skip) for the new word.
         if (currentState.sessionResults.size != nextIndex) return
 
+        recognitionJob?.cancel()
         if (nextIndex >= currentState.words.size) {
+            if (currentState.isReview) {
+                isFinishing = true
+                showSummary(awarded = 0, counted = false)
+                return
+            }
             if (currentState.homeworkList && !finishAsPractice && !currentState.attemptedEveryWord) {
                 // Keep completed answers paired with their words, then present just the
                 // skipped ones. A deferral by itself is not a failed spelling attempt.
@@ -516,6 +574,7 @@ class DicteePracticeViewModel @Inject constructor(
         val next = current.copy(
             currentIndex = index,
             spellingClue = clueFor(current.words[index]),
+            currentWordFrench = isHomeworkLanguage(getCurrentLanguage(current.words[index])),
             userInput = "",
             feedback = null,
             retriedCurrentWord = index in current.mistakes,
@@ -600,11 +659,12 @@ class DicteePracticeViewModel @Inject constructor(
     }
 
     private fun retryWord() {
-        if (isFinishing || _state.value.feedback == null) return
+        if (isFinishing || _state.value.feedback?.isCorrect != false) return
         _state.update {
             var newState = it.copy(
                 userInput = "",
                 feedback = null,
+                hintVisible = false,
                 retriedCurrentWord = it.retriedCurrentWord || it.feedback?.isCorrect == false,
                 recognizedText = null,
                 recognitionErrorResId = null,
@@ -621,7 +681,7 @@ class DicteePracticeViewModel @Inject constructor(
             }
             newState
         }
-        playCurrentWord(TtsManager.SPEED_NORMAL)
+        playCurrentWord(if (isSlowReadAloud) TtsManager.SPEED_SLOW else TtsManager.SPEED_NORMAL)
     }
 
     private fun skipWord() {

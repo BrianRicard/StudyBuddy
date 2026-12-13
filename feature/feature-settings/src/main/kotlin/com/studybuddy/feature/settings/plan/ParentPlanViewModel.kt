@@ -8,6 +8,8 @@ import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.PlanDayResult
 import com.studybuddy.core.domain.model.PlanTask
 import com.studybuddy.core.domain.model.PracticeSession
+import com.studybuddy.core.domain.model.WeeklySubject
+import com.studybuddy.core.domain.model.weeklyPractice
 import com.studybuddy.core.domain.model.isHomeworkLanguage
 import com.studybuddy.core.domain.model.isHomeworkList
 import com.studybuddy.core.domain.model.matches
@@ -37,9 +39,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.Clock
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.minus
 import kotlinx.datetime.toLocalDateTime
 
 internal val homeworkModes = listOf(LearningMode.DICTEE, LearningMode.TABLES)
@@ -67,6 +72,7 @@ data class ParentPlanState(
     val wordLists: List<DicteeList> = emptyList(),
     val today: LocalDate? = null,
     val practice: List<PracticeSession> = emptyList(),
+    val weekly: List<WeeklySubject> = emptyList(),
     val isLoading: Boolean = true,
 ) {
     fun taskFor(mode: LearningMode, day: Int = selectedDay): PlanTask? =
@@ -94,6 +100,12 @@ data class ParentPlanState(
         )
     }
 }
+
+private data class PracticeWindow(
+    val date: LocalDate,
+    val today: List<PracticeSession>,
+    val weekly: List<WeeklySubject>,
+)
 
 sealed interface ParentPlanIntent {
     data class SelectDay(val dayOfWeek: Int) : ParentPlanIntent
@@ -132,15 +144,20 @@ class ParentPlanViewModel @Inject constructor(
                         dicteeRepository.seedDefaultLists(profileId)
                         settingsRepository.setDicteeSeeded(profileId, true)
                     }
-                    val daily = refresh.flatMapLatest { dayTicker(clock) }.flatMapLatest { day ->
-                        planRepository.getPractice(profileId, day.start, day.end).map { day.date to it }
+                    val reports = refresh.flatMapLatest { dayTicker(clock) }.flatMapLatest { day ->
+                        // Calendar days keep DST changes inside the correct seven-day window.
+                        val start = day.date.minus(DatePeriod(days = 6)).atStartOfDayIn(TimeZone.currentSystemDefault())
+                        combine(
+                            planRepository.getPractice(profileId, start, day.start),
+                            planRepository.getPractice(profileId, day.start, day.end),
+                        ) { earlier, today -> PracticeWindow(day.date, today, weeklyPractice(earlier + today)) }
                     }
                     combine(
                         planRepository.getPlan(profileId),
                         settingsRepository.getPlanCompletionBonus(),
                         refresh.flatMapLatest { getPlanHistory(profileId) },
                         eligibleLists(profileId),
-                        daily,
+                        reports,
                     ) { tasks, bonus, history, lists, report ->
                         ParentPlanState(
                             profileId = profileId,
@@ -149,8 +166,9 @@ class ParentPlanViewModel @Inject constructor(
                             completionBonus = bonus,
                             history = history,
                             wordLists = lists,
-                            today = report.first,
-                            practice = report.second,
+                            today = report.date,
+                            practice = report.today,
+                            weekly = report.weekly,
                             isLoading = false,
                         )
                     }.collect { data -> _state.update { data.copy(selectedDay = it.selectedDay) } }

@@ -136,6 +136,36 @@ class TablesDrillViewModelTest {
     }
 
     @Test
+    fun `a recurring miss gets a different illustration without an extra attempt or reward`() = runTest {
+        val fact = MathFact(7, 8)
+        every { repository.getReviews("default") } returns flowOf(
+            listOf(
+                review(7, 8, 1).copy(lapses = 1),
+                review(7, 9, 1).copy(lapses = 2, profileId = "other"),
+                review(7, 6, 4).copy(lapses = 1),
+            ),
+        )
+        val vm = createViewModel()
+        advanceUntilIdle()
+        assertEquals(setOf(fact), vm.state.value.previouslyMissed)
+        vm.driveUntil { it == fact }
+        assertEquals(null, vm.state.value.coachingBoard)
+        vm.type(0)
+        vm.onIntent(TablesDrillIntent.Submit)
+        val missed = vm.state.value
+        val board = requireNotNull(missed.coachingBoard)
+        assertEquals(35, board.placed)
+        assertEquals(56, board.addRow().addRow().addRow().placed)
+        assertEquals(missed, vm.state.value)
+        coVerify(exactly = 0) { repository.recordAnswer(any(), 7, 8, any(), any()) }
+        vm.answerCurrentCorrectly()
+        advanceUntilIdle()
+        assertEquals(null, vm.state.value.coachingBoard)
+        assertEquals(missed.firstTryCount, vm.state.value.firstTryCount)
+        coVerify(exactly = 1) { repository.recordAnswer("default", 7, 8, false, any()) }
+    }
+
+    @Test
     fun `a table session loads its ten facts and starts drilling`() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()

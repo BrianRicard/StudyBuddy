@@ -29,11 +29,13 @@ import io.mockk.verify
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.Instant
@@ -311,6 +313,96 @@ class DicteePracticeViewModelTest {
         viewModel.onIntent(DicteePracticeIntent.NextWord)
         advanceUntilIdle()
         assertEquals(false, viewModel.state.value.retriedCurrentWord)
+    }
+
+    @Test
+    fun `a tricky round focuses on fixes and misses and cannot pay or replace homework`() = runTest {
+        val drafts = PracticeDrafts()
+        coEvery { recordSession.practice(any(), any(), any(), any(), any(), any(), any()) } returns true
+        val vm = createViewModel(drafts = drafts)
+        advanceUntilIdle()
+        fun answer(text: String) {
+            vm.onIntent(DicteePracticeIntent.UpdateInput(text))
+            vm.onIntent(DicteePracticeIntent.CheckAnswer)
+            advanceUntilIdle()
+        }
+        vm.onIntent(DicteePracticeIntent.ReviewTrickyWords)
+        assertEquals(false, vm.state.value.isReview)
+        answer("maizon")
+        vm.onIntent(DicteePracticeIntent.RetryWord)
+        answer("maison")
+        vm.onIntent(DicteePracticeIntent.NextWord)
+        answer("chat")
+        vm.onIntent(DicteePracticeIntent.NextWord)
+        answer("écle")
+        vm.onIntent(DicteePracticeIntent.NextWord)
+        advanceUntilIdle()
+
+        val summary = vm.state.value
+        assertEquals(
+            listOf(SpellingOutcome.CORRECTED, SpellingOutcome.FIRST_TRY, SpellingOutcome.LEARNING),
+            summary.words.indices.map(summary::outcome),
+        )
+        assertEquals(true, summary.homeworkCredit)
+        repeat(2) { vm.onIntent(DicteePracticeIntent.ReviewTrickyWords) }
+        assertTrue(vm.state.value.isReview)
+        assertEquals(listOf("maison", "école"), vm.state.value.words.map { it.word })
+        for (word in listOf("maison", "école")) {
+            answer(word)
+            assertNull(drafts.latest("default", 0, "dictee", null))
+            repeat(2) { vm.onIntent(DicteePracticeIntent.NextWord) }
+        }
+        advanceUntilIdle()
+        assertTrue(vm.state.value.isComplete)
+        assertEquals(0, vm.state.value.sessionScore)
+        assertEquals(false, vm.state.value.homeworkList)
+        vm.onIntent(DicteePracticeIntent.ReturnToSummary)
+        assertEquals(summary, vm.state.value)
+        coVerify(exactly = 4) { dicteeRepository.recordAttempt(any(), any(), any()) }
+        coVerify(exactly = 1) { awardPointsUseCase(any(), any(), any(), any(), any()) }
+        coVerify(exactly = 1) { recordSession.practice(any(), any(), any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `abandoning an unscored review during checking leaves skipped words skipped`() = runTest {
+        val vm = createViewModel()
+        advanceUntilIdle()
+        repeat(5) { vm.onIntent(DicteePracticeIntent.SkipWord) }
+        vm.onIntent(DicteePracticeIntent.FinishAsPractice)
+        advanceUntilIdle()
+        val summary = vm.state.value
+        assertTrue(summary.isComplete)
+        assertTrue(summary.words.indices.all { summary.outcome(it) == SpellingOutcome.SKIPPED })
+        vm.onIntent(DicteePracticeIntent.ReviewTrickyWords)
+        assertEquals(false, vm.state.value.homeworkList)
+        vm.onIntent(DicteePracticeIntent.UpdateInput("maison"))
+        vm.onIntent(DicteePracticeIntent.CheckAnswer)
+        testDispatcher.scheduler.advanceTimeBy(100)
+        vm.onIntent(DicteePracticeIntent.ReturnToSummary)
+        advanceUntilIdle()
+        assertEquals(summary, vm.state.value)
+        coVerify(exactly = 0) { dicteeRepository.recordAttempt(any(), any(), any()) }
+        coVerify(exactly = 0) { awardPointsUseCase(any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { recordSession.practice(any(), any(), any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `all first try words leave no review and a correct score cannot be replaced`() = runTest {
+        val vm = createViewModel()
+        advanceUntilIdle()
+        for (word in testWords) {
+            vm.onIntent(DicteePracticeIntent.UpdateInput(word.word))
+            vm.onIntent(DicteePracticeIntent.CheckAnswer)
+            advanceUntilIdle()
+            vm.onIntent(DicteePracticeIntent.RetryWord)
+            assertEquals(true, vm.state.value.feedback?.isCorrect)
+            vm.onIntent(DicteePracticeIntent.NextWord)
+        }
+        advanceUntilIdle()
+        vm.onIntent(DicteePracticeIntent.ReviewTrickyWords)
+        assertTrue(vm.state.value.isComplete)
+        assertTrue(vm.state.value.trickyWords.isEmpty())
+        assertEquals(false, vm.state.value.isReview)
     }
 
     @Test
@@ -611,6 +703,35 @@ class DicteePracticeViewModelTest {
         val state = viewModel.state.value
         assertEquals("bonjour", state.userInput)
         assertEquals("bonjour", state.recognizedText)
+    }
+
+    @Test
+    fun `clearing ink or switching to typing prevents a late result from replacing the new input`() = runTest {
+        val testInk = Ink.builder().build()
+        coEvery { inkRecognitionManager.recognize(testInk) } coAnswers {
+            delay(100)
+            Result.success("old strokes")
+        }
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        viewModel.onIntent(DicteePracticeIntent.SwitchInputMode(InputMode.HANDWRITING))
+        viewModel.onIntent(DicteePracticeIntent.RecognizeInk(testInk))
+        runCurrent()
+        assertTrue(viewModel.state.value.recognitionPending)
+        viewModel.onIntent(DicteePracticeIntent.UpdateInput(""))
+        advanceUntilIdle()
+        assertEquals("", viewModel.state.value.userInput)
+        assertEquals(false, viewModel.state.value.recognitionPending)
+
+        viewModel.onIntent(DicteePracticeIntent.RecognizeInk(testInk))
+        runCurrent()
+        assertTrue(viewModel.state.value.recognitionPending)
+        viewModel.onIntent(DicteePracticeIntent.SwitchInputMode(InputMode.KEYBOARD))
+        viewModel.onIntent(DicteePracticeIntent.UpdateInput("maison"))
+        advanceUntilIdle()
+        assertEquals("maison", viewModel.state.value.userInput)
+        assertEquals(false, viewModel.state.value.recognitionPending)
+        assertNull(viewModel.state.value.recognizedText)
     }
 
     @Test

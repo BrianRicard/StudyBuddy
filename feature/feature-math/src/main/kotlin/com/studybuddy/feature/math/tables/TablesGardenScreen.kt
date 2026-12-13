@@ -40,11 +40,14 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studybuddy.core.domain.model.mathfacts.FactDrillStyle
+import com.studybuddy.core.domain.model.mathfacts.MathFact
 import com.studybuddy.core.domain.model.mathfacts.TableGarden
 import com.studybuddy.core.domain.model.srs.LeitnerGrowth
 import com.studybuddy.core.ui.R as CoreUiR
 import com.studybuddy.core.ui.components.StudyBuddyCard
 import com.studybuddy.core.ui.theme.StudyBuddyTheme
+import com.studybuddy.feature.math.tables.drill.FactBoard
+import com.studybuddy.feature.math.tables.drill.FactBoardButton
 
 @Composable
 fun TablesGardenScreen(
@@ -163,6 +166,10 @@ private fun TablesGardenContent(
                     ) {
                         Text(stringResource(CoreUiR.string.srs_surprise))
                     }
+                    FactBoardButton(
+                        board = FactBoard.start(MathFact(7, 8), state.selectedStyle == FactDrillStyle.DIVISION),
+                        explore = true,
+                    )
                 }
             }
 
