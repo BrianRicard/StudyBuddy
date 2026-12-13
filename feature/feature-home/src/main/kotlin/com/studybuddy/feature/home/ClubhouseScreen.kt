@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.res.Resources
 import android.os.Handler
 import android.os.Looper
 import android.webkit.JavascriptInterface
@@ -63,6 +64,8 @@ private class ClubhouseBridge(
     private val profileId: String,
     private val createdAt: Long,
     private val store: ClubhouseStore,
+    private val speech: BuddySpeech,
+    private val isResumed: () -> Boolean,
     private val onHomework: (String) -> Unit,
     private val onIntent: (HomeIntent) -> Unit,
     private val onBuddy: (String?) -> Unit,
@@ -79,6 +82,7 @@ private class ClubhouseBridge(
     fun dispose() {
         disposed = true
         ui.removeCallbacksAndMessages(null)
+        speech.close()
     }
 
     @JavascriptInterface
@@ -96,15 +100,32 @@ private class ClubhouseBridge(
     @JavascriptInterface
     fun launch(route: String?) {
         if (route == "homeworkDictee" || route == "homeworkTables") {
-            dispatch { onHomework(route) }
+            dispatch {
+                speech.stop()
+                onHomework(route)
+            }
             return
         }
         val intent = clubhouseIntent(route) ?: return
-        dispatch { onIntent(intent) }
+        dispatch {
+            speech.stop()
+            onIntent(intent)
+        }
     }
 
     @JavascriptInterface
-    fun setSound(enabled: Boolean) = dispatch { onIntent(HomeIntent.SetSound(profileId, enabled)) }
+    fun setSound(enabled: Boolean) = dispatch {
+        if (!enabled) speech.locale = null
+        onIntent(HomeIntent.SetSound(profileId, enabled))
+    }
+
+    @JavascriptInterface
+    fun sayBuddy(text: String?) = dispatch {
+        if (isResumed()) speech.say(text)
+    }
+
+    @JavascriptInterface
+    fun quietBuddy() = dispatch { speech.stop() }
 
     @JavascriptInterface
     fun setBuddy(species: String?) = dispatch { onBuddy(species) }
@@ -140,7 +161,9 @@ internal fun ClubhouseScreen(
             onHomework(if (subject == "homeworkDictee") links.dictee.route else links.tables.route)
         }
     }
-    val snapshot = state.clubhouseSnapshot(LocalSoundEnabled.current, isReducedMotionEnabled(), links)
+    val soundEnabled = LocalSoundEnabled.current
+    val snapshot = state.clubhouseSnapshot(soundEnabled, isReducedMotionEnabled(), links)
+    val speech = remember { BuddySpeech(context.applicationContext) }
     var document by remember { mutableStateOf<String?>(null) }
     var browser by remember { mutableStateOf<WebView?>(null) }
     var ready by remember { mutableStateOf(false) }
@@ -150,6 +173,8 @@ internal fun ClubhouseScreen(
             profileId = state.profileId,
             createdAt = state.profileCreatedAt,
             store = viewModel.store,
+            speech = speech,
+            isResumed = { lifecycle.currentState == Lifecycle.State.RESUMED },
             onHomework = { launchHomework(it) },
             onIntent = { if (lifecycle.currentState == Lifecycle.State.RESUMED) onIntent(it) },
             onBuddy = { companion?.equip(state.profileId, state.profileCreatedAt, it) },
@@ -170,6 +195,11 @@ internal fun ClubhouseScreen(
             onFallback()
         }
     }
+    LaunchedEffect(soundEnabled, state.locale) {
+        speech.locale = if (soundEnabled) {
+            buddySpeechLocale(state.locale, Resources.getSystem().configuration.locales[0])
+        } else null
+    }
     LaunchedEffect(snapshot, ready) {
         bridge.current = snapshot
         if (ready) browser?.evaluateJavascript("window.clubhouseUpdate?.($snapshot)", null)
@@ -177,8 +207,15 @@ internal fun ClubhouseScreen(
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_PAUSE -> browser?.onPause()
-                Lifecycle.Event.ON_RESUME -> browser?.onResume()
+                Lifecycle.Event.ON_PAUSE -> {
+                    speech.stop()
+                    browser?.evaluateJavascript("window.clubhousePause?.()", null)
+                    browser?.onPause()
+                }
+                Lifecycle.Event.ON_RESUME -> {
+                    browser?.onResume()
+                    browser?.evaluateJavascript("window.clubhouseResume?.()", null)
+                }
                 else -> Unit
             }
         }

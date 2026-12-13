@@ -112,6 +112,37 @@ export function makeStage(canvas, onVisit, onWalking, canVisit = () => true) {
         walk = null,
         drag = null
     const labelBox = document.querySelector('#pins')
+    const bubble = document.querySelector('#buddyBubble')
+    const speechPoint = new T.Vector3()
+    const placed = []
+    function positionBubble() {
+        if (bubble.hidden || !head) return
+        // Project the same head used by the seated and roaming animations.
+        const w = canvas.clientWidth, h = canvas.clientHeight
+        const half = bubble.offsetWidth / 2, height = bubble.offsetHeight
+        const scale = h / (camera.top - camera.bottom)
+        head.getWorldPosition(speechPoint).project(camera)
+        const x = (1 + speechPoint.x) * w / 2
+        const y = (1 - speechPoint.y) * h / 2
+        const clamp = T.MathUtils.clamp
+        const center = clamp(x, half + 5, w - half - 5)
+        let left = center
+        let top = Math.max(6, y - (studio ? 0.95 : 1.04) * scale - height)
+        // Slide the bubble sideways past nearby pins. On a phone the whole
+        // row can be full, so point back up from below the buddy instead.
+        const row = placed.filter((p) => top < p.y + 8 && top + height + 6 > p.y - p.h)
+        const gap = (p) => p.w + half + 8
+        const candidates = [center, ...row.flatMap((p) => [p.x - gap(p), p.x + gap(p)])]
+        const clear = candidates.filter((c) => c >= half + 5 && c <= w - half - 5 &&
+            Math.abs(c - x) <= half - 22 && row.every((p) => Math.abs(c - p.x) >= gap(p)))
+        const below = !studio && !clear.length && y + 30 + height < h
+        if (below) top = Math.min(h - height - 7, y + 1.6 * scale)
+        else if (clear.length) left = clear.sort((a, b) => Math.abs(a - x) - Math.abs(b - x))[0]
+        bubble.classList.toggle('below', below)
+        bubble.style.left = Math.round(left) + 'px'
+        bubble.style.top = Math.round(top) + 'px'
+        bubble.style.setProperty('--tip', Math.round(clamp(x - left, 21 - half, half - 21)) + 'px')
+    }
     const spotBox = document.querySelector('#spots')
     const ray = new T.Raycaster()
     let destinations = destinationsFor(),
@@ -166,11 +197,11 @@ export function makeStage(canvas, onVisit, onWalking, canVisit = () => true) {
         camera.updateProjectionMatrix()
         camera.updateMatrixWorld()
         labelBox.classList.toggle('compact', w < 778 || h < 568)
+        placed.length = 0
         if (!studio) {
             // Include the miniature itself in the hit area below its pin.
             spotBox.style.setProperty('--reach', (h / span) * 0.97 + 'px')
             const markers = spotBox.hidden ? labelBox.children : spotBox.children
-            const placed = []
             for (const pin of markers) {
                 if (pin.hidden) continue
                 const { spot, place } = pin.dataset
@@ -196,7 +227,7 @@ export function makeStage(canvas, onVisit, onWalking, canVisit = () => true) {
                 }
                 pin.style.left = x + 'px'
                 pin.style.top = top + 'px'
-                placed.push({ x, y: top, w: px })
+                placed.push({ x, y: top, w: px, h: py })
             }
         }
         render()
@@ -499,6 +530,7 @@ export function makeStage(canvas, onVisit, onWalking, canVisit = () => true) {
             camera: pov ? firstPerson : camera,
         })
         renderer.render(scene, pov ? firstPerson : camera)
+        positionBubble()
     }
     function frame(now) {
         requestAnimationFrame(frame)
@@ -605,6 +637,7 @@ export function makeStage(canvas, onVisit, onWalking, canVisit = () => true) {
     })
     const resize = new ResizeObserver(layout)
     resize.observe(canvas)
+    new ResizeObserver(positionBubble).observe(bubble)
     canvas.onpointerdown = (e) => {
         if (garden || visit || editor.editing()) return
         drag = { x: e.clientX, y: e.clientY, yaw }
@@ -675,6 +708,7 @@ export function makeStage(canvas, onVisit, onWalking, canVisit = () => true) {
     requestAnimationFrame(frame)
     return {
         editor,
+        positionBubble,
         sync,
         living(enabled, homeworkLocked) {
             living = enabled

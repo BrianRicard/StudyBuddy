@@ -10,6 +10,8 @@ import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -82,6 +84,7 @@ class ClubhouseContractTest {
         assertEquals("false", data["sound"].toString())
         assertEquals(name, data.getValue("name").jsonPrimitive.content)
         assertEquals(JsonNull, data["next"])
+        assertTrue(data.pending().isEmpty())
         assertEquals(JsonNull, data["homework"])
         assertFalse(data.toString().contains("private"))
     }
@@ -116,11 +119,55 @@ class ClubhouseContractTest {
     @Test
     fun `the parent plan recommends the first unfinished lesson ahead of spaced review`() {
         val done = PlanTask("a", "kid", 1, LearningMode.DICTEE, 1, Instant.fromEpochMilliseconds(0))
-        val todo = done.copy(id = "b", mode = LearningMode.READING)
-        val plan = TodayPlan(listOf(PlanTaskProgress(done, 1), PlanTaskProgress(todo, 0)), false)
+        val reading = done.copy(id = "b", mode = LearningMode.READING, targetCount = 2)
+        val tables = done.copy(id = "c", mode = LearningMode.TABLES)
+        val plan = TodayPlan(
+            listOf(
+                PlanTaskProgress(done, 1),
+                PlanTaskProgress(reading, 1),
+                PlanTaskProgress(tables, 0),
+                PlanTaskProgress(reading.copy(id = "d"), 0),
+            ),
+            false,
+        )
         val state = HomeState(tablesDue = 5)
         assertEquals("tables", state.snapshot().getValue("next").jsonPrimitive.content)
-        assertEquals("reading", state.copy(todayPlan = plan).snapshot().getValue("next").jsonPrimitive.content)
+        assertTrue(state.snapshot().pending().isEmpty())
+        val data = state.copy(todayPlan = plan).snapshot()
+        assertEquals("reading", data.getValue("next").jsonPrimitive.content)
+        assertEquals(listOf("reading", "tables"), data.pending())
+    }
+
+    @Test
+    fun `automatic homework and review never become parent reminders`() {
+        val homework = DailyHomework.forDay(LocalDate(2026, 12, 12), emptyList(), emptyMap())
+        val plan = TodayPlan(emptyList(), false, homework)
+        val data = HomeState(todayPlan = plan, atelierDueVerbs = 2, wordGardenDue = 3).snapshot()
+
+        assertEquals("atelier", data.getValue("next").jsonPrimitive.content)
+        assertTrue(data.pending().isEmpty())
+    }
+
+    @Test
+    fun `every assigned mode has a reminder route until the plan is finished`() {
+        val tasks = LearningMode.entries.map { mode ->
+            PlanTask("private-${mode.name}", "kid", 1, mode, 1, Instant.fromEpochMilliseconds(0))
+        }
+        val plan = TodayPlan(tasks.map { PlanTaskProgress(it, 0) }, false)
+        val state = HomeState(todayPlan = plan, tablesDue = 5)
+        assertEquals(
+            listOf(
+                "dictee", "tables", "math", "conjugation", "poems", "reading", "mathChallenge",
+                "dailyMix", "grammar", "atelier", "fractionsLab", "clockLab", "moneyLab",
+                "wordProblemsLab", "geometryLab",
+            ),
+            state.snapshot().pending(),
+        )
+
+        val complete = plan.copy(tasks = tasks.map { PlanTaskProgress(it, 1) })
+        val data = state.copy(todayPlan = complete).snapshot()
+        assertEquals(JsonNull, data["next"])
+        assertTrue(data.pending().isEmpty())
     }
 
     @Test
@@ -133,6 +180,8 @@ class ClubhouseContractTest {
         assertThrows(IllegalArgumentException::class.java) { clubhouseDocument("<head></head>") }
         assertThrows(IllegalArgumentException::class.java) { clubhouseDocument(html + "<script>x()</script>") }
     }
+
+    private fun JsonObject.pending() = getValue("pending").jsonArray.map { it.jsonPrimitive.content }
 
     private fun HomeState.snapshot() =
         Json.parseToJsonElement(clubhouseSnapshot(sound = false, reduced = true)).jsonObject

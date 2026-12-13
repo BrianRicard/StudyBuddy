@@ -1,0 +1,108 @@
+/* Follow the buddy without intercepting taps meant for furniture or pins. */
+#buddyBubble {
+    position: absolute;
+    width: min(216px, 92%);
+    translate: -50% 0;
+    padding: 13px 17px;
+    border-radius: 24px;
+    background: #fffefb;
+    color: #473477;
+    font-size: clamp(16px, 1.5vw, 20px);
+    font-weight: 900;
+    text-align: center;
+    text-wrap: balance;
+    line-height: 1.25;
+    pointer-events: none;
+    filter: drop-shadow(0 4px 0 #c3adfa) drop-shadow(0 6px 9px #3b255e38);
+}
+#buddyBubble::after {
+    content: '';
+    position: absolute;
+    bottom: -7px;
+    left: calc(50% + var(--tip));
+    width: 19px;
+    height: 19px;
+    transform: translateX(-50%) rotate(45deg);
+    border-bottom-right-radius: 5px;
+    background: inherit;
+}
+#buddyBubble.below::after {
+    top: -7px;
+    transform: translateX(-50%) rotate(225deg);
+}
+[data-view='studio'] #buddyBubble, #pins.compact ~ #buddyBubble {
+    width: min(284px, 92%);
+}
+@media (prefers-reduced-motion: no-preference) {
+    body:not(.still) #buddyBubble {
+        animation: sayHello 260ms ease-out;
+        transform-origin: bottom center;
+    }
+}
+@keyframes sayHello {
+    0% { opacity: 0; transform: scale(.85) }
+    70% { transform: scale(1.04) }
+    100% { opacity: 1; transform: scale(1) }
+}
+#modal .buddyHeading, .buddyInline {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    text-align: left;
+    line-height: 1.22;
+    font-weight: 900;
+    letter-spacing: -0.4px;
+}
+#modal .buddyHeading {
+    font-size: 20px;
+    margin: 15px 0 20px;
+    padding-right: 6px;
+}
+.buddyInline {
+    width: 100%;
+    margin: 12px 0;
+    padding: 10px;
+    background: #f1ecff;
+    border: 2px solid #e2d8ff;
+    font-size: 16px;
+}
+.buddyInline strong {
+    color: #6440bd;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin-top: 4px;
+}
+.buddyHeading img, .buddyInline img {
+    width: 25%;
+    max-width: 84px;
+    background: linear-gradient(145deg, #ffeada, #ffd8bb);
+    border: 2px solid white;
+    border-radius: 50%;
+    box-shadow: 0 3px 0 #e6dced;
+}
+.buddyInline img {
+    width: 56px;
+}
+.buddyHeading .buddyQuote {
+    position: relative;
+    padding: 14px;
+    background: #ede6ff;
+    color: #483578;
+    border-radius: 20px;
+    text-wrap: balance;
+}
+.buddyHeading .buddyQuote::before {
+    content: '';
+    position: absolute;
+    left: -6px;
+    top: calc(50% - 7px);
+    width: 14px;
+    height: 14px;
+    background: inherit;
+    transform: rotate(45deg);
+}
+@media (max-width: 480px) {
+    #modal .buddyHeading { font-size: 17px; padding: 0; }
+    #buddyBubble { padding: 10px 14px; }
+}

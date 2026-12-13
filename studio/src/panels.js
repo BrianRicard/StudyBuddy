@@ -477,6 +477,28 @@ export function settingsPanel(profile) {
 }
 
 const lessonNames = { dictee: 'Dictée', tables: 'Times tables' }
+export function stationRoutes(id) {
+    return Object.keys(subjects[id][2])
+}
+
+export function lessonName(route) {
+    return Object.hasOwn(lessonNames, route) ? lessonNames[route] : Object.hasOwn(names, route) ? names[route] : ''
+}
+
+export function buddyRequest(animal, { id, text }, layout) {
+    const portrait = '<img alt="" src="' + thumbnails['./thumbs/' + animal + '.webp'] + '">'
+    const quote = '<span class="buddyQuote" translate="no">' + text + '</span>'
+    const target = Object.hasOwn(lessonNames, id) ? 'data-homework' : 'data-launch'
+    const link = target + '="' + id + '"'
+    if (layout === 'inline') {
+        return '<button class="buddyInline" ' + link + '>' + portrait + '<span>' + quote +
+            '<strong>' + lessonName(id) + icon(ChevronRight, 16) + '</strong></span></button>'
+    }
+    return '<h2 id="title" class="buddyHeading">' + portrait + quote + '</h2>' +
+        (layout === 'locked' ? '' : '<button class="primary" ' + link + '>' +
+            icon(Play, 18) + lessonName(id) + '</button>')
+}
+
 function assignmentLabel(label) {
     if (!label) return ''
     // Names of lists come from a parent's device.
@@ -486,9 +508,9 @@ function assignmentLabel(label) {
     return span.outerHTML
 }
 
-export function homeworkList(plan, native) {
+export function homeworkList(plan, native, preferred) {
     if (!plan.ready) return '<p role="status" class="checking">Checking today’s lessons…</p>'
-    const first = plan.tasks.find((t) => !t.complete)
+    const first = plan.tasks.find((t) => t.id === preferred && !t.complete) || plan.tasks.find((t) => !t.complete)
     return '<div class="assignments">' + plan.tasks.map((task) => {
         const { id, complete, target, done } = task
         const instructions = native
@@ -531,6 +553,7 @@ export function questPanel(s, native, plan) {
     const done = (id) => s.done.includes(id) || (id === 'tv' && games.some((g) => s.done.includes(g.id)))
     const count = ids.filter(done).length
     const next = Object.hasOwn(names, native?.next) ? native.next : 'dailyMix'
+    const assigned = native?.pending?.includes(next)
     const title = plan.locked ? homeworkHeading(plan, native) : native
         ? '<div class="eyebrow">' +
           icon(Flame, 16) +
@@ -541,11 +564,11 @@ export function questPanel(s, native, plan) {
               : '') +
           '</div>' +
           '<h1 id="greeting"></h1><div class="homeworkDone">' +
-          icon(Trophy, 18) + 'Homework complete!</div>' + unlockedActivities() + '<button data-launch="' +
+          icon(Trophy, 18) + (assigned ? 'Garden and Arcade are open!' : 'Homework complete!') + '</div>' + unlockedActivities() + '<button data-launch="' +
           next +
           '" class="next">' +
           icon(BookMarked, 24) +
-          '<span>Optional activities<strong>' +
+          '<span>' + (assigned ? 'Up next' : 'Optional activities') + '<strong>' +
           names[next] +
           '</strong></span>' +
           icon(Play, 22) +

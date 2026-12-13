@@ -12,6 +12,15 @@ By default each child practices **one dictée list and one times-tables drill pe
 - Leave a round and use **Continue** on the same day. Android saves unfinished practice on the device for each profile and exercise. The report in **Daily plan** separates practice from homework credit, shows first-try accuracy and lists words and facts to revisit. One completed drill counts as one session regardless of how many star awards it generates. The Garden and Arcade open without spending stars.
 - The **standalone browser** uses its own daily set of three French words and five multiplication facts. **Listen** uses a local French voice when installed. Picture clues, accent keys and **Peek** also work offline. The browser saves the number of questions completed for the current local day. Typed answers stay out of browser storage and progress is separate from Android.
 
+## Talking buddies in build 268
+
+On Android, set today’s activities in **Parent Zone → Daily plan**. Try assigning Reading, then visit the desk. Tap the buddy’s suggestion to open a story or choose any of the usual math activities. The buddy recognizes every unfinished activity in the plan, even when the child chooses a different order. An assigned list or multiplication table also has a direct shortcut at its station.
+
+- A gentle reminder can appear when choosing another activity, dressing up or decorating. The same suggestion has a one-minute cooldown. Automatic review suggestions and completed tasks do not prompt detours.
+- The Garden and Arcade still use the two daily practice requirements. A locked door points to practice that helps unlock it. Reading, poems and other assigned activities can still earn the plan bonus after the doors open.
+- Leave **My room** open for 35 seconds to see a little health tip or saying. Another appears every 90 seconds while the room stays idle. A tap clears the bubble. These idle sayings pause during lessons, editing, games and background use.
+- The speaker controls the voice. Messages stay readable with sound off or without a matching offline English or French voice. Only the built-in lines are spoken. The standalone browser version includes idle sayings and reminders at locks. Parent plans are Android features.
+
 ## Learning in build 267
 
 **French verbs** — Open the bookshelf and choose **Jeux de mots → L’Atelier des Verbes**. Read the infinitive, tense and highlighted subject. For *aller* in the passé composé, the prompt can be *Hier, elle ___ au parc.* Type **est allée**. The speaker reads the instructions before the answer and the completed form afterwards. For *je*, both *suis allé* and *suis allée* work. Daily Mix uses the person and tense due for review.
@@ -112,6 +121,7 @@ CHROMIUM_PATH=/usr/bin/chromium npm run smoke
 CHROMIUM_PATH=/usr/bin/chromium npm run test:homework
 CHROMIUM_PATH=/usr/bin/chromium npm run test:bridge
 CHROMIUM_PATH=/usr/bin/chromium node tests/fr.mjs
+CHROMIUM_PATH=/usr/bin/chromium node tests/buddyTalk.mjs
 CHROMIUM_PATH=/usr/bin/chromium node tests/tabs.mjs
 CHROMIUM_PATH=/usr/bin/chromium npm run test:build-mode
 CHROMIUM_PATH=/usr/bin/chromium npm run test:garden

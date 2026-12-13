@@ -4,8 +4,10 @@ import com.studybuddy.core.domain.model.DailyHomework
 import com.studybuddy.core.domain.model.HomeworkProgress
 import java.security.MessageDigest
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 
 // Never pass a JavaScript string to NavController.navigate. Each destination must
 // use the same native intent (including empty-garden handling) as classic Home.
@@ -51,8 +53,10 @@ internal fun HomeState.clubhouseSnapshot(
     reduced: Boolean,
     links: HomeworkLinks = HomeworkLinks(),
 ): String {
-    val quest = buildHomeQuest(todayPlan, tablesDue, atelierDueVerbs, planBonusPoints, wordGardenDue)
-    val next = (quest as? HomeQuest.Ready)?.tasks?.firstOrNull { !it.isDone }?.intent
+    val quest = buildHomeQuest(todayPlan, tablesDue, atelierDueVerbs, planBonusPoints, wordGardenDue) as? HomeQuest.Ready
+    val remaining = quest?.tasks.orEmpty().filterNot { it.isDone }.map { task ->
+        launchRoutes.entries.firstOrNull { it.value == task.intent }?.key
+    }
     return buildJsonObject {
         put("name", profileName)
         put("locale", locale)
@@ -64,7 +68,13 @@ internal fun HomeState.clubhouseSnapshot(
         put("dailyGoal", dailyGoal)
         put("streak", dayStreak)
         put("chestReady", weeklyChest?.isReadyToClaim == true)
-        put("next", launchRoutes.entries.firstOrNull { it.value == next }?.key)
+        put("next", remaining.firstOrNull())
+        putJsonArray("pending") {
+            // Spaced review can suggest a next lesson, but only a parent's plan prompts reminders.
+            if (quest?.fromParent == true) {
+                remaining.filterNotNull().distinct().forEach { add(it) }
+            }
+        }
     }.toString()
 }
 

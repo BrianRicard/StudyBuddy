@@ -42,6 +42,9 @@ import {
     settingsPanel,
     homeworkList,
     unlockedActivities,
+    buddyRequest,
+    lessonName,
+    stationRoutes,
 } from './panels.js'
 import { nativeMotion, reduced } from './motion.js'
 import { createArranger } from './arrange.js'
@@ -52,6 +55,9 @@ import { challenges, restore, reward, price, equip, today, syncEarnings } from '
 import { soundBank } from './audio.js'
 import './style.css'
 import './homework.css'
+import './buddyTalk.css'
+import { buddyTalk } from './buddyTalk.js'
+import { reminderTasks, requestLine } from './buddyLines.js'
 import { finishPractice, homework } from './homework.js'
 import { browserRoom } from './browserSave.js'
 import { quickPractice } from './quickPractice.js'
@@ -155,6 +161,11 @@ const stage = makeStage(
     },
     canVisit,
 )
+const talk = stage && buddyTalk({
+    android, stage, sound: () => s.sound,
+    canIdle: () => view === 'room' && panel === 'quests' && !activity && !modal.open &&
+        !zooming && !arcade && $('#skip').hidden && $('#status').hidden,
+})
 const garden =
     stage &&
     createGarden({
@@ -189,7 +200,10 @@ const iconButton = (name, i, label) =>
     '</button>'
 function setSound(enabled, notify = true) {
     s.sound = enabled
-    if (!enabled) sound.stop()
+    if (!enabled) {
+        sound.stop()
+        talk.quiet()
+    }
     practiceCleanup?.soundChanged()
     if (notify) android?.setSound(enabled)
     save()
@@ -198,7 +212,11 @@ function setSound(enabled, notify = true) {
 function updateProfile(data) {
     if (!data) return
     checkDay()
-    if (data.locale !== profile?.locale) localizeClubhouse(data.locale)
+    if (data.locale !== profile?.locale || data.homework?.day !== profile?.homework?.day ||
+        JSON.stringify(data.pending) !== JSON.stringify(profile?.pending)) {
+        clearReminder()
+        localizeClubhouse(data.locale)
+    }
     profile = data
     nativeMotion(data.reduced)
     if (s.sound !== data.sound) setSound(data.sound, false)
@@ -263,16 +281,43 @@ function refreshHomework(persist = true) {
     } else if (!activity && view === 'room' && panel === 'quests') draw(persist)
     else if (persist) save()
     if (modal.open && modal.querySelector('.homeworkPrompt')) {
-        if (plan.locked) showHomework(plan)
+        if (plan.locked) showHomework(plan, true)
         else modal.close()
     }
 }
 
-function showHomework(plan) {
-    show('<div class="homeworkPrompt">' + intro('locked', 'Homework first') +
+function clearReminder() {
+    talk.reset()
+    if (!modal.open) return
+    if (modal.querySelector('.buddyChoice')) closeQuestion()
+    else modal.querySelectorAll('.buddyInline, .stationAssignment').forEach((el) => el.remove())
+}
+
+function showHomework(plan, refreshing = false) {
+    const tasks = reminderTasks(plan, profile, true)
+    const id = tasks[0]
+    const line = refreshing
+        ? id && { id, text: requestLine(id, 0, document.documentElement.lang === 'fr') }
+        : talk.reminder(tasks, [], { locked: true })
+    const heading = line ? buddyRequest(s.animal, line, 'locked') : intro('locked', 'Homework first')
+    show('<div class="homeworkPrompt">' + heading +
         '<p>Finish today’s practice to open the Garden and Buddy Arcade.</p>' +
-        homeworkList(plan, profile) + '</div>')
-    modal.querySelector('.first')?.focus({ preventScroll: true })
+        homeworkList(plan, profile, id) + '</div>')
+    modal.querySelector(id ? '[data-homework="' + id + '"]' : '.first')?.focus({ preventScroll: true })
+}
+
+function suggest(routes = [], onStage = false) {
+    return talk.reminder(reminderTasks(homework(s, profile), profile), routes, { onStage })
+}
+
+// Use the original action on the second button so a suggestion can always
+// be declined. Garden access still goes through the real homework check.
+function offerInstead(route, attribute, label) {
+    const line = suggest([route])
+    if (!line) return false
+    show('<div class="buddyChoice">' + buddyRequest(s.animal, line, 'choice') +
+        '<button class="secondary" data-proceed ' + attribute + '>' + label + '</button></div>')
+    return true
 }
 
 function canVisit(id) {
@@ -286,8 +331,10 @@ function canVisit(id) {
     checkDay()
     const plan = homework(s, profile)
     if (!plan.locked) return true
-    if (activity) toast('Finish today’s homework first.')
-    else {
+    if (activity) {
+        const line = !practiceCleanup && talk.reminder(reminderTasks(plan, profile, true), [], { locked: true })
+        toast(line?.text || 'Finish today’s homework first.')
+    } else {
         stage.cancel()
         showHomework(plan)
     }
@@ -384,14 +431,17 @@ function flags() {
     stage.turntable(turn)
     $('[data-action="spin"]').setAttribute('aria-pressed', turn)
 }
-function openView(name, newPanel = 'quests') {
+function openView(name, newPanel = 'quests', proceed = false) {
     if (name === 'garden' && !canVisit(name)) return
     if (activity) {
         closeQuestion()
         if (name === 'room') return
     }
-    stage.editor.unmount()
     stage.cancel()
+    // Cancelling a suggestion must leave an editor or outfit preview intact.
+    if (name === 'garden' && view !== 'garden' && !proceed &&
+        offerInstead('garden', 'data-action="visitGarden"', 'Visit garden')) return
+    stage.editor.unmount()
     // Restore the chosen outfit before borrowing the rig for the garden.
     if (name === 'garden' && view === 'studio' && preview) stage.sync(s, true)
     preview = null
@@ -399,9 +449,11 @@ function openView(name, newPanel = 'quests') {
     turn = false
     stage.turntable(false)
     if (modal.open) modal.close()
+    const customizing = view === 'room' && panel === 'quests' && (name === 'studio' || newPanel === 'decor')
     view = name
     panel = newPanel
     draw()
+    if (customizing) suggest([], true)
     aside.scrollTop = 0
     if (matchMedia('(max-width:820px)').matches) window.scrollTo(0, 0)
 }
@@ -411,7 +463,7 @@ function show(content) {
         if (activity) modal.show()
         else modal.showModal()
     }
-    modal.querySelector('button.primary, .answers button, .launchList button')?.focus({ preventScroll: true })
+    modal.querySelector('button.primary, .answers button, .stationAssignment button, .launchList button')?.focus({ preventScroll: true })
 }
 const intro = (id, title) =>
     '<div class="symbol ' +
@@ -440,6 +492,7 @@ function beginActivity(id) {
     if (matchMedia('(max-width:820px)').matches) window.scrollTo(0, 0)
 }
 function closeQuestion(persist = true) {
+    talk.reset()
     activeQuestion = null
     practiceCleanup?.()
     practiceCleanup = null
@@ -483,9 +536,12 @@ function questionText({ question, pattern, equation }) {
 }
 function openStation(id) {
     if (activities[id]) beginActivity(id)
+    const routes = stationRoutes(id)
+    const line = suggest(routes)
+    const tip = line ? buddyRequest(s.animal, line, 'inline') : ''
     if (id === 'tv') {
         show(
-            intro('tv', 'Buddy Arcade') +
+            intro('tv', 'Buddy Arcade') + tip +
                 '<p>Hop through math, collect letters and play music.</p>' +
                 '<button class="primary" data-action="arcade">' +
                 icon(Gamepad2, 24) +
@@ -496,7 +552,15 @@ function openStation(id) {
         )
         return
     }
-    show(intro(id, { desk: 'Math', bed: 'Reading', books: 'Word games' }[id]) + launchList(id))
+    // A specific assignment goes directly to the parent's list/table. Keep
+    // the regular subject picker below it for free practice.
+    const plan = homework(s, profile)
+    const pending = reminderTasks(plan, profile)
+    const task = plan.tasks.find((t) => routes.includes(t.id) && pending.includes(t.id) && (t.label || t.resume))
+    const shortcut = task
+        ? '<div class="stationAssignment">' + homeworkList({ ready: true, tasks: [task] }, profile) + '</div>'
+        : ''
+    show(intro(id, { desk: 'Math', bed: 'Reading', books: 'Word games' }[id]) + tip + shortcut + launchList(id))
 }
 function playGames() {
     if (zooming || activity !== 'tv' || !canVisit('tv')) return
@@ -709,6 +773,7 @@ function checkDay() {
         s.homeworkDone = []
         s.practiceProgress = {}
         s.homeworkCelebrated = false
+        clearReminder()
         if (practiceCleanup || (modal.open && modal.querySelector('.homeworkWin'))) {
             closeQuestion()
             toast('New homework is ready.')
@@ -717,6 +782,7 @@ function checkDay() {
     }
 }
 function back() {
+    talk.reset()
     if (arcade) arcade.back()
     else if (activity || modal.open) closeQuestion()
     else if (view === 'garden' && garden.back()) return true
@@ -789,15 +855,22 @@ if (stage) {
             stage.cancel()
             return show(settingsPanel(profile))
         }
+        const alreadyOffered = b.hasAttribute('data-proceed') || b.closest('dialog')?.querySelector('.buddyInline')
         if (b.dataset.launch || action === 'classic') {
             const route = b.dataset.launch
-            if (modal.open) closeQuestion()
+            if (lessonName(route) && !alreadyOffered &&
+                offerInstead(route, 'data-launch="' + route + '"', lessonName(route))) return
+            if (modal.open || activity) closeQuestion()
             stage.cancel()
             if (action === 'classic') android?.fallback()
             else android?.launch(route)
             return
         }
-        if (b.dataset.practice) return ask(b.dataset.practice)
+        if (b.dataset.practice) {
+            if (!alreadyOffered &&
+                offerInstead('practice', 'data-practice="' + b.dataset.practice + '"', 'Quick practice')) return
+            return ask(b.dataset.practice)
+        }
         if (b.dataset.category || action === 'pets') {
             if (action === 'pets') openView('studio')
             category = b.dataset.category || 'pet'
@@ -810,7 +883,7 @@ if (stage) {
             return
         }
         if (action === 'arcade') return playGames()
-        if (action === 'visitGarden') return openView('garden')
+        if (action === 'visitGarden') return openView('garden', 'quests', b.hasAttribute('data-proceed'))
         if (action === 'visitArcade') {
             if (activity) closeQuestion()
             return stage.go('tv')
