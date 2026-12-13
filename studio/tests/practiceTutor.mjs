@@ -16,7 +16,7 @@ try {
     })
     const errors = []
     page.on('pageerror', (error) => { errors.push(error.message); console.error(error) })
-    const day = new Date(2027, 8, 13, 9) // herbe, bâton, professeure and 8 × 7
+    const day = new Date(2027, 8, 13, 9) // hôpital, corps, bande and 8 × 7
     await page.clock.setFixedTime(day)
     await page.route('https://tutor.invalid/', (route) =>
         route.fulfill({ contentType: 'text/html;charset=utf-8', body: html }))
@@ -33,40 +33,40 @@ try {
     }
     await click('aside [data-homework=dictee]')
     const words = dailyPractice('dictee', day)
-    await answer(words[0].answer)
-    await answer('baton')
-    assert.equal(await text('#practiceUnit'), 'Unité 1.4')
+    await answer('hopital')
+    assert.equal(await text('#practiceUnit'), 'Unité 3.5')
     assert.match(await text('[data-feedback]'), /toit/)
     assert.deepEqual(await input.evaluate((el) => [el.selectionStart, el.selectionEnd]), [1, 2])
     await shot('Spelling')
-    await page.locator('[data-accent=â]').tap()
-    assert.equal(await input.inputValue(), 'bâton')
+    await page.locator('[data-accent=ô]').tap()
+    assert.equal(await input.inputValue(), 'hôpital')
     await input.press('Enter')
-    await answer('professeur')
-    assert.equal(await text('#practiceUnit'), 'Unité 2.1')
-    assert.match(await text('[data-feedback]'), /féminine/)
-    await shot('Agreement')
-    await input.press('e')
-    assert.equal(await input.inputValue(), 'professeure')
+    await answer(words[1].answer)
+    await answer('bende')
+    assert.equal(await text('#practiceUnit'), 'Unité 4.2')
+    assert.match(await text('[data-feedback]'), /« an » et « en »/)
+    await shot('Vowels')
+    await input.press('a')
+    assert.equal(await input.inputValue(), 'bande')
     await input.press('Enter')
     const beforeReview = await readSavedRoom(page)
     assert.deepEqual(beforeReview.homeworkDone, ['dictee'])
-    assert(!JSON.stringify(beforeReview).includes('baton'))
+    assert(!JSON.stringify(beforeReview).includes('hopital'))
     assert.equal(await text('[data-review] span'), '2')
     assert.equal(await page.locator('.wordResults .fixed').count(), 2)
-    assert.equal(await text('.wordResults .first b'), 'herbe')
+    assert.equal(await text('.wordResults .first b'), 'corps')
     await page.evaluate(() => document.activeElement.blur())
     await shot('Review')
     await click('[data-review]')
     assert.equal(await text('#title'), 'Mes mots difficiles')
     assert.equal(await text('#practiceProgress'), 'Mot 1 sur 2')
-    await answer(words[1].answer)
+    await answer(words[0].answer)
     assert.equal(await text('#practiceProgress'), 'Mot 2 sur 2')
     await click('[data-peek]')
     await answer(words[2].answer)
     assert.equal(await text('#title'), 'Révision terminée !')
     assert(!await page.isVisible('[data-review]'))
-    assert.equal(await text('.wordResults .peeked b'), 'professeure')
+    assert.equal(await text('.wordResults .peeked b'), 'bande')
     assert.deepEqual(await readSavedRoom(page), beforeReview)
     await click('dialog [data-homework=tables]')
     const facts = dailyPractice('tables', day)
@@ -100,17 +100,32 @@ try {
     assert.deepEqual((await readSavedRoom(page)).homeworkDone, ['dictee', 'tables'])
     assert.equal(await page.locator('body[data-locked]').count(), 0)
 
-    // Check all five later units, including the noun son, on a phone.
+    // Check the five later units and earlier contrasts on a phone.
     for (const [date, slips] of [
-        [new Date(2028, 6, 4, 9), [
+        [new Date(2027, 11, 25, 9), [
+            ['cuisine', 'cuissine', /four/, /voyelles/],
             ['son', 'sont', /le ___ de la cloche/, /nom/],
-            ['champ', 'chant', /blé/, /p muet/],
-            ['faute', 'faute', /orthographe/],
+            ['décembre', 'decembre', /Noël/, /accent/],
         ]],
-        [new Date(2028, 11, 27, 9), [
+        [new Date(2028, 0, 18, 9), [
+            ['âge', 'âge', /as-tu/],
+            ['quelles', 'quel', /chansons/, /féminin pluriel/],
             ['docteure', 'docteur', /La ___/, /féminine/],
-            ['fraise', 'fraisse', /rouge/, /voyelles/],
-            ['pousser', 'poser', /balançoire/, /« ou »/],
+        ]],
+        [new Date(2028, 3, 9, 9), [
+            ['ruisseau', 'ruisseau', /forêt/],
+            ['agneau', 'aneau', /brebis/, /« gn »/],
+            ['fol', 'fou', /un ___ espoir/, /voyelle/],
+        ]],
+        [new Date(2028, 7, 3, 9), [
+            ['bonshommes', 'bonhommes', /deux ___ de neige/, /deux parties/],
+            ['claire', 'clair', /L’eau/, /féminine/],
+            ['gentille', 'gentil', /fille/, /féminin/],
+        ]],
+        [new Date(2028, 10, 24, 9), [
+            ['costume', 'costume', /pirate/],
+            ['poser', 'pousser', /table/, /« z »/],
+            ['champ', 'chant', /blé/, /p muet/],
         ]],
     ]) {
         await page.clock.setFixedTime(date)
@@ -126,9 +141,9 @@ try {
                 assert.match(await text('[data-feedback]'), hint)
                 assert.equal(await text('#practiceProgress'), 'Mot ' + (i + 1) + ' sur 3')
                 assert(await page.locator('#modal').evaluate((modal) => modal.scrollWidth <= modal.clientWidth))
-                if (word === 'son') {
+                if (word === 'son' || word === 'fol' || word === 'bonshommes') {
                     await page.locator('#modal .primary').scrollIntoViewIfNeeded()
-                    await shot('Sound')
+                    await shot(word)
                 }
             }
             await answer(word)

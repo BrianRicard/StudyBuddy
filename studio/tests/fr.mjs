@@ -32,7 +32,7 @@ try {
         assert.equal(await page.locator('html').getAttribute('lang'), 'fr')
         assert.equal(await text('nav [data-view=room]'), 'Ma chambre')
     }
-    const morning = new Date(2028, 5, 1, 9) // temps, bel, boîte
+    const morning = new Date(2027, 1, 24, 9) // bel, grande, fraîche
     await page.clock.setFixedTime(morning)
     await open()
     assert.equal(await text('aside h1'), 'Mes devoirs du jour')
@@ -56,7 +56,7 @@ try {
     assert.equal(await text('#practiceClue'), `Commence par « ${answer[0]} » · ${answer.length} lettres`)
     await click('#audio')
     await click('[data-listen]')
-    assert.deepEqual(await page.evaluate(() => window.spoken), ['fr-CA', 'temps. Le temps passe vite quand on joue.'])
+    assert.deepEqual(await page.evaluate(() => window.spoken), ['fr-CA', 'bel. Quel bel arbre !'])
     await click('#audio')
     await page.fill('#practiceAnswer', 'Garden')
     assert.equal(await page.inputValue('#practiceAnswer'), 'Garden')
@@ -68,11 +68,11 @@ try {
         await page.press('#practiceAnswer', 'Enter')
     }
     assert.equal(await text('#practicePrompt'), words[2].sentence)
-    assert.equal(await text('#practiceUnit'), 'Unité 1.1')
-    assert.equal(await text('#practiceClue'), 'Commence par « b » · 5 lettres')
-    await page.fill('#practiceAnswer', 'boite')
+    assert.equal(await text('#practiceUnit'), 'Unité 3.4')
+    assert.equal(await text('#practiceClue'), 'Commence par « f » · 7 lettres')
+    await page.fill('#practiceAnswer', 'fraiche')
     await page.press('#practiceAnswer', 'Enter')
-    assert.equal(await text('.wordResults li:last-child b'), 'boîte')
+    assert.equal(await text('.wordResults li:last-child b'), 'fraîche')
     await click('#modal [data-action=close][aria-label]')
     await click('nav [data-view=studio]')
     assert.equal(await text('aside h1'), 'Mon avatar')

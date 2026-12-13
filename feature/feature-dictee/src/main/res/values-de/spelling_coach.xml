@@ -14,6 +14,17 @@
     <string name="spelling_bel">« Arbre » ist männlich und beginnt mit einem Vokal. Welche kurze Form passt hier?</string>
     <string name="spelling_beau">« Jardin » ist männlich und beginnt mit einem Konsonanten. Das Adjektiv endet auf den Laut o.</string>
     <string name="spelling_belle">« Fleur » ist weiblich. Das Adjektiv endet mit zwei l und einem e.</string>
+    <string name="spelling_mer">Denk an Salzwasser. Das Wort hat drei Buchstaben und keinen Akzent.</string>
+    <string name="spelling_fol">Vor diesem männlichen Nomen mit Vokal am Anfang endet die Form auf ein einzelnes l.</string>
+    <string name="spelling_bonshommes">Beide Teile bekommen im Plural ein s. Setze « bon » und « homme » in den Plural.</string>
+    <string name="spelling_plural_aux">Achte auf die Mehrzahl. Dieser Plural endet auf « aux ».</string>
+    <string name="spelling_plural_s">Hier braucht die weibliche Mehrzahl ein stummes s am Ende.</string>
+    <string name="spelling_gn">Hör auf das Ende von « montagne ». Auch hier schreibst du für diesen Laut gn.</string>
+    <string name="spelling_soft_g">Vor e, i oder y klingt ein weiches g wie das j in « jeu ».</string>
+    <string name="spelling_hard_c">Vor a, o oder u klingt ein hartes c wie k.</string>
+    <string name="spelling_soft_c">Vor e, i oder y klingt ein weiches c wie ein stimmloses s.</string>
+    <string name="spelling_en">Hier schreibst du den Laut aus « vent » mit en.</string>
+    <string name="spelling_an">Hier schreibst du den Laut aus « gant » mit an.</string>
     <string name="spelling_double_s">Zwischen zwei Vokalen schreibst du für den stimmlosen s-Laut ein doppeltes s.</string>
     <string name="spelling_before_bp">Vor b oder p steht im Französischen oft ein m statt eines n. Versuch es hier!</string>
     <string name="spelling_double">Dieser Konsonant kommt zweimal hintereinander vor. Schreib ihn zweimal!</string>

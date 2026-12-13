@@ -153,7 +153,7 @@ class DicteeScorerTest {
 
     @Test
     fun `a valid French variant earns full credit and shows the submitted letters without a correction`() {
-        for ((first, second) in listOf("boîte" to "boite", "clé" to "clef")) {
+        for ((first, second) in listOf("boîte" to "boite", "clé" to "clef", "fraîche" to "fraiche")) {
             for ((target, answer) in listOf(first to second, second to first)) {
                 for (strict in listOf(false, true)) {
                     val result = DicteeScorer.scoreWord(target, answer.uppercase(), "fr_CA", accentStrict = strict)

@@ -14,6 +14,17 @@
     <string name="spelling_bel">The noun « arbre » is masculine and starts with a vowel. Which short form fits?</string>
     <string name="spelling_beau">The noun « jardin » is masculine and starts with a consonant. The ending sounds like o.</string>
     <string name="spelling_belle">The noun « fleur » is feminine. The adjective ends in two l’s and an e.</string>
+    <string name="spelling_mer">Think of salt water. This word has three letters and no accent.</string>
+    <string name="spelling_fol">Before a masculine noun starting with a vowel, this form ends in one l.</string>
+    <string name="spelling_bonshommes">Both parts of this word take an s in the plural. Try making « bon » and « homme » plural.</string>
+    <string name="spelling_plural_aux">Look at the number in the sentence. This plural ends in « aux ».</string>
+    <string name="spelling_plural_s">Here the feminine plural needs a silent s at the end.</string>
+    <string name="spelling_gn">Listen to the middle of « montagne ». Here too, write gn for that sound.</string>
+    <string name="spelling_soft_g">Before e, i or y, a soft g sounds like the j in « jeu ».</string>
+    <string name="spelling_hard_c">Before a, o or u, a hard c sounds like k.</string>
+    <string name="spelling_soft_c">Before e, i or y, a soft c sounds like s.</string>
+    <string name="spelling_en">Here the sound in « vent » is written en.</string>
+    <string name="spelling_an">Here the sound in « gant » is written an.</string>
     <string name="spelling_double_s">Between two vowels, write ss to keep the s sound.</string>
     <string name="spelling_before_bp">Before b or p, French often uses m in place of n. Try it here!</string>
     <string name="spelling_double">This consonant comes twice in a row. Try writing it twice!</string>

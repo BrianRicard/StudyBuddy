@@ -13,8 +13,17 @@ const questionHints = {
 
 const feminineWithE = new Set([
     'lapin', 'ours', 'professeur', 'rat', 'renard', 'docteur', 'mort', 'brutal', 'dur',
-    'méchant', 'ouvert', 'rond', 'voisin', 'mauvais', 'important', 'haut',
+    'méchant', 'ouvert', 'rond', 'voisin', 'mauvais', 'important', 'haut', 'grand', 'certain', 'clair', 'court',
 ])
+
+// Changes of stem or ending need a different cue from adding a final e.
+const genderPairs = [
+    ['lion', 'lionne'], ['épais', 'épaisse'], ['fier', 'fière'], ['frais', 'fraîche'],
+    ['neuf', 'neuve'], ['sec', 'sèche'], ['vieux', 'vieille'], ['gentil', 'gentille'],
+]
+const pluralPairs = [
+    ['hôpital', 'hôpitaux'], ['journal', 'journaux'], ['métal', 'métaux'], ['travail', 'travaux'],
+]
 
 // A near miss can itself be a real word. Coach the specific meaning or
 // agreement in the sentence, without accepting it as another spelling.
@@ -32,6 +41,27 @@ const contrasts = {
     belle: [['beau', 'bel'], 'Fleur is feminine. Use the ending with two l’s.'],
     nouveau: [['nouvelle', 'nouvel'], 'Vélo is masculine and starts with a consonant.'],
     nouvelle: [['nouveau', 'nouvel'], 'Bicyclette is feminine. Use the ending with two l’s.'],
+    mer: [['mère', 'maire'], 'The sea has three letters and no accent.'],
+    fou: [['fol', 'folle'], 'Rire is masculine and starts with a consonant.'],
+    fol: [['fou', 'folle'], 'Espoir is masculine and starts with a vowel.'],
+    folle: [['fou', 'fol'], 'Idée is feminine. Use the ending with two l’s.'],
+    bonhomme: [['bonshommes', 'bonhommes'], 'There is just one snowman. Use the singular.'],
+    bonshommes: [['bonhomme', 'bonhommes', 'bonshomme'], 'For several snowmen, both parts take an s.'],
+    brutal: [['brutaux', 'brutales'], 'One stop. Use the masculine singular.'],
+    brutale: [['brutales', 'brutaux'], 'One fall. Use the feminine singular.'],
+    brutaux: [['brutal', 'brutals', 'brutale', 'brutales'], 'Two stops. Use the masculine plural in aux.'],
+    brutales: [['brutal', 'brutale', 'brutaux'], 'Two falls. Use the feminine plural in es.'],
+    cours: [['cour', 'court'], 'The word for a lesson ends in a silent s.'],
+    court: [['cour', 'cours'], 'For length, the masculine form ends in a silent t.'],
+}
+
+for (const [masculine, feminine] of genderPairs) {
+    contrasts[masculine] = [[feminine], 'Use the masculine ending here.']
+    contrasts[feminine] = [[masculine], 'Use the feminine ending here.']
+}
+for (const [singular, plural] of pluralPairs) {
+    contrasts[singular] = [[plural], 'There is only one. Choose the singular ending.']
+    contrasts[plural] = [[singular, singular + 's'], 'There are several. The plural ends in aux.']
 }
 
 const plain = (word) => word.normalize('NFD').replace(/\p{M}/gu, '')
@@ -67,13 +97,13 @@ export function spellingHint(answer, guess) {
         return { start: answer.length, length: 1, message: 'Use the masculine form without a final e.' }
     }
     const contrast = contrasts[answer]
-    if (contrast && contrast[0].includes(guess)) {
+    if (contrast && (contrast[0].includes(guess) || contrast[0].includes(acceptedVariants[guess]))) {
         let start = 0, end = guess.length, tail = answer.length
         while (guess[start] === answer[start]) start++
         while (end > start && tail > start && guess[end - 1] === answer[tail - 1]) { end--; tail-- }
         return { start, length: end - start, message: contrast[1] }
     }
-    const doubled = answer.match(/([lnrst])\1/)
+    const doubled = answer.match(/([lmnprst])\1/)
     if (doubled && guess === answer.replace(doubled[0], doubled[1])) {
         return { start: doubled.index, length: 1, message: 'Write this consonant twice.' }
     }
@@ -87,6 +117,18 @@ export function spellingHint(answer, guess) {
     const nasal = answer.search(/m[bp]/)
     if (nasal >= 0 && guess === answer.replace(/m(?=[bp])/, 'n')) {
         return { start: nasal, length: 1, message: 'Use m before b or p here.' }
+    }
+    const gn = answer.indexOf('gn')
+    if (gn >= 0 && guess === answer.replace('gn', 'n')) {
+        return { start: gn, length: 1, message: 'The sound in « montagne » takes a g before the n.' }
+    }
+    const softC = answer.search(/c[eiéè]/)
+    if (softC >= 0 && guess === answer.replace(/c(?=[eiéè])/, 's')) {
+        return { start: softC, length: 1, message: 'A c makes the s sound before this vowel.' }
+    }
+    const nasalVowel = answer.search(/[ae]n(?![aeinou])/)
+    if (nasalVowel >= 0 && guess === answer.replace(/[ae](?=n(?![aeinou]))/, answer[nasalVowel] === 'a' ? 'e' : 'a')) {
+        return { start: nasalVowel, length: 1, message: 'Try the other vowel in the pair an and en.' }
     }
     if (answer.endsWith('eau') && (guess === answer.slice(0, -3) + 'o' || guess === answer.slice(0, -3) + 'au')) {
         return { start: answer.length - 3, length: guess.length - answer.length + 3, message: 'The final o sound takes three letters.' }

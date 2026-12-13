@@ -3,23 +3,31 @@ package com.studybuddy.feature.dictee.list
 import androidx.annotation.StringRes
 import com.studybuddy.core.domain.model.DicteeList
 import com.studybuddy.core.domain.model.conjugation.ConjugationTense
+import com.studybuddy.core.domain.model.conjugation.ConjugationTense.FUTUR
+import com.studybuddy.core.domain.model.conjugation.ConjugationTense.IMPARFAIT
+import com.studybuddy.core.domain.model.conjugation.ConjugationTense.PRESENT
 import com.studybuddy.core.domain.model.conjugation.ConjugationVerb
 import com.studybuddy.core.domain.model.conjugation.FrenchVerbs
 import com.studybuddy.core.domain.model.isHomeworkLanguage
 
 internal data class WorkbookDrill(val verb: ConjugationVerb, val tense: ConjugationTense)
 
-private fun present(vararg verbs: ConjugationVerb) = verbs.map { WorkbookDrill(it, ConjugationTense.PRESENT) }
+private fun ConjugationTense.drills(vararg verbs: ConjugationVerb) = verbs.map { WorkbookDrill(it, this) }
 
 private val drillsByUnit = with(FrenchVerbs) {
     mapOf(
-        "fr_dictee_unite_1_4" to present(AIMER),
-        "fr_dictee_unite_2_1" to present(FINIR),
-        "fr_dictee_unite_2_2" to present(AVOIR, ETRE),
-        "fr_dictee_unite_2_3" to present(ALLER),
-        "fr_dictee_unite_2_4" to present(AIMER, FINIR, AVOIR, ETRE, ALLER),
-        "fr_dictee_unite_3_1" to listOf(WorkbookDrill(AIMER, ConjugationTense.IMPARFAIT)),
-        "fr_dictee_unite_3_2" to listOf(WorkbookDrill(FINIR, ConjugationTense.IMPARFAIT)),
+        "fr_dictee_unite_1_4" to PRESENT.drills(AIMER),
+        "fr_dictee_unite_2_1" to PRESENT.drills(FINIR),
+        "fr_dictee_unite_2_2" to PRESENT.drills(AVOIR, ETRE),
+        "fr_dictee_unite_2_3" to PRESENT.drills(ALLER),
+        "fr_dictee_unite_2_4" to PRESENT.drills(AIMER, FINIR, AVOIR, ETRE, ALLER),
+        "fr_dictee_unite_3_1" to IMPARFAIT.drills(AIMER),
+        "fr_dictee_unite_3_2" to IMPARFAIT.drills(FINIR),
+        "fr_dictee_unite_3_3" to IMPARFAIT.drills(AVOIR, ETRE),
+        "fr_dictee_unite_3_4" to IMPARFAIT.drills(ALLER),
+        "fr_dictee_unite_3_5" to IMPARFAIT.drills(AIMER, FINIR, AVOIR, ETRE, ALLER),
+        "fr_dictee_unite_4_1" to FUTUR.drills(AIMER),
+        "fr_dictee_unite_4_2" to FUTUR.drills(FINIR),
     )
 }
 

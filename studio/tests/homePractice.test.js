@@ -15,18 +15,23 @@ test('a local calendar day keeps one practice set until midnight, including DST 
     assert.throws(() => dailyPractice('tv'), RangeError)
 })
 
-test('dictée balances ten workbook units and reaches all 173 words in 74 days', () => {
-    assert.deepEqual(banks.map(({ unit }) => unit), ['1.1', '1.2', '1.3', '1.4', '2.1', '2.2', '2.3', '2.4', '3.1', '3.2'])
-    assert.deepEqual(banks.map(({ words }) => words.length), [16, 15, 15, 16, 22, 19, 17, 15, 17, 21])
+test('dictée balances 15 units and reaches all 268 entries, including repeated words, in 115 days', () => {
+    assert.deepEqual(banks.map(({ unit }) => unit), [
+        '1.1', '1.2', '1.3', '1.4', '2.1', '2.2', '2.3', '2.4', '3.1', '3.2', '3.3', '3.4', '3.5', '4.1', '4.2',
+    ])
+    assert.deepEqual(banks.map(({ words }) => words.length), [16, 15, 15, 16, 22, 19, 17, 15, 17, 21, 19, 17, 23, 18, 18])
     const seen = new Set()
+    const entries = new Set()
     const visits = new Map()
-    for (let day = 1; day <= 74; day++) {
+    for (let day = 1; day <= 115; day++) {
         const cards = dailyPractice('dictee', new Date(2026, 10, day))
         assert.equal(cards.length, 3)
         assert.equal(new Set(cards.map(({ unit }) => unit)).size, 3)
+        assert.equal(new Set(cards.map(({ answer }) => answer)).size, 3)
         for (const card of cards) {
             const { answer, unit } = card
             seen.add(answer)
+            entries.add(unit + '/' + answer)
             const bank = banks.find((item) => item.unit === unit)
             assert(bank.words.includes(answer))
             visits.set(unit, (visits.get(unit) || 0) + 1)
@@ -36,17 +41,23 @@ test('dictée balances ten workbook units and reaches all 173 words in 74 days',
             assert.match(checkPractice(card, 'x', 0), /Start/)
             assert.match(checkPractice(card, 'x', 1), /Peek/)
             const plain = answer.normalize('NFD').replace(/\p{M}/gu, '')
-            if (plain !== answer && answer !== 'boîte') assert.match(checkPractice(card, plain, 0), /accent/)
+            if (plain !== answer && !['boîte', 'fraîche'].includes(answer)) assert.match(checkPractice(card, plain, 0), /accent/)
         }
     }
-    assert.equal(seen.size, 173)
+    assert.equal(entries.size, 268)
+    assert.deepEqual(entries, new Set(banks.flatMap(({ unit, words }) => words.map((word) => unit + '/' + word))))
+    assert.equal(seen.size, 264)
     assert.deepEqual(seen, new Set(banks.flatMap(({ words }) => words)))
-    assert.deepEqual([...visits.values()].sort(), [22, 22, 22, 22, 22, 22, 22, 22, 23, 23])
+    assert.deepEqual([...visits.values()], Array(15).fill(23))
+    for (const [unit, word] of [['1.2', 'vieux'], ['1.4', 'hôpital'], ['2.2', 'brutal'], ['2.2', 'brutale']]) {
+        assert(entries.has(unit + '/' + word))
+        assert(entries.has('3.5/' + word))
+    }
     for (const word of ['aimer', 'finir', 'maison', 'soleil']) assert(!seen.has(word))
 })
 
 test('accepted spelling variants do not weaken accent or agreement checks', () => {
-    for (const [a, b] of [['boîte', 'boite'], ['clé', 'clef']]) {
+    for (const [a, b] of [['boîte', 'boite'], ['clé', 'clef'], ['fraîche', 'fraiche']]) {
         assert.equal(checkPractice({ answer: a }, b.toUpperCase(), 0), null)
         assert.equal(checkPractice({ answer: b }, a, 0), null)
         assert.equal(spellingHint(a, b), null)
@@ -58,6 +69,12 @@ test('accepted spelling variants do not weaken accent or agreement checks', () =
         ['dur', 'dure'], ['méchant', 'méchante'], ['ouvert', 'ouverte'], ['rond', 'ronde'],
         ['voisin', 'voisine'], ['mauvais', 'mauvaise'], ['poser', 'pousser'], ['important', 'importante'],
         ['haut', 'haute'], ['nouveau', 'nouvelle'], ['beau', 'bel', 'belle'],
+        ['lion', 'lionne'], ['épais', 'épaisse'], ['grand', 'grande'], ['fier', 'fière'],
+        ['fou', 'fol', 'folle'], ['frais', 'fraîche'], ['neuf', 'neuve'], ['sec', 'sèche'],
+        ['bonhomme', 'bonshommes'], ['hôpital', 'hôpitaux'], ['journal', 'journaux'],
+        ['métal', 'métaux'], ['travail', 'travaux'], ['brutal', 'brutale', 'brutaux', 'brutales'],
+        ['vieux', 'vieille'], ['cours', 'court'], ['certain', 'certaine'], ['clair', 'claire'],
+        ['court', 'courte'], ['gentil', 'gentille'],
     ]) {
         for (const answer of group) for (const guess of group) {
             if (answer === guess) continue
@@ -123,6 +140,22 @@ test('targeted spelling tips cover only a matching slip and pinpoint the letters
         ['bel', 'beau', 'l', /vowel/],
         ['belle', 'bel', 'le', /feminine/],
         ['nouvelle', 'nouveau', 'lle', /feminine/],
+        ['fol', 'fou', 'l', /vowel/],
+        ['frais', 'fraiche', 's', /masculine/],
+        ['fraîche', 'frais', 'îche', /feminine/],
+        ['bonshommes', 'bonhommes', 's', /both/],
+        ['hôpitaux', 'hôpitals', 'ux', /plural/],
+        ['travail', 'travaux', 'il', /singular/],
+        ['brutales', 'brutale', 's', /feminine plural/],
+        ['brutaux', 'brutal', 'ux', /masculine plural/],
+        ['mer', 'mère', 'er', /sea/],
+        ['cours', 'court', 's', /lesson/],
+        ['court', 'cours', 't', /length/],
+        ['apprendre', 'aprendre', 'pp', /twice/],
+        ['agneau', 'aneau', 'gn', /montagne/],
+        ['cinéma', 'sinéma', 'c', /vowel/],
+        ['argent', 'argant', 'e', /vowel/],
+        ['bande', 'bende', 'a', /vowel/],
         ['crème', 'créme', 'è', /grave/],
         ['rêver', 'rever', 'ê', /little roof/],
         ['bâton', 'baton', 'â', /little roof/],

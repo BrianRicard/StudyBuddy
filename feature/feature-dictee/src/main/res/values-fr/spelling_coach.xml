@@ -14,6 +14,17 @@
     <string name="spelling_bel">« Arbre » est masculin et commence par une voyelle. Quelle forme courte convient ici ?</string>
     <string name="spelling_beau">« Jardin » est masculin et commence par une consonne. La fin de l’adjectif fait le son [o].</string>
     <string name="spelling_belle">« Fleur » est féminin. L’adjectif se termine par deux « l » et un « e ».</string>
+    <string name="spelling_mer">Pense à l’eau salée. Ce mot a trois lettres et aucun accent.</string>
+    <string name="spelling_fol">Devant ce nom masculin qui commence par une voyelle, cette forme se termine par un seul « l ».</string>
+    <string name="spelling_bonshommes">Les deux parties prennent un « s » au pluriel. Mets « bon » et « homme » au pluriel.</string>
+    <string name="spelling_plural_aux">La phrase parle de plusieurs choses. Ici, le pluriel se termine par « aux ».</string>
+    <string name="spelling_plural_s">Ici, le féminin pluriel prend un « s » muet à la fin.</string>
+    <string name="spelling_gn">Écoute la fin de « montagne ». Ici aussi, on écrit « gn » pour ce son.</string>
+    <string name="spelling_soft_g">Devant e, i ou y, le « g » doux fait le son du « j » de « jeu ».</string>
+    <string name="spelling_hard_c">Devant a, o ou u, le « c » dur fait le son [k].</string>
+    <string name="spelling_soft_c">Devant e, i ou y, le « c » doux fait le son [s].</string>
+    <string name="spelling_en">Ici, le son que tu entends dans « vent » s’écrit « en ».</string>
+    <string name="spelling_an">Ici, le son que tu entends dans « gant » s’écrit « an ».</string>
     <string name="spelling_double_s">Entre deux voyelles, on écrit « ss » pour garder le son [s].</string>
     <string name="spelling_before_bp">Devant un « b » ou un « p », on écrit souvent « m » à la place de « n ». Essaie ici !</string>
     <string name="spelling_double">Cette consonne se répète. Essaie de l’écrire deux fois de suite !</string>

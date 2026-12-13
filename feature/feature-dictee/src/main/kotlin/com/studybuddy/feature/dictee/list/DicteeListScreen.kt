@@ -416,6 +416,7 @@ private fun DicteeListCard(
 private fun WorkbookDrill.label(): String {
     val label = when (tense) {
         ConjugationTense.IMPARFAIT -> R.string.dictee_study_imperfect
+        ConjugationTense.FUTUR -> R.string.dictee_study_future
         else -> R.string.dictee_study_present
     }
     return stringResource(label, verb.infinitive)

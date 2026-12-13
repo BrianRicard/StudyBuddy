@@ -75,6 +75,18 @@ class SpellingClueTest {
     @Test
     fun `the first clue names the relevant pattern`() {
         val examples = listOf(
+            Triple("agneau", "aneau", R.string.spelling_gn),
+            Triple("danger", "danjer", R.string.spelling_soft_g),
+            Triple("mer", "mère", R.string.spelling_mer),
+            Triple("fol", "fou", R.string.spelling_fol),
+            Triple("journaux", "journals", R.string.spelling_plural_aux),
+            Triple("travaux", "travail", R.string.spelling_plural_aux),
+            Triple("brutales", "brutale", R.string.spelling_plural_s),
+            Triple("bonshommes", "bonhommes", R.string.spelling_bonshommes),
+            Triple("camion", "kamion", R.string.spelling_hard_c),
+            Triple("cinéma", "sinéma", R.string.spelling_soft_c),
+            Triple("ventre", "vantre", R.string.spelling_en),
+            Triple("bande", "bende", R.string.spelling_an),
             Triple("bel", "beau", R.string.spelling_bel),
             Triple("beau", "belle", R.string.spelling_beau),
             Triple("belle", "bel", R.string.spelling_belle),

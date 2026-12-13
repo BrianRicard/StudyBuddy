@@ -65,17 +65,26 @@ class LocalDicteeRepositorySeedTest {
     }
 
     @Test
-    fun `upgrading from the first workbook installs only the new units for this child`() = runTest {
+    fun `upgrading from the first workbook adds only missing units`() = runTest {
+        verifyWorkbookUpgrade(installed = 5)
+    }
+
+    @Test
+    fun `upgrading from build 271 adds five units including review words`() = runTest {
+        verifyWorkbookUpgrade(installed = 10)
+    }
+
+    private suspend fun verifyWorkbookUpgrade(installed: Int) {
         val raw = File("src/main/res/raw/dictee_fr_default.json").readText()
         val units = Json.decodeFromString<List<BundledDicteeList>>(raw)
         every { loader.loadFrenchLists() } returns units
-        val previous = units.take(5).map { existingList("${it.id}_child").copy(profileId = "child") }
+        val previous = units.take(installed).map { existingList("${it.id}_child").copy(profileId = "child") }
         coEvery { dao.getAllLists() } returns previous + existingList("personal").copy(profileId = "child")
 
         repository.seedDefaultLists("child")
 
-        coVerify(exactly = 5) { dao.installUnit(any(), any()) }
-        for (unit in units.drop(5)) {
+        coVerify(exactly = units.size - installed) { dao.installUnit(any(), any()) }
+        for (unit in units.drop(installed)) {
             coVerify(exactly = 1) {
                 dao.installUnit(
                     match { it.id == "${unit.id}_child" && it.profileId == "child" },

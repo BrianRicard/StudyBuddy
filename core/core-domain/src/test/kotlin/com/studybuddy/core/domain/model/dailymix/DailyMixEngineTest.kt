@@ -141,7 +141,7 @@ class DailyMixEngineTest {
 
     @Test
     fun `daily mix shows one accepted French spelling per card without repeating the variant`() {
-        for ((assigned, variant) in listOf("boîte" to "boite", "clé" to "clef")) {
+        for ((assigned, variant) in listOf("boîte" to "boite", "clé" to "clef", "fraîche" to "fraiche")) {
             for ((first, second) in listOf(assigned to variant, variant to assigned)) {
                 val cards = mix(words = listOf(first, second, "château"))
                     .filter { it.subject == DailyMixSubject.SPELLING }

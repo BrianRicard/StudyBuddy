@@ -33,12 +33,20 @@ private val silentEndings = mapOf(
     "ouvert" to "ouverte",
     "mauvais" to "mauvaise",
     "important" to "importante",
+    "épais" to "épaisse",
+    "court" to "courte",
 )
 
 // Treat real words with the wrong meaning or agreement as a single teaching moment.
 private val feminineWithE = setOf(
     "lapin", "ours", "professeur", "rat", "renard", "docteur", "mort", "brutal",
     "dur", "méchant", "ouvert", "rond", "voisin", "mauvais", "important", "haut",
+    "grand", "certain", "clair", "court",
+)
+
+private val pluralInAux = mapOf(
+    "hôpitaux" to "hôpital", "journaux" to "journal", "métaux" to "métal",
+    "travaux" to "travail", "brutaux" to "brutal",
 )
 
 @StringRes
@@ -46,6 +54,12 @@ private fun contrastHint(target: String, answer: String): Int? = when {
     target == "bel" && (answer == "beau" || answer == "belle") -> R.string.spelling_bel
     target == "beau" && (answer == "bel" || answer == "belle") -> R.string.spelling_beau
     target == "belle" && (answer == "beau" || answer == "bel") -> R.string.spelling_belle
+    target == "mer" && (answer == "mère" || answer == "maire") -> R.string.spelling_mer
+    target == "fol" && (answer == "fou" || answer == "folle") -> R.string.spelling_fol
+    target == "bonshommes" && (answer == "bonhomme" || answer == "bonhommes") -> R.string.spelling_bonshommes
+    target == "brutales" && answer == "brutale" -> R.string.spelling_plural_s
+    pluralInAux[target]?.let { answer == it || answer == it + "s" || answer == target.dropLast(1) } == true ->
+        R.string.spelling_plural_aux
     target == "son" && answer == "sont" -> R.string.spelling_son
     target == "champ" && answer == "chant" -> R.string.spelling_champ
     answer in feminineWithE && target == answer + "e" -> R.string.spelling_feminine
@@ -74,6 +88,8 @@ internal fun DicteeWordScore.spellingClues(french: Boolean): List<SpellingClue> 
         val missing = letter.status == LetterStatus.MISSING
         val previous = target.getOrNull(index - 1)
         val following = target.getOrNull(index + 1)
+        val afterN = target.getOrNull(index + 2)
+        val nasal = following == 'n' && (afterN == null || (afterN in CONSONANTS && afterN != 'n'))
         val family = if (french && missing && index == target.lastIndex) silentEndings[target] else null
         val tip = when {
             letter.status == LetterStatus.EXTRA || expected == null -> R.string.spelling_extra
@@ -95,6 +111,15 @@ internal fun DicteeWordScore.spellingClues(french: Boolean): List<SpellingClue> 
                 in 'a'..'z' -> R.string.spelling_plain
                 else -> R.string.spelling_mark
             }
+            expected == 'g' && following == 'n' && missing -> R.string.spelling_gn
+            expected == 'g' && letter.character == 'j' && following != null && following in "eéièêy" ->
+                R.string.spelling_soft_g
+            expected == 'c' && letter.character == 'k' && following != null && following in "aou" ->
+                R.string.spelling_hard_c
+            expected == 'c' && letter.character == 's' && following != null && following in "eéièêy" ->
+                R.string.spelling_soft_c
+            expected == 'e' && nasal && letter.character == 'a' -> R.string.spelling_en
+            expected == 'a' && nasal && letter.character == 'e' -> R.string.spelling_an
             expected == 's' && letter.character == 'z' &&
                 previous != null && previous in VOWELS && following != null && following in VOWELS ->
                 R.string.spelling_between_vowels

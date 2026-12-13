@@ -103,5 +103,59 @@
       "hauteur", "lieu", "milieu", "museau", "nouveau", "nouvelle", "ruisseau",
       "beau", "bel", "belle", "haute", "sauter", "sauver"
     ]
+  },
+  {
+    "id": "fr_dictee_unite_3_3",
+    "unit": "3.3",
+    "title": "Unité 3.3 · Le g dur, le g doux et le gn",
+    "language": "fr",
+    "words": [
+      "agneau", "danger", "gorge", "goutte", "groupe", "langue", "ligne", "lion",
+      "lionne", "magasin", "épais", "épaisse", "grand", "grande", "baigner", "changer",
+      "gagner", "garder", "soigner"
+    ]
+  },
+  {
+    "id": "fr_dictee_unite_3_4",
+    "unit": "3.4",
+    "title": "Unité 3.4 · Les formes particulières du féminin",
+    "language": "fr",
+    "words": [
+      "fleuve", "mer", "rivière", "fier", "fière", "fou", "fol", "folle", "frais",
+      "fraîche", "neuf", "neuve", "sec", "sèche", "permettre", "promettre", "remettre"
+    ]
+  },
+  {
+    "id": "fr_dictee_unite_3_5",
+    "unit": "3.5",
+    "title": "Unité 3.5 · Le pluriel en « s » ou en « aux »",
+    "language": "fr",
+    "words": [
+      "bonhomme", "bonshommes", "botte", "congé", "glace", "hôpital", "hôpitaux",
+      "journal", "journaux", "métal", "métaux", "patin", "sapin", "travail", "travaux",
+      "brutal", "brutaux", "brutale", "brutales", "vieux", "vieille", "glisser", "travailler"
+    ]
+  },
+  {
+    "id": "fr_dictee_unite_4_1",
+    "unit": "4.1",
+    "title": "Unité 4.1 · Le c dur et le c doux",
+    "language": "fr",
+    "words": [
+      "camion", "cinéma", "corps", "cours", "morceau", "pièce", "service", "spectacle",
+      "sucre", "surface", "certain", "certaine", "clair", "claire", "court", "courte",
+      "continuer", "précipiter"
+    ]
+  },
+  {
+    "id": "fr_dictee_unite_4_2",
+    "unit": "4.2",
+    "title": "Unité 4.2 · Les graphies « en » et « an »",
+    "language": "fr",
+    "words": [
+      "argent", "attention", "bande", "demande", "gens", "janvier", "pantalon", "plan",
+      "restaurant", "ventre", "vêtement", "viande", "gentil", "gentille", "apprendre",
+      "comprendre", "descendre", "présenter"
+    ]
   }
 ]

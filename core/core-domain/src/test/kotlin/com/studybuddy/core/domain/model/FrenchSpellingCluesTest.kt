@@ -60,9 +60,21 @@ class FrenchSpellingCluesTest {
             compter embrasser remplir sembler ensemble
             bateau bureau cadeau cause château faute genou haut hauteur lieu milieu museau nouveau nouvelle
             ruisseau beau bel belle haute sauter sauver
+            agneau danger gorge goutte groupe langue ligne lion lionne magasin épais épaisse grand grande
+            baigner changer gagner garder soigner
+            fleuve mer rivière fier fière fou fol folle frais fraîche neuf neuve sec sèche permettre promettre remettre
+            bonhomme bonshommes botte congé glace hôpital hôpitaux journal journaux métal métaux patin sapin
+            travail travaux brutal brutaux brutale brutales vieux vieille glisser travailler
+            camion cinéma corps cours morceau pièce service spectacle sucre surface certain certaine clair claire
+            court courte continuer précipiter
+            argent attention bande demande gens janvier pantalon plan restaurant ventre vêtement viande
+            gentil gentille apprendre comprendre descendre présenter
         """.trimIndent().split(Regex("\\s+"))
-        assertEquals(173, words.distinct().size)
-        for (word in words + listOf("boite", "clef", "mettre")) {
+        assertEquals(268, words.size)
+        assertEquals(264, words.distinct().size)
+        val repeats = words.groupingBy { it }.eachCount().filterValues { it > 1 }
+        assertEquals(mapOf("hôpital" to 2, "brutal" to 2, "brutale" to 2, "vieux" to 2), repeats)
+        for (word in words + listOf("boite", "clef", "fraiche", "mettre")) {
             val clue = requireNotNull(frenchSpellingClue(word)) { word }
             assertEquals(2, clue.split("___").size, word)
             assertFalse(Regex("\\b$word\\b", RegexOption.IGNORE_CASE).containsMatchIn(clue), word)
@@ -70,11 +82,25 @@ class FrenchSpellingCluesTest {
             assertTrue(spoken.startsWith(clue.replace("___", word)), word)
             assertTrue(spoken.endsWith(" $word"), word)
         }
-        assertEquals(frenchSpellingClue("clé"), frenchSpellingClue("CLEF"))
-        assertEquals(frenchSpellingClue("boîte"), frenchSpellingClue("Boite"))
+    }
+
+    @Test
+    fun `accepted variants share a clue but the voice keeps the assigned spelling`() {
+        for ((standard, variant) in listOf("clé" to "clef", "boîte" to "boite", "fraîche" to "fraiche")) {
+            val clue = requireNotNull(frenchSpellingClue(standard))
+            assertEquals(clue, frenchSpellingClue(variant.uppercase()))
+            assertEquals(variant, frenchSpellingVariant(standard))
+            assertEquals(standard, frenchSpellingVariant(variant))
+            for (spelling in listOf(standard, variant)) {
+                assertEquals(
+                    clue.replace("___", spelling) + " Écris le mot manquant. " + spelling,
+                    frenchSpellingPrompt(spelling),
+                )
+            }
+        }
         assertEquals("clef", frenchSpellingVariant(" CLE\u0301 "))
-        assertEquals("boîte", frenchSpellingVariant("boite"))
         assertNull(frenchSpellingVariant("tâche"))
+        assertNull(frenchSpellingVariant("hopital"))
     }
 
     @Test
@@ -95,6 +121,19 @@ class FrenchSpellingCluesTest {
             "nouveau" to "Mon ___ vélo", "nouvelle" to "Ma ___ bicyclette",
             "beau" to "Quel ___ jardin", "bel" to "Quel ___ arbre", "belle" to "Quelle ___ fleur",
             "haut" to "Le mur", "haute" to "La tour",
+            "lion" to "Le ___", "lionne" to "La ___",
+            "fier" to "Mon frère", "fière" to "Ma sœur",
+            "fou" to "Mon chien", "fol" to "le ___ espoir", "folle" to "Ma chienne",
+            "frais" to "Le pain", "fraîche" to "La limonade",
+            "bonhomme" to "mon ___ de neige", "bonshommes" to "deux ___ de neige",
+            "hôpital" to "à l’___", "hôpitaux" to "deux ___",
+            "journal" to "le ___", "journaux" to "trois ___",
+            "métal" to "un ___", "métaux" to "deux ___",
+            "travail" to "mon ___", "travaux" to "Les ___",
+            "brutaux" to "Les freinages", "brutales" to "Les chutes",
+            "vieux" to "Un ___ chêne", "vieille" to "Une ___ horloge",
+            "cours" to "de piano", "court" to "Le pantalon", "courte" to "Ma jupe",
+            "gentil" to "Mon voisin", "gentille" to "Ma voisine",
         )) {
             assertTrue(cue in requireNotNull(frenchSpellingClue(word)), word)
         }
