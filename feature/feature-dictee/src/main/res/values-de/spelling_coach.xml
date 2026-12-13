@@ -6,6 +6,16 @@
     <string name="spelling_answer">So schreibt man das Wort</string>
     <string name="spelling_recall">Schau genau hin. Kannst du das Wort aus dem Kopf schreiben?</string>
     <string name="spelling_between_vowels">Zwischen zwei Vokalen kann ein einzelnes s wie ein französisches z klingen. Versuch es hier!</string>
+    <string name="spelling_son">Du hörst einen Ton. Nach « le » steht hier ein Nomen.</string>
+    <string name="spelling_champ">Weizen wächst auf einem Feld. Das französische Wort dafür endet mit einem stummen p.</string>
+    <string name="spelling_feminine">Hier brauchst du die weibliche Form. Hänge ein e an.</string>
+    <string name="spelling_masculine">Hier brauchst du die männliche Form. Lass das e am Ende weg.</string>
+    <string name="spelling_eau">Hier schreibt man den o-Laut am Ende mit drei Buchstaben. Findest du sie?</string>
+    <string name="spelling_bel">« Arbre » ist männlich und beginnt mit einem Vokal. Welche kurze Form passt hier?</string>
+    <string name="spelling_beau">« Jardin » ist männlich und beginnt mit einem Konsonanten. Das Adjektiv endet auf den Laut o.</string>
+    <string name="spelling_belle">« Fleur » ist weiblich. Das Adjektiv endet mit zwei l und einem e.</string>
+    <string name="spelling_double_s">Zwischen zwei Vokalen schreibst du für den stimmlosen s-Laut ein doppeltes s.</string>
+    <string name="spelling_before_bp">Vor b oder p steht im Französischen oft ein m statt eines n. Versuch es hier!</string>
     <string name="spelling_double">Dieser Konsonant kommt zweimal hintereinander vor. Schreib ihn zweimal!</string>
     <string name="spelling_silent">Sag „%1$s“. Hörst du den Buchstaben, der am Ende deines Wortes stumm ist?</string>
     <string name="spelling_acute">Hier gehört ein Accent aigu hin. Er steigt nach rechts an, wie beim é.</string>

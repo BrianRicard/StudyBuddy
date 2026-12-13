@@ -1,3 +1,5 @@
 <resources>
     <string name="dictee_study_present">Practise “%1$s” in the present tense</string>
+    <string name="dictee_study_imperfect">Practise “%1$s” in the imperfect tense</string>
+    <string name="dictee_choose_verb">Choose a verb to practise</string>
 </resources>

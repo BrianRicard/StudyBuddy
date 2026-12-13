@@ -48,6 +48,8 @@ class PerProfileSettingsIsolationTest {
         dataStore.edit {
             it[booleanPreferencesKey("dictee_seeded")] = true
             it[booleanPreferencesKey("profile_sibling_dictee_seeded")] = true
+            it[booleanPreferencesKey("profile_default_dictee_seeded_v2")] = true
+            it[booleanPreferencesKey("profile_sibling_dictee_seeded_v2")] = true
         }
         assertFalse(repo.isDicteeSeeded(AppConstants.DEFAULT_PROFILE_ID).first())
         repo.setDicteeSeeded(AppConstants.DEFAULT_PROFILE_ID, true)
@@ -56,6 +58,9 @@ class PerProfileSettingsIsolationTest {
         repo.setDicteeSeeded("sibling", true)
         assertTrue(repo.isDicteeSeeded("sibling").first())
         assertFalse(repo.isDicteeSeeded("another").first())
+        repo.setDicteeSeeded("sibling", false)
+        assertFalse(repo.isDicteeSeeded("sibling").first())
+        assertTrue(repo.isDicteeSeeded(AppConstants.DEFAULT_PROFILE_ID).first())
     }
 
     @Test

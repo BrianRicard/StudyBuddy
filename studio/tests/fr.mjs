@@ -32,7 +32,7 @@ try {
         assert.equal(await page.locator('html').getAttribute('lang'), 'fr')
         assert.equal(await text('nav [data-view=room]'), 'Ma chambre')
     }
-    const morning = new Date(2026, 6, 7, 9) // The third workbook word is boîte.
+    const morning = new Date(2028, 5, 1, 9) // temps, bel, boîte
     await page.clock.setFixedTime(morning)
     await open()
     assert.equal(await text('aside h1'), 'Mes devoirs du jour')
@@ -56,7 +56,7 @@ try {
     assert.equal(await text('#practiceClue'), `Commence par « ${answer[0]} » · ${answer.length} lettres`)
     await click('#audio')
     await click('[data-listen]')
-    assert.deepEqual(await page.evaluate(() => window.spoken), ['fr-CA', 'âge. Quel âge as-tu ?'])
+    assert.deepEqual(await page.evaluate(() => window.spoken), ['fr-CA', 'temps. Le temps passe vite quand on joue.'])
     await click('#audio')
     await page.fill('#practiceAnswer', 'Garden')
     assert.equal(await page.inputValue('#practiceAnswer'), 'Garden')

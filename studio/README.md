@@ -12,9 +12,9 @@ By default each child practices **one dictée list and one times-tables drill pe
 - Leave a round and use **Continue** on the same day. Android saves unfinished practice on the device for each profile and exercise. The report in **Daily plan** separates practice from homework credit, shows first-try accuracy and lists words and facts to revisit. One completed drill counts as one session regardless of how many star awards it generates. The Garden and Arcade open without spending stars.
 - The **standalone browser** uses its own daily set of three French words and five multiplication facts. **Listen** uses a local French voice when installed. Picture clues, accent keys and **Peek** also work offline. The browser saves the number of questions completed for the current local day. Typed answers stay out of browser storage and progress is separate from Android.
 
-## French workbook in build 270
+## French workbook in build 271
 
-Open **Spelling → Dictée** or choose a unit in **Parent Zone → Daily plan**. Android and the standalone browser read the same [five word lists](../core/core-data/src/main/res/raw/dictee_fr_default.json). The browser demo rotates through three different units each day. The Android lesson covers the selected list.
+Open **Spelling → Dictée** or choose a unit in **Parent Zone → Daily plan**. Android and the standalone browser read the same [ten word lists](../core/core-data/src/main/res/raw/dictee_fr_default.json). The browser demo rotates through three different units each day. The Android lesson covers the selected list.
 
 | Unit | Focus | Words | Separate verb practice |
 | --- | --- | ---: | --- |
@@ -23,8 +23,17 @@ Open **Spelling → Dictée** or choose a unit in **Parent Zone → Daily plan**
 | 1.3 | Les voyelles et le h muet | 15 | |
 | 1.4 | Les accents | 16 | *aimer* au présent |
 | 2.1 | Le féminin et le masculin | 22 | *finir* au présent |
+| 2.2 | Le féminin des noms et des adjectifs | 19 | *avoir*, *être* au présent |
+| 2.3 | Le s entre deux voyelles | 17 | *aller* au présent |
+| 2.4 | Les sons [s] et [z] | 15 | *aimer*, *finir*, *avoir*, *être*, *aller* au présent |
+| 3.1 | Le m devant b ou p | 17 | *aimer* à l’imparfait |
+| 3.2 | Les sons « o », « eu » et « ou » | 21 | *finir* à l’imparfait |
 
-The voice reads the target in context and repeats it. Use the gap in the sentence to distinguish *moi* from *mois* and the four forms of *quel*. Both *boîte / boite* and *clé / clef* are accepted, even with **Accents stricts** enabled. Each pair counts as one word. Units 1.4 and 2.1 have an optional button for the corresponding present-tense exercise.
+The voice reads the target in context and repeats it. Use the gap in the sentence to distinguish *moi* from *mois* and the four forms of *quel*. Both *boîte / boite* and *clé / clef* are accepted, even with **Accents stricts** enabled. Each pair counts as one word. The 173 words include each spelling once per unit. For example, *juste* appears once in 2.4, while *beau*, *bel* and *belle* each get a separate sentence in 3.2.
+
+The Android dictée cards link to the verb exercises listed above. Tap **Choisir un verbe à conjuguer** in 2.2 or 2.4 to choose a verb. A single verb opens directly. These drills are separate from spelling practice.
+
+To update an existing **Clubhouse Dictée** installation from build 270, use an APK built with the same application ID and signing key. Opening **Dictée** or **Daily plan** adds the five new units for that profile. Previous lists, assignments and attempts keep their IDs.
 
 If you installed the GitHub playtests, build with `-PclubhouseArm64=true -PclubhouseWorkbook=true` to install **Clubhouse Dictée** alongside both 264 and 269. Export a JSON backup in 269 before starting, and restore it in the new app before doing any new work. Restoring replaces the covered data in the receiving app. Keep the original installation until you have checked the imported profiles and room.
 

@@ -19,6 +19,9 @@ import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
+// Each profile installs missing lists once per workbook update, including after a restore.
+internal const val LAST_WORKBOOK_UNIT = "3.2"
+
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
 /**
@@ -251,12 +254,14 @@ class DataStoreSettingsRepository internal constructor(
     }
 
     override fun isDicteeSeeded(profileId: String): Flow<Boolean> = dataStore.data.map { prefs ->
-        // The original flag refers to the retired 17-list set. Every profile needs the new units.
-        prefs[scopedBoolKey(profileId, "dictee_seeded_v2")] == true
+        prefs[scopedStringKey(profileId, "dictee_through")] == LAST_WORKBOOK_UNIT
     }
 
     override suspend fun setDicteeSeeded(profileId: String, seeded: Boolean) {
-        dataStore.edit { it[scopedBoolKey(profileId, "dictee_seeded_v2")] = seeded }
+        val key = scopedStringKey(profileId, "dictee_through")
+        dataStore.edit { prefs ->
+            if (seeded) prefs[key] = LAST_WORKBOOK_UNIT else prefs.remove(key)
+        }
     }
 
     override fun isAccentStrict(): Flow<Boolean> = dataStore.data.map { prefs ->

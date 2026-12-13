@@ -1,3 +1,5 @@
 <resources>
     <string name="dictee_study_present">Conjuguer « %1$s » au présent</string>
+    <string name="dictee_study_imperfect">Conjuguer « %1$s » à l’imparfait</string>
+    <string name="dictee_choose_verb">Choisir un verbe à conjuguer</string>
 </resources>

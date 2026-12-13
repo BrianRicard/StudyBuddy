@@ -6,6 +6,16 @@
     <string name="spelling_answer">Here’s the word</string>
     <string name="spelling_recall">Look closely. Can you spell it from memory?</string>
     <string name="spelling_between_vowels">Between two vowels, a single s can sound like z. Try it here!</string>
+    <string name="spelling_son">You can hear a sound. The word after « le » is a noun here.</string>
+    <string name="spelling_champ">Wheat grows in a field. Its French name ends with a silent p.</string>
+    <string name="spelling_feminine">The sentence needs the feminine form. Here it ends in e.</string>
+    <string name="spelling_masculine">Use the masculine form here. Drop the final e.</string>
+    <string name="spelling_eau">Here the final o sound takes three letters. Can you find them?</string>
+    <string name="spelling_bel">The noun « arbre » is masculine and starts with a vowel. Which short form fits?</string>
+    <string name="spelling_beau">The noun « jardin » is masculine and starts with a consonant. The ending sounds like o.</string>
+    <string name="spelling_belle">The noun « fleur » is feminine. The adjective ends in two l’s and an e.</string>
+    <string name="spelling_double_s">Between two vowels, write ss to keep the s sound.</string>
+    <string name="spelling_before_bp">Before b or p, French often uses m in place of n. Try it here!</string>
     <string name="spelling_double">This consonant comes twice in a row. Try writing it twice!</string>
     <string name="spelling_silent">Say “%1$s”. Can you hear the letter that’s silent at the end of your word?</string>
     <string name="spelling_acute">Give this letter an acute accent. It slopes up to the right, like é.</string>

@@ -49,5 +49,59 @@
       "professeure", "rat", "rate", "renard", "renarde", "quel", "quels", "quelle",
       "quelles", "courir", "découvrir", "mourir", "nourrir", "réussir"
     ]
+  },
+  {
+    "id": "fr_dictee_unite_2_2",
+    "unit": "2.2",
+    "title": "Unité 2.2 · Le féminin des noms et des adjectifs",
+    "language": "fr",
+    "words": [
+      "canard", "cane", "docteur", "docteure", "mort", "morte", "brutal", "brutale",
+      "dur", "dure", "méchant", "méchante", "ouvert", "ouverte", "rond", "ronde",
+      "cacher", "coucher", "marcher"
+    ]
+  },
+  {
+    "id": "fr_dictee_unite_2_3",
+    "unit": "2.3",
+    "title": "Unité 2.3 · Le s entre deux voyelles",
+    "language": "fr",
+    "words": [
+      "chaise", "costume", "cuisine", "fraise", "poussin", "saison", "troisième",
+      "usine", "visite", "voisin", "voisine", "plusieurs", "mauvais", "mauvaise",
+      "choisir", "déposer", "laisser"
+    ]
+  },
+  {
+    "id": "fr_dictee_unite_2_4",
+    "unit": "2.4",
+    "title": "Unité 2.4 · Les sons [s] et [z]",
+    "language": "fr",
+    "words": [
+      "course", "crise", "sabot", "salut", "soie", "son", "sorte", "suite", "trésor",
+      "vitesse", "juste", "possible", "poser", "pousser", "secouer"
+    ]
+  },
+  {
+    "id": "fr_dictee_unite_3_1",
+    "unit": "3.1",
+    "title": "Unité 3.1 · Le m devant b ou p",
+    "language": "fr",
+    "words": [
+      "ampoule", "champ", "décembre", "exemple", "jambe", "nombre", "novembre",
+      "ombre", "temps", "important", "importante", "sombre", "compter", "embrasser",
+      "remplir", "sembler", "ensemble"
+    ]
+  },
+  {
+    "id": "fr_dictee_unite_3_2",
+    "unit": "3.2",
+    "title": "Unité 3.2 · Les sons « o », « eu » et « ou »",
+    "language": "fr",
+    "words": [
+      "bateau", "bureau", "cadeau", "cause", "château", "faute", "genou", "haut",
+      "hauteur", "lieu", "milieu", "museau", "nouveau", "nouvelle", "ruisseau",
+      "beau", "bel", "belle", "haute", "sauter", "sauver"
+    ]
   }
 ]

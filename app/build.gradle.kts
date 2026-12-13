@@ -111,8 +111,8 @@ android {
 
 androidComponents {
     onVariants(selector().withBuildType("playtest")) { variant ->
-        // Allow upgrades from the homework coach build (269), including source archives.
-        val code = maxOf(270, (android.defaultConfig.versionCode ?: 0) + 1)
+        // Allow upgrades from the first workbook build (270), including source archives.
+        val code = maxOf(271, (android.defaultConfig.versionCode ?: 0) + 1)
         variant.outputs.forEach { it.versionCode.set(code) }
     }
     onVariants { variant ->

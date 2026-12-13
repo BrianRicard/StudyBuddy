@@ -27,17 +27,18 @@ import org.junit.jupiter.api.Test
 
 class FrenchWorkbookTest {
     @Test
-    fun `the same five book units are complete and have spoken and written prompts`() {
+    fun `all ten workbook units are complete and have spoken and written prompts`() {
         val raw = File("src/main/res/raw/dictee_fr_default.json").readText()
         val units = Json.decodeFromString<List<BundledDicteeList>>(raw)
-        val numbers = listOf("1.1", "1.2", "1.3", "1.4", "2.1")
+        val numbers = listOf("1.1", "1.2", "1.3", "1.4", "2.1", "2.2", "2.3", "2.4", "3.1", "3.2")
+        assertEquals(LAST_WORKBOOK_UNIT, units.last().unit)
         assertEquals(numbers, units.map { it.unit })
         assertEquals(numbers.map { "fr_dictee_unite_" + it.replace('.', '_') }, units.map { it.id })
         assertEquals(numbers.map { "Unité $it" }, units.map { it.title.substringBefore(" ·") })
         assertTrue(units.all { it.language == "fr" })
-        assertEquals(listOf(16, 15, 15, 16, 22), units.map { it.words.size })
+        assertEquals(listOf(16, 15, 15, 16, 22, 19, 17, 15, 17, 21), units.map { it.words.size })
         val words = units.flatMap { it.words }
-        assertEquals(84, words.distinct().size)
+        assertEquals(173, words.distinct().size)
         assertTrue(words.containsAll(listOf("boîte", "clé", "moi", "mois", "quel", "quelle", "quels", "quelles")))
         for (word in words) {
             assertTrue(frenchSpellingClue(word)?.contains("___") == true, word)
@@ -46,7 +47,7 @@ class FrenchWorkbookTest {
     }
 
     @Test
-    fun `one CSV imports the five units and does not export retired vocabulary or duplicate a second import`() = runTest {
+    fun `importing the full workbook after the first batch adds only the new units`() = runTest {
         val units = Json.decodeFromString<List<BundledDicteeList>>(File("src/main/res/raw/dictee_fr_default.json").readText())
         val csv = buildString {
             appendLine("List,Language,Word")
@@ -65,12 +66,14 @@ class FrenchWorkbookTest {
         coEvery { dao.insertList(capture(lists)) } returns Unit
         coEvery { dao.insertWord(capture(words)) } returns Unit
         val importer = CsvImporter(db)
-        assertEquals(84, importer.importWordLists(csv, "child"))
+        val firstBatch = csv.lineSequence().take(85).joinToString("\n")
+        assertEquals(84, importer.importWordLists(firstBatch, "child"))
+        assertEquals(89, importer.importWordLists(csv, "child"))
         assertEquals(0, importer.importWordLists(csv, "child"))
         assertEquals(units.map { it.title }, lists.drop(1).map { it.title })
         val exported = CsvExporter(db).exportWordLists("child")
         assertTrue("campagne" !in exported)
-        assertEquals(84, exported.lines().count { it.endsWith(",false,0,0") })
+        assertEquals(173, exported.lines().count { it.endsWith(",false,0,0") })
     }
 
     @Test

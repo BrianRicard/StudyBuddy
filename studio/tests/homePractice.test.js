@@ -15,12 +15,12 @@ test('a local calendar day keeps one practice set until midnight, including DST 
     assert.throws(() => dailyPractice('tv'), RangeError)
 })
 
-test('dictée balances all five workbook units and reaches all 84 words in 37 days', () => {
-    assert.deepEqual(banks.map(({ unit }) => unit), ['1.1', '1.2', '1.3', '1.4', '2.1'])
-    assert.deepEqual(banks.map(({ words }) => words.length), [16, 15, 15, 16, 22])
+test('dictée balances ten workbook units and reaches all 173 words in 74 days', () => {
+    assert.deepEqual(banks.map(({ unit }) => unit), ['1.1', '1.2', '1.3', '1.4', '2.1', '2.2', '2.3', '2.4', '3.1', '3.2'])
+    assert.deepEqual(banks.map(({ words }) => words.length), [16, 15, 15, 16, 22, 19, 17, 15, 17, 21])
     const seen = new Set()
     const visits = new Map()
-    for (let day = 1; day <= 37; day++) {
+    for (let day = 1; day <= 74; day++) {
         const cards = dailyPractice('dictee', new Date(2026, 10, day))
         assert.equal(cards.length, 3)
         assert.equal(new Set(cards.map(({ unit }) => unit)).size, 3)
@@ -39,9 +39,9 @@ test('dictée balances all five workbook units and reaches all 84 words in 37 da
             if (plain !== answer && answer !== 'boîte') assert.match(checkPractice(card, plain, 0), /accent/)
         }
     }
-    assert.equal(seen.size, 84)
+    assert.equal(seen.size, 173)
     assert.deepEqual(seen, new Set(banks.flatMap(({ words }) => words)))
-    assert.deepEqual([...visits.values()].sort(), [22, 22, 22, 22, 23])
+    assert.deepEqual([...visits.values()].sort(), [22, 22, 22, 22, 22, 22, 22, 22, 23, 23])
     for (const word of ['aimer', 'finir', 'maison', 'soleil']) assert(!seen.has(word))
 })
 
@@ -52,9 +52,19 @@ test('accepted spelling variants do not weaken accent or agreement checks', () =
         assert.equal(spellingHint(a, b), null)
     }
     assert.match(checkPractice({ answer: 'clé' }, 'cle', 0), /accent/)
-    for (const group of [['quel', 'quels', 'quelle', 'quelles'], ['moi', 'mois'], ['professeur', 'professeure']]) {
+    for (const group of [
+        ['quel', 'quels', 'quelle', 'quelles'], ['moi', 'mois'], ['professeur', 'professeure'],
+        ['canard', 'cane'], ['docteur', 'docteure'], ['mort', 'morte'], ['brutal', 'brutale'],
+        ['dur', 'dure'], ['méchant', 'méchante'], ['ouvert', 'ouverte'], ['rond', 'ronde'],
+        ['voisin', 'voisine'], ['mauvais', 'mauvaise'], ['poser', 'pousser'], ['important', 'importante'],
+        ['haut', 'haute'], ['nouveau', 'nouvelle'], ['beau', 'bel', 'belle'],
+    ]) {
         for (const answer of group) for (const guess of group) {
-            if (answer !== guess) assert(spellingHint(answer, guess))
+            if (answer === guess) continue
+            const hint = spellingHint(answer, guess)
+            assert(hint, answer + ' vs ' + guess)
+            assert.equal(checkPractice({ answer }, guess, 0), hint.message)
+            assert.notEqual(frenchText(hint.message), hint.message)
         }
     }
 })
@@ -97,6 +107,22 @@ test('targeted spelling tips cover only a matching slip and pinpoint the letters
         ['quels', 'quelles', 's', /masculine/],
         ['professeure', 'professeur', 'e', /feminine/],
         ['professeur', 'professeure', '', /masculine/],
+        ['cane', 'canne', '', /duck/],
+        ['son', 'sont', '', /noun/],
+        ['champ', 'chant', 'mp', /Wheat/],
+        ['temps', 'tant', 'emps', /time/],
+        ['compter', 'conter', 'mp', /numbers/],
+        ['poser', 'pousser', '', /z sound/],
+        ['pousser', 'poser', 'us', /sharp s/],
+        ['poussin', 'pousin', 'ss', /twice/],
+        ['saison', 'saisson', 's', /vowels/],
+        ['ampoule', 'anpoule', 'm', /before b or p/],
+        ['ensemble', 'ensenble', 'm', /before b or p/],
+        ['bateau', 'bato', 'eau', /three letters/],
+        ['château', 'châtau', 'eau', /three letters/],
+        ['bel', 'beau', 'l', /vowel/],
+        ['belle', 'bel', 'le', /feminine/],
+        ['nouvelle', 'nouveau', 'lle', /feminine/],
         ['crème', 'créme', 'è', /grave/],
         ['rêver', 'rever', 'ê', /little roof/],
         ['bâton', 'baton', 'â', /little roof/],

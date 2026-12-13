@@ -2,9 +2,26 @@ package com.studybuddy.feature.dictee.list
 
 import androidx.annotation.StringRes
 import com.studybuddy.core.domain.model.DicteeList
+import com.studybuddy.core.domain.model.conjugation.ConjugationTense
 import com.studybuddy.core.domain.model.conjugation.ConjugationVerb
 import com.studybuddy.core.domain.model.conjugation.FrenchVerbs
 import com.studybuddy.core.domain.model.isHomeworkLanguage
+
+internal data class WorkbookDrill(val verb: ConjugationVerb, val tense: ConjugationTense)
+
+private fun present(vararg verbs: ConjugationVerb) = verbs.map { WorkbookDrill(it, ConjugationTense.PRESENT) }
+
+private val drillsByUnit = with(FrenchVerbs) {
+    mapOf(
+        "fr_dictee_unite_1_4" to present(AIMER),
+        "fr_dictee_unite_2_1" to present(FINIR),
+        "fr_dictee_unite_2_2" to present(AVOIR, ETRE),
+        "fr_dictee_unite_2_3" to present(ALLER),
+        "fr_dictee_unite_2_4" to present(AIMER, FINIR, AVOIR, ETRE, ALLER),
+        "fr_dictee_unite_3_1" to listOf(WorkbookDrill(AIMER, ConjugationTense.IMPARFAIT)),
+        "fr_dictee_unite_3_2" to listOf(WorkbookDrill(FINIR, ConjugationTense.IMPARFAIT)),
+    )
+}
 
 data class DicteeListItem(
     val list: DicteeList,
@@ -15,14 +32,10 @@ data class DicteeListItem(
     val isDefault: Boolean get() = list.id.startsWith("fr_dictee_")
 
     // The workbook lists these as separate conjugation exercises.
-    internal val presentVerb: ConjugationVerb?
+    internal val workbookDrills: List<WorkbookDrill>
         get() {
-            if (!isHomeworkLanguage(list.language)) return null
-            return when (list.id) {
-                "fr_dictee_unite_1_4", "fr_dictee_unite_1_4_${list.profileId}" -> FrenchVerbs.AIMER
-                "fr_dictee_unite_2_1", "fr_dictee_unite_2_1_${list.profileId}" -> FrenchVerbs.FINIR
-                else -> null
-            }
+            if (!isHomeworkLanguage(list.language)) return emptyList()
+            return drillsByUnit[list.id] ?: drillsByUnit[list.id.removeSuffix("_${list.profileId}")].orEmpty()
         }
 }
 

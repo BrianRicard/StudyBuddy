@@ -1,8 +1,9 @@
 import {
-    ALargeSmall, Banknote, BookOpen, Box, Bus, CalendarDays, Cake, Check, Clock, CloudMoon, Coins,
-    Eye, EyeOff, Footprints, GlassWater, Globe, GraduationCap, Heart, Hospital, House, KeyRound, Leaf,
-    Lightbulb, Mail, Map as MapIcon, Minus, Mouse, Music, Phone, Plane, Plus, Rabbit, Ruler, Star, Sun, Sunrise,
-    Sunset, Tv, Volume2, createElement,
+    ALargeSmall, Armchair, Banknote, Bird, BookOpen, Box, Bus, CalendarDays, Cake, Castle, Check,
+    ChefHat, Circle, Clock, CloudMoon, Coins, DoorOpen, Eye, EyeOff, Factory, Footprints, Gift,
+    GlassWater, Globe, GraduationCap, Hash, Heart, Hospital, House, KeyRound, LampDesk, Leaf,
+    Lightbulb, Mail, Map as MapIcon, Minus, Mouse, Music, Phone, Plane, Plus, Rabbit, Ruler, Sailboat,
+    Star, Stethoscope, Sun, Sunrise, Sunset, Tv, Volume2, Waves, createElement,
 } from 'lucide'
 import { accents, checkPractice, dailyPractice, spellingHint } from './practiceRounds.js'
 import './homePractice.css'
@@ -15,6 +16,11 @@ const pictures = {
     clé: KeyRound, hôpital: Hospital, lumière: Lightbulb, mètre: Ruler, minute: Clock, téléphone: Phone,
     télévision: Tv, rêver: CloudMoon, lapin: Rabbit, lapine: Rabbit, octobre: CalendarDays,
     professeur: GraduationCap, professeure: GraduationCap, rat: Mouse, rate: Mouse, courir: Footprints,
+    canard: Bird, cane: Bird, docteur: Stethoscope, docteure: Stethoscope, morte: Leaf, ouverte: DoorOpen,
+    rond: Circle, ronde: Circle, coucher: CloudMoon, marcher: Footprints, chaise: Armchair, cuisine: ChefHat,
+    poussin: Bird, usine: Factory, course: Footprints, son: Volume2, trésor: Coins, ampoule: Lightbulb, décembre: CalendarDays,
+    nombre: Hash, novembre: CalendarDays, temps: Clock, compter: Hash, bateau: Sailboat, bureau: LampDesk,
+    cadeau: Gift, château: Castle, hauteur: Ruler, ruisseau: Waves,
 }
 const icon = (shape, size = 19) =>
     createElement(shape, { width: size, height: size, 'stroke-width': 2.5, 'aria-hidden': 'true' }).outerHTML

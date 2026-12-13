@@ -22,12 +22,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.rounded.LocalFlorist
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -49,7 +52,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -61,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studybuddy.core.domain.model.DicteeList
+import com.studybuddy.core.domain.model.conjugation.ConjugationTense
 import com.studybuddy.core.ui.R as CoreUiR
 import com.studybuddy.core.ui.components.EmptyState
 import com.studybuddy.core.ui.components.LoadingState
@@ -69,7 +76,7 @@ import com.studybuddy.core.ui.components.StudyBuddyCard
 import com.studybuddy.core.ui.components.SwipeableListCard
 import com.studybuddy.core.ui.modifier.animateItemAppearance
 import com.studybuddy.feature.dictee.R
-import com.studybuddy.feature.dictee.navigation.presentDrillRoute
+import com.studybuddy.feature.dictee.navigation.drillRoute
 
 @Composable
 fun DicteeListScreen(
@@ -391,14 +398,7 @@ private fun DicteeListCard(
             modifier = modifier,
         ) {
             DicteeCardContent(item = item)
-            item.presentVerb?.let { verb ->
-                FilledTonalButton(
-                    onClick = { onNavigateToVerbDrill(verb.presentDrillRoute()) },
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                ) {
-                    Text(stringResource(R.string.dictee_study_present, verb.infinitive))
-                }
-            }
+            WorkbookVerbButton(item.workbookDrills, onNavigateToVerbDrill)
         }
     } else {
         SwipeableListCard(
@@ -410,6 +410,58 @@ private fun DicteeListCard(
             }
         }
     }
+}
+
+@Composable
+private fun WorkbookDrill.label(): String {
+    val label = when (tense) {
+        ConjugationTense.IMPARFAIT -> R.string.dictee_study_imperfect
+        else -> R.string.dictee_study_present
+    }
+    return stringResource(label, verb.infinitive)
+}
+
+@Composable
+private fun WorkbookVerbButton(drills: List<WorkbookDrill>, onNavigate: (String) -> Unit) {
+    if (drills.isEmpty()) return
+    val single = drills.singleOrNull()
+    var choosing by rememberSaveable { mutableStateOf(false) }
+
+    FilledTonalButton(
+        onClick = {
+            if (single == null) choosing = true else onNavigate(single.drillRoute())
+        },
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+    ) {
+        Text(single?.label() ?: stringResource(R.string.dictee_choose_verb))
+    }
+    if (!choosing) return
+
+    AlertDialog(
+        onDismissRequest = { choosing = false },
+        title = { Text(stringResource(R.string.dictee_choose_verb)) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                drills.forEach { drill ->
+                    FilledTonalButton(
+                        onClick = {
+                            choosing = false
+                            onNavigate(drill.drillRoute())
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(drill.label())
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { choosing = false }) { Text(stringResource(CoreUiR.string.cancel)) }
+        },
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)

@@ -16,7 +16,7 @@ try {
     })
     const errors = []
     page.on('pageerror', (error) => { errors.push(error.message); console.error(error) })
-    const day = new Date(2026, 11, 17, 9)
+    const day = new Date(2027, 8, 13, 9) // herbe, bâton, professeure and 8 × 7
     await page.clock.setFixedTime(day)
     await page.route('https://tutor.invalid/', (route) =>
         route.fulfill({ contentType: 'text/html;charset=utf-8', body: html }))
@@ -54,7 +54,7 @@ try {
     assert(!JSON.stringify(beforeReview).includes('baton'))
     assert.equal(await text('[data-review] span'), '2')
     assert.equal(await page.locator('.wordResults .fixed').count(), 2)
-    assert.equal(await text('.wordResults .first b'), 'allure')
+    assert.equal(await text('.wordResults .first b'), 'herbe')
     await page.evaluate(() => document.activeElement.blur())
     await shot('Review')
     await click('[data-review]')
@@ -99,8 +99,44 @@ try {
     for (const card of facts.slice(2)) await answer(card.answer)
     assert.deepEqual((await readSavedRoom(page)).homeworkDone, ['dictee', 'tables'])
     assert.equal(await page.locator('body[data-locked]').count(), 0)
+
+    // Check all five later units, including the noun son, on a phone.
+    for (const [date, slips] of [
+        [new Date(2028, 6, 4, 9), [
+            ['son', 'sont', /le ___ de la cloche/, /nom/],
+            ['champ', 'chant', /blé/, /p muet/],
+            ['faute', 'faute', /orthographe/],
+        ]],
+        [new Date(2028, 11, 27, 9), [
+            ['docteure', 'docteur', /La ___/, /féminine/],
+            ['fraise', 'fraisse', /rouge/, /voyelles/],
+            ['pousser', 'poser', /balançoire/, /« ou »/],
+        ]],
+    ]) {
+        await page.clock.setFixedTime(date)
+        await page.reload()
+        await click('aside [data-homework=dictee]')
+        const cards = dailyPractice('dictee', date)
+        for (const [i, [word, guess, context, hint]] of slips.entries()) {
+            assert.equal(cards[i].answer, word)
+            assert.equal(await text('#practiceUnit'), 'Unité ' + cards[i].unit)
+            assert.match(await text('#practicePrompt'), context)
+            if (word !== guess) {
+                await answer(guess)
+                assert.match(await text('[data-feedback]'), hint)
+                assert.equal(await text('#practiceProgress'), 'Mot ' + (i + 1) + ' sur 3')
+                assert(await page.locator('#modal').evaluate((modal) => modal.scrollWidth <= modal.clientWidth))
+                if (word === 'son') {
+                    await page.locator('#modal .primary').scrollIntoViewIfNeeded()
+                    await shot('Sound')
+                }
+            }
+            await answer(word)
+        }
+        assert.deepEqual((await readSavedRoom(page)).homeworkDone, ['dictee'])
+    }
     assert.deepEqual(errors, [])
-    console.log('Passed French spelling and accent corrections, optional review, star rows and homework credit.')
+    console.log('Passed French spelling, accents, homophones, agreement, review, star rows and homework credit.')
 } finally {
     await browser.close()
 }

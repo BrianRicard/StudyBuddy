@@ -1,3 +1,5 @@
 <resources>
     <string name="dictee_study_present">„%1$s“ im Präsens üben</string>
+    <string name="dictee_study_imperfect">„%1$s“ im Imparfait üben</string>
+    <string name="dictee_choose_verb">Ein Verb zum Üben auswählen</string>
 </resources>

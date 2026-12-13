@@ -25,6 +25,21 @@ class SpellingClueTest {
     }
 
     @Test
+    fun `workbook hints explain ss and m before b or p only in the right context`() {
+        for ((word, answer) in listOf("poussin" to "pousin", "pousser" to "pouser", "vitesse" to "vitese")) {
+            val scored = score(word, answer)
+            assertEquals(R.string.spelling_double_s, scored.spellingClues(true).single().explanation)
+            assertEquals(R.string.spelling_gap, scored.spellingClues(false).single().explanation)
+        }
+        for ((word, answer) in listOf("champ" to "chanp", "ombre" to "onbre", "remplir" to "replir")) {
+            val scored = score(word, answer)
+            assertEquals(R.string.spelling_before_bp, scored.spellingClues(true).single().explanation)
+        }
+        assertEquals(R.string.spelling_consonant, score("amour", "anour").spellingClues(true).single().explanation)
+        assertEquals("ouverte", score("ouvert", "ouver").spellingClues(true).single().relatedWord)
+    }
+
+    @Test
     fun `hidden gaps and changed letters use only the submitted glyphs`() {
         val result = score("pomme", "pome")
         val clue = result.spellingClues(true).single()
@@ -60,6 +75,15 @@ class SpellingClueTest {
     @Test
     fun `the first clue names the relevant pattern`() {
         val examples = listOf(
+            Triple("bel", "beau", R.string.spelling_bel),
+            Triple("beau", "belle", R.string.spelling_beau),
+            Triple("belle", "bel", R.string.spelling_belle),
+            Triple("son", "sont", R.string.spelling_son),
+            Triple("champ", "chant", R.string.spelling_champ),
+            Triple("docteure", "docteur", R.string.spelling_feminine),
+            Triple("brutal", "brutale", R.string.spelling_masculine),
+            Triple("bateau", "bato", R.string.spelling_eau),
+            Triple("bateau", "batau", R.string.spelling_eau),
             Triple("école", "ecole", R.string.spelling_acute),
             Triple("mère", "mére", R.string.spelling_grave),
             Triple("château", "chateau", R.string.spelling_circumflex),

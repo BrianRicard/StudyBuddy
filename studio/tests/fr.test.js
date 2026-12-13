@@ -37,9 +37,9 @@ test('French room names, outfits, descriptions and reading challenges', () => {
     assert.equal(frenchText('Unknown new string'), 'Unknown new string')
 })
 
-test('English and French workbook clues do not give away any of the 84 answers', () => {
+test('English and French workbook clues do not give away any of the 173 answers', () => {
     const prompts = new Set()
-    for (let day = 1; day <= 37; day++) {
+    for (let day = 1; day <= 74; day++) {
         for (const { answer, prompt, sentence } of dailyPractice('dictee', new Date(2027, 2, day))) {
             prompts.add(prompt)
             const clue = frenchClues[prompt]
@@ -51,7 +51,8 @@ test('English and French workbook clues do not give away any of the 84 answers',
             }
         }
     }
-    assert.equal(prompts.size, 84)
+    assert.equal(prompts.size, 173)
+    assert.equal(prompts.size, Object.keys(frenchClues).length)
     assert.equal(frenchText('Fact 2 of 5'), 'Calcul 2 sur 5')
     assert.equal(frenchText('Try counting by 4s, 6 times.'), 'Compte 6 fois de 4 en 4.')
 })

@@ -51,7 +51,7 @@ fun DicteeWord.toEntity() = DicteeWordEntity(
 )
 
 // Match only original, app-generated IDs. Older devices used unscoped IDs, then
-// appended the owning profile ID. Personal lists and the five new units are separate.
+// appended the owning profile ID. Personal lists and workbook units are separate.
 private val retiredIds = (1..17).map { "fr_dictee_" + it.toString().padStart(2, '0') }.toSet()
 
 internal fun retiredFrenchList(id: String?, profileId: String): Boolean =

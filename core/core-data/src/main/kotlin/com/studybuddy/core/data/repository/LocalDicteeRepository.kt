@@ -30,7 +30,11 @@ class LocalDicteeRepository @Inject constructor(
     override fun getListsForProfile(profileId: String): Flow<List<DicteeList>> =
         dao.getListsForProfile(profileId).flatMapLatest { stored ->
             // Keep the former units and their attempt history in backups, out of active practice.
-            val lists = stored.filterNot { it.isRetired }
+            // Personal lists keep their recency order. A new batch must not split the book in two.
+            val (workbook, personal) = stored.filterNot { it.isRetired }.partition {
+                it.id.startsWith("fr_dictee_unite_")
+            }
+            val lists = personal + workbook.sortedBy { it.id }
             if (lists.isEmpty()) {
                 flowOf(emptyList())
             } else {

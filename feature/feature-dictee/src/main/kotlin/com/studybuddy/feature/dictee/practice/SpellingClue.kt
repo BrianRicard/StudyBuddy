@@ -28,11 +28,42 @@ private val silentEndings = mapOf(
     "fort" to "forte",
     "rond" to "ronde",
     "lent" to "lente",
+    "méchant" to "méchante",
+    "mort" to "morte",
+    "ouvert" to "ouverte",
+    "mauvais" to "mauvaise",
+    "important" to "importante",
 )
+
+// Treat real words with the wrong meaning or agreement as a single teaching moment.
+private val feminineWithE = setOf(
+    "lapin", "ours", "professeur", "rat", "renard", "docteur", "mort", "brutal",
+    "dur", "méchant", "ouvert", "rond", "voisin", "mauvais", "important", "haut",
+)
+
+@StringRes
+private fun contrastHint(target: String, answer: String): Int? = when {
+    target == "bel" && (answer == "beau" || answer == "belle") -> R.string.spelling_bel
+    target == "beau" && (answer == "bel" || answer == "belle") -> R.string.spelling_beau
+    target == "belle" && (answer == "beau" || answer == "bel") -> R.string.spelling_belle
+    target == "son" && answer == "sont" -> R.string.spelling_son
+    target == "champ" && answer == "chant" -> R.string.spelling_champ
+    answer in feminineWithE && target == answer + "e" -> R.string.spelling_feminine
+    target in feminineWithE && answer == target + "e" -> R.string.spelling_masculine
+    target.endsWith("eau") && (answer == target.dropLast(3) + "o" || answer == target.dropLast(3) + "au") ->
+        R.string.spelling_eau
+    else -> null
+}
 
 internal fun DicteeWordScore.spellingClues(french: Boolean): List<SpellingClue> {
     if (isCorrect || childAnswer.isBlank()) return emptyList()
     val target = referenceWord.normalizedSpelling()
+    if (french) {
+        contrastHint(target, childAnswer.normalizedSpelling())?.let { hint ->
+            val firstError = scoredLetters.indexOfFirst { it.status != LetterStatus.CORRECT }
+            if (firstError >= 0) return listOf(SpellingClue(firstError, hint))
+        }
+    }
     var next = 0
     return scoredLetters.mapIndexedNotNull { position, letter ->
         val index = next
@@ -67,6 +98,11 @@ internal fun DicteeWordScore.spellingClues(french: Boolean): List<SpellingClue> 
             expected == 's' && letter.character == 'z' &&
                 previous != null && previous in VOWELS && following != null && following in VOWELS ->
                 R.string.spelling_between_vowels
+            missing && expected == 's' && target.isDoubleSBetweenVowels(index) ->
+                R.string.spelling_double_s
+            expected == 'm' && (missing || letter.character == 'n') &&
+                previous != null && previous in VOWELS && (following == 'b' || following == 'p') ->
+                R.string.spelling_before_bp
             missing && expected in CONSONANTS &&
                 (expected == previous || expected == following) -> R.string.spelling_double
             expected in VOWELS -> R.string.spelling_vowel
@@ -75,6 +111,12 @@ internal fun DicteeWordScore.spellingClues(french: Boolean): List<SpellingClue> 
         }
         SpellingClue(position, tip, family)
     }
+}
+
+private fun String.isDoubleSBetweenVowels(index: Int): Boolean {
+    val start = if (getOrNull(index - 1) == 's') index - 1 else index
+    return start > 0 && start + 2 < length && startsWith("ss", start) &&
+        this[start - 1] in VOWELS && this[start + 2] in VOWELS
 }
 
 // A missing letter stays hidden, even from accessibility services, until the explicit reveal.

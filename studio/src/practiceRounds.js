@@ -11,6 +11,29 @@ const questionHints = {
     quelles: 'This noun is feminine and plural.',
 }
 
+const feminineWithE = new Set([
+    'lapin', 'ours', 'professeur', 'rat', 'renard', 'docteur', 'mort', 'brutal', 'dur',
+    'méchant', 'ouvert', 'rond', 'voisin', 'mauvais', 'important', 'haut',
+])
+
+// A near miss can itself be a real word. Coach the specific meaning or
+// agreement in the sentence, without accepting it as another spelling.
+const contrasts = {
+    son: [['sont'], 'After « le », use the noun for what you hear.'],
+    champ: [['chant'], 'Wheat grows here. The word ends in a silent p.'],
+    temps: [['tant'], 'The word for time ends in two silent letters.'],
+    compter: [['conter'], 'For numbers, write a silent p after the m.'],
+    cane: [['canard', 'canne'], 'The female duck has just one n and ends in e.'],
+    canard: [['cane'], 'The male duck ends in a silent d.'],
+    poser: [['pousser'], 'To set something down, listen for the z sound.'],
+    pousser: [['poser'], 'To push, listen for the ou sound and a sharp s.'],
+    beau: [['bel', 'belle'], 'Jardin is masculine and starts with a consonant.'],
+    bel: [['beau', 'belle'], 'Arbre is masculine and starts with a vowel.'],
+    belle: [['beau', 'bel'], 'Fleur is feminine. Use the ending with two l’s.'],
+    nouveau: [['nouvelle', 'nouvel'], 'Vélo is masculine and starts with a consonant.'],
+    nouvelle: [['nouveau', 'nouvel'], 'Bicyclette is feminine. Use the ending with two l’s.'],
+}
+
 const plain = (word) => word.normalize('NFD').replace(/\p{M}/gu, '')
 const accentHints = {
     é: 'Use an acute accent. It slopes up to the right.',
@@ -37,6 +60,19 @@ export function spellingHint(answer, guess) {
     if (answer === 'moi' && guess === 'mois') {
         return { start: 3, length: 1, message: 'The pronoun has no final s.' }
     }
+    if (feminineWithE.has(guess) && answer === guess + 'e') {
+        return { start: guess.length, length: 0, message: 'Use the feminine form ending in e.' }
+    }
+    if (feminineWithE.has(answer) && guess === answer + 'e') {
+        return { start: answer.length, length: 1, message: 'Use the masculine form without a final e.' }
+    }
+    const contrast = contrasts[answer]
+    if (contrast && contrast[0].includes(guess)) {
+        let start = 0, end = guess.length, tail = answer.length
+        while (guess[start] === answer[start]) start++
+        while (end > start && tail > start && guess[end - 1] === answer[tail - 1]) { end--; tail-- }
+        return { start, length: end - start, message: contrast[1] }
+    }
     const doubled = answer.match(/([lnrst])\1/)
     if (doubled && guess === answer.replace(doubled[0], doubled[1])) {
         return { start: doubled.index, length: 1, message: 'Write this consonant twice.' }
@@ -44,11 +80,16 @@ export function spellingHint(answer, guess) {
     if ((answer === 'courir' || answer === 'mourir') && guess === answer.replace('r', 'rr')) {
         return { start: answer.indexOf('r'), length: 2, message: 'This verb needs just one r here.' }
     }
-    if (answer === 'professeure' && guess === 'professeur') {
-        return { start: guess.length, length: 0, message: 'Use the feminine form ending in e.' }
+    const softS = answer.match(/[aeéiou]s[aeèéiou]/)
+    if (softS && guess === answer.replace(softS[0], softS[0].replace('s', 'ss'))) {
+        return { start: softS.index + 1, length: 2, message: 'One s between two vowels makes the z sound.' }
     }
-    if (answer === 'professeur' && guess === 'professeure') {
-        return { start: answer.length, length: 1, message: 'Use the masculine form without a final e.' }
+    const nasal = answer.search(/m[bp]/)
+    if (nasal >= 0 && guess === answer.replace(/m(?=[bp])/, 'n')) {
+        return { start: nasal, length: 1, message: 'Use m before b or p here.' }
+    }
+    if (answer.endsWith('eau') && (guess === answer.slice(0, -3) + 'o' || guess === answer.slice(0, -3) + 'au')) {
+        return { start: answer.length - 3, length: guess.length - answer.length + 3, message: 'The final o sound takes three letters.' }
     }
     return null
 }

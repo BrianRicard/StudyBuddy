@@ -9,9 +9,11 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -60,6 +62,28 @@ class LocalDicteeRepositorySeedTest {
         assertEquals(listOf("fr_dictee_unite_1_2"), insertedLists.map { it.id })
         // Only the new list's single word is inserted — nothing for fr_dictee_unite_1_1.
         coVerify(exactly = 1) { dao.installUnit(any(), match { it.single().word == "maison" }) }
+    }
+
+    @Test
+    fun `upgrading from the first workbook installs only the new units for this child`() = runTest {
+        val raw = File("src/main/res/raw/dictee_fr_default.json").readText()
+        val units = Json.decodeFromString<List<BundledDicteeList>>(raw)
+        every { loader.loadFrenchLists() } returns units
+        val previous = units.take(5).map { existingList("${it.id}_child").copy(profileId = "child") }
+        coEvery { dao.getAllLists() } returns previous + existingList("personal").copy(profileId = "child")
+
+        repository.seedDefaultLists("child")
+
+        coVerify(exactly = 5) { dao.installUnit(any(), any()) }
+        for (unit in units.drop(5)) {
+            coVerify(exactly = 1) {
+                dao.installUnit(
+                    match { it.id == "${unit.id}_child" && it.profileId == "child" },
+                    match { words -> words.map { it.word } == unit.words },
+                )
+            }
+        }
+        coVerify(exactly = 0) { dao.deleteList(any()) }
     }
 
     @Test
@@ -113,15 +137,19 @@ class LocalDicteeRepositorySeedTest {
         val legacy = (1..17).map { existingList("fr_dictee_" + it.toString().padStart(2, '0')) }
         val scoped = legacy.map { it.copy(id = it.id + "_default") }
         val kept = listOf(
-            existingList("fr_dictee_unite_1_1"), existingList("custom"),
+            existingList("custom"),
             existingList("fr_dictee_02_edited"), existingList("fr_dictee_18"),
             existingList("fr_dictee_05_default").copy(language = "de"),
+            existingList("fr_dictee_unite_1_1"),
         )
-        every { dao.getListsForProfile("default") } returns flowOf(legacy + scoped.filterNot { it.id == "fr_dictee_05_default" } + kept)
+        val newBatch = existingList("fr_dictee_unite_2_2")
+        every { dao.getListsForProfile("default") } returns flowOf(
+            legacy + scoped.filterNot { it.id == "fr_dictee_05_default" } + newBatch + kept,
+        )
         every { dao.getWordCount(any()) } returns flowOf(4)
         every { dao.getMasteredCount(any()) } returns flowOf(2)
         every { dao.getList("fr_dictee_01") } returns flowOf(legacy.first())
-        assertEquals(kept.map { it.id }, repository.getListsForProfile("default").first().map { it.id })
+        assertEquals((kept + newBatch).map { it.id }, repository.getListsForProfile("default").first().map { it.id })
         assertEquals(null, repository.getList("fr_dictee_01").first())
         coVerify(exactly = 0) { dao.deleteList(any()) }
     }
