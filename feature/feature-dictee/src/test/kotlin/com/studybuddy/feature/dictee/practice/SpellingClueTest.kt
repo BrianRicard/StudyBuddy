@@ -148,6 +148,12 @@ class SpellingClueTest {
             Triple("compte", "comte", R.string.spelling_compte),
             Triple("mai", "mais", R.string.spelling_mai),
             Triple("mai", "mes", R.string.spelling_mai),
+            Triple("mais", "mai", R.string.spelling_mais),
+            Triple("mais", "MES", R.string.spelling_mais),
+            Triple("mes", "mai", R.string.spelling_mes),
+            Triple("mes", "mais", R.string.spelling_mes),
+            Triple("bientôt", "bien tôt", R.string.spelling_bientot),
+            Triple("aussitôt", "aussi tôt", R.string.spelling_aussitot),
             Triple("chacune", "chacun", R.string.spelling_feminine),
             Triple("fer", "faire", R.string.spelling_fer),
             Triple("faire", "fer", R.string.spelling_faire),
@@ -166,6 +172,27 @@ class SpellingClueTest {
         assertEquals("droite", score("droit", "droi").spellingClues(true).single().relatedWord)
         assertEquals(R.string.spelling_acute, score("marché", "marche").spellingClues(true).single().explanation)
         assertTrue(score("marché", "marche", strict = false).spellingClues(true).isEmpty())
+    }
+
+    @Test
+    fun `time words and phrases keep accents and separators as independent clues`() {
+        val examples = listOf(
+            Triple("après-midi", "apres midi", listOf(R.string.spelling_grave, R.string.spelling_hyphen)),
+            Triple("avant-midi", "avantmidi", listOf(R.string.spelling_hyphen)),
+            Triple("été", "ete", listOf(R.string.spelling_acute, R.string.spelling_acute)),
+            Triple("aujourd’hui", "aujourd hui", listOf(R.string.spelling_apostrophe)),
+            Triple("bientôt", "bientot", listOf(R.string.spelling_circumflex)),
+            Triple("aussitôt", "aussitot", listOf(R.string.spelling_circumflex)),
+            Triple("dès que", "desque", listOf(R.string.spelling_grave, R.string.spelling_space)),
+            Triple("dès que", "dès-que", listOf(R.string.spelling_space)),
+        )
+        examples.forEach { (word, answer, expected) ->
+            assertEquals(expected, score(word, answer).spellingClues(true).map { it.explanation }, word)
+        }
+        val relaxed = score("dès que", "desque", strict = false)
+        assertEquals(SpellingClue(3, R.string.spelling_space), relaxed.spellingClues(true).single())
+        assertTrue(score("aujourd’hui", "AUJOURD'HUI").spellingClues(true).isEmpty())
+        assertTrue(score("dès que", "de\u0300s que").spellingClues(true).isEmpty())
     }
 
     @Test

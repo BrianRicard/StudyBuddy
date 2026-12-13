@@ -38,6 +38,7 @@ const genderPairs = [
 ]
 const infinitives = new Set([
     'fermer', 'chasser', 'danser', 'lancer', 'entrer', 'marcher', 'pencher', 'tirer',
+    'raconter', 'remonter', 'avancer', 'montrer', 'retrouver',
 ])
 const pluralPairs = [
     ['hôpital', 'hôpitaux'], ['journal', 'journaux'], ['métal', 'métaux'], ['travail', 'travaux'],
@@ -100,6 +101,17 @@ const contrasts = {
     millier: [['mille', 'million'], 'One group of a thousand ends in ier.'],
     million: [['mille', 'millier'], 'The number has six zeros and ends in ion.'],
     lentement: [['lent', 'lente'], 'To describe how the turtle moves, use the ending ment.'],
+    mai: [['mais', 'mes'], 'The month has three letters and ends in i.'],
+    mais: [['mai', 'mes'], 'To contrast two ideas, use ai and a silent s.'],
+    'avant-midi': [['après-midi'], 'Ten in the morning comes before noon.'],
+    'après-midi': [['avant-midi'], 'Three in the afternoon comes after noon.'],
+    automne: [['autone'], 'The season of falling leaves has a silent m before n.'],
+    printemps: [['printemp', 'printent'], 'The season after winter ends in temps.'],
+    longtemps: [['longtemp', 'lontemps', 'long temps'], 'Use one word with a silent g and a final s.'],
+    bientôt: [['aussitôt', 'bien tôt'], 'For something coming soon, start with bien.'],
+    aussitôt: [['bientôt', 'aussi tôt'], 'For something happening right away, start with aussi.'],
+    dedans: [['dehors'], 'Think of staying inside the house.'],
+    dehors: [['dedans'], 'Think of going out into the fresh air.'],
 }
 
 for (const [masculine, feminine] of genderPairs) {

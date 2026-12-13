@@ -37,10 +37,10 @@ test('French room names, outfits, descriptions and reading challenges', () => {
     assert.equal(frenchText('Unknown new string'), 'Unknown new string')
 })
 
-test('English and French workbook clues do not give away any of the 457 distinct answers', () => {
+test('English and French workbook clues do not give away any of the 484 distinct answers', () => {
     const prompts = new Set()
     const contexts = new Map()
-    for (let day = 1; day <= 200; day++) {
+    for (let day = 1; day <= 215; day++) {
         for (const { answer, prompt, sentence } of dailyPractice('dictee', new Date(2027, 2, day))) {
             prompts.add(prompt)
             const clue = frenchClues[prompt]
@@ -53,7 +53,11 @@ test('English and French workbook clues do not give away any of the 457 distinct
             }
         }
     }
-    assert.equal(prompts.size, 457)
+    assert.equal(prompts.size, 484)
+    assert.match(contexts.get('avant-midi'), /dix heures/)
+    assert.match(contexts.get('après-midi'), /trois heures/)
+    assert.match(contexts.get('mais'), /___ il pleut/)
+    assert.match(contexts.get('mai'), /le mois de ___/)
     assert.match(contexts.get('demi'), /un an et ___/)
     assert.match(contexts.get('demie'), /une heure et ___/)
     assert.match(contexts.get('tuer'), /___ le temps/)

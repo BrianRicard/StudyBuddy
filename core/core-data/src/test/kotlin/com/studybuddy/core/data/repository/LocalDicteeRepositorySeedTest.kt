@@ -85,8 +85,13 @@ class LocalDicteeRepositorySeedTest {
     }
 
     @Test
-    fun `build 274 already has the final two units and fills only the five gaps`() = runTest {
+    fun `build 274 already has the final two units and fills only the seven gaps`() = runTest {
         verifyWorkbookUpgrade(installed = 19, extraUnits = setOf("6.4", "6.5"))
+    }
+
+    @Test
+    fun `build 275 inserts 5_2 and 5_3 without replacing later units`() = runTest {
+        verifyWorkbookUpgrade(installed = 19, extraUnits = setOf("5.4", "5.5", "6.1", "6.2", "6.3", "6.4", "6.5"))
     }
 
     private suspend fun verifyWorkbookUpgrade(installed: Int, extraUnits: Set<String> = emptySet()) {

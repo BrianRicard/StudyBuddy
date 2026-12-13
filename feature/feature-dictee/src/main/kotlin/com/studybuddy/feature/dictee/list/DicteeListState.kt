@@ -44,6 +44,8 @@ private val drillsByUnit = with(FrenchVerbs) {
         "fr_dictee_unite_4_4" to FUTUR.drills(ALLER),
         "fr_dictee_unite_4_5" to FUTUR.drills(AIMER, FINIR, AVOIR, ETRE, ALLER),
         "fr_dictee_unite_5_1" to CONDITIONNEL.drills(AIMER),
+        "fr_dictee_unite_5_2" to CONDITIONNEL.drills(FINIR),
+        "fr_dictee_unite_5_3" to CONDITIONNEL.drills(AVOIR, ETRE),
         "fr_dictee_unite_5_4" to CONDITIONNEL.drills(ALLER),
         "fr_dictee_unite_5_5" to CONDITIONNEL.drills(AIMER, FINIR, AVOIR, ETRE, ALLER),
         "fr_dictee_unite_6_1" to review.map { WorkbookWriting(it, WritingForm.FUTUR_PROCHE) },

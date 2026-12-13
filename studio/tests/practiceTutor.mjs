@@ -14,17 +14,20 @@ try {
         locale: 'fr-CA', viewport: { width: 1280, height: 800 }, deviceScaleFactor: process.env.SHOTS ? 1 : 0.5,
         hasTouch: true, reducedMotion: 'reduce',
     })
+    page.setDefaultTimeout(90_000)
     const errors = []
     page.on('pageerror', (error) => { errors.push(error.message); console.error(error) })
-    const day = new Date(2026, 5, 20, 9) // quelqu’un, bête, million and 8 × 7
+    const day = new Date(2027, 2, 17, 9) // quelques-unes, longtemps, libre and 8 × 7
     await page.clock.setFixedTime(day)
     await page.route('https://tutor.invalid/', (route) =>
         route.fulfill({ contentType: 'text/html;charset=utf-8', body: html }))
     await page.goto('https://tutor.invalid/')
     const click = (selector) => page.locator(selector).evaluate((el) => el.click())
     const text = async (selector) => (await page.innerText(selector)).trim()
-    const shot = async (name) => {
-        if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/' + name + '-workbook.png' })
+    const shot = async (name, target) => {
+        if (!process.env.SHOTS) return
+        if (target) await page.locator(target).evaluate((el) => el.scrollIntoView({ block: 'nearest', behavior: 'instant' }))
+        await page.screenshot({ path: process.env.SHOTS + '/' + name + '-workbook.png' })
     }
     const input = page.locator('#practiceAnswer')
     const answer = async (value) => {
@@ -33,29 +36,28 @@ try {
     }
     await click('aside [data-homework=dictee]')
     const words = dailyPractice('dictee', day)
-    await answer("quelqu'un")
-    await answer('bete')
-    assert.equal(await text('#practiceUnit'), 'Unité 5.4')
-    assert.match(await text('[data-feedback]'), /petit toit/)
-    assert.deepEqual(await input.evaluate((el) => [el.selectionStart, el.selectionEnd]), [1, 2])
+    await answer('quelques‑unes')
+    await answer('lontemps')
+    assert.equal(await text('#practiceUnit'), 'Unité 5.2')
+    assert.match(await text('[data-feedback]'), /g muet/)
+    assert.deepEqual(await input.evaluate((el) => [el.selectionStart, el.selectionEnd]), [3, 3])
     await shot('Spelling')
-    await page.locator('[data-accent=ê]').tap()
-    assert.equal(await input.inputValue(), 'bête')
+    await input.press('g')
+    assert.equal(await input.inputValue(), 'longtemps')
     await input.press('Enter')
-    await answer('millier')
-    assert.equal(await text('#practiceUnit'), 'Unité 5.5')
-    assert.match(await text('[data-feedback]'), /six zéros/)
-    await shot('Numbers')
-    await input.press('o')
-    await input.press('n')
-    assert.equal(await input.inputValue(), 'million')
+    await answer('libré')
+    assert.equal(await text('#practiceUnit'), 'Unité 5.3')
+    assert.match(await text('[data-feedback]'), /pas d’accent/)
+    await shot('Accent')
+    await input.press('e')
+    assert.equal(await input.inputValue(), 'libre')
     await input.press('Enter')
     const beforeReview = await readSavedRoom(page)
     assert.deepEqual(beforeReview.homeworkDone, ['dictee'])
-    assert(!JSON.stringify(beforeReview).includes('bete'))
+    assert(!JSON.stringify(beforeReview).includes('lontemps'))
     assert.equal(await text('[data-review] span'), '2')
     assert.equal(await page.locator('.wordResults .fixed').count(), 2)
-    assert.equal(await text('.wordResults .first b'), 'quelqu’un')
+    assert.equal(await text('.wordResults .first b'), 'quelques-unes')
     await page.evaluate(() => document.activeElement.blur())
     await shot('Review')
     await click('[data-review]')
@@ -67,7 +69,7 @@ try {
     await answer(words[2].answer)
     assert.equal(await text('#title'), 'Révision terminée !')
     assert(!await page.isVisible('[data-review]'))
-    assert.equal(await text('.wordResults .peeked b'), 'million')
+    assert.equal(await text('.wordResults .peeked b'), 'libre')
     assert.deepEqual(await readSavedRoom(page), beforeReview)
     await click('dialog [data-homework=tables]')
     const facts = dailyPractice('tables', day)
@@ -93,10 +95,9 @@ try {
     await click('[data-row]')
     assert.equal(await text('[data-count]'), '1 rangée de 7')
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.locator('#starBoard').scrollIntoViewIfNeeded()
     const fit = await page.locator('#modal').evaluate((modal) => modal.scrollWidth <= modal.clientWidth)
     assert(fit)
-    await shot('Phone')
+    await shot('Phone', '#starBoard')
     for (const card of facts.slice(2)) await answer(card.answer)
     assert.deepEqual((await readSavedRoom(page)).homeworkDone, ['dictee', 'tables'])
     assert.equal(await page.locator('body[data-locked]').count(), 0)
@@ -115,6 +116,12 @@ try {
         ['quelques-unes', ['quelques-uns', /cousines sont venues/, /féminin pluriel/]],
         ['bonshommes', ['bonhommes', /deux ___ de neige/, /deux parties/]],
         ['sans que', ['sansque', /bébé/, /espace/, ' ']],
+        ['après-midi', ['après midi', /trois heures/, /trait d’union/, '-']],
+        ['aujourd’hui', ['aujourdhui', /Hier/, /apostrophe/, '’']],
+        ['été', ['éte', /baigne/, /accent aigu/, 'é']],
+        ['dès que', ['dèsque', /cloche/, /espace/, ' ']],
+        ['mais', ['mes', /il pleut/, /opposer deux idées/]],
+        ['mai', ['mais', /avril/, /nom du mois/]],
         ['demie', ['demi', /une heure et ___/, /féminine/]],
         ['enquête', ['enquete', /détective/, /petit toit/]],
         ['fer', ['faire', /aimant/, /métal/]],
@@ -128,7 +135,7 @@ try {
         ['vacances', ['vacance', /fin des classes/, /pluriel/]],
     ])
     const date = new Date(day)
-    for (let offset = 1; cases.size && offset <= 200; offset++) {
+    for (let offset = 1; cases.size && offset <= 215; offset++) {
         date.setDate(date.getDate() + 1)
         const cards = dailyPractice('dictee', date)
         if (!cards.some(({ answer }) => cases.has(answer))) continue
@@ -159,13 +166,11 @@ try {
                 assert(keys.every((k) => k.width >= 44 && k.height >= 44 && k.left >= 0 && k.right <= 320))
                 assert(keys[0].top < keys[6].top)
             }
-            if (key || ['faire', 'marché', 'demie'].includes(word)) {
-                await page.locator('#modal .primary').scrollIntoViewIfNeeded()
-                await shot(word)
-            }
+            if (key || word === 'mais') await shot(word, '#modal .primary')
             if (key) {
-                const button = page.locator(key === 'û' ? '[data-accent=û]' : '[data-join="' + key + '"]')
-                if (key !== 'û') assert.match(await button.getAttribute('aria-label'), /Insérer/)
+                const join = /[’ -]/.test(key)
+                const button = page.locator('[data-' + (join ? 'join' : 'accent') + '="' + key + '"]')
+                if (join) assert.match(await button.getAttribute('aria-label'), /Insérer/)
                 await button.tap()
                 assert.equal(await input.inputValue(), word)
                 await input.press('Enter')

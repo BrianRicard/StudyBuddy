@@ -61,6 +61,8 @@ class WorkbookVerbTest {
     @Test
     fun `chapter five introduces the present conditional`() {
         assertRoutes("5_1", "CONDITIONNEL", "aimer")
+        assertRoutes("5_2", "CONDITIONNEL", "finir")
+        assertRoutes("5_3", "CONDITIONNEL", "avoir", "etre")
         assertRoutes("5_4", "CONDITIONNEL", "aller")
         assertRoutes("5_5", "CONDITIONNEL", "aimer", "finir", "avoir", "etre", "aller")
     }

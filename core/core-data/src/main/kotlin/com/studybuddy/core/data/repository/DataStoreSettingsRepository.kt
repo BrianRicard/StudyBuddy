@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.map
 
 // Bump when adding lists, even when filling gaps before the final unit.
 // Previous releases stored the last unit number in the same preference.
-private const val WORKBOOK_REVISION = "275"
+private const val WORKBOOK_REVISION = "276"
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 

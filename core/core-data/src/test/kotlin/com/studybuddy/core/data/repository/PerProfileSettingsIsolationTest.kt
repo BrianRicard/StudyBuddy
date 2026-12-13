@@ -50,7 +50,7 @@ class PerProfileSettingsIsolationTest {
             it[booleanPreferencesKey("profile_sibling_dictee_seeded")] = true
             it[booleanPreferencesKey("profile_default_dictee_seeded_v2")] = true
             it[booleanPreferencesKey("profile_sibling_dictee_seeded_v2")] = true
-            it[stringPreferencesKey("profile_default_dictee_through")] = "3.2"
+            it[stringPreferencesKey("profile_default_dictee_through")] = "275"
             it[stringPreferencesKey("profile_sibling_dictee_through")] = "6.5"
         }
         assertFalse(repo.isDicteeSeeded(AppConstants.DEFAULT_PROFILE_ID).first())

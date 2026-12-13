@@ -201,6 +201,26 @@
     ]
   },
   {
+    "id": "fr_dictee_unite_5_2",
+    "unit": "5.2",
+    "title": "Unité 5.2 · Les mots qui indiquent le temps",
+    "language": "fr",
+    "words": [
+      "après-midi", "automne", "avant-midi", "été", "hiver", "lendemain", "minuit", "printemps",
+      "rapide", "raconter", "remonter", "aujourd’hui", "bientôt", "demain", "longtemps", "vite"
+    ]
+  },
+  {
+    "id": "fr_dictee_unite_5_3",
+    "unit": "5.3",
+    "title": "Unité 5.3 · Le féminin et les mots invariables",
+    "language": "fr",
+    "words": [
+      "enfant", "facile", "jeune", "libre", "triste", "avancer", "montrer", "retrouver",
+      "aussitôt", "car", "contre", "dedans", "dehors", "dès que", "mais"
+    ]
+  },
+  {
     "id": "fr_dictee_unite_5_4",
     "unit": "5.4",
     "title": "Unité 5.4 · Les classes de mots",

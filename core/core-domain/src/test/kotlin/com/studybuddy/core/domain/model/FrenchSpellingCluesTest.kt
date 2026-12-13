@@ -18,6 +18,7 @@ class FrenchSpellingCluesTest {
             "cane" to "canne", "son" to "sont", "champ" to "chant", "compter" to "conter",
             "verre" to "vers", "verre" to "vert", "vers" to "vert", "fer" to "faire",
             "marché" to "marcher", "conte" to "compte", "demi" to "demie",
+            "mai" to "mais", "mai" to "mes", "mais" to "mes",
         )
         for ((a, b) in pairs) {
             assertNotEquals(frenchSpellingClue(a), frenchSpellingClue(b))
@@ -46,7 +47,11 @@ class FrenchSpellingCluesTest {
                 assertTrue(frenchSpellingPrompt(printed).startsWith(clue.replace("___", printed)), printed)
             }
         }
-        for (misspelled in listOf("quelquun", "quelqu une", "quelques uns", "quelquesunes", "sansque")) {
+        val misspellings = listOf(
+            "quelquun", "quelqu une", "quelques uns", "quelquesunes", "sansque",
+            "aujourdhui", "après midi", "avant midi", "apres-midi", "dèsque", "des que",
+        )
+        for (misspelled in misspellings) {
             assertNull(frenchSpellingClue(misspelled), misspelled)
         }
     }
@@ -97,6 +102,11 @@ class FrenchSpellingCluesTest {
             mars ménage nuage passage plastique question village tranquille manquer remarquer presque
             quelqu’un quelques-uns quelqu’une quelques-unes
         """.trimIndent().split(Regex("\\s+")) + "sans que" + """
+            après-midi automne avant-midi été hiver lendemain minuit printemps rapide raconter remonter
+            aujourd’hui bientôt demain longtemps vite
+            enfant facile jeune libre triste avancer montrer retrouver aussitôt car contre dedans dehors
+        """.trimIndent().split(Regex("\\s+")) + "dès que" + """
+            mais
             amoureux amoureuse avril bête demie droit droite ferme gauche mort morte demi diriger fermer
             offrir pleuvoir porter retenir
             balle ballon chasse chasseur chasseuse cri danse maladie malheur millier million tour verre mille
@@ -112,8 +122,8 @@ class FrenchSpellingCluesTest {
             août bas bonheur branche date film genre juillet juin parc photo réaction souvenir vacances
             basse perdre rendre reprendre sentir
         """.trimIndent().split(Regex("\\s+"))
-        assertEquals(472, words.size)
-        assertEquals(457, words.distinct().size)
+        assertEquals(503, words.size)
+        assertEquals(484, words.distinct().size)
         val repeats = words.groupingBy { it }.eachCount().filterValues { it > 1 }
         assertEquals(
             mapOf(
@@ -121,6 +131,7 @@ class FrenchSpellingCluesTest {
                 "mauvais" to 2, "mauvaise" to 2, "joyeux" to 2,
                 "amoureux" to 2, "mort" to 2, "morte" to 2, "dur" to 2, "dure" to 2,
                 "année" to 2, "congé" to 2, "marcher" to 2,
+                "lendemain" to 2, "bientôt" to 2, "demain" to 2, "enfant" to 2,
             ),
             repeats,
         )
@@ -197,6 +208,12 @@ class FrenchSpellingCluesTest {
             "quelqu’un" to "de ces garçons sait", "quelques-uns" to "des garçons savent",
             "quelqu’une" to "de ces filles sait", "quelques-unes" to "des filles savent",
             "sans que" to "___ je le voie",
+            "après-midi" to "trois heures de l’___", "avant-midi" to "dix heures de l’___",
+            "aujourd’hui" to "Hier", "lendemain" to "repartons le ___",
+            "rapide" to "un animal très ___", "vite" to "courent très ___",
+            "dedans" to "je reste ___", "dehors" to "allons jouer ___",
+            "dès que" to "___ la cloche sonne",
+            "mais" to "Il pleut ___ je joue", "mes" to "___ propres cahiers",
             "amoureux" to "Mon oncle", "amoureuse" to "Ma tante",
             "demi" to "midi et ___", "demie" to "deux heures et ___",
             "droit" to "Mon pied", "droite" to "la main",

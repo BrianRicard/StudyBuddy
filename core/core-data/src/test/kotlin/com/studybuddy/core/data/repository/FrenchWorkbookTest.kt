@@ -33,7 +33,7 @@ class FrenchWorkbookTest {
         val numbers = listOf(
             "1.1", "1.2", "1.3", "1.4", "2.1", "2.2", "2.3", "2.4", "3.1", "3.2",
             "3.3", "3.4", "3.5", "4.1", "4.2", "4.3", "4.4", "4.5", "5.1",
-            "5.4", "5.5", "6.1", "6.2", "6.3", "6.4", "6.5",
+            "5.2", "5.3", "5.4", "5.5", "6.1", "6.2", "6.3", "6.4", "6.5",
         )
         assertEquals(numbers, units.map { it.unit })
         assertEquals(numbers.map { "fr_dictee_unite_" + it.replace('.', '_') }, units.map { it.id })
@@ -42,19 +42,25 @@ class FrenchWorkbookTest {
         assertEquals(
             listOf(
                 16, 15, 15, 16, 22, 19, 17, 15, 17, 21, 19, 17, 23, 18, 18, 18, 15, 19, 16,
-                18, 23, 21, 19, 17, 19, 19,
+                16, 15, 18, 23, 21, 19, 17, 19, 19,
             ),
             units.map { it.words.size },
         )
         val words = units.flatMap { it.words }
-        assertEquals(472, words.size)
-        assertEquals(457, words.distinct().size)
+        assertEquals(503, words.size)
+        assertEquals(484, words.distinct().size)
         assertTrue(units.all { it.words.distinct().size == it.words.size })
         val earlier = units.take(10).flatMap { it.words }.toSet()
         val review = units.single { it.unit == "3.5" }.words.intersect(earlier)
         assertEquals(setOf("hôpital", "brutal", "brutale", "vieux"), review)
         val previousWords = units.take(15).flatMap { it.words }.toSet()
         assertEquals(setOf("mauvais", "mauvaise", "joyeux"), units.subList(15, 19).flatMap { it.words }.intersect(previousWords))
+        val middle = units.filter { it.unit in setOf("5.2", "5.3") }.flatMap { it.words }
+        assertEquals(
+            setOf("enfant", "bientôt", "demain", "lendemain"),
+            middle.intersect(units.take(19).flatMap { it.words }.toSet()),
+        )
+        assertTrue(middle.containsAll(listOf("après-midi", "avant-midi", "aujourd’hui", "dès que", "mais")))
         val additions = units.filter { it.unit in "5.4".."6.3" }.flatMap { it.words }
         assertEquals(
             setOf("amoureux", "mort", "morte", "dur", "dure", "année", "congé", "marcher"),
@@ -99,14 +105,16 @@ class FrenchWorkbookTest {
         assertEquals(95, importer.importWordLists(throughUnit42, "child"))
         val throughUnit51 = csv.lineSequence().take(337).joinToString("\n")
         assertEquals(68, importer.importWordLists(throughUnit51, "child"))
-        val build274 = units.filterNot { it.unit in "5.4".."6.3" }
+        val build275 = units.filterNot { it.unit in setOf("5.2", "5.3") }
+        val build274 = build275.filterNot { it.unit in "5.4".."6.3" }
         assertEquals(38, importer.importWordLists(asCsv(build274), "child"))
-        assertEquals(98, importer.importWordLists(csv, "child"))
+        assertEquals(98, importer.importWordLists(asCsv(build275), "child"))
+        assertEquals(31, importer.importWordLists(csv, "child"))
         assertEquals(0, importer.importWordLists(csv, "child"))
         assertEquals(units.map { it.title }.sorted(), lists.drop(1).map { it.title }.sorted())
         val exported = CsvExporter(db).exportWordLists("child")
         assertTrue("campagne" !in exported)
-        assertEquals(472, exported.lines().count { it.endsWith(",false,0,0") })
+        assertEquals(503, exported.lines().count { it.endsWith(",false,0,0") })
     }
 
     @Test

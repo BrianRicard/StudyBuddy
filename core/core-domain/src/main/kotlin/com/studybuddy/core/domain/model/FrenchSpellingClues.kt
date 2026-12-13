@@ -429,6 +429,35 @@ private val frenchSentences = mapOf(
     "quelques-unes" to "Dans ma classe, ___ des filles savent nager.",
     "sans que" to "Le chat est entré ___ je le voie.",
 
+    // 5.2
+    "après-midi" to "Je rentre de l’école à trois heures de l’___.",
+    "automne" to "En ___, les feuilles des érables changent de couleur.",
+    "avant-midi" to "La récréation commence à dix heures de l’___.",
+    "été" to "En ___, je me baigne pour me rafraîchir.",
+    "hiver" to "En ___, je fais des bonshommes de neige.",
+    "minuit" to "Au milieu de la nuit, l’horloge sonne ___.",
+    "printemps" to "Au ___, les bourgeons s’ouvrent sur les arbres.",
+    "rapide" to "Le guépard est un animal très ___.",
+    "raconter" to "Peux-tu me ___ une histoire ?",
+    "remonter" to "Je descends la pente en luge avant de la ___ à pied.",
+    "longtemps" to "Nous attendons l’autobus depuis ___.",
+    "vite" to "Les lapins courent très ___.",
+
+    // 5.3
+    "facile" to "Ce jeu est ___ à comprendre.",
+    "jeune" to "Mon petit frère est plus ___ que moi.",
+    "libre" to "La place à côté de moi est ___.",
+    "triste" to "La fin de ce film est si ___ que je pleure.",
+    "avancer" to "À ton tour, tu peux ___ de trois cases.",
+    "montrer" to "Peux-tu me ___ ton dessin ?",
+    "retrouver" to "Aide-moi à ___ ma chaussette perdue.",
+    "aussitôt" to "J’ouvre la porte et le chat sort ___.",
+    "car" to "Je mets mon manteau ___ il fait froid.",
+    "contre" to "Mon vélo est appuyé ___ le mur.",
+    "dedans" to "Il pleut dehors, alors je reste ___.",
+    "dehors" to "Il fait beau, allons jouer ___ !",
+    "dès que" to "Je rentre en classe ___ la cloche sonne.",
+
     // 5.4
     "amoureuse" to "Ma tante est ___ de son fiancé.",
     "avril" to "Le mois d’___ vient juste après mars.",

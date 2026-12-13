@@ -86,6 +86,10 @@ private fun contrastHint(target: String, answer: String): Int? = when {
     target == "conte" && (answer == "compte" || answer == "comte") -> R.string.spelling_conte
     target == "compte" && (answer == "conte" || answer == "comte") -> R.string.spelling_compte
     target == "mai" && (answer == "mais" || answer == "mes") -> R.string.spelling_mai
+    target == "mais" && (answer == "mai" || answer == "mes") -> R.string.spelling_mais
+    target == "mes" && (answer == "mai" || answer == "mais") -> R.string.spelling_mes
+    target == "bientôt" && answer == "bien tôt" -> R.string.spelling_bientot
+    target == "aussitôt" && answer == "aussi tôt" -> R.string.spelling_aussitot
     target == "fer" && answer == "faire" -> R.string.spelling_fer
     target == "faire" && answer == "fer" -> R.string.spelling_faire
     target == "marché" && answer == "marcher" -> R.string.spelling_marche

@@ -15,14 +15,14 @@ test('a local calendar day keeps one practice set until midnight, including DST 
     assert.throws(() => dailyPractice('tv'), RangeError)
 })
 
-test('dictée balances 26 units and reaches all 472 entries, including repeated words, in 200 days', () => {
+test('dictée balances 28 units and reaches all 503 entries, including repeated words, in 215 days', () => {
     assert.deepEqual(banks.map(({ unit }) => unit), [
         '1.1', '1.2', '1.3', '1.4', '2.1', '2.2', '2.3', '2.4', '3.1', '3.2', '3.3', '3.4', '3.5', '4.1', '4.2',
-        '4.3', '4.4', '4.5', '5.1', '5.4', '5.5', '6.1', '6.2', '6.3', '6.4', '6.5',
+        '4.3', '4.4', '4.5', '5.1', '5.2', '5.3', '5.4', '5.5', '6.1', '6.2', '6.3', '6.4', '6.5',
     ])
     assert.deepEqual(banks.map(({ words }) => words.length), [
         16, 15, 15, 16, 22, 19, 17, 15, 17, 21, 19, 17, 23, 18, 18, 18, 15, 19, 16,
-        18, 23, 21, 19, 17, 19, 19,
+        16, 15, 18, 23, 21, 19, 17, 19, 19,
     ])
     // Each round uses three consecutive banks. Check all possible word
     // collisions, even those that would take years to line up on a date.
@@ -33,7 +33,7 @@ test('dictée balances 26 units and reaches all 472 entries, including repeated 
     const seen = new Set()
     const entries = new Set()
     const visits = new Map()
-    for (let day = 1; day <= 200; day++) {
+    for (let day = 1; day <= 215; day++) {
         const cards = dailyPractice('dictee', new Date(2026, 10, day))
         assert.equal(cards.length, 3)
         assert.equal(new Set(cards.map(({ unit }) => unit)).size, 3)
@@ -54,14 +54,15 @@ test('dictée balances 26 units and reaches all 472 entries, including repeated 
             if (plain !== answer && !['boîte', 'fraîche', 'paraître', 'août'].includes(answer)) assert.match(checkPractice(card, plain, 0), /accent/)
         }
     }
-    assert.equal(entries.size, 472)
+    assert.equal(entries.size, 503)
     assert.deepEqual(entries, new Set(banks.flatMap(({ unit, words }) => words.map((word) => unit + '/' + word))))
-    assert.equal(seen.size, 457)
+    assert.equal(seen.size, 484)
     assert.deepEqual(seen, new Set(banks.flatMap(({ words }) => words)))
-    assert.deepEqual([...visits.values()].sort(), [...Array(24).fill(23), 24, 24])
+    assert.deepEqual([...visits.values()].sort(), [...Array(27).fill(23), 24])
     for (const [word, first, second] of [
         ['vieux', '1.2', '3.5'], ['hôpital', '1.4', '3.5'], ['brutal', '2.2', '3.5'], ['brutale', '2.2', '3.5'],
         ['mauvais', '2.3', '4.4'], ['mauvaise', '2.3', '4.4'], ['joyeux', '1.2', '4.5'],
+        ['lendemain', '4.3', '5.2'], ['bientôt', '4.3', '5.2'], ['demain', '4.3', '5.2'], ['enfant', '1.3', '5.3'],
         ['amoureux', '1.2', '5.4'], ['mort', '2.2', '5.4'], ['morte', '2.2', '5.4'],
         ['dur', '2.2', '6.2'], ['dure', '2.2', '6.2'], ['année', '1.4', '6.3'],
         ['congé', '3.5', '6.3'], ['marcher', '2.2', '6.3'],
@@ -93,6 +94,7 @@ test('accepted spelling variants do not weaken accent or agreement checks', () =
         ['court', 'courte'], ['gentil', 'gentille'],
         ['prochain', 'prochaine'], ['meilleur', 'meilleure'], ['joyeux', 'joyeuse'], ['chant', 'champ'],
         ['quelqu’un', 'quelqu’une', 'quelques-uns', 'quelques-unes'],
+        ['avant-midi', 'après-midi'], ['bientôt', 'aussitôt'], ['dedans', 'dehors'], ['mai', 'mais'],
         ['amoureux', 'amoureuse'], ['demi', 'demie'], ['droit', 'droite'], ['ferme', 'fermer'],
         ['chasse', 'chasser'], ['chasseur', 'chasseuse'], ['danse', 'danser'], ['mille', 'millier', 'million'],
         ['lent', 'lente'], ['chacun', 'chacune'], ['fer', 'faire'], ['marcher', 'marché'], ['premier', 'première'],
@@ -109,19 +111,23 @@ test('accepted spelling variants do not weaken accent or agreement checks', () =
 })
 
 test('keyboard typography is flexible but apostrophes, hyphens and spaces stay distinct', () => {
-    for (const answer of ['d’abord', 'quelqu’un', 'quelqu’une']) {
+    for (const answer of ['d’abord', 'quelqu’un', 'quelqu’une', 'aujourd’hui']) {
         for (const mark of ["'", 'ʼ', '’', '‘']) {
             assert.equal(checkPractice({ answer }, answer.replace('’', mark).toUpperCase(), 0), null)
         }
         for (const mark of ['', '-', ' ']) assert.match(checkPractice({ answer }, answer.replace('’', mark), 0), /apostrophe/)
     }
-    for (const answer of ['quelques-uns', 'quelques-unes']) {
+    for (const answer of ['quelques-uns', 'quelques-unes', 'avant-midi', 'après-midi']) {
         for (const mark of ['-', '‐', '‑', '–']) assert.equal(checkPractice({ answer }, answer.replace('-', mark), 0), null)
         for (const mark of ['', '’', ' ']) assert.match(checkPractice({ answer }, answer.replace('-', mark), 0), /hyphen/)
     }
     const phrase = { answer: 'sans que' }
     assert.equal(checkPractice(phrase, '   SANS   \u00A0QUE   ', 0), null)
     for (const guess of ['sansque', 'sans-que', 'sans’que']) assert.match(checkPractice(phrase, guess, 0), /space/)
+    const when = { answer: 'dès que' }
+    assert.equal(checkPractice(when, '  DÈS    QUE ', 0), null)
+    assert.match(checkPractice(when, 'des que', 0), /grave/)
+    for (const guess of ['dèsque', 'dès-que', 'dès’que']) assert.match(checkPractice(when, guess, 0), /space/)
 })
 
 test('five daily problems cycle through all multipliers for the 2–10 tables, with guided retries', () => {
@@ -199,6 +205,17 @@ test('targeted spelling tips cover only a matching slip and pinpoint the letters
         ['quelques-uns', 'quelquesuns', '-', /hyphen/],
         ['quelques-unes', 'quelques-uns', 'e', /feminine plural/],
         ['sans que', 'sansque', ' ', /space/],
+        ['après-midi', 'après midi', '-', /hyphen/],
+        ['aujourd’hui', 'aujourdhui', '’', /apostrophe/],
+        ['dès que', 'dèsque', ' ', /space/],
+        ['mais', 'mes', 'ai', /contrast/],
+        ['mai', 'mes', 'ai', /month/],
+        ['mais', 'mai', 's', /contrast/],
+        ['mai', 'mais', '', /month/],
+        ['automne', 'autone', 'm', /silent m/],
+        ['printemps', 'printemp', 's', /winter/],
+        ['longtemps', 'lontemps', 'g', /silent g/],
+        ['retrouver', 'retrouvé', 'er', /infinitive/],
         ['affaire', 'afaire', 'ff', /twice/],
         ['faim', 'fin', 'aim', /stomach/],
         ['pin', 'pain', '', /tree/],
