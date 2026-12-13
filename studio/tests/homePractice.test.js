@@ -15,13 +15,14 @@ test('a local calendar day keeps one practice set until midnight, including DST 
     assert.throws(() => dailyPractice('tv'), RangeError)
 })
 
-test('dictée balances 21 units and reaches all 374 entries, including repeated words, in 161 days', () => {
+test('dictée balances 26 units and reaches all 472 entries, including repeated words, in 200 days', () => {
     assert.deepEqual(banks.map(({ unit }) => unit), [
         '1.1', '1.2', '1.3', '1.4', '2.1', '2.2', '2.3', '2.4', '3.1', '3.2', '3.3', '3.4', '3.5', '4.1', '4.2',
-        '4.3', '4.4', '4.5', '5.1', '6.4', '6.5',
+        '4.3', '4.4', '4.5', '5.1', '5.4', '5.5', '6.1', '6.2', '6.3', '6.4', '6.5',
     ])
     assert.deepEqual(banks.map(({ words }) => words.length), [
-        16, 15, 15, 16, 22, 19, 17, 15, 17, 21, 19, 17, 23, 18, 18, 18, 15, 19, 16, 19, 19,
+        16, 15, 15, 16, 22, 19, 17, 15, 17, 21, 19, 17, 23, 18, 18, 18, 15, 19, 16,
+        18, 23, 21, 19, 17, 19, 19,
     ])
     // Each round uses three consecutive banks. Check all possible word
     // collisions, even those that would take years to line up on a date.
@@ -32,7 +33,7 @@ test('dictée balances 21 units and reaches all 374 entries, including repeated 
     const seen = new Set()
     const entries = new Set()
     const visits = new Map()
-    for (let day = 1; day <= 161; day++) {
+    for (let day = 1; day <= 200; day++) {
         const cards = dailyPractice('dictee', new Date(2026, 10, day))
         assert.equal(cards.length, 3)
         assert.equal(new Set(cards.map(({ unit }) => unit)).size, 3)
@@ -53,14 +54,17 @@ test('dictée balances 21 units and reaches all 374 entries, including repeated 
             if (plain !== answer && !['boîte', 'fraîche', 'paraître', 'août'].includes(answer)) assert.match(checkPractice(card, plain, 0), /accent/)
         }
     }
-    assert.equal(entries.size, 374)
+    assert.equal(entries.size, 472)
     assert.deepEqual(entries, new Set(banks.flatMap(({ unit, words }) => words.map((word) => unit + '/' + word))))
-    assert.equal(seen.size, 367)
+    assert.equal(seen.size, 457)
     assert.deepEqual(seen, new Set(banks.flatMap(({ words }) => words)))
-    assert.deepEqual([...visits.values()], Array(21).fill(23))
+    assert.deepEqual([...visits.values()].sort(), [...Array(24).fill(23), 24, 24])
     for (const [word, first, second] of [
         ['vieux', '1.2', '3.5'], ['hôpital', '1.4', '3.5'], ['brutal', '2.2', '3.5'], ['brutale', '2.2', '3.5'],
         ['mauvais', '2.3', '4.4'], ['mauvaise', '2.3', '4.4'], ['joyeux', '1.2', '4.5'],
+        ['amoureux', '1.2', '5.4'], ['mort', '2.2', '5.4'], ['morte', '2.2', '5.4'],
+        ['dur', '2.2', '6.2'], ['dure', '2.2', '6.2'], ['année', '1.4', '6.3'],
+        ['congé', '3.5', '6.3'], ['marcher', '2.2', '6.3'],
     ]) {
         assert(entries.has(first + '/' + word))
         assert(entries.has(second + '/' + word))
@@ -89,6 +93,9 @@ test('accepted spelling variants do not weaken accent or agreement checks', () =
         ['court', 'courte'], ['gentil', 'gentille'],
         ['prochain', 'prochaine'], ['meilleur', 'meilleure'], ['joyeux', 'joyeuse'], ['chant', 'champ'],
         ['quelqu’un', 'quelqu’une', 'quelques-uns', 'quelques-unes'],
+        ['amoureux', 'amoureuse'], ['demi', 'demie'], ['droit', 'droite'], ['ferme', 'fermer'],
+        ['chasse', 'chasser'], ['chasseur', 'chasseuse'], ['danse', 'danser'], ['mille', 'millier', 'million'],
+        ['lent', 'lente'], ['chacun', 'chacune'], ['fer', 'faire'], ['marcher', 'marché'], ['premier', 'première'],
         ['lèvre', 'lièvre'], ['bas', 'basse'],
     ]) {
         for (const answer of group) for (const guess of group) {
@@ -200,6 +207,21 @@ test('targeted spelling tips cover only a matching slip and pinpoint the letters
         ['fond', 'font', 'd', /pool/],
         ['poids', 'pois', 'd', /weight/],
         ['pot', 'peau', 'ot', /flower/],
+        ['offrir', 'ofrir', 'ff', /twice/],
+        ['verre', 'vert', 're', /glass/],
+        ['millier', 'mille', 'ier', /thousand/],
+        ['millier', 'million', 'er', /thousand/],
+        ['million', 'millier', 'on', /six zeros/],
+        ['lentement', 'lente', 'ment', /turtle/],
+        ['conte', 'compte', 'n', /fairy tale/],
+        ['posséder', 'posseder', 'é', /acute/],
+        ['promener', 'promèner', 'e', /no accent/],
+        ['occuper', 'ocuper', 'cc', /twice/],
+        ['fer', 'faire', 'er', /metal/],
+        ['faire', 'fer', 'aire', /verb/],
+        ['marcher', 'marché', 'er', /infinitive/],
+        ['marché', 'marcher', 'é', /fruit/],
+        ['première', 'premier', 'ère', /feminine/],
         ['appartement', 'apartement', 'pp', /twice/],
         ['guerre', 'guere', 'rr', /twice/],
         ['lèvre', 'lièvre', '', /lip/],

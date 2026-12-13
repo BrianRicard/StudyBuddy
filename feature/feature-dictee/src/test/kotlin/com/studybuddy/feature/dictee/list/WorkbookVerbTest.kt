@@ -7,6 +7,8 @@ import com.studybuddy.core.domain.model.conjugation.ConjugationTense
 import com.studybuddy.feature.dictee.navigation.drillRoute
 import kotlinx.datetime.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -22,7 +24,7 @@ class WorkbookVerbTest {
             val choices = drills("fr_dictee_unite_$unit$suffix")
             assertEquals(
                 verbs.map { "conjugation/drill/CELL?verbId=$it&tense=$tense" },
-                choices.map { it.drillRoute() },
+                choices.map { (it as AtelierDrill).drillRoute() },
                 "Unit $unit$suffix",
             )
         }
@@ -59,17 +61,27 @@ class WorkbookVerbTest {
     @Test
     fun `chapter five introduces the present conditional`() {
         assertRoutes("5_1", "CONDITIONNEL", "aimer")
+        assertRoutes("5_4", "CONDITIONNEL", "aller")
+        assertRoutes("5_5", "CONDITIONNEL", "aimer", "finir", "avoir", "etre", "aller")
     }
 
     @Test
     fun `chapter six offers each supported tense once for each printed verb`() {
-        val units = mapOf("6_4" to listOf("finir"), "6_5" to listOf("avoir", "etre", "aller"))
+        val units = mapOf(
+            "6_3" to listOf("aimer"),
+            "6_4" to listOf("finir"),
+            "6_5" to listOf("avoir", "etre", "aller"),
+        )
         for ((unit, verbs) in units) {
             val routes = verbs.flatMap { verb ->
                 ConjugationTense.entries.map { tense -> "conjugation/drill/CELL?verbId=$verb&tense=${tense.name}" }
             }
             for (suffix in listOf("", "_child_A")) {
-                val choices = drills("fr_dictee_unite_$unit$suffix")
+                val all = drills("fr_dictee_unite_$unit$suffix")
+                val choices = all.filterIsInstance<AtelierDrill>()
+                val writing = all.filterIsInstance<WorkbookWriting>()
+                assertEquals(verbs, writing.map { it.verb.id })
+                assertTrue(writing.all { it.form == WritingForm.FUTUR_PROCHE })
                 assertEquals(routes, choices.map { it.drillRoute() })
                 for (choice in choices) {
                     for (person in ConjugationPerson.entries) {
@@ -83,9 +95,55 @@ class WorkbookVerbTest {
     }
 
     @Test
+    fun `futur proche pairs the right pronoun and aller form with each infinitive`() {
+        val helpers = listOf("je vais", "tu vas", "elle va", "nous allons", "vous allez", "ils vont")
+        for (suffix in listOf("", "_child_A")) {
+            val choices = drills("fr_dictee_unite_6_1$suffix").map { it as WorkbookWriting }
+            assertEquals(listOf("aimer", "finir", "avoir", "être", "aller"), choices.map { it.verb.infinitive })
+            for (choice in choices) {
+                assertEquals(WritingForm.FUTUR_PROCHE, choice.form)
+                assertEquals(helpers.map { "$it ${choice.verb.infinitive}" }, choice.questions.map { it.phrase })
+                for ((index, question) in choice.questions.withIndex()) {
+                    assertEquals(helpers[index], question.hint)
+                    assertTrue(question.accepts(question.answer))
+                    assertTrue(question.accepts(question.phrase.uppercase()))
+                    assertFalse(question.accepts(choice.verb.infinitive))
+                    assertFalse(question.accepts("vous ${question.phrase}"))
+                }
+            }
+            val first = choices.first().questions.first()
+            assertTrue(first.accepts(" Je   vais  aimer  "))
+            assertFalse(first.accepts("j'vais aimer"))
+            assertFalse(first.accepts("vas aimer"))
+            assertFalse(first.accepts("vais finir"))
+            assertFalse(choices[3].questions.first().accepts("vais etre"))
+        }
+    }
+
+    @Test
+    fun `present participles are written without a pronoun and keep accents`() {
+        for (suffix in listOf("", "_child_A")) {
+            val choices = drills("fr_dictee_unite_6_2$suffix").map { it as WorkbookWriting }
+            assertTrue(choices.all { it.form == WritingForm.PARTICIPE_PRESENT })
+            assertEquals(listOf("aimer", "finir", "avoir", "être", "aller"), choices.map { it.verb.infinitive })
+            val questions = choices.map { it.questions.single() }
+            assertEquals(listOf("aimant", "finissant", "ayant", "étant", "allant"), questions.map { it.phrase })
+            for (question in questions) {
+                assertNull(question.subject)
+                assertTrue(question.accepts(question.hint + "ant"))
+                assertFalse(question.accepts("je ${question.answer}"))
+                assertFalse(question.accepts("en ${question.answer}"))
+            }
+            assertFalse(questions[1].accepts("finant"))
+            assertFalse(questions[3].accepts("etant"))
+            assertTrue(questions[3].accepts("e\u0301tant"))
+        }
+    }
+
+    @Test
     fun `compound drills use elision for avoir and agreement with être`() {
         val choices = drills("fr_dictee_unite_6_4") + drills("fr_dictee_unite_6_5")
-        val compound = choices.filter { it.tense == ConjugationTense.PASSE_COMPOSE }
+        val compound = choices.filterIsInstance<AtelierDrill>().filter { it.tense == ConjugationTense.PASSE_COMPOSE }
         assertEquals(
             listOf("j'ai fini", "j'ai eu", "j'ai été", "je suis allé"),
             compound.map { it.verb.cue(it.tense, ConjugationPerson.JE).phrase },

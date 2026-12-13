@@ -19,8 +19,9 @@ import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-// Each profile installs missing lists once per workbook update, including after a restore.
-internal const val LAST_WORKBOOK_UNIT = "6.5"
+// Bump when adding lists, even when filling gaps before the final unit.
+// Previous releases stored the last unit number in the same preference.
+private const val WORKBOOK_REVISION = "275"
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
@@ -254,13 +255,13 @@ class DataStoreSettingsRepository internal constructor(
     }
 
     override fun isDicteeSeeded(profileId: String): Flow<Boolean> = dataStore.data.map { prefs ->
-        prefs[scopedStringKey(profileId, "dictee_through")] == LAST_WORKBOOK_UNIT
+        prefs[scopedStringKey(profileId, "dictee_through")] == WORKBOOK_REVISION
     }
 
     override suspend fun setDicteeSeeded(profileId: String, seeded: Boolean) {
         val key = scopedStringKey(profileId, "dictee_through")
         dataStore.edit { prefs ->
-            if (seeded) prefs[key] = LAST_WORKBOOK_UNIT else prefs.remove(key)
+            if (seeded) prefs[key] = WORKBOOK_REVISION else prefs.remove(key)
         }
     }
 

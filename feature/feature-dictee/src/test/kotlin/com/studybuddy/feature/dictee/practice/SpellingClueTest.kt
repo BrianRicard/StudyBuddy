@@ -131,6 +131,44 @@ class SpellingClueTest {
     }
 
     @Test
+    fun `workbook contrasts give one French clue at the first mismatch and respect the target meaning`() {
+        val examples = listOf(
+            Triple("demi", "demie", R.string.spelling_demi),
+            Triple("demie", "demi", R.string.spelling_demie),
+            Triple("droite", "droit", R.string.spelling_feminine),
+            Triple("lent", "lente", R.string.spelling_masculine),
+            Triple("verre", "vert", R.string.spelling_verre),
+            Triple("verre", "vers", R.string.spelling_verre),
+            Triple("verre", "ver", R.string.spelling_verre),
+            Triple("vert", "verre", R.string.spelling_vert),
+            Triple("vers", "verre", R.string.spelling_vers),
+            Triple("conte", "compte", R.string.spelling_conte),
+            Triple("conte", "comte", R.string.spelling_conte),
+            Triple("compte", "conte", R.string.spelling_compte),
+            Triple("compte", "comte", R.string.spelling_compte),
+            Triple("mai", "mais", R.string.spelling_mai),
+            Triple("mai", "mes", R.string.spelling_mai),
+            Triple("chacune", "chacun", R.string.spelling_feminine),
+            Triple("fer", "faire", R.string.spelling_fer),
+            Triple("faire", "fer", R.string.spelling_faire),
+            Triple("marché", "marcher", R.string.spelling_marche),
+            Triple("marcher", "MARCHE\u0301", R.string.spelling_marcher),
+            Triple("part", "par", R.string.spelling_part),
+            Triple("premier", "première", R.string.spelling_premier),
+            Triple("première", "premier", R.string.spelling_premiere),
+        )
+        examples.forEach { (target, answer, explanation) ->
+            val result = score(target, answer)
+            val firstError = result.scoredLetters.indexOfFirst { it.status != LetterStatus.CORRECT }
+            assertEquals(SpellingClue(firstError, explanation), result.spellingClues(true).single(), target)
+            assertTrue(result.spellingClues(false).none { it.explanation == explanation }, target)
+        }
+        assertEquals("droite", score("droit", "droi").spellingClues(true).single().relatedWord)
+        assertEquals(R.string.spelling_acute, score("marché", "marche").spellingClues(true).single().explanation)
+        assertTrue(score("marché", "marche", strict = false).spellingClues(true).isEmpty())
+    }
+
+    @Test
     fun `multiple clues keep their aligned positions as the child moves across the word`() {
         val clues = score("école", "ecol").spellingClues(true)
         assertEquals(listOf(0, 4), clues.map { it.position })

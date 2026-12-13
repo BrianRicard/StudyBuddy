@@ -26,15 +26,19 @@ const questionHints = {
 const feminineWithE = new Set([
     'lapin', 'ours', 'professeur', 'rat', 'renard', 'docteur', 'mort', 'brutal', 'dur',
     'méchant', 'ouvert', 'rond', 'voisin', 'mauvais', 'important', 'haut', 'grand', 'certain', 'clair', 'court',
-    'prochain', 'meilleur',
+    'prochain', 'meilleur', 'demi', 'droit', 'lent', 'chacun',
 ])
 
 // Changes of stem or ending need a different cue from adding a final e.
 const genderPairs = [
     ['lion', 'lionne'], ['épais', 'épaisse'], ['fier', 'fière'], ['frais', 'fraîche'],
     ['neuf', 'neuve'], ['sec', 'sèche'], ['vieux', 'vieille'], ['gentil', 'gentille'],
-    ['joyeux', 'joyeuse'], ['bas', 'basse'],
+    ['joyeux', 'joyeuse'], ['bas', 'basse'], ['amoureux', 'amoureuse'],
+    ['chasseur', 'chasseuse'], ['premier', 'première'],
 ]
+const infinitives = new Set([
+    'fermer', 'chasser', 'danser', 'lancer', 'entrer', 'marcher', 'pencher', 'tirer',
+])
 const pluralPairs = [
     ['hôpital', 'hôpitaux'], ['journal', 'journaux'], ['métal', 'métaux'], ['travail', 'travaux'],
 ]
@@ -84,6 +88,18 @@ const contrasts = {
     rappeler: [['rappeller'], 'This infinitive has two p’s and just one l.'],
     date: [['datte'], 'The calendar word needs just one t.'],
     vacances: [['vacance'], 'School holidays are plural. Add a silent s.'],
+    fer: [['faire'], 'The metal has just three letters.'],
+    faire: [['fer'], 'To make something, use the verb with ai.'],
+    marché: [['marcher'], 'The place to buy fruit ends in é.'],
+    conte: [['compte', 'comte'], 'A fairy tale has an n before the t.'],
+    verre: [['vert', 'vers', 'ver'], 'The drinking glass has two r’s and ends in e.'],
+    ferme: [['fermer'], 'The place with cows ends in e.'],
+    danse: [['danser'], 'After « une », use the noun ending in e.'],
+    chasse: [['chasser'], 'After « une », use the noun ending in e.'],
+    mille: [['millier', 'million'], 'The number has three zeros and ends in e.'],
+    millier: [['mille', 'million'], 'One group of a thousand ends in ier.'],
+    million: [['mille', 'millier'], 'The number has six zeros and ends in ion.'],
+    lentement: [['lent', 'lente'], 'To describe how the turtle moves, use the ending ment.'],
 }
 
 for (const [masculine, feminine] of genderPairs) {
@@ -137,6 +153,9 @@ export function spellingHint(answer, input) {
     if (feminineWithE.has(answer) && guess === answer + 'e') {
         return { start: answer.length, length: 1, message: 'Use the masculine form without a final e.' }
     }
+    if (infinitives.has(answer) && (guess === answer.slice(0, -2) + 'é' || guess === answer.slice(0, -1))) {
+        return { start: answer.length - 2, length: 1, message: 'This action needs the infinitive ending er.' }
+    }
     const contrast = contrasts[answer]
     if (contrast && (contrast[0].includes(guess) || contrast[0].includes(acceptedVariants[guess]))) {
         let start = 0, end = guess.length, tail = answer.length
@@ -144,7 +163,7 @@ export function spellingHint(answer, input) {
         while (end > start && tail > start && guess[end - 1] === answer[tail - 1]) { end--; tail-- }
         return { start, length: end - start, message: contrast[1] }
     }
-    const doubled = answer.match(/([flmnprst])\1/)
+    const doubled = answer.match(/([cflmnprst])\1/)
     if (doubled && guess === answer.replace(doubled[0], doubled[1])) {
         return { start: doubled.index, length: 1, message: 'Write this consonant twice.' }
     }

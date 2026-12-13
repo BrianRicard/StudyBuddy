@@ -84,17 +84,23 @@ class LocalDicteeRepositorySeedTest {
         verifyWorkbookUpgrade(installed = 19)
     }
 
-    private suspend fun verifyWorkbookUpgrade(installed: Int) {
+    @Test
+    fun `build 274 already has the final two units and fills only the five gaps`() = runTest {
+        verifyWorkbookUpgrade(installed = 19, extraUnits = setOf("6.4", "6.5"))
+    }
+
+    private suspend fun verifyWorkbookUpgrade(installed: Int, extraUnits: Set<String> = emptySet()) {
         val raw = File("src/main/res/raw/dictee_fr_default.json").readText()
         val units = Json.decodeFromString<List<BundledDicteeList>>(raw)
         every { loader.loadFrenchLists() } returns units
-        val previous = units.take(installed).map { existingList("${it.id}_child").copy(profileId = "child") }
+        val existing = units.take(installed) + units.filter { it.unit in extraUnits }
+        val previous = existing.map { existingList("${it.id}_child").copy(profileId = "child") }
         coEvery { dao.getAllLists() } returns previous + existingList("personal").copy(profileId = "child")
 
         repository.seedDefaultLists("child")
 
-        coVerify(exactly = units.size - installed) { dao.installUnit(any(), any()) }
-        for (unit in units.drop(installed)) {
+        coVerify(exactly = units.size - existing.size) { dao.installUnit(any(), any()) }
+        for (unit in units - existing.toSet()) {
             coVerify(exactly = 1) {
                 dao.installUnit(
                     match { it.id == "${unit.id}_child" && it.profileId == "child" },

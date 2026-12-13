@@ -10,11 +10,11 @@ import com.studybuddy.core.domain.usecase.conjugation.DrillMode
 import com.studybuddy.core.ui.navigation.StudyBuddyRoutes
 import com.studybuddy.core.ui.navigation.navigateSafely
 import com.studybuddy.feature.dictee.add.AddDicteeScreen
+import com.studybuddy.feature.dictee.list.AtelierDrill
 import com.studybuddy.feature.dictee.list.DicteeListScreen
-import com.studybuddy.feature.dictee.list.WorkbookDrill
 import com.studybuddy.feature.dictee.practice.DicteePracticeScreen
 
-internal fun WorkbookDrill.drillRoute(): String =
+internal fun AtelierDrill.drillRoute(): String =
     StudyBuddyRoutes.conjugationDrill(DrillMode.CELL.name, verb.id, tense.name)
 
 fun NavGraphBuilder.dicteeNavGraph(navController: NavController) {

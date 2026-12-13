@@ -7,4 +7,14 @@
     <string name="dictee_study_passe_compose">„%1$s“ im Passé composé üben</string>
     <string name="dictee_choose_tense">Eine Zeitform für „%1$s“ auswählen</string>
     <string name="dictee_change_verb">Verb wechseln</string>
+    <string name="dictee_study_near_future">„%1$s“ im Futur proche üben</string>
+    <string name="dictee_study_participle">Das Participe présent von „%1$s“ schreiben</string>
+    <string name="dictee_near_future_tip">Setze aller ins Präsens und füge den Infinitiv hinzu.</string>
+    <string name="dictee_participle_tip">Schreibe nur ein Wort ohne Pronomen. Das Participe présent endet auf -ant.</string>
+    <string name="dictee_near_future_hint">Beginne mit „%1$s“. Welcher Infinitiv folgt?</string>
+    <string name="dictee_participle_hint">Beginne mit „%1$s“ und füge -ant hinzu.</string>
+    <string name="dictee_writing_retry">Schau genau hin und versuche es dann aus dem Gedächtnis.</string>
+    <string name="dictee_writing_again">Noch einmal versuchen</string>
+    <string name="dictee_writing_answer">Meine Antwort</string>
+    <string name="dictee_writing_next">Nächstes Pronomen</string>
 </resources>

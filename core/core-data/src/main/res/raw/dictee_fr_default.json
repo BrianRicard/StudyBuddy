@@ -201,6 +201,61 @@
     ]
   },
   {
+    "id": "fr_dictee_unite_5_4",
+    "unit": "5.4",
+    "title": "Unité 5.4 · Les classes de mots",
+    "language": "fr",
+    "words": [
+      "amoureux", "amoureuse", "avril", "bête", "demie", "droit", "droite", "ferme",
+      "gauche", "mort", "morte", "demi", "diriger", "fermer", "offrir", "pleuvoir",
+      "porter", "retenir"
+    ]
+  },
+  {
+    "id": "fr_dictee_unite_5_5",
+    "unit": "5.5",
+    "title": "Unité 5.5 · Les familles de mots",
+    "language": "fr",
+    "words": [
+      "balle", "ballon", "chasse", "chasseur", "chasseuse", "cri", "danse", "maladie",
+      "malheur", "millier", "million", "tour", "verre", "mille", "lent", "lente",
+      "lentement", "mal", "chasser", "crier", "danser", "retourner", "verser"
+    ]
+  },
+  {
+    "id": "fr_dictee_unite_6_1",
+    "unit": "6.1",
+    "title": "Unité 6.1 · Les changements d’accent",
+    "language": "fr",
+    "words": [
+      "barbe", "bouchon", "chiffre", "conte", "couleur", "église", "enquête", "fil",
+      "mai", "mine", "poche", "timide", "chacun", "chacune", "acheter", "espérer",
+      "mener", "posséder", "préférer", "promener", "protéger"
+    ]
+  },
+  {
+    "id": "fr_dictee_unite_6_2",
+    "unit": "6.2",
+    "title": "Unité 6.2 · Les verbes en -er et en -ir et le son « ure »",
+    "language": "fr",
+    "words": [
+      "fer", "mur", "murmure", "nourriture", "radio", "voiture", "dur", "dure",
+      "environ", "attraper", "commencer", "consoler", "faire", "frapper", "occuper", "rencontrer",
+      "revenir", "toucher", "tuer"
+    ]
+  },
+  {
+    "id": "fr_dictee_unite_6_3",
+    "unit": "6.3",
+    "title": "Unité 6.3 · Les finales « er », « é » et « ée »",
+    "language": "fr",
+    "words": [
+      "année", "congé", "lancer", "marché", "moitié", "part", "premier", "première",
+      "santé", "sentier", "soirée", "soulier", "souper", "entrer", "marcher", "pencher",
+      "tirer"
+    ]
+  },
+  {
     "id": "fr_dictee_unite_6_4",
     "unit": "6.4",
     "title": "Unité 6.4 · Les consonnes doubles",

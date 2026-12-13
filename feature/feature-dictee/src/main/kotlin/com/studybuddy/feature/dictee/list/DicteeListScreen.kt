@@ -418,13 +418,19 @@ private fun DicteeListCard(
 }
 
 @Composable
-private fun WorkbookDrill.label(): String {
-    val label = when (tense) {
-        ConjugationTense.IMPARFAIT -> R.string.dictee_study_imperfect
-        ConjugationTense.FUTUR -> R.string.dictee_study_future
-        ConjugationTense.CONDITIONNEL -> R.string.dictee_study_conditional
-        ConjugationTense.PASSE_COMPOSE -> R.string.dictee_study_passe_compose
-        ConjugationTense.PRESENT -> R.string.dictee_study_present
+internal fun WorkbookDrill.label(): String {
+    val label = when (this) {
+        is WorkbookWriting -> when (form) {
+            WritingForm.FUTUR_PROCHE -> R.string.dictee_study_near_future
+            WritingForm.PARTICIPE_PRESENT -> R.string.dictee_study_participle
+        }
+        is AtelierDrill -> when (tense) {
+            ConjugationTense.IMPARFAIT -> R.string.dictee_study_imperfect
+            ConjugationTense.FUTUR -> R.string.dictee_study_future
+            ConjugationTense.CONDITIONNEL -> R.string.dictee_study_conditional
+            ConjugationTense.PASSE_COMPOSE -> R.string.dictee_study_passe_compose
+            ConjugationTense.PRESENT -> R.string.dictee_study_present
+        }
     }
     return stringResource(label, verb.infinitive)
 }
@@ -436,11 +442,17 @@ private fun WorkbookVerbButton(drills: List<WorkbookDrill>, onNavigate: (String)
     val groups = remember(drills) { drills.groupBy { it.verb.id } }
     val onlyVerb = groups.values.singleOrNull()?.first()?.verb
     var choosing by rememberSaveable { mutableStateOf(false) }
+    var writingIndex by rememberSaveable { mutableStateOf(-1) }
+    fun start(drill: WorkbookDrill) {
+        choosing = false
+        when (drill) {
+            is AtelierDrill -> onNavigate(drill.drillRoute())
+            is WorkbookWriting -> writingIndex = drills.indexOf(drill)
+        }
+    }
 
     FilledTonalButton(
-        onClick = {
-            if (single == null) choosing = true else onNavigate(single.drillRoute())
-        },
+        onClick = { if (single == null) choosing = true else start(single) },
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp).heightIn(min = 48.dp),
     ) {
         Text(
@@ -455,11 +467,11 @@ private fun WorkbookVerbButton(drills: List<WorkbookDrill>, onNavigate: (String)
         WorkbookDrillPicker(
             groups = groups,
             onClose = { choosing = false },
-            onStart = { drill ->
-                choosing = false
-                onNavigate(drill.drillRoute())
-            },
+            onStart = ::start,
         )
+    }
+    (drills.getOrNull(writingIndex) as? WorkbookWriting)?.let { drill ->
+        WorkbookWritingDialog(drill, onClose = { writingIndex = -1 })
     }
 }
 

@@ -35,6 +35,7 @@ private val silentEndings = mapOf(
     "important" to "importante",
     "épais" to "épaisse",
     "court" to "courte",
+    "droit" to "droite",
     "bord" to "bordure",
     "chant" to "chanter",
     "dos" to "dossier",
@@ -50,7 +51,7 @@ private val silentEndings = mapOf(
 private val feminineWithE = setOf(
     "lapin", "ours", "professeur", "rat", "renard", "docteur", "mort", "brutal",
     "dur", "méchant", "ouvert", "rond", "voisin", "mauvais", "important", "haut",
-    "grand", "certain", "clair", "court", "prochain", "meilleur",
+    "grand", "certain", "clair", "court", "prochain", "meilleur", "droit", "lent", "chacun",
 )
 
 private val pluralInAux = mapOf(
@@ -77,6 +78,21 @@ private fun contrastHint(target: String, answer: String): Int? = when {
     target == "brutales" && answer == "brutale" -> R.string.spelling_plural_s
     pluralInAux[target]?.let { answer == it || answer == it + "s" || answer == target.dropLast(1) } == true ->
         R.string.spelling_plural_aux
+    target == "demi" && answer == "demie" -> R.string.spelling_demi
+    target == "demie" && answer == "demi" -> R.string.spelling_demie
+    target == "verre" && (answer == "vert" || answer == "vers" || answer == "ver") -> R.string.spelling_verre
+    target == "vert" && (answer == "verre" || answer == "vers" || answer == "ver") -> R.string.spelling_vert
+    target == "vers" && (answer == "verre" || answer == "vert" || answer == "ver") -> R.string.spelling_vers
+    target == "conte" && (answer == "compte" || answer == "comte") -> R.string.spelling_conte
+    target == "compte" && (answer == "conte" || answer == "comte") -> R.string.spelling_compte
+    target == "mai" && (answer == "mais" || answer == "mes") -> R.string.spelling_mai
+    target == "fer" && answer == "faire" -> R.string.spelling_fer
+    target == "faire" && answer == "fer" -> R.string.spelling_faire
+    target == "marché" && answer == "marcher" -> R.string.spelling_marche
+    target == "marcher" && answer == "marché" -> R.string.spelling_marcher
+    target == "part" && answer == "par" -> R.string.spelling_part
+    target == "premier" && answer == "première" -> R.string.spelling_premier
+    target == "première" && answer == "premier" -> R.string.spelling_premiere
     target == "son" && answer == "sont" -> R.string.spelling_son
     target == "champ" && answer == "chant" -> R.string.spelling_champ
     answer in feminineWithE && target == answer + "e" -> R.string.spelling_feminine

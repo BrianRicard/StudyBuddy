@@ -11,15 +11,22 @@ import com.studybuddy.core.domain.model.conjugation.ConjugationVerb
 import com.studybuddy.core.domain.model.conjugation.FrenchVerbs
 import com.studybuddy.core.domain.model.isHomeworkLanguage
 
-internal data class WorkbookDrill(val verb: ConjugationVerb, val tense: ConjugationTense)
+internal sealed interface WorkbookDrill {
+    val verb: ConjugationVerb
+}
 
-private fun ConjugationTense.drills(vararg verbs: ConjugationVerb) = verbs.map { WorkbookDrill(it, this) }
+internal data class AtelierDrill(override val verb: ConjugationVerb, val tense: ConjugationTense) : WorkbookDrill
+
+private fun ConjugationTense.drills(vararg verbs: ConjugationVerb) = verbs.map { AtelierDrill(it, this) }
 
 private fun allTenses(vararg verbs: ConjugationVerb) = verbs.flatMap { verb ->
-    ConjugationTense.entries.map { tense -> WorkbookDrill(verb, tense) }
+    // The present participle has no person or tense of its own. It has a separate activity.
+    ConjugationTense.entries.map { tense -> AtelierDrill(verb, tense) } +
+        WorkbookWriting(verb, WritingForm.FUTUR_PROCHE)
 }
 
 private val drillsByUnit = with(FrenchVerbs) {
+    val review = listOf(AIMER, FINIR, AVOIR, ETRE, ALLER)
     mapOf(
         "fr_dictee_unite_1_4" to PRESENT.drills(AIMER),
         "fr_dictee_unite_2_1" to PRESENT.drills(FINIR),
@@ -37,6 +44,11 @@ private val drillsByUnit = with(FrenchVerbs) {
         "fr_dictee_unite_4_4" to FUTUR.drills(ALLER),
         "fr_dictee_unite_4_5" to FUTUR.drills(AIMER, FINIR, AVOIR, ETRE, ALLER),
         "fr_dictee_unite_5_1" to CONDITIONNEL.drills(AIMER),
+        "fr_dictee_unite_5_4" to CONDITIONNEL.drills(ALLER),
+        "fr_dictee_unite_5_5" to CONDITIONNEL.drills(AIMER, FINIR, AVOIR, ETRE, ALLER),
+        "fr_dictee_unite_6_1" to review.map { WorkbookWriting(it, WritingForm.FUTUR_PROCHE) },
+        "fr_dictee_unite_6_2" to review.map { WorkbookWriting(it, WritingForm.PARTICIPE_PRESENT) },
+        "fr_dictee_unite_6_3" to allTenses(AIMER),
         "fr_dictee_unite_6_4" to allTenses(FINIR),
         "fr_dictee_unite_6_5" to allTenses(AVOIR, ETRE, ALLER),
     )

@@ -7,4 +7,14 @@
     <string name="dictee_study_passe_compose">Practise “%1$s” in the passé composé</string>
     <string name="dictee_choose_tense">Choose a tense for “%1$s”</string>
     <string name="dictee_change_verb">Change verb</string>
+    <string name="dictee_study_near_future">Practise “%1$s” in the near future</string>
+    <string name="dictee_study_participle">Write the present participle of “%1$s”</string>
+    <string name="dictee_near_future_tip">Use aller in the present tense, then add the infinitive.</string>
+    <string name="dictee_participle_tip">Write one word without a subject. The present participle ends in -ant.</string>
+    <string name="dictee_near_future_hint">Start with “%1$s”. Which infinitive comes next?</string>
+    <string name="dictee_participle_hint">Start with “%1$s” and add -ant.</string>
+    <string name="dictee_writing_retry">Look closely, then try again from memory.</string>
+    <string name="dictee_writing_again">Try again</string>
+    <string name="dictee_writing_answer">My answer</string>
+    <string name="dictee_writing_next">Next pronoun</string>
 </resources>

@@ -7,4 +7,14 @@
     <string name="dictee_study_passe_compose">Conjuguer « %1$s » au passé composé</string>
     <string name="dictee_choose_tense">Choisir un temps pour « %1$s »</string>
     <string name="dictee_change_verb">Changer de verbe</string>
+    <string name="dictee_study_near_future">Conjuguer « %1$s » au futur proche</string>
+    <string name="dictee_study_participle">Écrire le participe présent de « %1$s »</string>
+    <string name="dictee_near_future_tip">Conjugue aller au présent, puis ajoute le verbe à l’infinitif.</string>
+    <string name="dictee_participle_tip">Écris un seul mot, sans pronom. Le participe présent se termine par -ant.</string>
+    <string name="dictee_near_future_hint">Commence par « %1$s ». Quel infinitif vient ensuite ?</string>
+    <string name="dictee_participle_hint">Commence par « %1$s » et ajoute -ant.</string>
+    <string name="dictee_writing_retry">Regarde bien, puis essaie de mémoire.</string>
+    <string name="dictee_writing_again">Réessayer</string>
+    <string name="dictee_writing_answer">Ma réponse</string>
+    <string name="dictee_writing_next">Pronom suivant</string>
 </resources>

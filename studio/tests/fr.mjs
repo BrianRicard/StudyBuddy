@@ -32,7 +32,7 @@ try {
         assert.equal(await page.locator('html').getAttribute('lang'), 'fr')
         assert.equal(await text('nav [data-view=room]'), 'Ma chambre')
     }
-    const morning = new Date(2027, 10, 7, 9) // beau, gagner, fraîche
+    const morning = new Date(2028, 3, 23, 9) // bateau, ligne, fraîche
     await page.clock.setFixedTime(morning)
     await open()
     assert.equal(await text('aside h1'), 'Mes devoirs du jour')
@@ -56,7 +56,7 @@ try {
     assert.equal(await text('#practiceClue'), `Commence par « ${answer[0]} » · ${answer.length} lettres`)
     await click('#audio')
     await click('[data-listen]')
-    assert.deepEqual(await page.evaluate(() => window.spoken), ['fr-CA', 'beau. Quel beau jardin fleuri !'])
+    assert.deepEqual(await page.evaluate(() => window.spoken), ['fr-CA', 'bateau. Le bateau navigue sur le lac.'])
     await click('#audio')
     await page.fill('#practiceAnswer', 'Garden')
     assert.equal(await page.inputValue('#practiceAnswer'), 'Garden')

@@ -16,6 +16,8 @@ class FrenchSpellingCluesTest {
             "leur" to "leurs", "an" to "en", "quelque" to "quelques",
             "seul" to "seule", "sel" to "sels", "tache" to "tâche",
             "cane" to "canne", "son" to "sont", "champ" to "chant", "compter" to "conter",
+            "verre" to "vers", "verre" to "vert", "vers" to "vert", "fer" to "faire",
+            "marché" to "marcher", "conte" to "compte", "demi" to "demie",
         )
         for ((a, b) in pairs) {
             assertNotEquals(frenchSpellingClue(a), frenchSpellingClue(b))
@@ -95,18 +97,30 @@ class FrenchSpellingCluesTest {
             mars ménage nuage passage plastique question village tranquille manquer remarquer presque
             quelqu’un quelques-uns quelqu’une quelques-unes
         """.trimIndent().split(Regex("\\s+")) + "sans que" + """
+            amoureux amoureuse avril bête demie droit droite ferme gauche mort morte demi diriger fermer
+            offrir pleuvoir porter retenir
+            balle ballon chasse chasseur chasseuse cri danse maladie malheur millier million tour verre mille
+            lent lente lentement mal chasser crier danser retourner verser
+            barbe bouchon chiffre conte couleur église enquête fil mai mine poche timide chacun chacune
+            acheter espérer mener posséder préférer promener protéger
+            fer mur murmure nourriture radio voiture dur dure environ attraper commencer consoler faire
+            frapper occuper rencontrer revenir toucher tuer
+            année congé lancer marché moitié part premier première santé sentier soirée soulier souper
+            entrer marcher pencher tirer
             appartement courant guerre lèvre lièvre machine mari pierre pile poil poudre salle sourcil
             taille trou riche battre jeter rappeler
             août bas bonheur branche date film genre juillet juin parc photo réaction souvenir vacances
             basse perdre rendre reprendre sentir
         """.trimIndent().split(Regex("\\s+"))
-        assertEquals(374, words.size)
-        assertEquals(367, words.distinct().size)
+        assertEquals(472, words.size)
+        assertEquals(457, words.distinct().size)
         val repeats = words.groupingBy { it }.eachCount().filterValues { it > 1 }
         assertEquals(
             mapOf(
                 "hôpital" to 2, "brutal" to 2, "brutale" to 2, "vieux" to 2,
                 "mauvais" to 2, "mauvaise" to 2, "joyeux" to 2,
+                "amoureux" to 2, "mort" to 2, "morte" to 2, "dur" to 2, "dure" to 2,
+                "année" to 2, "congé" to 2, "marcher" to 2,
             ),
             repeats,
         )
@@ -183,6 +197,19 @@ class FrenchSpellingCluesTest {
             "quelqu’un" to "de ces garçons sait", "quelques-uns" to "des garçons savent",
             "quelqu’une" to "de ces filles sait", "quelques-unes" to "des filles savent",
             "sans que" to "___ je le voie",
+            "amoureux" to "Mon oncle", "amoureuse" to "Ma tante",
+            "demi" to "midi et ___", "demie" to "deux heures et ___",
+            "droit" to "Mon pied", "droite" to "la main",
+            "chasseur" to "Le ___", "chasseuse" to "La ___",
+            "verre" to "___ d’eau", "vers" to "___ le port", "vert" to "Le feu",
+            "lent" to "Le petit escargot", "lente" to "La petite tortue", "lentement" to "avance",
+            "conte" to "___ de fées", "compte" to "___ de mes billes",
+            "chacun" to "___ des garçons", "chacune" to "___ des filles",
+            "fer" to "Un aimant", "faire" to "Je vais ___ un gâteau",
+            "tuer" to "___ le temps",
+            "marché" to "des légumes au ___", "marcher" to "___ pieds nus",
+            "premier" to "le ___ chapitre", "première" to "la ___ page",
+            "avril" to "après mars", "mai" to "après avril",
             "lèvre" to "miette sur la ___", "lièvre" to "le ___ fait la course avec la tortue",
             "bas" to "Ce banc", "basse" to "Cette table",
             "date" to "la ___ du jour", "vacances" to "Les grandes ___ d’été",
