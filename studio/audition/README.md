@@ -1,8 +1,10 @@
 # StudyBuddy Voice studio
 
-This standalone casting tool lets you compare three original Qwen3-TTS voices per language for Bunny, Fox and Panda. It runs offline. It has no account, microphone, speech service or access to a child’s saved room. The auditions are separate from the Android app and its existing voice packs.
+This standalone casting tool lets you compare three original Qwen3-TTS voices per language for Bunny, Fox and Panda. It runs offline. It has no account, microphone, speech service or access to a child’s saved room. Changing a heart here affects the audition page only.
 
 ## Listen and choose
+
+The [Clubhouse cast](cast.json) is **Clover** for Bunny, **Finn** for Fox and **Mochi** for Panda in both languages. A fresh studio starts with these six picks. Saved choices on an existing device take priority. [Listen to French Finn before and after tuning](https://raw.githubusercontent.com/BrianRicard/StudyBuddy/refs/heads/feature/3d-clubhouse/studio/docs/finn-fr.mp3). His original take plays first in each pair, followed by the same line 1½ semitones higher at the original pace.
 
 [Compare the original and new French voices](https://raw.githubusercontent.com/BrianRicard/StudyBuddy/refs/heads/feature/3d-clubhouse/studio/docs/voice-studio-fr-comparison.mp3) (original first for each buddy), [listen to the bilingual sample](https://raw.githubusercontent.com/BrianRicard/StudyBuddy/refs/heads/feature/3d-clubhouse/studio/docs/voice-studio.mp3) or [download the offline studio](https://raw.githubusercontent.com/BrianRicard/StudyBuddy/refs/heads/feature/3d-clubhouse/studio/docs/StudyBuddy-Voice-Studio.zip). Extract the ZIP and open **StudyBuddy-Voice-Studio.html** in Chrome.
 
@@ -30,7 +32,7 @@ npm run dev:audition
 
 The [dialogue](script.json) gives each buddy distinct lines. Separate [English](direction.en.json) and [French](direction.fr.json) directions describe each candidate to [Qwen3-TTS VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign). [Qwen3-TTS Base](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-Base) uses synthetic reading performances in the target language as references for the other scenes. All 27 English clips are unchanged from the first edition. The new French voices aim for conversational Québec French. The strength of the regional accent varies by voice. Both model cards list Apache 2.0. No real speaker recordings or child data are used.
 
-The [54 recordings](clips/) include selected retakes. To reuse a voice for new lines, use its reading clip as a reference with the matching text from the dialogue. Always match the reference language to the new dialogue. The file names use the buddy, the voice’s position starting at zero, the language and the scene.
+The [54 recordings](clips/) include selected retakes. To reuse a voice for new lines, use its reading clip as a reference with the matching text from the dialogue. Always match the reference language to the new dialogue. For French Finn, the [untuned reference](references/fox-2-fr-reading.mp3) feeds the synthesizer. The packer applies the shift once before deriving animation timing. Feed it original WAVs. The audition clips are already tuned. The file names use the buddy, the voice’s position starting at zero, the language and the scene.
 
 To audition new directions, use a new work directory outside the repository. Keep the raw synthetic takes there if you want to use the same voices in future. The generation tools require Python 3.12, FFmpeg with libmp3lame and enough memory for the model. These commands use the CPU versions of PyTorch.
 

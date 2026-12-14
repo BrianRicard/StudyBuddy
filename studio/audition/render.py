@@ -8,6 +8,8 @@ import soundfile as sf
 import torch
 from qwen_tts import Qwen3TTSModel
 
+from cast import reference
+
 ROOT = Path(__file__).resolve().parent
 SCRIPT = json.loads((ROOT / 'script.json').read_text())
 LANGS = {'en': 'English', 'fr': 'French'}
@@ -53,12 +55,7 @@ def render(work, phase, seed, lang):
     else:
         # Prefer the reviewed WAVs. The checked-in reading clips also let us
         # generate new lines for an existing cast without recreating its voices.
-        refs = []
-        for b, i in CAST:
-            path = take(b, i, 'reading')
-            if not path.exists():
-                path = ROOT / 'clips' / (path.stem + '.mp3')
-            refs.append(sf.read(path, dtype='float32'))
+        refs = [reference(b, i, lang, raw) for b, i in CAST]
         model = load(work, '0.6B-Base')
         prompt = model.create_voice_clone_prompt(
             ref_audio=refs, ref_text=[SCRIPT[b]['reading'][lang] for b, _ in CAST]

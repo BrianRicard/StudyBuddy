@@ -6,6 +6,7 @@ import { chromium } from 'playwright-core'
 const html = await readFile(new URL('../dist-audition/index.html', import.meta.url), 'utf8')
 const script = JSON.parse(await readFile(new URL('./script.json', import.meta.url), 'utf8'))
 const timing = JSON.parse(await readFile(new URL('./timings.json', import.meta.url), 'utf8'))
+const { buddies } = JSON.parse(await readFile(new URL('./cast.json', import.meta.url), 'utf8'))
 const recordings = new Map()
 for (const [buddy, scenes] of Object.entries(script)) {
     for (const scene of Object.keys(scenes)) {
@@ -73,6 +74,18 @@ try {
 
     await page.goto(origin)
     assert(await page.isVisible('#character'))
+    assert((await page.innerText('#review')).includes('6/6'))
+    // A fresh copy starts with the Clubhouse cast. Each pick remains editable.
+    for (const lang of ['fr', 'en']) {
+        await tap(`[data-lang="${lang}"]`)
+        for (const [id, { name, index }] of Object.entries(buddies)) {
+            await tap(`#buddies [data-buddy="${id}"]`)
+            await checkPick(index)
+            assert.equal(await page.innerText(`[data-play="${index}"] strong`), name)
+            await tap(`[data-pick="${index}"]`)
+        }
+    }
+    await page.reload()
     await checkPick()
     assert((await page.innerText('#review')).includes('0/6'))
     await tap('#review')

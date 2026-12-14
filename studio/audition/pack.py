@@ -7,6 +7,8 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
+from cast import tune
+
 ROOT = Path(__file__).resolve().parent
 
 
@@ -18,10 +20,11 @@ def envelope(samples, step):
     return ''.join(map(str, values))
 
 
-def package(source, dest):
+def package(source, dest, buddy, index, language):
     x, sr = sf.read(source, dtype='float32')
     if sr != 24000 or x.ndim != 1 or not np.isfinite(x).all():
         raise ValueError(source)
+    x = tune(x, sr, buddy, index, language)
     active = np.flatnonzero(np.abs(x) > np.max(np.abs(x)) * .018)
     x = x[max(0, active[0] - 1920):active[-1] + 3360]
     # A short fade removes edge clicks. Preserve consonants and internal pauses.
@@ -48,6 +51,8 @@ def package(source, dest):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('work', type=Path)
+    parser.add_argument('--buddy', help='Only update this species')
+    parser.add_argument('--index', type=int, choices=range(3), help='Only update this audition slot')
     parser.add_argument('--language', choices=('en', 'fr'), required=True)
     args = parser.parse_args()
     (ROOT / 'clips').mkdir(exist_ok=True)
@@ -56,12 +61,16 @@ if __name__ == '__main__':
     count = 0
     for buddy, lines in json.loads((ROOT / 'script.json').read_text()).items():
         for index in range(3):
+            if args.buddy and buddy != args.buddy:
+                continue
+            if args.index is not None and args.index != index:
+                continue
             for scene in lines:
                 name = f'{buddy}-{index}-{args.language}-{scene}'
                 source = args.work / 'takes' / (name + '.wav')
                 if scene == 'reading' and not source.exists():
                     continue  # The existing reading clip was used as a reference.
-                timing[name] = package(source, ROOT / 'clips' / (name + '.mp3'))
+                timing[name] = package(source, ROOT / 'clips' / (name + '.mp3'), buddy, index, args.language)
                 count += 1
     timing_file.write_text(json.dumps(timing, indent=2) + '\n')
     print(count, args.language, 'auditions packaged')

@@ -1,0 +1,12 @@
+{
+  "buddies": {
+    "bunny": { "name": "Clover", "index": 0 },
+    "fox": { "name": "Finn", "index": 2, "semitones": { "fr": 1.5 } },
+    "panda": { "name": "Mochi", "index": 2 }
+  },
+  "cues": {
+    "read": "reading",
+    "buddy_try_again": "retry",
+    "buddy_high_five": "celebrate"
+  }
+}

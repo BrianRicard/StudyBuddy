@@ -6,6 +6,7 @@ import panda from '../src/thumbs/panda.webp'
 import meadow from './meadow.svg?raw'
 import words from './script.json'
 import timing from './timings.json'
+import cast from './cast.json'
 import './style.css'
 
 const clips = import.meta.glob('./clips/*.mp3', { eager: true, query: '?inline', import: 'default' })
@@ -49,7 +50,8 @@ const icon = (glyph, size = 20) => {
 }
 
 const storageKey = 'studybuddy.voice-auditions.v2'
-const favourites = { en: {}, fr: {} }
+const defaults = Object.fromEntries(Object.entries(cast.buddies).map(([id, role]) => [id, role.name]))
+const favourites = { en: { ...defaults }, fr: { ...defaults } }
 const locales = Object.keys(favourites)
 const totalPicks = locales.length * Object.keys(actors).length
 const pickCount = () => locales.reduce((sum, key) => sum + Object.keys(favourites[key]).length, 0)
@@ -59,9 +61,10 @@ try {
     // Earlier pairs still identify the English takes. The French cast has changed.
     const saved = JSON.parse(localStorage.getItem(storageKey))
     const legacy = saved ? null : JSON.parse(localStorage.getItem('studybuddy.voice-auditions.v1'))
-    const old = saved ?? { en: legacy, lang: legacy?.lang }
-    if (locales.includes(old.lang)) lang = old.lang
-    for (const locale of locales) {
+    const old = saved ?? (legacy && { en: legacy, lang: legacy.lang })
+    if (locales.includes(old?.lang)) lang = old.lang
+    if (old) for (const locale of locales) {
+        favourites[locale] = {}
         for (const id of Object.keys(actors)) {
             const name = old[locale]?.[id]
             if (names[id].includes(name)) favourites[locale][id] = name
