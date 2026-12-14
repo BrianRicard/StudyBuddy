@@ -1,46 +1,62 @@
-import { requestLine, saying, matchesTask } from './buddyLines.js'
+import voicePacks from 'virtual:buddy-voices'
+import tracks from '../voices/motion.json'
+import { matchesTask } from './buddyLines.js'
+import { voiceLines, requestKey, sayingKey } from './voiceLines.js'
+import { mouthOpening } from './voiceMotion.js'
 
-const french = () => document.documentElement.lang === 'fr'
 const firstIdle = 35_000
 const nextIdle = 90_000
-
-// The WebView has its own offline speech engine. In standalone browsers use
-// only an installed voice, and never take over the dictée speech queue.
-function voice(android) {
-    let speaking
-    function stop() {
-        if (!speaking) return
-        speaking = null
-        if (android) android.quietBuddy?.()
-        else window.speechSynthesis.cancel()
-    }
-    function say(text) {
-        stop()
-        if (android) {
-            android.sayBuddy?.(text)
-            speaking = true
-            return
-        }
-        const synth = window.speechSynthesis
-        if (!synth || !window.SpeechSynthesisUtterance || synth.speaking || synth.pending) return
-        const lang = document.documentElement.lang
-        const local = synth.getVoices().find((v) => v.localService && v.lang.split(/[-_]/)[0].toLowerCase() === lang)
-        if (!local) return
-        const line = new SpeechSynthesisUtterance(text)
-        line.lang = local.lang
-        line.voice = local
-        line.rate = 0.92
-        line.onend = line.onerror = () => {
-            if (speaking === line) speaking = null
-        }
-        speaking = line
-        synth.speak(line)
-    }
-    return { say, stop }
+const stationLines = {
+    bed: ['read', 'story'],
+    desk: ['numbers', 'solve'],
+    books: ['words', 'spell'],
+    tv: ['games'],
 }
 
-export function buddyTalk({ android, sound, stage, canIdle }) {
+// One channel per room. Only the two identifiers cross the Android bridge.
+// The standalone file contains the same recordings, independent of device TTS.
+function voice(android) {
+    let playing = false, player, track, startedAt = null
+    // Preparation is asynchronous. Wait for actual playback on Android.
+    if (android) window.clubhouseSpeaking = (active) => {
+        startedAt = active && playing ? performance.now() : null
+    }
+    function opening() {
+        if (!playing || !track) return null
+        if (android) return startedAt === null ? null : mouthOpening(track, (performance.now() - startedAt) / 1000)
+        return player.paused || player.ended ? null : mouthOpening(track, player.currentTime)
+    }
+    function stop() {
+        if (!playing) return
+        playing = false
+        startedAt = null
+        if (android) android.quietBuddy?.()
+        else player.pause()
+    }
+    function say(species, lang, clip) {
+        stop()
+        track = tracks[species]?.[lang]?.[clip]
+        if (android) {
+            playing = true
+            android.playBuddy?.(species, clip)
+            return
+        }
+        const audio = voicePacks[species]?.[lang]?.[clip]
+        const synth = window.speechSynthesis
+        if (!audio || !window.Audio || synth?.speaking || synth?.pending) return
+        player ??= new Audio()
+        player.src = 'data:audio/ogg;base64,' + audio
+        playing = true
+        // A browser may require a gesture before an idle tip can be heard.
+        // Leave the caption in place and never replay stale audio on a later tap.
+        player.play().catch(() => {})
+    }
+    return { say, stop, opening }
+}
+
+export function buddyTalk({ android, animal, sound, stage, canIdle }) {
     const speaker = voice(android)
+    stage.trackSpeech(speaker.opening)
     const bubble = document.querySelector('#buddyBubble')
     let paused = false, idleTimer, hideTimer, sayingIndex = 0
     let lastTask, lastReminder = -Infinity, lastVoice = -Infinity
@@ -50,11 +66,17 @@ export function buddyTalk({ android, sound, stage, canIdle }) {
         bubble.hidden = true
         speaker.stop()
     }
-    function speak(text) {
-        if (paused || document.hidden || !sound()) return
-        speaker.say(text)
+    function line(clip, caption = showBubble, audible = true) {
+        const french = document.documentElement.lang === 'fr'
+        const text = voiceLines[clip][french ? 1 : 0]
+        if (!paused && !document.hidden) {
+            caption?.(text)
+            if (audible && sound()) speaker.say(animal(), french ? 'fr' : 'en', clip)
+        }
+        return text
     }
     function showBubble(text) {
+        clearTimeout(hideTimer)
         bubble.textContent = text
         bubble.hidden = false
         stage.positionBubble()
@@ -66,9 +88,7 @@ export function buddyTalk({ android, sound, stage, canIdle }) {
         idleTimer = setTimeout(() => {
             if (document.hidden || paused) return
             if (canIdle()) {
-                const text = saying(sayingIndex++, french())
-                showBubble(text)
-                speak(text)
+                line(sayingKey(sayingIndex++))
                 schedule(nextIdle)
             } else schedule(firstIdle)
         }, delay)
@@ -84,10 +104,21 @@ export function buddyTalk({ android, sound, stage, canIdle }) {
     document.addEventListener('click', (event) => { if (!event.detail) reset() }, true)
     document.addEventListener('visibilitychange', reset)
     window.addEventListener('pagehide', quiet)
-    window.addEventListener('pageshow', reset)
+    window.addEventListener('pageshow', (event) => { if (event.persisted) reset() })
     window.clubhousePause = () => { paused = true; reset() }
-    window.clubhouseResume = () => { paused = false; reset() }
+    window.clubhouseResume = () => {
+        if (!paused) return
+        paused = false
+        reset()
+    }
     reset()
+
+    function station(id, caption) {
+        const choices = stationLines[id]
+        const count = counts.get(id) || 0
+        counts.set(id, count + 1)
+        line(choices[count % choices.length], caption)
+    }
 
     function reminder(tasks, destinations = [], { locked = false, onStage = false } = {}) {
         if (!tasks.length || destinations.some((route) => matchesTask(route, tasks))) return null
@@ -97,16 +128,13 @@ export function buddyTalk({ android, sound, stage, canIdle }) {
         // child carry on after any one suggestion without another interruption.
         if (!locked && id === lastTask && now - lastReminder < 60_000) return null
         const index = counts.get(id) || 0
-        const text = requestLine(id, index, french())
         counts.set(id, index + 1)
         lastTask = id
         lastReminder = now
-        if (onStage) showBubble(text)
-        if (now - lastVoice >= 6_000) {
-            speak(text)
-            lastVoice = now
-        }
+        const audible = now - lastVoice >= 6_000
+        const text = line(requestKey(id, index), onStage ? showBubble : null, audible)
+        if (audible) lastVoice = now
         return { id, text }
     }
-    return { quiet, reset, reminder }
+    return { quiet, reset, reminder, station, line }
 }

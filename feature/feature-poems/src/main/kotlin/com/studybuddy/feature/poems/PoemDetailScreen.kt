@@ -589,7 +589,12 @@ private fun PoemLines(
                 hasScoring -> CompanionMood.ENCOURAGING to stringResource(CoreUiR.string.companion_encouraging)
                 else -> CompanionMood.IDLE to stringResource(CoreUiR.string.companion_ready)
             }
-            AvatarCompanionBanner(mood = poemMood, message = poemMsg, compact = true)
+            AvatarCompanionBanner(
+                mood = poemMood,
+                message = poemMsg,
+                compact = true,
+                voiceClip = if (isRecording) null else poemMood.voiceClip,
+            )
             Spacer(modifier = Modifier.height(10.dp))
         }
 

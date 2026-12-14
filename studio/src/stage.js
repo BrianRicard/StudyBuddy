@@ -114,6 +114,7 @@ export function makeStage(canvas, onVisit, onWalking, canVisit = () => true) {
         drag = null
     const labelBox = document.querySelector('#pins')
     const bubble = document.querySelector('#buddyBubble')
+    let speechLevel
     const speechPoint = new T.Vector3()
     const placed = []
     function positionBubble() {
@@ -131,7 +132,7 @@ export function makeStage(canvas, onVisit, onWalking, canVisit = () => true) {
         let top = Math.max(6, y - (studio ? 0.95 : 1.04) * scale - height)
         // Slide the bubble sideways past nearby pins. On a phone the whole
         // row can be full, so point back up from below the buddy instead.
-        const row = placed.filter((p) => top < p.y + 8 && top + height + 6 > p.y - p.h)
+        const row = visit ? [] : placed.filter((p) => top < p.y + 8 && top + height + 6 > p.y - p.h)
         const gap = (p) => p.w + half + 8
         const candidates = [center, ...row.flatMap((p) => [p.x - gap(p), p.x + gap(p)])]
         const clear = candidates.filter((c) => c >= half + 5 && c <= w - half - 5 &&
@@ -462,7 +463,7 @@ export function makeStage(canvas, onVisit, onWalking, canVisit = () => true) {
         const time = reduced.matches ? 0.14 : t
         const elapsed = reduced.matches ? 0.26 : trip?.elapsed ?? t - began
         const seated = seat ? placeBuddy(rig.root, seat) : 0
-        rig.update(time, action, elapsed, seat?.id, seated)
+        rig.update(time, action, elapsed, seat?.id, seated, reduced.matches ? null : speechLevel?.())
         if (!studio) head.rotation.x -= 0.34 * (1 - seated)
         const behindCamera = pov && pov.progress > 0.43
         rig.root.visible = shadow.visible = !behindCamera && !editor.editing()
@@ -709,6 +710,7 @@ export function makeStage(canvas, onVisit, onWalking, canVisit = () => true) {
     return {
         editor,
         positionBubble,
+        trackSpeech(readLevel) { speechLevel = readLevel },
         sync,
         living(enabled, homeworkLocked) {
             living = enabled

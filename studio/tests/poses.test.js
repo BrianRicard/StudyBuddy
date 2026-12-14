@@ -92,3 +92,19 @@ test('manual actions turn a page, press and release jump, and write on the workb
     assert.ok(Math.abs(tip.y - 0.47) < 0.01)
     assert.ok(tip.z > 0.52)
 })
+
+test('talking moves every buddy’s mouth and restores the original expression', () => {
+    for (const { id } of avatars) {
+        const { root, update } = createBuddy(id)
+        const grin = root.getObjectByName('Grin')
+        const mouth = root.getObjectByName('Mouth')
+        const rest = grin.position.clone()
+        update(1, 'idle', 0, 'bed', 1, 0.45)
+        assert(grin.visible && !mouth.visible && grin.scale.y < 1, id)
+        update(1, 'idle', 0, 'bed', 1, 0)
+        assert(mouth.visible && !grin.visible, id)
+        update(1, 'idle', 0, 'bed', 1)
+        assert(mouth.visible && !grin.visible, id)
+        assert(grin.position.equals(rest) && grin.scale.y === 1 && grin.scale.x === 1, id)
+    }
+})

@@ -82,14 +82,20 @@ Try these activities on Android. The optional exercises don't award points or ch
 
 The standalone browser demo includes spelling clues, a review round and an interactive multiplication board for its shorter daily practice. The parent report and assignment-based warm-up run on Android.
 
-## Talking buddies in build 268
+## Buddy voices in build 280
+
+[Hear the 12 buddies](docs/buddy-voices.mp3) in English and French. Select a buddy in **Avatar studio** and try **Wave**, **Cheer** or **Dance**. In **My room**, tap **Reading** to hear “Yay! I love reading!” or “Youpi ! J’adore lire !” at the bed. Visit again for a second greeting. A homework suggestion can take priority.
+
+The app includes 49 short lines per buddy in each language. The 3D buddy moves its mouth in time with each recording unless reduced motion is on. Android practice uses the same buddy for encouragement and gives lesson audio and the microphone priority. See the [voice guide](voices/README.md) for how the audio is made and packaged.
+
+## Homework reminders and idle sayings
 
 On Android, set today’s activities in **Parent Zone → Daily plan**. Try assigning Reading, then visit the desk. Tap the buddy’s suggestion to open a story or choose any of the usual math activities. The buddy recognizes every unfinished activity in the plan, even when the child chooses a different order. An assigned list or multiplication table also has a direct shortcut at its station.
 
 - A gentle reminder can appear when choosing another activity, dressing up or decorating. The same suggestion has a one-minute cooldown. Automatic review suggestions and completed tasks do not prompt detours.
 - The Garden and Arcade still use the two daily practice requirements. A locked door points to practice that helps unlock it. Reading, poems and other assigned activities can still earn the plan bonus after the doors open.
 - Leave **My room** open for 35 seconds to see a little health tip or saying. Another appears every 90 seconds while the room stays idle. A tap clears the bubble. These idle sayings pause during lessons, editing, games and background use.
-- The speaker controls the voice. Messages stay readable with sound off or without a matching offline English or French voice. Only the built-in lines are spoken. The standalone browser version includes idle sayings and reminders at locks. Parent plans are Android features.
+- The speaker controls the voice and effects. Captions stay readable with sound off. The standalone browser version includes idle sayings and reminders at locks. Some browsers require a tap before the first sound. Parent plans are Android features.
 
 ## Learning in build 267
 
@@ -184,7 +190,7 @@ For the Pixel Tablet playtest package, run the following command. Omit the arm64
 
 The APK is in `app/build/outputs/apk/playtest/`. Android accepts updates signed with the same development key as the installed APK. If the signing keys differ, add `-PclubhousePreview=true` to the build command to install **Clubhouse Preview** alongside the original. Uninstalling deletes local room data. This variant disables debugging and omits the crash sender and development inspectors.
 
-Gradle installs the pinned npm packages if needed, runs the Vite build and copies the single HTML file to `assets/clubhouse/index.html`. No development server or Blender installation is needed on the device. The embedded module is authorized by SHA-256. The host blocks network loading, file and content access, external navigation and arbitrary Android routes.
+Gradle installs the pinned npm packages if needed and runs Vite in Android mode. It packages the page at `assets/clubhouse/index.html` and individual audio clips under `assets/clubhouse/voices/`. No development server or Blender installation is needed on the device. The embedded module is authorized by SHA-256. The host blocks network loading, file and content access, external navigation and arbitrary Android routes.
 
 For the browser build, start in this directory.
 

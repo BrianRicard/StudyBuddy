@@ -153,7 +153,10 @@ const stage = makeStage(
         else if (id === 'closet') openView('studio')
         else if (id === 'plant') openView('room', 'decor')
         else if (id === 'tv' || android) openStation(id)
-        else ask(id)
+        else {
+            ask(id)
+            greetStation(id)
+        }
     },
     (id) => {
         $('#skip').hidden = !id
@@ -162,7 +165,7 @@ const stage = makeStage(
     canVisit,
 )
 const talk = stage && buddyTalk({
-    android, stage, sound: () => s.sound,
+    android, stage, animal: () => s.animal, sound: () => s.sound,
     canIdle: () => view === 'room' && panel === 'quests' && !activity && !modal.open &&
         !zooming && !arcade && $('#skip').hidden && $('#status').hidden,
 })
@@ -225,6 +228,7 @@ function updateProfile(data) {
     if (!celebrateHomework() && amount) {
         stage.react('cheer')
         chime([523, 659, 784, 1047], 0.33)
+        talk.line('companion_cheering')
         toast('+' + amount + ' stars for your room!')
     }
 }
@@ -239,6 +243,7 @@ function celebrateHomework() {
     if (plan.locked) return false
     stage.react('celebrate')
     chime([523, 659, 784, 1047], 0.48)
+    talk.line('homework')
     toast('You did it! Garden and Arcade are open.')
     burst($('#scene'))
     return true
@@ -290,7 +295,7 @@ function clearReminder() {
     talk.reset()
     if (!modal.open) return
     if (modal.querySelector('.buddyChoice')) closeQuestion()
-    else modal.querySelectorAll('.buddyInline, .stationAssignment').forEach((el) => el.remove())
+    else modal.querySelectorAll('.buddyInline, .buddyAside, .stationAssignment').forEach((el) => el.remove())
 }
 
 function showHomework(plan, refreshing = false) {
@@ -454,6 +459,7 @@ function openView(name, newPanel = 'quests', proceed = false) {
     panel = newPanel
     draw()
     if (customizing) suggest([], true)
+    if (name === 'garden') talk.line('garden', toast)
     aside.scrollTop = 0
     if (matchMedia('(max-width:820px)').matches) window.scrollTo(0, 0)
 }
@@ -534,6 +540,19 @@ function questionText({ question, pattern, equation }) {
     if (equation) return prompt + '<div class="puzzle">' + equation + ' = <b>?</b></div>'
     return prompt
 }
+// The bookcase opens a centered modal over the buddy. Keep its caption
+// inside the dialog so it remains visible and accessible there too.
+function captionInDialog(text) {
+    modal.querySelector('.buddyAside')?.remove()
+    const quote = document.createElement('p')
+    quote.className = 'buddyAside'
+    quote.translate = false
+    quote.textContent = text
+    modal.querySelector('#title').after(quote)
+}
+function greetStation(id) {
+    talk.station(id, activity ? undefined : captionInDialog)
+}
 function openStation(id) {
     if (activities[id]) beginActivity(id)
     const routes = stationRoutes(id)
@@ -550,6 +569,7 @@ function openStation(id) {
                 icon(Sparkles, 17) +
                 'Pattern practice</button>',
         )
+        if (!line) greetStation(id)
         return
     }
     // A specific assignment goes directly to the parent's list/table. Keep
@@ -561,6 +581,7 @@ function openStation(id) {
         ? '<div class="stationAssignment">' + homeworkList({ ready: true, tasks: [task] }, profile) + '</div>'
         : ''
     show(intro(id, { desk: 'Math', bed: 'Reading', books: 'Word games' }[id]) + tip + shortcut + launchList(id))
+    if (!line) greetStation(id)
 }
 function playGames() {
     if (zooming || activity !== 'tv' || !canVisit('tv')) return
@@ -629,6 +650,7 @@ function openRound(id, review = null) {
     show('<div class="homePractice"></div>')
     practiceCleanup = startPractice({
         id, review, host: $('.homePractice'), sound: () => s.sound, react: stage.react, chime,
+        encourage: talk.line,
         completed: s.practiceProgress[id] || 0,
         isCurrent() {
             checkDay()
@@ -649,6 +671,7 @@ function openRound(id, review = null) {
             stage.react('celebrate')
             chime([523, 659, 784, 1047], 0.48)
             const next = homework(s, profile).tasks.find((task) => !task.complete)
+            talk.line(review || next ? 'buddy_finish' : 'homework')
             const followUp = next
                 ? '<p>One more task to unlock Garden and Arcade.</p>' +
                   '<button class="primary" data-homework="' + next.id + '">' + icon(Pencil) +
@@ -679,7 +702,7 @@ function ask(id) {
     const count = attempts.get(id) ?? 0
     const c = { ...challenges[id], ...quickPractice(id, count) }
     attempts.set(id, count + 1)
-    activeQuestion = { id, ...c }
+    activeQuestion = { id, ...c, retried: false }
     if (activities[id] && !activity) beginActivity(id)
     const prize = s.done.includes(id) ? icon(Check, 16) + ' Practiced' : star + '+' + c.bonus
     const header = activity
@@ -712,9 +735,12 @@ function answer(b) {
     if (activeQuestion.options[Number(b.dataset.index)] !== activeQuestion.correct) {
         $('#result').textContent = 'Almost! Try another one.'
         stage.react('think')
+        if (!activeQuestion.retried) talk.line('buddy_try_again', activity ? undefined : captionInDialog)
+        activeQuestion.retried = true
         chime([330, 392])
         return
     }
+    const retried = activeQuestion.retried
     activeQuestion = null
     const earned = reward(s, id)
     if (activity) save()
@@ -731,6 +757,7 @@ function answer(b) {
             icon(Check) +
             'Continue</button>',
     )
+    talk.line(retried ? 'buddy_persistence' : 'buddy_high_five', activity ? undefined : captionInDialog)
     burst()
 }
 function burst(host = modal) {
@@ -775,6 +802,7 @@ function choose(key, id, buying = false) {
     if (modal.open) modal.close()
     draw()
     stage.react(key === 'pet' && id !== 'none' ? 'pet' : cost || key === 'animal' ? 'celebrate' : 'happy')
+    if (key === 'animal') talk.line('hello')
     if (key === 'pet' && id !== 'none') sound.greet(id)
     else if (cost) chime([523, 659, 784, 1047], 0.32)
     else chime([660, 880], 0.28)
@@ -926,6 +954,8 @@ if (stage) {
         if (mood) {
             stage.cancel()
             stage.react(mood)
+            const clip = { wave: 'hello', cheer: 'companion_cheering', celebrate: 'dance', pet: 'pet' }[mood]
+            if (clip && displayState().animal === s.animal) talk.line(clip)
         }
         switch (action) {
             case 'quests':
@@ -969,6 +999,7 @@ if (stage) {
     android?.setBuddy?.(s.animal)
     if (!celebrateHomework() && celebrateOnReturn) {
         stage.react('cheer')
+        talk.line('companion_cheering')
         toast('New stars for your clubhouse!')
     }
     celebrateOnReturn = false

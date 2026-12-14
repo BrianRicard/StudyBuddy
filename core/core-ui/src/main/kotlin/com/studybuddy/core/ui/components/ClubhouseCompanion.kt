@@ -9,21 +9,28 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.studybuddy.core.domain.model.Profile
 import com.studybuddy.core.ui.R
 import com.studybuddy.core.ui.avatar.AvatarAnimator
+import com.studybuddy.core.ui.sound.rememberBuddyVoice
+import com.studybuddy.core.ui.theme.LocalSoundEnabled
 
 val LocalClubhouseCompanion = staticCompositionLocalOf<ClubhouseCompanion?> { null }
 
@@ -36,12 +43,36 @@ class ClubhouseCompanion internal constructor(
     @get:DrawableRes
     val portrait: Int? get() = portraits[selection.value]
 
+    /** Speak a new scored cue once. A restored result or unmuting must not replay an old answer. */
+    @Composable
+    internal fun Encouragement(clip: String?) {
+        val species = selection.value ?: return
+        key(profileId, createdAt) {
+            val voice = rememberBuddyVoice()
+            val enabled = LocalSoundEnabled.current
+            val locale = LocalConfiguration.current.locales[0]
+            val lifecycle = LocalLifecycleOwner.current.lifecycle
+            var lastCue by rememberSaveable { mutableStateOf<String?>(null) }
+            LaunchedEffect(clip, species, locale, enabled, voice) {
+                voice.species = species
+                voice.locale = locale.takeIf { enabled }
+                val changed = clip != lastCue
+                lastCue = clip
+                if (changed && clip != null && lifecycle.currentState == Lifecycle.State.RESUMED) {
+                    voice.play(species, clip, feedback = true)
+                }
+            }
+        }
+    }
+
     fun equip(owner: String, created: Long, species: String?) {
         if (profileId == owner && createdAt == created && species in portraits) {
             selection.value = species
         }
     }
 }
+
+internal fun isClubhouseSpecies(species: String): Boolean = species in portraits
 
 private val portraits = mapOf(
     "bunny" to R.drawable.clubhouse_bunny,

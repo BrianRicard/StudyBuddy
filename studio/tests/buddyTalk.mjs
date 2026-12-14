@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
+import { voiceLines } from '../src/voiceLines.js'
+import { quickPractice } from '../src/quickPractice.js'
 
 const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8')
 const browser = await chromium.launch({
@@ -13,7 +15,8 @@ try {
         viewport: { width: 1280, height: 800 }, deviceScaleFactor: process.env.SHOTS ? 1 : 0.5, hasTouch: true,
     })
     page.on('pageerror', (e) => { errors.push(e.message); console.error(e) })
-    await page.clock.install({ time: new Date(2026, 10, 5, 9) })
+    const morning = new Date(2026, 10, 5, 9)
+    await page.clock.install({ time: morning })
     await page.clock.pauseAt(new Date(2026, 10, 5, 9, 1))
     await page.route('https://room.invalid/', (r) => r.fulfill({ body: html, contentType: 'text/html;charset=utf-8' }))
     await page.addInitScript(() => {
@@ -32,7 +35,11 @@ try {
             snapshot: () => JSON.stringify(data),
             ready() {}, setSound(enabled) { data.sound = enabled },
             launch(id) { launches.push(id) },
-            sayBuddy(text) { lines.push(text) },
+            setBuddy(species) { window.equipped = species },
+            playBuddy(species, clip) {
+                if (species !== window.equipped) throw new Error('Voice does not match the active buddy')
+                lines.push([species, clip])
+            },
             quietBuddy() { lines.push('STOP') },
         }
     })
@@ -47,6 +54,12 @@ try {
     }, patch)
     const back = () => page.evaluate(() => window.clubhouseBack())
     const last = () => page.evaluate(() => lines.at(-1))
+    const expectClip = async (clip, selector = '#buddyBubble', species = 'bunny') => {
+        assert.deepEqual(await last(), [species, clip])
+        const language = await page.getAttribute('html', 'lang')
+        assert(await page.isVisible(selector), selector)
+        assert.equal(await page.innerText(selector), voiceLines[clip][language === 'fr' ? 1 : 0])
+    }
     const launched = () => page.evaluate(() => launches.at(-1))
     const advance = async (ms) => {
         const before = await page.evaluate(() => performance.now())
@@ -68,8 +81,8 @@ try {
     assert(!await bubble.isVisible())
     await advance(17_000)
     assert(await bubble.isVisible())
-    assert.match(await last(), /drink water/)
-    assert.equal(await bubble.innerText(), await last())
+    await expectClip('tip_0')
+    assert.match(await bubble.innerText(), /drink water/)
     assert.equal(await bubble.evaluate((el) => getComputedStyle(el).animationName), 'none')
     const clearPins = async () => {
         const covered = await bubble.evaluate((el) => {
@@ -87,7 +100,7 @@ try {
     await advance(9_000)
     assert(!await bubble.isVisible())
     await advance(82_000)
-    assert.match(await last(), /bird/)
+    await expectClip('tip_1')
     await page.evaluate(() => window.clubhousePause())
     assert.equal(await last(), 'STOP')
     await stillQuiet()
@@ -103,19 +116,26 @@ try {
     assert.equal(await page.locator('.assignment:not(.complete)').count(), 2)
 
     await click('.pin.books')
+    await expectClip('words', '.buddyAside')
     assert.match(await page.innerText('.stationAssignment'), /Animals/)
     assert(await page.isVisible('dialog [data-launch=dictee]'))
     await click('dialog [data-homework=dictee]')
     assert.equal(await launched(), 'homeworkDictee')
-    // The desk has a plan item, so choosing it or the assigned tables is quiet.
+    // The desk has a plan item, so the buddy greets without redirecting.
+    await advance(7_000)
     await click('.pin.desk')
     assert(!await page.isVisible('.buddyInline'))
+    await expectClip('numbers')
     await click('dialog [data-launch=tables]')
     assert.equal(await launched(), 'tables')
+    assert.equal(await last(), 'STOP')
     // Inside the same menu, choosing a different exercise asks once.
+    await advance(7_000)
     await click('.pin.desk')
+    await expectClip('solve')
+    await advance(7_000)
     await click('dialog [data-launch=math]')
-    assert.equal(await last(), 'Read me a book!')
+    await expectClip('ask_reading_0', '.buddyQuote')
     assert(await page.isVisible('.buddyChoice'))
     await page.evaluate(() => document.activeElement.blur())
     await shot('Choice')
@@ -126,11 +146,22 @@ try {
     await click('dialog [data-practice]')
     assert(await page.isVisible('.answers'))
     await stillQuiet()
+    const quiz = quickPractice('desk', 0, morning)
+    const right = quiz.options.indexOf(quiz.correct)
+    const wrong = `[data-answer=desk][data-index="${(right + 1) % quiz.options.length}"]`
+    await click(wrong)
+    await expectClip('buddy_try_again')
+    await click(wrong)
+    assert.equal(await last(), 'STOP')
+    await advance(7_000)
+    await click(`[data-answer=desk][data-index="${right}"]`)
+    await expectClip('buddy_persistence')
     await back()
 
     // A play lock suggests only work that actually unlocks play.
+    await advance(7_000)
     await click('nav [data-view=garden]')
-    assert.equal(await last(), 'I really should finish my dictée first.')
+    await expectClip('ask_dictee_0', '.buddyQuote')
     assert(await page.isVisible('.homeworkPrompt'))
     await page.evaluate(() => document.activeElement.blur())
     await shot('Locked')
@@ -139,7 +170,7 @@ try {
     await update({ pending: ['reading'], locale: 'fr-CA' })
     await advance(7_000)
     await click('.pin.books')
-    assert.match(await last(), /Lis-moi un livre|On lit une histoire/)
+    await expectClip('ask_reading_1', '.buddyQuote')
     assert(await page.isVisible('dialog [data-launch=grammar]'))
     await shot('Lecture')
     await click('.buddyInline')
@@ -147,7 +178,8 @@ try {
     await update({ pending: ['tables'] })
     await advance(7_000)
     await click('.pin.bed')
-    assert.match(await last(), /multiplication/)
+    await expectClip('ask_tables_0', '.buddyQuote')
+    assert(!await bubble.isVisible())
     await page.evaluate(() => document.activeElement.blur())
     await shot('Tables')
     await click('.buddyInline')
@@ -156,7 +188,7 @@ try {
     await update({ pending: ['math'] })
     await advance(7_000)
     await click('nav [data-view=studio]')
-    assert.match(await last(), /maths/)
+    await expectClip('ask_math_0')
     await shot('Wardrobe')
     await click('#audio')
     assert.equal(await last(), 'STOP')
@@ -173,7 +205,7 @@ try {
     assert.equal(await page.evaluate(() => lines.length), length)
     await click('#audio')
     await advance(37_000)
-    assert.match(await last(), /têtes/)
+    await expectClip('tip_3')
     await click('.pin.bed')
     assert(await page.isVisible('.buddyInline'))
     await update({ pending: [], next: 'tables' })
@@ -195,6 +227,7 @@ try {
         return data.homework
     })
     await update({ homework: done, locale: 'en', pending: ['reading'], next: 'reading' })
+    await expectClip('homework')
     assert(!await page.isVisible('.warmUp'))
     assert.match(await page.innerText('.next'), /Up next/)
     await advance(7_000)
@@ -203,6 +236,7 @@ try {
     await shot('Garden')
     await click('[data-proceed]')
     assert.equal(await page.getAttribute('body', 'data-view'), 'garden')
+    await expectClip('garden', '#status')
     await stillQuiet()
     await back()
     await update({ pending: ['math'] })
@@ -226,9 +260,32 @@ try {
     await advance(65_000)
     await click('.pin.bed')
     assert(!await page.isVisible('.buddyInline'))
+    await expectClip('read')
+    assert.equal(await bubble.innerText(), 'Yay! I love reading!')
     await click('dialog [data-launch=poems]')
     assert.equal(await launched(), 'poems')
-    // Standalone mode has its own daily lock but no parent assignments.
+    assert.equal(await last(), 'STOP')
+
+    // Changing buddies replaces both the portrait and each subsequent voice.
+    await click('nav [data-view=studio]')
+    await click('[data-value=fox]')
+    await expectClip('hello', '#buddyBubble', 'fox')
+    await advance(7_000)
+    await click('[data-mood=cheer]')
+    await expectClip('companion_cheering', '#buddyBubble', 'fox')
+    await back()
+    await advance(7_000)
+    await click('.pin.bed')
+    await expectClip('story', '#buddyBubble', 'fox')
+    await click('dialog [data-practice]')
+    const story = quickPractice('bed', 0, morning)
+    await click(`[data-answer=bed][data-index="${story.options.indexOf(story.correct)}"]`)
+    await expectClip('buddy_high_five', '#buddyBubble', 'fox')
+    await page.close()
+
+    // Observe actual Chromium playback of the embedded French clips. Even when
+    // a local voice is installed, buddy lines must leave dictée speech alone.
+    const french = JSON.parse(await readFile(new URL('../voices/bunny/fr.json', import.meta.url), 'utf8'))
     const web = await browser.newPage({
         viewport: { width: 960, height: 680 }, deviceScaleFactor: 0.5, locale: 'fr-CA', reducedMotion: 'reduce',
     })
@@ -236,31 +293,55 @@ try {
     await web.clock.install({ time: new Date(2026, 10, 5, 9) })
     await web.clock.pauseAt(new Date(2026, 10, 5, 9, 1))
     await web.addInitScript(() => {
-        window.spoken = []
-        window.voices = [{ lang: 'fr-CA', localService: false }, { lang: 'en-US', localService: true }]
+        window.players = []
+        const play = HTMLMediaElement.prototype.play
+        HTMLMediaElement.prototype.play = function () {
+            const started = play.call(this)
+            players.push({ audio: this, started })
+            return started
+        }
         Object.defineProperty(window, 'speechSynthesis', { value: {
-            getVoices: () => voices,
-            speak: (line) => spoken.push([line.text, line.voice.lang, line.voice.localService]),
-            cancel: () => spoken.push('STOP'),
+            getVoices: () => [{ lang: 'fr-CA', localService: true }],
+            speak() { throw new Error('Buddy used dictée speech') },
+            cancel() { throw new Error('Buddy cancelled dictée speech') },
         } })
-        window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text } }
     })
-    await web.route('https://web.invalid/', (r) => r.fulfill({ body: html, contentType: 'text/html;charset=utf-8' }))
+    const checkRecording = async (clip) => {
+        const matches = await web.evaluate(async (encoded) => {
+            const { audio, started } = players.at(-1)
+            await started
+            return audio.currentSrc === 'data:audio/ogg;base64,' + encoded && audio.duration > 0
+        }, french[clip])
+        assert(matches, clip)
+        assert.equal(await web.innerText('#buddyBubble'), voiceLines[clip][1])
+    }
+    await web.route('**/*', (r) => {
+        if (r.request().url() === 'https://web.invalid/') {
+            return r.fulfill({ body: html, contentType: 'text/html;charset=utf-8' })
+        }
+        errors.push(r.request().url())
+        return r.abort()
+    })
     await web.goto('https://web.invalid/')
     if (await web.isVisible('#audio .lucide-volume-x')) await web.locator('#audio').evaluate((el) => el.click())
+    await web.keyboard.press('Tab')
     await web.clock.fastForward(36_000)
-    assert.match(await web.innerText('#buddyBubble'), /eau/)
-    assert.deepEqual(await web.evaluate(() => spoken), [])
-    await web.evaluate(() => voices.push({ lang: 'fr-FR', localService: true }))
+    await checkRecording('tip_0')
     await web.clock.fastForward(91_000)
-    assert.deepEqual(await web.evaluate(() => spoken), [[await web.innerText('#buddyBubble'), 'fr-FR', true]])
+    await checkRecording('tip_1')
     await web.locator('#audio').evaluate((el) => el.click())
-    assert.deepEqual(await web.evaluate(() => spoken.at(-1)), 'STOP')
+    assert(await web.evaluate(() => players.at(-1).audio.paused))
     await web.locator('.pin.tv').evaluate((el) => el.click())
     assert.match(await web.innerText('.buddyQuote'), /dictée/)
-    assert.equal(await web.evaluate(() => spoken.length), 2)
+    assert.equal(await web.evaluate(() => players.length), 2)
+    await web.evaluate(() => window.clubhouseBack())
+    await web.locator('#audio').evaluate((el) => el.click())
+    await web.evaluate(() => { speechSynthesis.speaking = true })
+    await web.locator('.pin.bed').evaluate((el) => el.click())
+    assert.equal(await web.innerText('#buddyBubble'), voiceLines.read[1])
+    assert.equal(await web.evaluate(() => players.length), 2)
     assert.deepEqual(errors, [])
-    console.log('PASS · bilingual idle speech, pause, sound, assignment matching, soft choices, locks and shortcuts')
+    console.log('PASS · bilingual offline clips, species, actions, encouragement, pause, mute, assignments and locks')
 } finally {
     await browser.close()
 }

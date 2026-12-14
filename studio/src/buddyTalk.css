@@ -30,6 +30,9 @@
     top: -7px;
     transform: translateX(-50%) rotate(225deg);
 }
+#studioLabels:has(+ #buddyBubble:not([hidden])) {
+    visibility: hidden;
+}
 [data-view='studio'] #buddyBubble, #pins.compact ~ #buddyBubble {
     width: min(284px, 92%);
 }
@@ -105,4 +108,14 @@
 @media (max-width: 480px) {
     #modal .buddyHeading { font-size: 17px; padding: 0; }
     #buddyBubble { padding: 10px 14px; }
+}
+
+#modal .buddyAside {
+    border-radius: 18px;
+    background: #f1ecff;
+    color: #533d99;
+    padding: 9px 14px;
+    text-align: center;
+    font-weight: 800;
+    margin: 10px 0;
 }

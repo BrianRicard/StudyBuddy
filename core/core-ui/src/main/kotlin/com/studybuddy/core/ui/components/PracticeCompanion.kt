@@ -26,13 +26,23 @@ fun PracticeCompanion(
             stringResource(cue.message)
         },
         compact = true,
+        voiceClip = cue.voiceClip,
     )
 }
 
 internal data class PracticeCue(
     val mood: CompanionMood,
     @StringRes val message: Int,
-)
+) {
+    val voiceClip: String?
+        get() = when (message) {
+            R.string.buddy_try_again -> "buddy_try_again"
+            R.string.buddy_high_five -> "buddy_high_five"
+            R.string.buddy_persistence -> "buddy_persistence"
+            R.string.buddy_finish -> "buddy_finish"
+            else -> mood.voiceClip
+        }
+}
 
 // Never accept the question or the answer here. Encouragement must not give a clue away.
 internal fun practiceCue(

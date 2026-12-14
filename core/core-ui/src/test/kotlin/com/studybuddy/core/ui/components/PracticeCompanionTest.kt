@@ -33,6 +33,17 @@ class PracticeCompanionTest {
     }
 
     @Test
+    fun `recorded lines match scored bubbles while questions remain silent`() {
+        assertNull(practiceCue(0, 7, null, 0, false).voiceClip)
+        assertEquals("buddy_try_again", practiceCue(0, 7, false, 0, false).voiceClip)
+        assertEquals("buddy_high_five", practiceCue(0, 7, true, 1, false).voiceClip)
+        assertEquals("companion_cheering", practiceCue(1, 7, true, 2, false).voiceClip)
+        assertEquals("buddy_persistence", practiceCue(2, 7, true, 3, true).voiceClip)
+        assertEquals("companion_streak_fire", practiceCue(2, 7, true, 3, false).voiceClip)
+        assertEquals("buddy_finish", practiceCue(6, 7, true, 7, false).voiceClip)
+    }
+
+    @Test
     fun `only the active profile may select a known species`() {
         val selection = mutableStateOf<String?>(null)
         val companion = ClubhouseCompanion("A", 7, selection)

@@ -157,7 +157,7 @@ export function spellingResults(outcomes) {
 }
 
 // The optional second pass has its own index. Only a full daily set saves progress.
-export function startPractice({ id, host, sound, react, chime, completed, onProgress, onComplete, isCurrent, review }) {
+export function startPractice({ id, host, sound, react, chime, encourage, completed, onProgress, onComplete, isCurrent, review }) {
     const spelling = id === 'dictee'
     const cards = review || dailyPractice(id)
     const results = new Map()
@@ -308,6 +308,7 @@ export function startPractice({ id, host, sound, react, chime, completed, onProg
         if (hint) {
             const guess = practiceInput(input.value)
             if (guess) {
+                if (!retries) encourage('buddy_try_again')
                 retries++
                 if (!spelling) stars.expand(true)
             }
@@ -332,6 +333,8 @@ export function startPractice({ id, host, sound, react, chime, completed, onProg
         }
         if (!review) onProgress(index)
         react('cheer')
+        if (retries) encourage('buddy_persistence')
+        else if (index === 1) encourage('buddy_high_five')
         chime([523, 784], 0.15)
         feedback.classList.add('correct')
         feedback.textContent = index === cards.length - 1 ? 'Great job! One more to go.' : 'That’s right! Keep going.'

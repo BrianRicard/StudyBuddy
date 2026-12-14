@@ -34,12 +34,12 @@ import com.studybuddy.core.ui.theme.StudyBuddyTheme
 /**
  * Emotional reaction of the child's dressed-up avatar companion during study sessions.
  */
-enum class CompanionMood {
+enum class CompanionMood(val voiceClip: String? = null) {
     IDLE,
-    CHEERING,
-    STREAK_FIRE,
-    ENCOURAGING,
-    VICTORY,
+    CHEERING("companion_cheering"),
+    STREAK_FIRE("companion_streak_fire"),
+    ENCOURAGING("companion_encouraging"),
+    VICTORY("companion_victory"),
 }
 
 /**
@@ -55,9 +55,12 @@ fun AvatarCompanionBanner(
     modifier: Modifier = Modifier,
     config: AvatarConfig = LocalAvatarConfig.current,
     compact: Boolean = false,
+    voiceClip: String? = mood.voiceClip,
 ) {
     val reducedMotion = isReducedMotionEnabled()
-    val portrait = LocalClubhouseCompanion.current?.portrait
+    val companion = LocalClubhouseCompanion.current
+    val portrait = companion?.portrait
+    companion?.Encouragement(voiceClip)
     // Leave room for longer translated cues in the tablet's narrow dictée pane.
     val showBadge = !compact || portrait == null
     val accentColor by animateColorAsState(

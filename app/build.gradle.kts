@@ -1,3 +1,5 @@
+import javax.inject.Inject
+
 plugins {
     id("studybuddy.android.application")
     id("studybuddy.android.compose")
@@ -10,6 +12,7 @@ plugins {
 // The Clubhouse is an app asset, with no web server at runtime. A fresh checkout
 // needs Node 22+ and the dependencies pinned by studio/package-lock.json.
 val studio = rootProject.file("studio")
+val clubhouseAssets = studio.resolve("dist-android")
 val npm = if (System.getProperty("os.name").startsWith("Windows")) "npm.cmd" else "npm"
 val installClubhouseDependencies = tasks.register<Exec>("installClubhouseDependencies") {
     workingDir(studio)
@@ -21,17 +24,21 @@ val installClubhouseDependencies = tasks.register<Exec>("installClubhouseDepende
     if (gradle.startParameter.isOffline) args("--offline")
 }
 
-abstract class PackageClubhouse : DefaultTask() {
-    @get:InputFile
-    @get:PathSensitive(PathSensitivity.NONE)
-    abstract val html: RegularFileProperty
+abstract class PackageClubhouse @Inject constructor(private val files: FileSystemOperations) : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sourceDirectory: DirectoryProperty
 
     @get:OutputDirectory
     abstract val bundleDirectory: DirectoryProperty
 
     @TaskAction
-    fun copyHtml() {
-        html.get().asFile.copyTo(bundleDirectory.file("clubhouse/index.html").get().asFile, overwrite = true)
+    fun copyAssets() {
+        files.sync {
+            from(sourceDirectory)
+            include("index.html", "voices/**/*.ogg")
+            into(bundleDirectory.dir("clubhouse"))
+        }
     }
 }
 
@@ -42,14 +49,18 @@ val bundleClubhouse = tasks.register<Exec>("bundleClubhouse") {
     inputs.files(
         fileTree(studio) {
             include("index.html", "src/**", "public/**", "package*.json", "vite.config.js")
+            include("tools/bundleVoices.js", "voices/**/*.json")
         },
     )
-    outputs.file(studio.resolve("dist/index.html"))
-    commandLine(npm, "run", "build")
+    outputs.dir(clubhouseAssets)
+    commandLine(npm, "run", "build", "--", "--mode", "android")
 }
 
 android {
     namespace = "com.studybuddy.app"
+
+    // Android plays one clip at a time directly from the APK with AssetManager.openFd.
+    androidResources { noCompress += "ogg" }
 
     defaultConfig {
         applicationId = "com.studybuddy.app.clubhouse"
@@ -114,15 +125,15 @@ android {
 
 androidComponents {
     onVariants(selector().withBuildType("playtest")) { variant ->
-        // Allow upgrades from the previous expanded room build (278), including source archives.
-        val code = maxOf(279, (android.defaultConfig.versionCode ?: 0) + 1)
+        // Allow upgrades from the previous Clubhouse build (279), including source archives.
+        val code = maxOf(280, (android.defaultConfig.versionCode ?: 0) + 1)
         variant.outputs.forEach { it.versionCode.set(code) }
     }
     onVariants { variant ->
         val taskName = "package${variant.name.replaceFirstChar(Char::uppercase)}Clubhouse"
         val assets = tasks.register<PackageClubhouse>(taskName) {
             dependsOn(bundleClubhouse)
-            html.set(studio.resolve("dist/index.html"))
+            sourceDirectory.set(clubhouseAssets)
         }
         variant.sources.assets?.addGeneratedSourceDirectory(assets, PackageClubhouse::bundleDirectory)
     }

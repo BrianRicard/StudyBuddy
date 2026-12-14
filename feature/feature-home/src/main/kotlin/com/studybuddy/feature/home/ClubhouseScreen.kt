@@ -51,6 +51,8 @@ import com.studybuddy.core.domain.model.PracticePick
 import com.studybuddy.core.domain.repository.ClubhouseStore
 import com.studybuddy.core.ui.animation.isReducedMotionEnabled
 import com.studybuddy.core.ui.components.LocalClubhouseCompanion
+import com.studybuddy.core.ui.sound.BuddyVoice
+import com.studybuddy.core.ui.sound.rememberBuddyVoice
 import com.studybuddy.core.ui.theme.LocalSoundEnabled
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -66,7 +68,7 @@ private class ClubhouseBridge(
     private val profileId: String,
     private val createdAt: Long,
     private val store: ClubhouseStore,
-    private val speech: BuddySpeech,
+    private val speech: BuddyVoice,
     private val isResumed: () -> Boolean,
     private val onHomework: (String) -> Unit,
     private val onWarmUp: () -> Unit,
@@ -130,15 +132,18 @@ private class ClubhouseBridge(
     }
 
     @JavascriptInterface
-    fun sayBuddy(text: String?) = dispatch {
-        if (isResumed()) speech.say(text)
+    fun playBuddy(species: String?, clip: String?) = dispatch {
+        if (isResumed()) speech.play(species, clip)
     }
 
     @JavascriptInterface
     fun quietBuddy() = dispatch { speech.stop() }
 
     @JavascriptInterface
-    fun setBuddy(species: String?) = dispatch { onBuddy(species) }
+    fun setBuddy(species: String?) = dispatch {
+        speech.species = species
+        onBuddy(species)
+    }
 
     @JavascriptInterface
     fun ready() = dispatch(onReady)
@@ -182,20 +187,22 @@ internal fun ClubhouseScreen(
         }
     }
     val snapshot = state.clubhouseSnapshot(soundEnabled, isReducedMotionEnabled(), links, picks.isNotEmpty())
-    val speech = remember { BuddySpeech(context.applicationContext) }
     var document by remember { mutableStateOf<String?>(null) }
     var browser by remember { mutableStateOf<WebView?>(null) }
+    val speech = rememberBuddyVoice { speaking ->
+        browser?.evaluateJavascript("window.clubhouseSpeaking?.($speaking)", null)
+    }
     var ready by remember { mutableStateOf(false) }
     var warmingUp by remember { mutableStateOf(false) }
     val openWarmUp by rememberUpdatedState { if (picks.isNotEmpty()) warmingUp = true }
-    val bridge = remember {
+    val bridge = remember(speech) {
         ClubhouseBridge(
             current = snapshot,
             profileId = state.profileId,
             createdAt = state.profileCreatedAt,
             store = viewModel.store,
             speech = speech,
-            isResumed = { lifecycle.currentState == Lifecycle.State.RESUMED },
+            isResumed = { lifecycle.currentState == Lifecycle.State.RESUMED && !warmingUp },
             onHomework = { launchHomework(it) },
             onWarmUp = { openWarmUp() },
             onIntent = { if (lifecycle.currentState == Lifecycle.State.RESUMED) onIntent(it) },
@@ -217,7 +224,7 @@ internal fun ClubhouseScreen(
             onFallback()
         }
     }
-    LaunchedEffect(soundEnabled, state.locale) {
+    LaunchedEffect(speech, soundEnabled, state.locale) {
         speech.locale = if (soundEnabled) {
             buddySpeechLocale(state.locale, Resources.getSystem().configuration.locales[0])
         } else null
@@ -230,7 +237,6 @@ internal fun ClubhouseScreen(
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_PAUSE -> {
-                    speech.stop()
                     browser?.evaluateJavascript("window.clubhousePause?.()", null)
                     browser?.onPause()
                 }

@@ -1072,6 +1072,7 @@ private fun SessionSummaryContent(
         )
         AvatarCompanionBanner(
             mood = if (state.attemptedEveryWord) CompanionMood.VICTORY else CompanionMood.ENCOURAGING,
+            voiceClip = if (state.attemptedEveryWord) CompanionMood.VICTORY.voiceClip else "buddy_try_again",
             message = stringResource(
                 if (state.attemptedEveryWord) CoreUiR.string.companion_victory else CoreUiR.string.buddy_try_again,
             ),

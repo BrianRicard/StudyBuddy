@@ -1,0 +1,33 @@
+# Clubhouse voices
+
+[Listen to all twelve buddies](../docs/buddy-voices.mp3). In order you’ll hear Bunny, Fox, Cat, Panda, Dog, Owl, Axolotl, Hero Gecko, Thunder Ram, Royal Unicorn, Moon Wolf and Crystal Dragon. The sample alternates English and French. Every buddy can speak both languages.
+
+The only input to voice generation is the [built-in script](../src/voiceLines.js). The shipped app can play these clips offline without a speech service or recording permission. Profile names, homework lists and answers are never part of a buddy clip. Lesson narration, dictée and recording a poem have their own audio controls and take priority.
+
+## Build and playback
+
+Normal builds use the checked-in recordings directly. Each language file maps a cue to base64 Ogg Opus audio. The portable HTML includes the packs. Gradle uses Vite’s Android mode to extract them into individual uncompressed assets so MediaPlayer can open one clip at a time. The WebView receives the same captions and mouth movements without loading the audio banks into JavaScript. The digits in `motion.json` represent the mouth opening every 50 ms, derived from each finished clip. Reduced motion disables this animation.
+
+## Regenerate after editing a line or a voice
+
+The synthetic voices were generated locally using [Kokoro-82M v1.0](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0) with [kokoro-onnx model files](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0). The renderer verifies the model files by SHA-256. The cast table in [renderVoices.py](../tools/renderVoices.py) sets each buddy’s English voice, pitch, pace and French blend. French blends share a French base to preserve pronunciation.
+
+From the repository root, use Node 22+, Python 3.12 and FFmpeg with libopus. Keep the model, virtual environment and audio cache outside the repository.
+
+```sh
+work=$(mktemp -d)
+python3 -m venv "$work/venv"
+"$work/venv/bin/pip" install kokoro-onnx==0.6.1 onnxruntime==1.32.0 numpy==2.5.5 soundfile==0.14.0
+base=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0
+for file in kokoro-v1.0.int8.onnx voices-v1.0.bin; do
+    curl -fL "$base/$file" -o "$work/$file"
+done
+"$work/venv/bin/python" studio/tools/renderVoices.py "$work" --jobs 3
+cd studio
+npm ci
+npm test
+npm run build
+node tests/buddyTalk.mjs
+```
+
+Reuse the same work directory to render only changed lines or presets. Use a new directory after changing the audio processing code. Listen to edited lines in both languages before shipping. When changing the Reading script, check the end trims on Cat and Royal Unicorn. Keep the Android encouragement strings in sync with the script.

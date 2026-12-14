@@ -605,8 +605,9 @@ export function createBuddy(animal) {
     const paw = new THREE.Vector3()
     const aim = new THREE.Quaternion()
     const inverseBody = new THREE.Quaternion()
+    const restY = grin.position.y
     let prop
-    function update(seconds = 0, mood = 'idle', elapsedSeconds = 0, activity = null, seated = 0) {
+    function update(seconds = 0, mood = 'idle', elapsedSeconds = 0, activity = null, seated = 0, speaking = null) {
         const sit = activity ? clamp(seated) : 0
         if (prop) prop.tool.visible = false
         if (sit > 0) {
@@ -744,9 +745,18 @@ export function createBuddy(animal) {
         mouth.visible = joy < 0.6 && wave < 0.6
         smiles.visible = !eyes.visible
         grin.visible = !mouth.visible
-        grin.scale.x = 1
+        grin.scale.x = grin.scale.y = 1
+        grin.position.y = restY
         if (dancing) dance(animal, e, pose)
         else if (!sit && mood !== 'idle' && !walk) gesture(mood, e, pose)
+        if (speaking != null) {
+            mouth.visible = speaking < 0.1
+            grin.visible = !mouth.visible
+            grin.scale.x = 0.68 + 0.32 * speaking
+            grin.scale.y = 0.27 + 0.73 * speaking
+            // Anchor the top lip instead of scaling around the head origin.
+            grin.position.y = restY - 0.11 * (1 - grin.scale.y)
+        }
         body.userData.poseOutfit?.(sit, t, joy)
     }
     update()
