@@ -488,6 +488,7 @@ fun StudyBuddyNavHost(
         // Settings
         composable(route = StudyBuddyRoutes.SETTINGS) {
             SettingsScreen(
+                onNavigateBack = { navController.popBackStackOrHome() },
                 onNavigate = parentRoutes::navigateFromSettings,
                 onAppReset = {
                     navController.navigateSafely(StudyBuddyRoutes.ONBOARDING) {

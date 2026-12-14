@@ -142,13 +142,19 @@ The models condense real growth into a few actions. The plots, gifts and stars b
 
 ## Redesign a room
 
-Choose **Decorate room → Build** from the room or tap the plant. The walls lift away and a grid appears.
+Choose **Decorate room → Build** from the room or tap the plant. The walls lift away and a grid appears. The grid now has 44 by 34 squares. Saved layouts keep their positions, with four extra squares on each side and three more at the front and back.
 
 1. Choose **Layout 1**, **2** or **3**. Each plan saves furniture locations, rotations, colours and shelf placements automatically. Purchased items and stars stay with the child across plans.
-2. Drag a piece onto the grid. A green outline shows a valid drop. A red outline explains why that spot won't work. Let go to cancel a blocked move. You can also tap a piece in the list and then the floor, or use the four arrows for small adjustments.
+2. Drag a piece onto the grid. A green outline shows a valid drop. A red outline explains why that spot won't work. Let go to cancel a blocked move. You can also tap a piece in the list and then the floor, or use the four arrows for small adjustments. Tap near a wall and the piece slides just inside it. Try the plant in a corner. Your buddy can approach from another side as long as the path stays clear.
 3. The curved arrows turn furniture in 90° steps. The editor can slide a piece to an open spot to complete the turn. Try the other direction if it's crowded. Tap the white swatch to restore the original colour.
 4. **Undo**, **Redo** and **Reset** work on the active plan. Reset restores furniture locations, angles and tints. Undo history lasts until the room is reloaded. **Done** takes the buddy back into the room.
 5. **Gifts** holds eight collectible miniatures alongside the original four decorations. Select a surface, then preview an item and confirm before spending stars. Changing a display returns the previous item to your shelf. Drag between two pins or tap two surfaces to swap. Undoing a placement keeps the purchase.
+
+The same layout is shown below in Build mode and after tapping **Done**. The plant sits in the extra space in front of the bookcase.
+
+| Build mode | My room |
+| --- | --- |
+| [![Green outline around the plant in the front-right corner](docs/plant-placement.png)](docs/plant-placement.png) | [![The buddy and pet on the rug, with the plant in its new spot](docs/expanded-room.png)](docs/expanded-room.png) |
 
 The desk, chair and workbook move as a unit. The reading quilt, live TV, light sources, shelf items, activity cameras and pet perches follow their furniture. The desk, bed, TV, bookcase, plant, wardrobe, bedside table and rug can all move within the main room. The deck stays open for the buddy and pets.
 
@@ -211,8 +217,10 @@ The active characters and equipment are procedural rigs in `src/`. After changin
 - Try entering a feminine passé composé answer and a masculine answer for *je*. Replay the prompt, select text backwards and tap an accent. Draw a stylus answer and advance before recognition finishes. Confirm the next card starts blank.
 - Read a French poem aloud, including a line with *donc*. Complete a passage and switch to another profile. Check the second child’s reading best and parent report.
 - Try a skipped word, a completed list with a mistake, and a multiplication drill. Check both locks, change the weekday counts in Parent Zone, and recheck them after waking the tablet the next day.
-- Leave an assigned list or table halfway through. Return from the room, complete it and check first-try accuracy in Parent Zone. Leave via the navigation rail and verify that the app asks for the PIN again.
+- Leave an assigned list or table halfway through. Return from the room, complete it and check first-try accuracy in Parent Zone. Go back to the room and verify that Parent Zone asks for the PIN again.
 - Try a JSON export and restore on a spare test profile. Confirm the room and schedule match, then verify an unrelated JSON file is rejected.
 - Finish an actual native lesson, return to the room and check the stars. Switch profiles twice and verify independent balances, pets and wardrobes.
 - Try both portrait and landscape, plus the tablet taskbar and split-screen. Check the camera transition and frame rate when the room is fully furnished.
+- From the profile menu, open Settings, Progress and Classic rewards. Check for a full screen in portrait, landscape and split screen. Use Back to return to the room. Open Settings from a reading or poem detail and verify that Back returns to the same detail.
+- Move the plant near each corner and tap **Done**. Check that the buddy can still visit the plant, reach all activities and walk to the garden deck. Reopen each saved layout after restarting.
 - Verify the classic fallback, the sound switch and reduced motion on the device's current Android System WebView.

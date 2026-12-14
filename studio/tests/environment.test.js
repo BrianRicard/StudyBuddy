@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { createEnvironment, resolveEnvironment, upgrades } from '../src/environment.js'
+import { deckOffset } from '../src/floor.js'
 import { createRoom, frameFurniture, spotAnchors } from '../src/room.js'
 import { catalog, defaults, equip, restore, reward, syncEarnings } from '../src/state.js'
 
@@ -91,17 +92,17 @@ test('Upgrades preserve seat and pet contact, walkable deck and a clear close-up
         assert.ok(Math.abs(height(-0.68, -1.705) - 0.772) < 0.01)
         assert.ok(Math.abs(height(-1.41, 2.24) - 1.156) < 0.015)
         if (i) {
-            assert.ok(Math.abs(height(-1.62, 4.48) - 0.24) < 0.01)
+            assert.ok(Math.abs(height(-1.62, 4.48 + deckOffset) - 0.24) < 0.01)
             for (const x of [-0.5, 0, 1]) {
-                for (const z of [3.8, 4.5, 5]) assert.ok(Math.abs(height(x, z) - 0.114) < 0.01)
+                for (const z of [3.8, 4.5, 5]) assert.ok(Math.abs(height(x, z + deckOffset) - 0.114) < 0.01)
             }
             for (const activity of ['desk', 'tv']) {
                 assert(frameFurniture(room, activity))
-                assert.equal(height(0, 4.5), undefined)
+                assert.equal(height(0, 4.5 + deckOffset), undefined)
             }
             assert(frameFurniture(room))
-            assert.ok(height(0, 4.5) > 0)
-        } else assert.equal(height(0, 4.5), undefined)
+            assert.ok(height(0, 4.5 + deckOffset) > 0)
+        } else assert.equal(height(0, 4.5 + deckOffset), undefined)
         for (const { geometry, material } of room.children) {
             assert(geometry.attributes.position.array.every(Number.isFinite))
             geometry.dispose()

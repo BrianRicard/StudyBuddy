@@ -10,7 +10,13 @@ export const pieces = {
     plant: { label: 'Plant', x: 3.789, z: -0.787, w: 1.22, d: 1.22 },
     rug: { label: 'Rug', x: 0.86, z: 0.94, w: 3.72, d: 3.13 },
 }
-export const edges = { left: -4.45, right: 4.45, back: -3.5, front: 3.49 }
+// The editor, room shell and navigation all share these half extents.
+export const halfWidth = 5.5
+export const halfDepth = 4.25
+export const edges = { left: -halfWidth, right: halfWidth, back: -halfDepth, front: halfDepth }
+export const clearance = 0.3
+// The terrace meshes were authored against the original front edge.
+export const deckOffset = halfDepth - 3.5
 export const grid = 0.25
 export const colors = {
     '#f78592': 'Strawberry',

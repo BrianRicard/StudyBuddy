@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { defaults } from '../src/state.js'
-import { pieces, transformPoint } from '../src/floor.js'
+import { deckOffset, edges, pieces, transformPoint } from '../src/floor.js'
 import { activities, aimCamera, startVisit } from '../src/furniture.js'
 import { createEnvironment } from '../src/environment.js'
 import {
@@ -64,7 +64,7 @@ test('All eight pieces keep their own ray hits, paint colors and detachable geom
     assert.equal(room.children.length, 2)
     assert.equal(bedColor('sunset', 'cloudBed', tint), tint)
     assert.equal(furnitureHit(undefined), null)
-    assert.equal(furnitureHit(overhead(room, 0, 4.5)), null)
+    assert.equal(furnitureHit(overhead(room, 0, 4.5 + deckOffset)), null)
     for (const [id, { x, z }] of Object.entries(floor)) {
         assert.equal(furnitureHit(overhead(room, x, z)), id)
         const lifted = liftFurniture(room, id)
@@ -98,6 +98,24 @@ test('All eight pieces keep their own ray hits, paint colors and detachable geom
     dispose(room)
 })
 
+test('The full room including the terrace fits in portrait and landscape at the start of a visit', () => {
+    const room = createRoom({ ...defaults(), expansion: 'terrace' })
+    const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 90)
+    const visit = startVisit('desk', new T.Vector3(), 0)
+    const p = new T.Vector3()
+    for (const aspect of [0.55, 1, 1.8]) {
+        aimCamera(camera, aspect, visit)
+        const box = new T.Box3()
+        for (const { geometry } of room.children) {
+            const vertices = geometry.attributes.position
+            for (let i = 0; i < vertices.count; i++) box.expandByPoint(p.fromBufferAttribute(vertices, i).project(camera))
+        }
+        assert(box.min.x > -1 && box.min.y > -1 && box.max.x < 1 && box.max.y < 1)
+        assert(Math.max(box.max.x, box.max.y) > 0.9)
+    }
+    dispose(room)
+})
+
 test('Rotating a close-up past a wall exposes the activity, then restores the full room', () => {
     for (const [id, r] of [
         ['desk', 1],
@@ -109,7 +127,7 @@ test('Rotating a close-up past a wall exposes the activity, then restores the fu
         const visit = startVisit(id, new T.Vector3(), 0, floor)
         const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 90)
         const wallAt = (x, z) => overhead(room, x, z)?.point.y ?? 0
-        assert(wallAt(-4.54, 0) > 3 && wallAt(0, -3.64) > 3)
+        assert(wallAt(edges.left, 0) > 3 && wallAt(0, edges.back - 0.14) > 3)
         for (const progress of [0.25, 0.5, 0.75, 1]) {
             visit.progress = progress
             aimCamera(camera, 1.6, visit)
@@ -117,8 +135,8 @@ test('Rotating a close-up past a wall exposes the activity, then restores the fu
             frameFurniture(room, activity, camera)
             assert.equal(frameFurniture(room, activity, camera), false)
             const direction = camera.getWorldDirection(new T.Vector3())
-            assert.equal(wallAt(-4.54, 0) > 3, direction.x <= 0)
-            assert.equal(wallAt(0, -3.64) > 3, direction.z <= 0)
+            assert.equal(wallAt(edges.left, 0) > 3, direction.x <= 0)
+            assert.equal(wallAt(0, edges.back - 0.14) > 3, direction.z <= 0)
         }
         const point = new T.Vector3(...transformPoint(floor, id, activities[id].seat))
         point.y += 1.1
@@ -128,7 +146,7 @@ test('Rotating a close-up past a wall exposes the activity, then restores the fu
         assert.equal(ray.intersectObject(room).length, 0, id)
         assert.equal(furnitureHit(overhead(room, 0, 0)), id)
         assert(frameFurniture(room))
-        assert(wallAt(-4.54, 0) > 3 && wallAt(0, -3.64) > 3)
+        assert(wallAt(edges.left, 0) > 3 && wallAt(0, edges.back - 0.14) > 3)
         for (const mesh of room.children) assert.equal(mesh.geometry.drawRange.count, Infinity)
         dispose(room)
     }
@@ -138,8 +156,8 @@ test('The editor hides the walls and window, and the lamp follows the relocated 
     const floor = { nightstand: { x: 1.25, z: -0.5, r: 1 } }
     const state = { ...defaults(), floor, hideRoof: true, daylight: 'night' }
     const room = createRoom(state)
-    assert(overhead(room, -4.54, 0).point.y < 0.2)
-    assert(overhead(room, 0, -3.64).point.y < 0.2)
+    assert(overhead(room, edges.left, 0).point.y < 0.2)
+    assert(overhead(room, 0, edges.back - 0.14).point.y < 0.2)
     const scene = new T.Scene()
     const environment = createEnvironment({
         scene,

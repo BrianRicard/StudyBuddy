@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { makePetRig } from './petRig.js'
-import { pieces, transformPoint, yaw as floorYaw } from './floor.js'
-import { clear, nearestFree, pathTo } from './routes.js'
+import { deckOffset, edges, pieces, transformPoint, yaw as floorYaw } from './floor.js'
+import { clear, deck, gate, nearestFree, pathTo } from './routes.js'
 
 export const pets = [
     { id: 'kitten', label: 'Kitten', trait: 'Book napper', price: 0, rarity: 'common' },
@@ -21,7 +21,7 @@ const perches = {
     desk: [-1.3, 0.054, -0.62, 1.93],
     tv: [2.38, 0.054, -1.28, 2.1],
     books: [3.82, 1.733, 1.19, 0.08],
-    terrace: [-1.62, 0.242, 4.48, 0.67],
+    terrace: [-1.62, 0.242, 4.48 + deckOffset, 0.67],
     flowers: [3.46, 0.632, -0.52, -0.26],
 }
 const defaultFloor = {}
@@ -30,11 +30,11 @@ const fallback = new T.Vector3(0.64, 0.135, 0.76)
 const roomScale = { kitten: 1, puppy: 1, chick: 0.88, egg: 0.86, dragon: 1.12, butterfly: 0.95 }
 
 // Keep wandering companions on the room side of the terrace gate.
-const roomPoint = (floor, x, z) => nearestFree(floor, [x, Math.min(z, 3.1)])
+const roomPoint = (floor, x, z) => nearestFree(floor, [x, Math.min(z, gate[1])])
 
 // The oval's long axis turns with the rug, independently of its position.
 function floorHeight(floor, x, z) {
-    if (z > 3.48) return 0.135
+    if (z > edges.front) return 0.135
     const [cx, , cz] = transformPoint(floor, 'rug', rugCenter)
     const angle = floorYaw(floor, 'rug')
     const dx = (x - cx) * cos(angle) - (z - cz) * sin(angle)
@@ -106,7 +106,7 @@ function follow(id, root) {
             return { running: false, sleeping: false }
         }
         rest = active || moving || activity || reduced ? 0 : rest + dt
-        const onDeck = expansion === 'terrace' && buddy.z > 3.48
+        const onDeck = expansion === 'terrace' && buddy.z > edges.front
         // Rest time advances only while the buddy is free. A tap brings a pet
         // back from its outing, including during a leap or a nap.
         let next = activity
@@ -151,7 +151,7 @@ function follow(id, root) {
                     const x = buddy.x + s * (active ? 0.76 : reach * 0.87) + (flutter ? 0.25 * sin(t * 1.4) : 0)
                     const dz = petting ? -s * 0.26 : active ? 0.35 : -s * reach * 0.45
                     const z = buddy.z + dz + (flutter ? 0.16 * cos(t * 2.1) : 0)
-                    return onDeck ? [clamp(x, -0.5, 1), clamp(z, 3.52, 5)] : roomPoint(floor, x, z)
+                    return onDeck ? [clamp(x, deck.left, deck.right), clamp(z, edges.front + 0.02, deck.front)] : roomPoint(floor, x, z)
                 }
                 const distance = ([x, z]) => Math.hypot(x - buddy.x, z - buddy.z)
                 point = beside(side)

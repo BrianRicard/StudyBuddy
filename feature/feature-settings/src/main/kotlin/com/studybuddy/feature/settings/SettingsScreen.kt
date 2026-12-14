@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
@@ -92,6 +93,7 @@ import com.studybuddy.shared.whisper.WhisperModel
  */
 @Composable
 fun SettingsScreen(
+    onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
     onNavigate: (String) -> Unit = {},
@@ -124,6 +126,7 @@ fun SettingsScreen(
     SettingsContent(
         state = state,
         onIntent = viewModel::onIntent,
+        onNavigateBack = onNavigateBack,
         snackbarHostState = snackbarHostState,
         modifier = modifier,
     )
@@ -134,6 +137,7 @@ fun SettingsScreen(
 private fun SettingsContent(
     state: SettingsState,
     onIntent: (SettingsIntent) -> Unit,
+    onNavigateBack: () -> Unit = {},
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
@@ -141,7 +145,17 @@ private fun SettingsContent(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(title = { Text(stringResource(CoreUiR.string.settings_title)) })
+            TopAppBar(
+                title = { Text(stringResource(CoreUiR.string.settings_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(CoreUiR.string.navigate_back),
+                        )
+                    }
+                },
+            )
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { padding ->

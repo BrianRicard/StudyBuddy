@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.studybuddy.core.ui.R as CoreUiR
+import com.studybuddy.core.ui.adaptive.LayoutType
 import com.studybuddy.core.ui.navigation.StudyBuddyRoutes
 
 /**
@@ -138,7 +139,20 @@ val UTILITY_DESTINATIONS = listOf(
 )
 
 /** Routes on which the phone bottom nav is shown. */
-val PHONE_NAV_ROUTES = PHONE_NAV_DESTINATIONS.map { it.route }.toSet()
+private val PHONE_NAV_ROUTES = PHONE_NAV_DESTINATIONS.map { it.route }.toSet()
+
+internal enum class NavigationChrome { NONE, BOTTOM_BAR, RAIL, DRAWER }
+
+// The room and its profile menu own navigation in Clubhouse, including split screen.
+// Classic mode still needs its tabs and tablet navigation if WebGL is unavailable.
+internal fun navigationChrome(clubhouse: Boolean, layoutType: LayoutType, route: String?): NavigationChrome {
+    if (clubhouse) return NavigationChrome.NONE
+    return when (layoutType) {
+        LayoutType.COMPACT -> if (route in PHONE_NAV_ROUTES) NavigationChrome.BOTTOM_BAR else NavigationChrome.NONE
+        LayoutType.MEDIUM -> NavigationChrome.RAIL
+        LayoutType.EXPANDED -> NavigationChrome.DRAWER
+    }
+}
 
 /**
  * Resolves the active top-level destination from the current route.

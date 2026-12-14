@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { buildKeepsake } from './keepsakes.js'
-import { obstacles, pieces, pose, transformPoint, yaw } from './floor.js'
+import { clearance, deckOffset, halfDepth, halfWidth, intersects, obstacles, pieces, pose, transformPoint, withinRoom, yaw } from './floor.js'
 import { defaultLayout } from './layout.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -16,7 +16,9 @@ const surfaces = {
 export const spotAnchors = Object.fromEntries(
     Object.entries(surfaces).map(([spot, [x, y, z]]) => [spot, [x, y + 1.04, z]]),
 )
-export const windowView = { x: -0.62, y: 2.5, z: -3.27, width: 2.76, height: 1.95 }
+// Move the walls with their paint, art and animated window, leaving saved furniture in place.
+const sideOffset = halfWidth - 4.5
+export const windowView = { x: -0.62, y: 2.5, z: -3.27 - deckOffset, width: 2.76, height: 1.95 }
 
 // A miniature cutaway. Only furniture interaction points enter the walkable space.
 export const destinations = {
@@ -40,11 +42,27 @@ export function anchorsFor(floor) {
     )
 }
 
+// The round pot can be visited from any side. Keep the original approach
+// when it is clear, then try the other sides for a corner or wall placement.
+function plantApproach(floor, preferred) {
+    const solid = obstacles(floor)
+    const free = ([x, z]) => {
+        const pad = { x, z, w: 2 * clearance, d: 2 * clearance }
+        return withinRoom(pad) && !solid.some((b) => intersects(pad, b))
+    }
+    if (free(preferred)) return preferred
+    const { x, z } = pose(floor, 'plant')
+    const sides = [[x, z + 1], [x + 1, z], [x - 1, z], [x, z - 1]]
+    // A fully enclosed pot still fails the normal access check.
+    return sides.find(free) ?? preferred
+}
+
 export function destinationsFor(floor) {
     return Object.fromEntries(
         Object.entries(destinations).map(([id, { label, anchor, target }]) => {
             const [x, , z] = transformPoint(floor, id, [target[0], 0, target[1]])
-            return [id, { label, anchor: transformPoint(floor, id, anchor), target: [x, z] }]
+            const point = id === 'plant' ? plantApproach(floor, [x, z]) : [x, z]
+            return [id, { label, anchor: transformPoint(floor, id, anchor), target: point }]
         }),
     )
 }
@@ -95,6 +113,9 @@ export function createRoom({
         transforms.set(id, matrix)
     }
     if ([...transforms.keys()].some((id) => id !== 'rug')) root.userData.obstacles = obstacles(floor)
+    transforms.set('leftWall', new T.Matrix4().makeTranslation(-sideOffset, 0, 0))
+    transforms.set('backWall', new T.Matrix4().makeTranslation(0, 0, -deckOffset))
+    transforms.set('terrace', new T.Matrix4().makeTranslation(0, 0, deckOffset))
     let piece = null
     // Close-ups look in through the open side of the room. Store nearer objects
     // last so the camera can look past them with one draw range per material.
@@ -251,36 +272,39 @@ export function createRoom({
             }
     }
     // Floating oak foundation, tongue-and-groove floor and painted skirting.
-    box(trim, 0, -0.27, 0, 9.34, 0.57, 7.54, 0.18)
-    box(edge, 0, -0.44, 0, 9.19, 0.34, 7.39, 0.15)
-    for (let i = 0; i < 12; i++) {
-        const z = -3.3 + i * 0.6
+    const w = 2 * halfWidth, d = 2 * halfDepth
+    box(trim, 0, -0.27, 0, w + 0.34, 0.57, d + 0.54, 0.18)
+    box(edge, 0, -0.44, 0, w + 0.19, 0.34, d + 0.39, 0.15)
+    const planks = Math.round((d + 0.2) / 0.6)
+    const pitch = (d + 0.2) / planks
+    for (let i = 0; i < planks; i++) {
+        const z = (i + 0.5 - planks / 2) * pitch
         const cut = -3 + ((i * 2.3) % 6)
         for (const [l, r] of [
-            [-4.5, cut],
-            [cut, 4.5],
+            [-halfWidth, cut],
+            [cut, halfWidth],
         ])
             box(
-                new T.Color(plank).multiplyScalar(1 - 0.028 * ((i + (l < -4 ? 1 : 2)) % 4)),
+                new T.Color(plank).multiplyScalar(1 - 0.028 * ((i + (l === -halfWidth ? 1 : 2)) % 4)),
                 (l + r) / 2,
                 -0.042,
                 z,
                 r - l - 0.009,
                 0.16,
-                0.592,
+                pitch - 0.008,
                 0.025,
             )
     }
     piece = 'leftWall'
-    box(left, -4.54, 1.91, 0, 0.24, 3.92, 7.53, 0.09)
-    box(edge, -4.54, 3.89, 0, 0.32, 0.18, 7.57)
-    box(edge, -4.54, 1.89, 3.66, 0.32, 3.94, 0.2)
-    box(cream, -4.39, 0.18, 0, 0.1, 0.27, 7.31)
+    box(left, -4.54, 1.91, 0, 0.24, 3.92, d + 0.53, 0.09)
+    box(edge, -4.54, 3.89, 0, 0.32, 0.18, d + 0.57)
+    box(edge, -4.54, 1.89, halfDepth + 0.16, 0.32, 3.94, 0.2)
+    box(cream, -4.39, 0.18, 0, 0.1, 0.27, d + 0.31)
     piece = 'backWall'
-    box(back, 0, 1.91, -3.64, 9.34, 3.92, 0.24, 0.09)
-    box(edge, 0, 3.89, -3.64, 9.33, 0.18, 0.32)
-    box(edge, 4.56, 1.89, -3.64, 0.2, 3.94, 0.32)
-    box(cream, 0, 0.18, -3.49, 9.1, 0.27, 0.1)
+    box(back, 0, 1.91, -3.64, w + 0.34, 3.92, 0.24, 0.09)
+    box(edge, 0, 3.89, -3.64, w + 0.33, 0.18, 0.32)
+    box(edge, halfWidth + 0.06, 1.89, -3.64, 0.2, 3.94, 0.32)
+    box(cream, 0, 0.18, -3.49, w + 0.1, 0.27, 0.1)
     // Static frame and curtains. The sky animates independently of these batches.
     const { x: wx, y: wy, width, height } = windowView
     box(cream, wx, 2.49, -3.45, 2.98, 2.16, 0.21, 0.08)

@@ -1,10 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { defaults, restore, equip, price } from '../src/state.js'
-import { pieces, pose, transformPoint, footprint } from '../src/floor.js'
-import { rotate, placement, readFloor, switchPlan, problem } from '../src/plans.js'
+import { edges, grid, pieces, pose, transformPoint, footprint, withinRoom } from '../src/floor.js'
+import { drop, rotate, placement, readFloor, switchPlan, problem } from '../src/plans.js'
 import { displayItem } from '../src/layout.js'
-import { canReachAll } from '../src/routes.js'
+import { canReachAll, gate } from '../src/routes.js'
 
 test('The original furniture fits. All eight pieces can turn and stay reachable', () => {
     assert.equal(problem({}), '')
@@ -23,8 +23,8 @@ test('A drag must not block furniture, the TV, an activity or the deck', () => {
     for (const [x, z] of [
         [-3, 2],
         [2, -1.6],
-        [0.22, 3],
-        [-4.6, 0],
+        gate,
+        [edges.left, 0],
         [0.33, -1.08],
     ]) {
         const result = placement({}, 'nightstand', { x, z })
@@ -33,6 +33,41 @@ test('A drag must not block furniture, the TV, an activity or the deck', () => {
     }
     assert.equal(placement({}, 'rug', { x: -1, z: 0.8 }).error, '')
 })
+test('The expanded floor offers room in both directions without moving the other furniture', () => {
+    // The old grid allowed only 58 plant positions, 46 bed, 30 desk and 14 TV.
+    for (const [id, minimum] of Object.entries({ plant: 175, bed: 110, desk: 50, tv: 45 })) {
+        const xs = new Set(), zs = new Set()
+        let count = 0
+        for (let x = edges.left; x <= edges.right; x += grid) {
+            for (let z = edges.back; z <= edges.front; z += grid) {
+                if (placement({}, id, { x, z }).error) continue
+                xs.add(x)
+                zs.add(z)
+                count++
+            }
+        }
+        assert(count >= minimum, id + ' has ' + count + ' positions')
+        assert(xs.size >= 8 && zs.size >= 8, id)
+    }
+})
+
+test('Edge taps fit the plant into all four corners and include the chair on rotated desk drops', () => {
+    for (const x of [edges.left, edges.right]) {
+        for (const z of [edges.back, edges.front]) {
+            const { floor, error } = drop({}, 'plant', x, z)
+            assert.equal(error, '')
+            assert(Math.abs(floor.plant.x - x) < 1 && Math.abs(floor.plant.z - z) < 1)
+            assert(canReachAll(floor))
+            assert.deepEqual(readFloor(floor), floor)
+        }
+    }
+    const desk = drop({ desk: { ...pose({}, 'desk'), r: 1 } }, 'desk', edges.right, 0)
+    assert(footprint(desk.floor, 'desk').every(withinRoom))
+    assert.equal(drop({}, 'plant', edges.left - grid, 0).error, 'Keep it inside the room')
+    assert.equal(drop({}, 'plant', -3, 2).error, 'That spot is taken')
+    assert.equal(drop({}, 'plant', ...gate).error, 'Leave a path for your buddy')
+})
+
 test('Moving a surface transforms the miniatures around its center, even after a quarter turn', () => {
     const floor = { desk: { x: 1, z: 2, r: 1 } }
     const p = transformPoint(floor, 'desk', [pieces.desk.x + 1, 1.5, pieces.desk.z])

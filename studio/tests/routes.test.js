@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { obstacles } from '../src/floor.js'
 import { destinationsFor } from '../src/room.js'
-import { canReachAll, clear, nearestFree, pathTo } from '../src/routes.js'
+import { canReachAll, clear, deck, gate, nearestFree, pathTo } from '../src/routes.js'
 
 function checkWalk(floor, start, goal) {
     const points = [start, ...pathTo(floor, start, goal)]
@@ -25,10 +25,17 @@ function checkWalk(floor, start, goal) {
     return points.slice(1)
 }
 
-test('All six pads stay reachable after rotating and moving the bookcase', () => {
-    for (const floor of [{}, { books: { x: 2, z: 2.75, r: 3 } }]) {
+test('All six pads and the garden stay connected on original, rotated and expanded layouts', () => {
+    const expanded = {
+        plant: { x: -4.75, z: -3.5, r: 0 },
+        tv: { x: 3.5, z: -3.5, r: 0 },
+        desk: { x: -0.5, z: -3.5, r: 0 },
+        bed: { x: -3.75, z: 3, r: 0 },
+    }
+    for (const floor of [{}, { books: { x: 2, z: 2.75, r: 3 } }, expanded]) {
         assert(canReachAll(floor))
         const pads = Object.values(destinationsFor(floor)).map((d) => d.target)
+        pads.push([0.25, deck.front])
         for (const from of pads) {
             for (const to of pads) checkWalk(floor, from, to)
         }
@@ -49,12 +56,18 @@ test('Clear routes go straight, blocked taps snap to the nearest safe edge', () 
 })
 
 test('A closed aisle separates clear pads. Moving the table slightly restores the route.', () => {
-    const { closet, desk } = destinationsFor({})
-    const closed = { nightstand: { x: -1.25, z: -0.25 } }
+    // Place this cluster against the new walls to close the outer aisle.
+    const corner = {
+        closet: { x: -4.81, z: -2.4, r: 0 },
+        bed: { x: -3.6, z: 0.88, r: 0 },
+        desk: { x: -1.57, z: -3.48, r: 0 },
+    }
+    const { closet, desk } = destinationsFor(corner)
+    const closed = { ...corner, nightstand: { x: -2.25, z: -1 } }
     for (const { target } of Object.values(destinationsFor(closed))) assert(clear(closed, target, target))
     assert.equal(canReachAll(closed), false)
     assert.deepEqual(pathTo(closed, closet.target, desk.target), [])
-    const open = { nightstand: { x: -1.25, z: -0.58 } }
+    const open = { ...corner, nightstand: { x: -2.25, z: -1.33 } }
     assert(canReachAll(open))
     assert(checkWalk(open, closet.target, desk.target).length > 1)
     assert.equal(canReachAll({ nightstand: { x: -0.25, z: 1.5 } }), false)
@@ -62,12 +75,11 @@ test('A closed aisle separates clear pads. Moving the table slightly restores th
 
 test('The terrace is entered and left through its gateway', () => {
     const from = [1, 0],
-        gate = [0.22, 3.1],
-        seat = [0.7, 4.25]
+        seat = [0.7, deck.front - 0.75]
     assert.deepEqual(checkWalk({}, from, seat), [gate, seat])
     assert.deepEqual(checkWalk({}, seat, from), [gate, from])
     assert.deepEqual(pathTo({}, gate, seat), [seat])
-    const blocked = { nightstand: { x: 0.25, z: 2.75 } }
+    const blocked = { nightstand: { x: 0.25, z: gate[1] - 0.35 } }
     assert.equal(canReachAll(blocked), false)
     assert.deepEqual(pathTo(blocked, from, seat), [])
 })

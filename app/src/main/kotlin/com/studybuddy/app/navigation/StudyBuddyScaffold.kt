@@ -42,7 +42,6 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.studybuddy.core.ui.R as CoreUiR
 import com.studybuddy.core.ui.adaptive.LayoutType
-import com.studybuddy.core.ui.navigation.StudyBuddyRoutes
 import com.studybuddy.core.ui.navigation.navigateTopLevelRoute
 import com.studybuddy.core.ui.navigation.requiresSessionExitWarning
 
@@ -57,6 +56,7 @@ fun StudyBuddyScaffold(
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
+    val chrome = navigationChrome(clubhouse, layoutType, currentRoute)
     val activeDestination = resolveActiveDestination(currentRoute)
     val warnOnExit = requiresSessionExitWarning(currentRoute)
 
@@ -82,34 +82,23 @@ fun StudyBuddyScaffold(
         )
     }
 
-    if (clubhouse && layoutType != LayoutType.COMPACT) {
-        Row(Modifier.fillMaxSize()) {
-            if (currentRoute != null && currentRoute != StudyBuddyRoutes.HOME && currentRoute != StudyBuddyRoutes.ONBOARDING) {
-                ClubhouseRail(activeDestination, onNavigate)
-            }
-            content(Modifier.weight(1f))
-        }
-        return
-    }
-
-    when (layoutType) {
-        LayoutType.COMPACT -> {
-            PhoneScaffold(
-                currentRoute = currentRoute,
-                clubhouse = clubhouse,
+    when (chrome) {
+        NavigationChrome.NONE, NavigationChrome.BOTTOM_BAR -> {
+            SinglePaneScaffold(
+                showBottomBar = chrome == NavigationChrome.BOTTOM_BAR,
                 activeDestination = activeDestination,
                 onNavigate = onNavigate,
                 content = content,
             )
         }
-        LayoutType.MEDIUM -> {
+        NavigationChrome.RAIL -> {
             TabletRailScaffold(
                 activeDestination = activeDestination,
                 onNavigate = onNavigate,
                 content = content,
             )
         }
-        LayoutType.EXPANDED -> {
+        NavigationChrome.DRAWER -> {
             TabletDrawerScaffold(
                 activeDestination = activeDestination,
                 onNavigate = onNavigate,
@@ -119,23 +108,19 @@ fun StudyBuddyScaffold(
     }
 }
 
-// ─── Phone: Bottom NavigationBar ───────────────────────────────────────────────
+// Share the same inset handling for the full-screen Clubhouse and classic phone tabs.
 
 @Composable
-private fun PhoneScaffold(
-    currentRoute: String?,
-    clubhouse: Boolean,
+private fun SinglePaneScaffold(
+    showBottomBar: Boolean,
     activeDestination: NavDestination?,
     onNavigate: (NavDestination) -> Unit,
     content: @Composable (Modifier) -> Unit,
 ) {
-    val showBottomNav = currentRoute in PHONE_NAV_ROUTES && !(clubhouse && currentRoute == StudyBuddyRoutes.HOME)
-
     Scaffold(
         bottomBar = {
-            if (showBottomNav) {
+            if (showBottomBar) {
                 PhoneBottomNav(
-                    clubhouse = clubhouse,
                     activeDestination = activeDestination,
                     onNavigate = onNavigate,
                 )
@@ -148,7 +133,6 @@ private fun PhoneScaffold(
 
 @Composable
 private fun PhoneBottomNav(
-    clubhouse: Boolean,
     activeDestination: NavDestination?,
     onNavigate: (NavDestination) -> Unit,
 ) {
@@ -157,7 +141,6 @@ private fun PhoneBottomNav(
         tonalElevation = 4.dp,
     ) {
         PHONE_NAV_DESTINATIONS.forEach { destination ->
-            if (clubhouse && destination == NavDestination.AVATAR) return@forEach
             val isSelected = activeDestination == destination
             NavigationBarItem(
                 selected = isSelected,

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Box3, Vector3 } from 'three'
 import { createPet, pets } from '../src/pets.js'
-import { transformPoint, yaw, obstacles } from '../src/floor.js'
+import { deckOffset, transformPoint, yaw, obstacles } from '../src/floor.js'
 
 function pose(root) {
     const matrices = []
@@ -106,10 +106,10 @@ test('the puppy races around the rug and can rest on the garden cushion', () => 
     const lap = advanceBy(5.5)
     const turn = advanceBy(1)
     assert.ok(turn.distanceTo(lap) > 2)
-    const deck = { position: new Vector3(0.25, 0.135, 4.2), expansion: 'terrace' }
+    const deck = { position: new Vector3(0.25, 0.135, 4.2 + deckOffset), expansion: 'terrace' }
     advanceBy(0.5, { ...deck, walking: true })
     const nap = advanceBy(5, deck)
-    assert.ok(nap.distanceTo(new Vector3(-1.62, 0.24, 4.48)) < 0.01)
+    assert.ok(nap.distanceTo(new Vector3(-1.62, 0.24, 4.48 + deckOffset)) < 0.01)
     assert.ok(puppy.root.getObjectByName('ClosedEyes').visible)
 })
 

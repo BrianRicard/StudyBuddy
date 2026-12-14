@@ -1,17 +1,16 @@
-import { edges, obstacles } from './floor.js'
+import { clearance as margin, edges, obstacles } from './floor.js'
 import { destinationsFor } from './room.js'
 
 // Plan for the buddy's center. Expanding each footprint by the same margin
 // keeps straight legs, corners and room-editor validation consistent.
-const margin = 0.3
 const room = {
     left: edges.left + margin,
     right: edges.right - margin,
     back: edges.back + margin,
     front: edges.front - margin,
 }
-const gate = [0.22, 3.1]
-const deck = { left: -0.5, right: 1, back: gate[1], front: 5 }
+export const gate = [0.22, edges.front - 0.4]
+export const deck = { left: -0.5, right: 1, back: gate[1], front: edges.front + 1.5 }
 const same = ([x, z], [u, v]) => x === u && z === v
 const inside = ({ left, right, back, front }, [x, z]) => x >= left && x <= right && z >= back && z <= front
 const areaFor = ([x, z]) => (z > room.front && x >= deck.left && x <= deck.right ? deck : room)

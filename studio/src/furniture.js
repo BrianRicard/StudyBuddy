@@ -41,6 +41,8 @@ const ease = (x, lo = 0, hi = 1) => T.MathUtils.smoothstep(x, lo, hi)
 const mix = T.MathUtils.lerp
 const roomEye = new T.Vector3(8, 9.2, 12)
 const roomFocus = new T.Vector3(0, 1.78, 0)
+// Use the same wide shot for the room and both ends of each visit.
+export const roomSpan = (aspect) => Math.max(11.9, 15.4 / aspect)
 const orbit = new T.Spherical().setFromVector3(roomEye)
 const up = new T.Vector3(0, 1, 0)
 const shortestTurn = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from))
@@ -84,7 +86,7 @@ export function aimCamera(camera, aspect, visit) {
     const { id, floor, progress } = visit
     const { focus, eye, height, width } = activities[id]
     const blend = ease(progress)
-    const wide = Math.max(10.1, 13.3 / aspect)
+    const wide = roomSpan(aspect)
     const tight = Math.max(height, width / aspect)
     const span = mix(wide, tight, blend)
     const focal = new T.Vector3(...transformPoint(floor, id, focus)).lerp(roomFocus, 1 - blend)

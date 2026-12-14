@@ -1,6 +1,6 @@
 import * as T from 'three'
-import { pieces, footprint, pose, grid } from './floor.js'
-import { placement, rotate, snap, switchPlan } from './plans.js'
+import { edges, pieces, footprint, pose, grid } from './floor.js'
+import { drop, placement, rotate, snap, switchPlan } from './plans.js'
 import { furnitureHit, liftFurniture } from './room.js'
 
 // Render the grid and the selected footprint separately from the room's batches.
@@ -8,8 +8,9 @@ import { furnitureHit, liftFurniture } from './room.js'
 function guides() {
     const root = new T.Group()
     const lines = []
-    for (let x = -4.5; x <= 4.5; x += grid) lines.push(x, 0.16, -3.5, x, 0.16, 3.5)
-    for (let z = -3.5; z <= 3.5; z += grid) lines.push(-4.5, 0.16, z, 4.5, 0.16, z)
+    const { left, right, back, front } = edges
+    for (let x = left; x <= right; x += grid) lines.push(x, 0.16, back, x, 0.16, front)
+    for (let z = back; z <= front; z += grid) lines.push(left, 0.16, z, right, 0.16, z)
     const g = new T.BufferGeometry()
     g.setAttribute('position', new T.Float32BufferAttribute(lines, 3))
     root.add(
@@ -197,7 +198,7 @@ export function buildMode({ canvas, scene, camera, getRoom, render, showBook }) 
         const hit = ray.intersectObject(getRoom(), true)[0]
         const id = hit && furnitureHit(hit)
         // A tall item can project above the back edge of the floor.
-        if (!id && (p.x < -4.6 || p.x > 4.6 || p.z < -3.7 || p.z > 3.7)) return
+        if (!id && (p.x < edges.left || p.x > edges.right || p.z < edges.back || p.z > edges.front)) return
         // The rug is a floor covering. Let another selected piece land on it.
         const tapFloor = !id || (id === 'rug' && selected !== 'rug')
         canvas.setPointerCapture(e.pointerId)
@@ -221,9 +222,10 @@ export function buildMode({ canvas, scene, camera, getRoom, render, showBook }) 
         drag.dx = dx
         drag.dz = dz
         const origin = pose(state.floor, selected)
-        const result = placement(state.floor, selected, { x: origin.x + dx, z: origin.z + dz })
+        const result = drop(state.floor, selected, origin.x + dx, origin.z + dz)
         drag.result = result
-        lifted.root.position.set(dx, 0.16, dz)
+        const next = result.floor[selected]
+        lifted.root.position.set(next.x - origin.x, 0.16, next.z - origin.z)
         refresh(result.error || 'Release to place', result.error ? 'bad' : 'ok', result.floor)
     }
     function release(e) {
@@ -233,7 +235,7 @@ export function buildMode({ canvas, scene, camera, getRoom, render, showBook }) 
         cancel()
         if (result) commit(result, 'Placed ' + pieces[selected].label.toLowerCase())
         else if (tapFloor && Math.hypot(e.clientX - x, e.clientY - y) < 8) {
-            commit(placement(state.floor, selected, { x: snap(start.x), z: snap(start.z) }), 'New spot saved')
+            commit(drop(state.floor, selected, snap(start.x), snap(start.z)), 'New spot saved')
         }
     }
     canvas.addEventListener('pointerdown', start)

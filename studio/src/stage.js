@@ -1,10 +1,11 @@
 import * as T from 'three'
 import { createRoom, destinationsFor, anchorsFor, frameFurniture, furnitureHit } from './room.js'
 import { buildMode } from './buildMode.js'
-import { nearestFree, pathTo } from './routes.js'
+import { deckOffset, edges, halfDepth, halfWidth } from './floor.js'
+import { deck, gate, nearestFree, pathTo } from './routes.js'
 import { createRoutine } from './roaming.js'
 import { createBuddy } from './buddy.js'
-import { activities, aimCamera, aimAtGame, placeBuddy, startVisit, makeQuilt } from './furniture.js'
+import { activities, aimCamera, aimAtGame, placeBuddy, roomSpan, startVisit, makeQuilt } from './furniture.js'
 import { createWorkbook } from './workbook.js'
 import { createTVScreen } from './tvScreen.js'
 import { createPet } from './pets.js'
@@ -74,7 +75,7 @@ export function makeStage(canvas, onVisit, onWalking, canVisit = () => true) {
     key.position.set(3, 9, 5)
     key.castShadow = true
     key.shadow.mapSize.set(1024, 1024)
-    Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 0.5, far: 24 })
+    Object.assign(key.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 0.5, far: 24 })
     key.shadow.normalBias = 0.025
     key.shadow.bias = -0.00035
     const fill = new T.DirectionalLight(0xe6e5ff, 0.6)
@@ -171,10 +172,10 @@ export function makeStage(canvas, onVisit, onWalking, canVisit = () => true) {
         }
         const editing = editor.editing()
         const span = editing
-            ? Math.max(8.65, (10.15 * h) / w)
+            ? Math.max(2 * halfDepth + 1.5, ((2 * halfWidth + 1) * h) / w)
             : studio
               ? Math.max(3.4, (3.3 * h) / w) / zoom
-              : Math.max(10.1, (13.3 * h) / w)
+              : roomSpan(w / h)
         camera.top = span / 2
         camera.bottom = -span / 2
         camera.right = (span * w) / h / 2
@@ -207,7 +208,7 @@ export function makeStage(canvas, onVisit, onWalking, canVisit = () => true) {
                 const { spot, place } = pin.dataset
                 const anchor =
                     pin.dataset.view === 'garden'
-                        ? [-2.51, 1.55, 4.12]
+                        ? [-2.51, 1.55, 4.12 + deckOffset]
                         : spot
                           ? spotAnchors[spot]
                           : destinations[place].anchor
@@ -307,13 +308,12 @@ export function makeStage(canvas, onVisit, onWalking, canVisit = () => true) {
             turn = false
         }
         if (studio) rig.root.position.x = pet ? -0.33 : 0
-        else if (state.expansion !== 'terrace' && rig.root.position.z > 3) rig.root.position.copy(center)
+        else if (state.expansion !== 'terrace' && rig.root.position.z > edges.front) rig.root.position.copy(center)
         if (!studio && !visit && !walk && !routine.current) {
             const p = rig.root.position
             const [x, z] = nearestFree(s.floor, [p.x, p.z])
             // If an edit enclosed the old position, respawn in the connected aisle.
-            const start = [0.22, 3.1]
-            if (pathTo(s.floor, start, [x, z]).length) p.copy(goal(x, z))
+            if (pathTo(s.floor, gate, [x, z]).length) p.copy(goal(x, z))
             else p.copy(goal(...destinations.desk.target))
         }
         if (!routine.current) {
@@ -694,15 +694,15 @@ export function makeStage(canvas, onVisit, onWalking, canVisit = () => true) {
         const id = furnitureHit(hit)
         if (destinations[id]) return go(id)
         const { x, z, y } = hit.point
-        if (state.expansion === 'terrace' && z > 3.5) {
+        if (state.expansion === 'terrace' && z > edges.front) {
             if (x < -2.1 && y > 0.22) {
                 if (canVisit('garden')) onVisit('garden')
                 return
             }
-            go(null, goal(T.MathUtils.clamp(x, -0.5, 1), T.MathUtils.clamp(z, 3.1, 5)))
+            go(null, goal(T.MathUtils.clamp(x, deck.left, deck.right), T.MathUtils.clamp(z, deck.back, deck.front)))
         } else if (y < 0.2 || id === 'rug') {
             const pos = ray.ray.intersectPlane(plane, new T.Vector3())
-            if (pos) go(null, goal(pos.x, Math.min(pos.z, 3.1)))
+            if (pos) go(null, goal(pos.x, Math.min(pos.z, gate[1])))
         }
     }
     requestAnimationFrame(frame)

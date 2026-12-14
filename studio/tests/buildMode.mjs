@@ -48,8 +48,23 @@ try {
     await drag(0.57, 0.63, 0.625, 'ok')
     const rug = (await saved()).floor.rug
     assert(rug.x > 1.1)
-    await drag(0.24, 0.68, 0.02, 'bad')
+    await drag(0.24, 0.68, 0.72, 'bad')
     assert.equal((await saved()).floor.bed, undefined)
+    // Tap near two opposite corners on a tablet and a phone. The pot
+    // should fit inside the rim, and its Decorate action must still work.
+    await tap('[data-piece=plant]')
+    await page.touchscreen.tap(area.x + area.width * 0.90, area.y + area.height * 0.89)
+    const corner = (await saved()).floor.plant
+    assert(corner.x > 4.45 && corner.z >= 3.5)
+    await page.setViewportSize({ width: 390, height: 844 })
+    const phone = await page.locator('#canvas').boundingBox()
+    await page.touchscreen.tap(phone.x + phone.width * 0.07, phone.y + phone.height * 0.20)
+    const plant = (await saved()).floor.plant
+    assert(plant.x < -4.45 && plant.z <= -3.5)
+    await act('finish')
+    await tap('.pin.plant')
+    await act('floor')
+    await page.setViewportSize({ width: 1280, height: 768 })
     await tap('[data-piece=bed]')
     await tool('turn')
     await tap('[data-swatch="#a184ef"]')
@@ -96,6 +111,7 @@ try {
     await act('floor')
     await tap('[data-plan="0"]')
     assert.deepEqual((await saved()).floor.rug, rug)
+    assert.deepEqual((await saved()).floor.plant, plant)
     assert.equal((await saved()).floor.bed.tint, '#a184ef')
     assert.equal((await saved()).layout.nightstand, 'lamp')
     await tool('reset')
