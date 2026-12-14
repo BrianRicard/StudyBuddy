@@ -1,0 +1,53 @@
+<svg viewBox="0 0 520 510" xmlns="http://www.w3.org/2000/svg" fill="none" preserveAspectRatio="xMidYMax slice">
+    <defs>
+        <linearGradient id="sky" x2="0" y2="1">
+            <stop stop-color="var(--sky)"/><stop offset="0.8" stop-color="var(--haze)"/>
+        </linearGradient>
+        <linearGradient id="hill" x2="0" y2="1">
+            <stop stop-color="var(--light)"/><stop offset="1" stop-color="var(--shadow)"/>
+        </linearGradient>
+        <g id="petals">
+            <g fill="#FFFEF8">
+                <ellipse cy="-8" rx="5.5" ry="7"/>
+                <ellipse cy="-8" rx="5.5" ry="7" transform="rotate(72)"/>
+                <ellipse cy="-8" rx="5.5" ry="7" transform="rotate(144)"/>
+                <ellipse cy="-8" rx="5.5" ry="7" transform="rotate(216)"/>
+                <ellipse cy="-8" rx="5.5" ry="7" transform="rotate(288)"/>
+            </g>
+            <circle r="5.7" fill="#FFB634"/>
+        </g>
+        <path id="spark" d="M0-14C3-3 4-3 11 0 4 3 3 4 0 14-3 4-4 3-11 0-4-3-3-3 0-14" fill="currentColor"/>
+        <g id="note" fill="currentColor">
+            <ellipse cx="-6" cy="9" rx="8" ry="6" transform="rotate(-18 -6 9)"/>
+            <path d="M-2 9V-14Q-2-18 2-17L15-14V-7L3-10V9Z"/>
+        </g>
+        <path id="tuft" d="M-6-3 -3 1M3-5 2 0M10-2 7 1" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+    </defs>
+    <path fill="url(#sky)" d="M0 0h520v510H0z"/>
+    <g fill="white" opacity=".6">
+        <path d="M-20 128a43 43 0 0 1 64 36 29 29 0 0 1 36 25H-20Z"/>
+        <path d="M405 242a22 22 0 0 1 29-21 36 36 0 0 1 69-9q17-7 30 5v25Z"/>
+        <circle cx="80" cy="209" r="4"/><circle cx="432" cy="114" r="3"/><circle cx="392" cy="270" r="3"/>
+        <circle cx="96" cy="101" r="3"/><circle cx="162" cy="169" r="2.5"/>
+    </g>
+    <path fill="var(--far)" d="M0 304Q80 245 253 359Q448 230 520 290V510H0Z"/>
+    <path fill="var(--middle)" d="M0 354Q63 285 174 334T395 342Q486 301 520 329V510H0Z"/>
+    <path fill="url(#hill)" d="M0 410Q264 301 520 405V510H0Z"/>
+    <g color="var(--flower)">
+        <use href="#tuft" transform="translate(55 356) scale(.7)"/>
+        <use href="#tuft" transform="translate(415 406)"/>
+        <use href="#tuft" transform="translate(119 392) rotate(10) scale(.75)"/>
+        <use href="#tuft" transform="translate(458 347) scale(.6)"/>
+        <use href="#note" transform="translate(114 239) rotate(-19) scale(1.22)"/>
+    </g>
+    <use href="#note" color="var(--note)" transform="translate(404 174) rotate(16) scale(.9)"/>
+    <use href="#spark" color="white" transform="translate(132 140) scale(.93)"/>
+    <use href="#spark" color="#FFAF38" transform="translate(374 240) scale(.88)"/>
+    <use href="#spark" color="white" transform="translate(435 278) scale(.69)"/>
+    <use href="#spark" color="#FFAE37" transform="translate(66 265) scale(.7)"/>
+    <use href="#spark" color="white" transform="translate(348 140) scale(.64)"/>
+    <use href="#petals" transform="translate(37 398) rotate(15) scale(1.05)"/>
+    <use href="#petals" transform="translate(144 348) rotate(-15) scale(.64)"/>
+    <use href="#petals" transform="translate(466 389) rotate(-25) scale(.92)"/>
+    <use href="#petals" transform="translate(492 374) rotate(20) scale(.54)"/>
+</svg>

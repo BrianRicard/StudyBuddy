@@ -13,9 +13,10 @@ const notices = ['three', 'lucide', '@fontsource-variable/nunito']
     )
     .join('\n\n')
 export default defineConfig(({ mode }) => ({
+    root: mode === 'audition' ? 'audition' : '.',
     plugins: [
         viteSingleFile(),
-        bundleVoices(mode === 'android'),
+        mode !== 'audition' && bundleVoices(mode === 'android'),
         {
             name: 'bundle-licenses',
             transformIndexHtml: {
@@ -31,5 +32,10 @@ export default defineConfig(({ mode }) => ({
             },
         },
     ],
-    build: { target: 'es2022', reportCompressedSize: false, outDir: mode === 'android' ? 'dist-android' : 'dist' },
+    build: {
+        target: 'es2022',
+        reportCompressedSize: false,
+        outDir: mode === 'audition' ? '../dist-audition' : mode === 'android' ? 'dist-android' : 'dist',
+        emptyOutDir: true,
+    },
 }))

@@ -4,6 +4,8 @@ A fun, animated study aid for kids ages 6-10, built with Kotlin and Jetpack Comp
 
 ## StudyBuddy Clubhouse for Android
 
+[Try the Qwen3-TTS voice studio](studio/audition/README.md) to audition new English and French voices for Bunny, Fox and Panda. This separate demo leaves the app’s voices unchanged.
+
 [Hear the 12 Clubhouse voices](studio/docs/buddy-voices.mp3). Each buddy has its own prerecorded English and French lines. Tap **Reading** or try **Wave** in Avatar studio. The speaker button mutes buddy speech and sound effects. The captions stay on.
 
 This development branch builds **StudyBuddy Clubhouse** (`com.studybuddy.app.clubhouse`). It installs alongside StudyBuddy and starts with its own profiles. Complete onboarding and tap a room pin or the next lesson. The 3D home runs from a bundled, offline WebGL 2 page. Android opens the existing Compose lessons, records learning progress and supplies the active profile's study plan and earnings. The room and profile menu are the starting points for navigation on phones and tablets. Lessons, progress, rewards and settings use the full screen. Use Back to return to the screen that opened them.

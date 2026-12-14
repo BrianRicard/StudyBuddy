@@ -1,0 +1,17 @@
+{
+  "bunny": {
+    "reading": { "en": "Yay, story time! Can we read together?", "fr": "Youpi, une histoire ! On lit ensemble ?" },
+    "retry": { "en": "One little hop at a time. Let’s try again!", "fr": "Un petit bond à la fois. On réessaie !" },
+    "celebrate": { "en": "You did it! I’m hopping for joy!", "fr": "Bravo ! Je saute de joie !" }
+  },
+  "fox": {
+    "reading": { "en": "Ooh, a mystery! Let’s look for clues!", "fr": "Oh, un mystère ! Cherchons des indices !" },
+    "retry": { "en": "Hmm, let’s try a different trick!", "fr": "Hum, essayons une autre astuce !" },
+    "celebrate": { "en": "Aha! You cracked it! High five!", "fr": "Ah, tu as trouvé ! Tape-m’en cinq !" }
+  },
+  "panda": {
+    "reading": { "en": "Mmm, a cozy story before my nap?", "fr": "Une petite histoire avant ma sieste ?" },
+    "retry": { "en": "Take your time. We can try together.", "fr": "On a le temps. On essaie ensemble." },
+    "celebrate": { "en": "You did it! Big panda hug!", "fr": "Tu as réussi ! Gros câlin de panda !" }
+  }
+}

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>StudyBuddy · Voice studio</title>
+    <link rel="icon" href="data:," />
+</head>
+<body data-active="bunny">
+<header>
+    <div class="wrap">
+        <div class="brand" aria-label="StudyBuddy">
+            <svg viewBox="0 0 60 60" width="40" height="40" aria-hidden="true">
+                <path fill="#7751e4" d="M5 28Q1 20 10 18L20 16 26 6Q32 -2 37 9L41 18 52 21Q61 24 54 31L46 39 46 50Q46 60 36 55L27 50 15 54Q4 57 8 44L10 36Z"/>
+                <g fill="white"><ellipse cx="20" cy="29" rx="3" ry="4"/><ellipse cx="38" cy="30" rx="3" ry="4"/></g>
+                <path d="M25 35q4 5 8 0" stroke="white" stroke-width="3" stroke-linecap="round" fill="none"/>
+            </svg>
+            <span>Study<b>Buddy</b></span>
+        </div>
+        <div id="language" role="group">
+            <button data-lang="en" lang="en" aria-label="English">EN</button>
+            <button data-lang="fr" lang="fr" aria-label="Français">FR</button>
+        </div>
+        <button id="review" aria-haspopup="dialog"></button>
+    </div>
+</header>
+<main class="wrap">
+    <section class="intro">
+        <div>
+            <h1><span id="title"></span><svg viewBox="0 0 40 38" aria-hidden="true"><path d="M6 18 10 5 M16 23 29 11 M21 32 34 31" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></h1>
+            <p id="subtitle"></p>
+        </div>
+        <div role="group" id="buddies"></div>
+    </section>
+    <div class="desk">
+        <section id="stage">
+            <div class="scenery" aria-hidden="true"></div>
+            <div class="booth">
+                <p id="caption" aria-live="polite"></p>
+                <div class="canvas-area">
+                    <canvas aria-hidden="true" id="character"></canvas>
+                    <img id="portrait" alt="" hidden/>
+                </div>
+            </div>
+            <div id="scenes" role="group"></div>
+        </section>
+        <section class="takes" aria-labelledby="actorTitle">
+            <div class="row">
+                <h2 id="actorTitle"></h2>
+                <button id="playAll"></button>
+            </div>
+            <div id="choices"></div>
+            <div class="foot"><span id="tip"></span></div>
+        </section>
+    </div>
+    <div id="status" role="status"></div>
+</main>
+<dialog id="picks" aria-labelledby="picksTitle">
+    <div class="row"><h2 id="picksTitle"></h2><button id="closePicks"></button></div>
+    <p id="explain"></p>
+    <div id="saved"></div>
+    <button id="download"></button>
+</dialog>
+<audio id="voice" preload="none"></audio>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

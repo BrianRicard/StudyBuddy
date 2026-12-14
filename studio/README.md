@@ -82,6 +82,10 @@ Try these activities on Android. The optional exercises don't award points or ch
 
 The standalone browser demo includes spelling clues, a review round and an interactive multiplication board for its shorter daily practice. The parent report and assignment-based warm-up run on Android.
 
+## Qwen3-TTS voice auditions
+
+[Try the offline voice studio](audition/README.md) to compare three voices per buddy and save your favourites. The [24-second sample](docs/voice-studio.mp3) features Clover as Bunny, Finn as Fox and Mochi as Panda, each reading a line in English and French.
+
 ## Buddy voices in build 280
 
 [Hear the 12 buddies](docs/buddy-voices.mp3) in English and French. Select a buddy in **Avatar studio** and try **Wave**, **Cheer** or **Dance**. In **My room**, tap **Reading** to hear “Yay! I love reading!” or “Youpi ! J’adore lire !” at the bed. Visit again for a second greeting. A homework suggestion can take priority.
