@@ -12,7 +12,7 @@ The buddy roams the room, writes at the desk, reads in bed and greets its pet. T
 
 The Android JSON backup includes weekly assignments, completed practice and each child's 3D room. When updating an older installation, open each profile's room once before the first export. See the [Clubhouse guide](studio/README.md) for backup coverage, French support and tablet checks.
 
-Open **Avatar studio** for 12 animated buddies with distinct shapes, six pets and 75 wearables. Tap **Decorate room → Build** to move, rotate and recolour eight pieces in three saved layouts. The larger floor keeps saved positions and lets the buddy approach the plant from any open side. **Gifts** displays miniature decorations and **Shop** upgrades the furniture or adds a garden deck. At the TV, choose **Play mini-games** for three full-screen games.
+Open **Avatar studio** for 12 animated buddies with distinct shapes, six pets and 75 wearables. Tap **Decorate room → Build** to move, rotate and recolour eight pieces in three saved layouts. Furniture starts along the edges of the larger room, leaving space around the rug. Existing custom layouts keep their saved positions. **Gifts** displays miniature decorations and **Shop** upgrades the furniture or adds a garden deck. At the TV, choose **Play mini-games** for three full-screen games.
 
 Open **Garden** to grow four kinds of flowering plants in three saved plots. Explore roots, leaves, garden insects and pollination in 3D. Compare a fern, pine and sunflower in **Field guide → Plant types**. The garden opens after homework and costs no stars. A first harvest for each crop earns a miniature for the room and 15 Clubhouse stars.
 

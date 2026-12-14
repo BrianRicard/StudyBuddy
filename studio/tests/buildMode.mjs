@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { readFile } from 'node:fs/promises'
+import { starterFloor } from '../src/floor.js'
 import { readSavedRoom, withCompletedHomework } from './completedHomework.mjs'
 
 const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8')
@@ -48,8 +49,9 @@ try {
     await drag(0.57, 0.63, 0.625, 'ok')
     const rug = (await saved()).floor.rug
     assert(rug.x > 1.1)
-    await drag(0.24, 0.68, 0.72, 'bad')
-    assert.equal((await saved()).floor.bed, undefined)
+    // Drag the bed from the left wall onto the bookcase at the right wall.
+    await drag(0.24, 0.68, 0.79, 'bad')
+    assert.deepEqual((await saved()).floor.bed, starterFloor().bed)
     // Tap near two opposite corners on a tablet and a phone. The pot
     // should fit inside the rim, and its Decorate action must still work.
     await tap('[data-piece=plant]')
@@ -74,7 +76,7 @@ try {
     await tool('redo')
     assert.equal((await saved()).floor.bed.tint, '#a184ef')
     await tap('[data-plan="1"]')
-    assert.deepEqual((await saved()).floor, {})
+    assert.deepEqual((await saved()).floor, starterFloor())
     await tap('[data-piece=desk]')
     await tool('turn')
     await act('finish')
@@ -115,7 +117,7 @@ try {
     assert.equal((await saved()).floor.bed.tint, '#a184ef')
     assert.equal((await saved()).layout.nightstand, 'lamp')
     await tool('reset')
-    assert.deepEqual((await saved()).floor, {})
+    assert.deepEqual((await saved()).floor, starterFloor())
     await tool('undo')
     await act('finish')
     await tap('.pin.bed')

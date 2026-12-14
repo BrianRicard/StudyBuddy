@@ -1,6 +1,7 @@
 import { mergePractice } from './homework.js'
 import { readGarden, finished, progress } from './garden/lessons.js'
 import { emptyPlans, readPlans } from './plans.js'
+import { starterFloor } from './floor.js'
 import { keepsakes, gardenGifts } from './keepsakes.js'
 import { avatars } from './species.js'
 import { pets } from './pets.js'
@@ -74,7 +75,7 @@ export function unlock(s, id) {
 export const defaults = () => ({
     garden: readGarden(),
     layout: { ...defaultLayout },
-    floor: {},
+    floor: starterFloor(),
     plan: 0,
     plans: emptyPlans(),
     ...Object.fromEntries(Object.entries(catalog).map(([key, items]) => [key, items[0].id])),

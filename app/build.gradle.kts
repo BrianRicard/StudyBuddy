@@ -114,8 +114,8 @@ android {
 
 androidComponents {
     onVariants(selector().withBuildType("playtest")) { variant ->
-        // Allow upgrades from the previous times tables build (277), including source archives.
-        val code = maxOf(278, (android.defaultConfig.versionCode ?: 0) + 1)
+        // Allow upgrades from the previous expanded room build (278), including source archives.
+        val code = maxOf(279, (android.defaultConfig.versionCode ?: 0) + 1)
         variant.outputs.forEach { it.versionCode.set(code) }
     }
     onVariants { variant ->

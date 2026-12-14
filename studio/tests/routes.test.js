@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { obstacles } from '../src/floor.js'
+import { obstacles, starterFloor } from '../src/floor.js'
 import { destinationsFor } from '../src/room.js'
 import { canReachAll, clear, deck, gate, nearestFree, pathTo } from '../src/routes.js'
 
@@ -32,7 +32,7 @@ test('All six pads and the garden stay connected on original, rotated and expand
         desk: { x: -0.5, z: -3.5, r: 0 },
         bed: { x: -3.75, z: 3, r: 0 },
     }
-    for (const floor of [{}, { books: { x: 2, z: 2.75, r: 3 } }, expanded]) {
+    for (const floor of [starterFloor(), {}, { books: { x: 2, z: 2.75, r: 3 } }, expanded]) {
         assert(canReachAll(floor))
         const pads = Object.values(destinationsFor(floor)).map((d) => d.target)
         pads.push([0.25, deck.front])

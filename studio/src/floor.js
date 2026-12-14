@@ -15,9 +15,36 @@ export const halfWidth = 5.5
 export const halfDepth = 4.25
 export const edges = { left: -halfWidth, right: halfWidth, back: -halfDepth, front: halfDepth }
 export const clearance = 0.3
-// The terrace meshes were authored against the original front edge.
+// Offsets from the original walls shared by the shell, deck and starter furniture.
+export const sideOffset = halfWidth - 4.5
 export const deckOffset = halfDepth - 3.5
 export const grid = 0.25
+// These are ordinary editor placements. Keeping the mesh pivots above unchanged
+// also keeps older layouts that only saved the pieces a child moved intact.
+const shifted = (id, dx, dz) => ({ x: pieces[id].x + dx, z: pieces[id].z + dz, r: 0 })
+const starter = {
+    bed: shifted('bed', -sideOffset, 0),
+    desk: shifted('desk', 0, -deckOffset),
+    tv: shifted('tv', 0, -deckOffset),
+    closet: shifted('closet', -sideOffset, 0),
+    nightstand: shifted('nightstand', -sideOffset, 0),
+    books: shifted('books', sideOffset, 0),
+    // One grid square of clearance for the bonsai canopy.
+    plant: shifted('plant', sideOffset - grid, 0),
+}
+
+export function starterFloor() {
+    return Object.fromEntries(Object.entries(starter).map(([id, p]) => [id, { ...p }]))
+}
+
+export function isStarterFloor(floor) {
+    return Object.keys(pieces).every((id) => {
+        const { x, z, r, tint } = pose(floor, id)
+        const initial = starter[id] ?? pieces[id]
+        return x === initial.x && z === initial.z && !r && !tint
+    })
+}
+
 export const colors = {
     '#f78592': 'Strawberry',
     '#f8bd54': 'Honey',

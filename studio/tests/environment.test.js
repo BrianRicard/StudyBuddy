@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { createEnvironment, resolveEnvironment, upgrades } from '../src/environment.js'
-import { deckOffset } from '../src/floor.js'
+import { deckOffset, sideOffset } from '../src/floor.js'
 import { createRoom, frameFurniture, spotAnchors } from '../src/room.js'
 import { catalog, defaults, equip, restore, reward, syncEarnings } from '../src/state.js'
 
@@ -89,8 +89,8 @@ test('Upgrades preserve seat and pet contact, walkable deck and a clear close-up
         assert.equal(room.children.length, 2)
         const height = (x, z) =>
             new T.Raycaster(new T.Vector3(x, 4, z), new T.Vector3(0, -1, 0)).intersectObject(room)[0]?.point.y
-        assert.ok(Math.abs(height(-0.68, -1.705) - 0.772) < 0.01)
-        assert.ok(Math.abs(height(-1.41, 2.24) - 1.156) < 0.015)
+        assert.ok(Math.abs(height(-0.68, -1.705 - deckOffset) - 0.772) < 0.01)
+        assert.ok(Math.abs(height(-1.41 - sideOffset, 2.24) - 1.156) < 0.015)
         if (i) {
             assert.ok(Math.abs(height(-1.62, 4.48 + deckOffset) - 0.24) < 0.01)
             for (const x of [-0.5, 0, 1]) {
@@ -148,6 +148,7 @@ test('The window throttles updates, respects reduced motion and leaves the avata
     assert.ok(pane.material.map.version > version)
     environment.sync({ ...state, layout: { ...state.layout, nightstand: 'sprout', desk: 'lamp' } })
     assert.equal(lamp.position.x, spotAnchors.desk[0])
+    assert.ok(Math.abs(lamp.position.z - (spotAnchors.desk[2] - deckOffset + 0.18)) < 1e-6)
     environment.update({ time: 2, reduced: true })
     const frozen = pane.material.map.version
     const brightness = lamp.intensity

@@ -130,7 +130,7 @@ try {
     await money(20)
     // Hit the bed mesh itself, away from its label.
     const room = await page.locator('#canvas').boundingBox()
-    await page.mouse.click(room.x + room.width * 0.29, room.y + room.height * 0.59)
+    await page.mouse.click(room.x + room.width * 0.22, room.y + room.height * 0.54)
     await page.locator('dialog[open]').waitFor()
     assert.equal(await page.innerText('#title'), 'Story time')
     await checkActivity('bed', 'Turn page')

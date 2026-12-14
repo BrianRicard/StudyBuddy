@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { buildKeepsake } from './keepsakes.js'
-import { clearance, deckOffset, halfDepth, halfWidth, intersects, obstacles, pieces, pose, transformPoint, withinRoom, yaw } from './floor.js'
+import { clearance, deckOffset, halfDepth, halfWidth, intersects, obstacles, pieces, pose, sideOffset, transformPoint, withinRoom, yaw } from './floor.js'
 import { defaultLayout } from './layout.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -17,7 +17,6 @@ export const spotAnchors = Object.fromEntries(
     Object.entries(surfaces).map(([spot, [x, y, z]]) => [spot, [x, y + 1.04, z]]),
 )
 // Move the walls with their paint, art and animated window, leaving saved furniture in place.
-const sideOffset = halfWidth - 4.5
 export const windowView = { x: -0.62, y: 2.5, z: -3.27 - deckOffset, width: 2.76, height: 1.95 }
 
 // A miniature cutaway. Only furniture interaction points enter the walkable space.
@@ -27,7 +26,7 @@ export const destinations = {
     closet: { label: 'Dress up', anchor: spotAnchors.wardrobe, target: [-2.45, -1.05] },
     desk: { label: 'Math', anchor: [-0.32, 1.83, -2.72], target: [0.33, -1.08] },
     tv: { label: 'Games', anchor: [2.64, 2.24, -2.94], target: [1.34, -0.59] },
-    plant: { label: 'Decorate', anchor: [4.43, 1.24, -0.86], target: [2.55, -0.27] },
+    plant: { label: 'Decorate', anchor: [4.43, 2.1, -0.86], target: [2.55, -0.27] },
     books: { label: 'Spelling', anchor: spotAnchors.bookshelf, target: [2.44, 1.4] },
 }
 

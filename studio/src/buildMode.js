@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { edges, pieces, footprint, pose, grid } from './floor.js'
+import { edges, pieces, footprint, pose, grid, starterFloor, isStarterFloor } from './floor.js'
 import { drop, placement, rotate, snap, switchPlan } from './plans.js'
 import { furnitureHit, liftFurniture } from './room.js'
 
@@ -105,7 +105,7 @@ export function buildMode({ canvas, scene, camera, getRoom, render, showBook }) 
             const button = $('[data-floor="' + key + '"]')
             if (button)
                 button.disabled =
-                    key === 'reset' ? !Object.keys(state.floor).length : !histories[state.plan][key].length
+                    key === 'reset' ? isStarterFloor(state.floor) : !histories[state.plan][key].length
         }
         render()
     }
@@ -170,7 +170,7 @@ export function buildMode({ canvas, scene, camera, getRoom, render, showBook }) 
         else if (floor === 'turn' || floor === 'clockwise') {
             const result = rotate(state.floor, selected, floor === 'turn' ? 1 : -1)
             commit(result, result.relocated ? 'Turned in the nearest open spot' : 'Turned a quarter turn')
-        } else if (floor === 'reset') commit({ floor: {} }, 'Furniture reset · Undo to go back')
+        } else if (floor === 'reset') commit({ floor: starterFloor() }, 'Furniture reset · Undo to go back')
         else if (floor === 'undo' || floor === 'redo') {
             const to = histories[state.plan][floor].pop()
             if (to) commit({ floor: to }, floor === 'undo' ? 'Move undone' : 'Move restored', floor)

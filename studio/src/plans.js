@@ -1,5 +1,6 @@
 import {
     pieces,
+    starterFloor,
     colors,
     pose,
     grid,
@@ -99,23 +100,30 @@ export function readFloor(saved) {
     return Object.keys(result).length && problem(result) ? {} : result
 }
 
+// Only untouched (or invalid) plans get the new arrangement. A single saved
+// override may depend on all the other pieces staying at their old positions.
+function restoreFloor(saved) {
+    const floor = readFloor(saved)
+    return Object.keys(floor).length ? floor : starterFloor()
+}
+
 export const rooms = 3
 export const emptyPlans = () => Array(rooms).fill(null)
 export function readPlans(state, saved) {
-    state.floor = readFloor(saved.floor)
+    state.floor = restoreFloor(saved.floor)
     state.plan = Number.isInteger(saved.plan) && saved.plan >= 0 && saved.plan < rooms ? saved.plan : 0
     state.plans = emptyPlans().map((_, index) => {
         const plan = saved.plans?.[index]
         return index === state.plan || !plan
             ? null
-            : { floor: readFloor(plan.floor), layout: restoreLayout(plan.layout, state.owned) }
+            : { floor: restoreFloor(plan.floor), layout: restoreLayout(plan.layout, state.owned) }
     })
 }
 export function switchPlan(state, index) {
     if (index === state.plan || !Number.isInteger(index) || index < 0 || index >= rooms) return false
     state.plans[state.plan] = { floor: state.floor, layout: state.layout }
     const plan = state.plans[index]
-    state.floor = plan?.floor || {}
+    state.floor = plan?.floor ?? starterFloor()
     state.layout = plan?.layout || { ...defaultLayout }
     state.plans[index] = null
     state.plan = index

@@ -142,19 +142,19 @@ The models condense real growth into a few actions. The plots, gifts and stars b
 
 ## Redesign a room
 
-Choose **Decorate room → Build** from the room or tap the plant. The walls lift away and a grid appears. The grid now has 44 by 34 squares. Saved layouts keep their positions, with four extra squares on each side and three more at the front and back.
+Choose **Decorate room → Build** from the room or tap the plant. The walls lift away to reveal a grid of 44 by 34 squares. New rooms start with the desk under the window, the bed along the left wall and the plant beside the bookcase on the right. The rug stays in the middle with space around it for moving furniture.
 
-1. Choose **Layout 1**, **2** or **3**. Each plan saves furniture locations, rotations, colours and shelf placements automatically. Purchased items and stars stay with the child across plans.
+1. Choose **Layout 1**, **2** or **3**. To try the new arrangement while keeping an existing design, choose an unused layout. Each plan saves furniture locations, rotations, colours and shelf placements automatically. Purchased items and stars stay with the child across plans.
 2. Drag a piece onto the grid. A green outline shows a valid drop. A red outline explains why that spot won't work. Let go to cancel a blocked move. You can also tap a piece in the list and then the floor, or use the four arrows for small adjustments. Tap near a wall and the piece slides just inside it. Try the plant in a corner. Your buddy can approach from another side as long as the path stays clear.
 3. The curved arrows turn furniture in 90° steps. The editor can slide a piece to an open spot to complete the turn. Try the other direction if it's crowded. Tap the white swatch to restore the original colour.
-4. **Undo**, **Redo** and **Reset** work on the active plan. Reset restores furniture locations, angles and tints. Undo history lasts until the room is reloaded. **Done** takes the buddy back into the room.
+4. **Undo**, **Redo** and **Reset** work on the active plan. Reset returns the furniture to its starting positions along the walls and restores the original angles and colours. Undo history lasts until the room is reloaded. **Done** takes the buddy back into the room.
 5. **Gifts** holds eight collectible miniatures alongside the original four decorations. Select a surface, then preview an item and confirm before spending stars. Changing a display returns the previous item to your shelf. Drag between two pins or tap two surfaces to swap. Undoing a placement keeps the purchase.
 
-The same layout is shown below in Build mode and after tapping **Done**. The plant sits in the extra space in front of the bookcase.
+The starting layout in Build mode and after tapping **Done**
 
 | Build mode | My room |
 | --- | --- |
-| [![Green outline around the plant in the front-right corner](docs/plant-placement.png)](docs/plant-placement.png) | [![The buddy and pet on the rug, with the plant in its new spot](docs/expanded-room.png)](docs/expanded-room.png) |
+| [![Furniture along the edges of the grid with the central rug selected](docs/plant-placement.png)](docs/plant-placement.png) | [![The buddy and pet on the rug with an open path to the desk, bed and TV](docs/expanded-room.png)](docs/expanded-room.png) |
 
 The desk, chair and workbook move as a unit. The reading quilt, live TV, light sources, shelf items, activity cameras and pet perches follow their furniture. The desk, bed, TV, bookcase, plant, wardrobe, bedside table and rug can all move within the main room. The deck stays open for the buddy and pets.
 
