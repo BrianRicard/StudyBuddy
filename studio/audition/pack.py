@@ -48,14 +48,20 @@ def package(source, dest):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('work', type=Path)
-    work = parser.parse_args().work
+    parser.add_argument('--language', choices=('en', 'fr'), required=True)
+    args = parser.parse_args()
     (ROOT / 'clips').mkdir(exist_ok=True)
-    timing = {}
+    timing_file = ROOT / 'timings.json'
+    timing = json.loads(timing_file.read_text())
+    count = 0
     for buddy, lines in json.loads((ROOT / 'script.json').read_text()).items():
         for index in range(3):
-            for scene, translations in lines.items():
-                for lang in translations:
-                    name = f'{buddy}-{index}-{lang}-{scene}'
-                    timing[name] = package(work / 'takes' / (name + '.wav'), ROOT / 'clips' / (name + '.mp3'))
-    (ROOT / 'timings.json').write_text(json.dumps(timing, indent=2) + '\n')
-    print(len(timing), 'auditions packaged')
+            for scene in lines:
+                name = f'{buddy}-{index}-{args.language}-{scene}'
+                source = args.work / 'takes' / (name + '.wav')
+                if scene == 'reading' and not source.exists():
+                    continue  # The existing reading clip was used as a reference.
+                timing[name] = package(source, ROOT / 'clips' / (name + '.mp3'))
+                count += 1
+    timing_file.write_text(json.dumps(timing, indent=2) + '\n')
+    print(count, args.language, 'auditions packaged')

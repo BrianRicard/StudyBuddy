@@ -155,8 +155,17 @@ dialog { width: min(430px, 94vw); padding: 28px; color: inherit; }
 dialog::backdrop { background: #26184277; }
 dialog p { color: var(--muted); margin: 10px 0 16px; }
 #closePicks { border-radius: 50%; width: 40px; height: 40px; background: #f2eefd; }
-#saved button { width: 100%; text-align: left; padding: 6px; border-bottom: 1px solid var(--line); border-radius: 10px; }
-#saved b { margin-left: auto; font-size: 15px; color: var(--accent); }
+#saved { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 8px; align-items: center; text-align: center; }
+#saved span { display: flex; align-items: center; font-weight: 850; gap: 5px; }
+#saved img { width: clamp(26px, 9vw, 40px); height: auto; }
+#saved b { color: var(--muted); font-size: 14px; }
+#saved button { min-height: 46px; background: #f7f4ff; color: var(--accent); font-size: 15px; gap: 4px; }
+#saved svg { color: var(--berry); fill: currentColor; }
+@media (max-width: 380px) {
+    #saved { gap: 5px; font-size: 14px; }
+    #saved button { font-size: 14px; }
+    #saved svg { display: none; }
+}
 #download { padding: 13px; margin-top: 20px; width: 100%; }
 @media (hover: hover) {
     #buddies button:hover, #review:hover, #playAll:hover, #download:enabled:hover { transform: translateY(-2px); }

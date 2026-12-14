@@ -6,12 +6,12 @@
   },
   "fox": {
     "reading": { "en": "Ooh, a mystery! Let’s look for clues!", "fr": "Oh, un mystère ! Cherchons des indices !" },
-    "retry": { "en": "Hmm, let’s try a different trick!", "fr": "Hum, essayons une autre astuce !" },
-    "celebrate": { "en": "Aha! You cracked it! High five!", "fr": "Ah, tu as trouvé ! Tape-m’en cinq !" }
+    "retry": { "en": "Hmm, let’s try a different trick!", "fr": "On essaie un autre truc ?" },
+    "celebrate": { "en": "Aha! You cracked it! High five!", "fr": "Tu as trouvé ! Tape dans ma patte !" }
   },
   "panda": {
     "reading": { "en": "Mmm, a cozy story before my nap?", "fr": "Une petite histoire avant ma sieste ?" },
-    "retry": { "en": "Take your time. We can try together.", "fr": "On a le temps. On essaie ensemble." },
-    "celebrate": { "en": "You did it! Big panda hug!", "fr": "Tu as réussi ! Gros câlin de panda !" }
+    "retry": { "en": "Take your time. We can try together.", "fr": "Prends ton temps. On essaie ensemble ?" },
+    "celebrate": { "en": "You did it! Big panda hug!", "fr": "Tu as réussi ! Un gros câlin de panda pour toi !" }
   }
 }

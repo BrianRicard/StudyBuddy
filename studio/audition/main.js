@@ -1,4 +1,4 @@
-import { createElement, Heart, Play, Square, BookOpen, RotateCcw, PartyPopper, X, Download, ListMusic, Check, ChevronRight } from 'lucide'
+import { createElement, Heart, Play, Square, BookOpen, RotateCcw, PartyPopper, X, Download, ListMusic, Check } from 'lucide'
 import { createBuddyStage } from './buddyStage.js'
 import bunny from '../src/thumbs/bunny.webp'
 import fox from '../src/thumbs/fox.webp'
@@ -21,8 +21,8 @@ const copy = {
         bunny: 'Bunny', fox: 'Fox', panda: 'Panda', reading: 'Reading', retry: 'Try again', celebrate: 'Celebrate',
         title: 'Voice studio', subtitle: 'Find the perfect voice for each buddy.', language: 'Language', who: 'Choose a buddy',
         which: 'Choose a line', titleFor: name => name + '’s voices', playAll: 'Play all', play: 'Play', stop: 'Stop',
-        pick: 'Choose', picks: 'My picks', close: 'Close', change: 'Choose a voice', download: 'Download my picks',
-        saved: 'Your picks are saved on this device.', note: 'Choose one voice per buddy for both languages.',
+        pick: 'Choose', picks: 'My picks', close: 'Close', change: 'Choose', download: 'Download my picks',
+        saved: 'Your picks are saved on this device.', note: 'Choose English and French voices separately.',
         private: 'Storage is unavailable. Download your picks before closing this page.',
         error: 'This clip couldn’t play. Tap play to try again.',
         desc: { bunny: ['Bright & bouncy', 'Soft & calm', 'Playful & quick'], fox: ['Cheeky & curious', 'Bright & curious', 'Clever & quick'], panda: ['Cozy & calm', 'Soft & dreamy', 'Sleepy & sweet'] },
@@ -30,9 +30,9 @@ const copy = {
     fr: {
         bunny: 'Lapin', fox: 'Renard', panda: 'Panda', reading: 'Lecture', retry: 'Réessayer', celebrate: 'Bravo',
         title: 'Studio de voix', subtitle: 'Trouve la voix idéale pour chaque compagnon.', language: 'Langue', who: 'Choisir un compagnon',
-        which: 'Choisir une réplique', titleFor: name => 'Voix de ' + name, playAll: 'Tout écouter', play: 'Écouter', stop: 'Arrêter',
-        pick: 'Choisir', picks: 'Mes choix', close: 'Fermer', change: 'Choisir une voix', download: 'Télécharger mes choix',
-        saved: 'Tes choix sont enregistrés sur cet appareil.', note: 'Choisis une voix par compagnon pour les deux langues.',
+        which: 'Choisir une réplique', titleFor: name => 'Voix du ' + name.toLowerCase(), playAll: 'Tout écouter', play: 'Écouter', stop: 'Arrêter',
+        pick: 'Choisir', picks: 'Mes choix', close: 'Fermer', change: 'Choisir', download: 'Télécharger mes choix',
+        saved: 'Tes choix sont enregistrés sur cet appareil.', note: 'Choisis les voix en français et en anglais séparément.',
         private: 'Le stockage est indisponible. Télécharge tes choix avant de quitter la page.',
         error: 'Lecture impossible. Appuie sur le bouton pour réessayer.',
         desc: { bunny: ['Vif et enjoué', 'Doux et calme', 'Vif et taquin'], fox: ['Curieux et espiègle', 'Vif et curieux', 'Rapide et malin'], panda: ['Chaleureux et calme', 'Doux et rêveur', 'Tendre et endormi'] },
@@ -48,22 +48,29 @@ const icon = (glyph, size = 20) => {
     return svg.outerHTML
 }
 
-const storageKey = 'studybuddy.voice-auditions.v1'
-const favourites = {}
+const storageKey = 'studybuddy.voice-auditions.v2'
+const favourites = { en: {}, fr: {} }
+const locales = Object.keys(favourites)
+const totalPicks = locales.length * Object.keys(actors).length
+const pickCount = () => locales.reduce((sum, key) => sum + Object.keys(favourites[key]).length, 0)
 let lang = navigator.language.startsWith('fr') ? 'fr' : 'en'
 let buddy = 'bunny', scene = 'reading', stage, storage = true
 try {
-    const old = JSON.parse(localStorage.getItem(storageKey))
-    if (old?.lang === 'en' || old?.lang === 'fr') lang = old.lang
-    for (const id of Object.keys(actors)) {
-        const index = names[id].indexOf(old?.[id])
-        if (index !== -1) favourites[id] = index
+    // Earlier pairs still identify the English takes. The French cast has changed.
+    const saved = JSON.parse(localStorage.getItem(storageKey))
+    const legacy = saved ? null : JSON.parse(localStorage.getItem('studybuddy.voice-auditions.v1'))
+    const old = saved ?? { en: legacy, lang: legacy?.lang }
+    if (locales.includes(old.lang)) lang = old.lang
+    for (const locale of locales) {
+        for (const id of Object.keys(actors)) {
+            const name = old[locale]?.[id]
+            if (names[id].includes(name)) favourites[locale][id] = name
+        }
     }
 } catch { storage = false }
 
-const selection = () => Object.fromEntries(Object.entries(favourites).map(([id, n]) => [id, names[id][n]]))
 function save() {
-    try { localStorage.setItem(storageKey, JSON.stringify({ lang, ...selection() })) }
+    try { localStorage.setItem(storageKey, JSON.stringify({ lang, ...favourites })) }
     catch { storage = false }
 }
 $('.scenery').innerHTML = meadow
@@ -138,17 +145,17 @@ $('#playAll').onclick = () => all ? stop() : play(0, true)
 
 function details() {
     const t = copy[lang]
-    const count = Object.keys(favourites).length
-    $('#review').setAttribute('aria-label', t.picks + ' ' + count + '/3')
-    $('#review').innerHTML = icon(Heart) + '<span>' + t.picks + '</span><b>' + count + '/3</b>'
+    const count = pickCount() + '/' + totalPicks
+    $('#review').setAttribute('aria-label', t.picks + ' ' + count)
+    $('#review').innerHTML = icon(Heart) + '<span>' + t.picks + '</span><b>' + count + '</b>'
     for (const button of document.querySelectorAll('[data-buddy]')) {
-        button.classList.toggle('picked', button.dataset.buddy in favourites)
+        button.classList.toggle('picked', button.dataset.buddy in favourites[lang])
     }
     for (const [index, name] of names[buddy].entries()) {
         const choice = pickButton(index)
-        choice.setAttribute('aria-pressed', String(favourites[buddy] === index))
+        choice.setAttribute('aria-pressed', String(favourites[lang][buddy] === name))
         choice.setAttribute('aria-label', t.pick + ' ' + name)
-        choice.closest('.take').classList.toggle('favourite', favourites[buddy] === index)
+        choice.closest('.take').classList.toggle('favourite', favourites[lang][buddy] === name)
     }
     $('#tip').innerHTML = icon(Heart, 17) + '<span>' + (storage ? t.note : t.private) + '</span>'
 }
@@ -171,7 +178,8 @@ function render() {
     $('#scenes').innerHTML = Object.entries(scenes).map(([id, glyph]) =>
         `<button data-scene="${id}" aria-pressed="${scene === id}">${icon(glyph, 18)}${t[id]}</button>`
     ).join('')
-    $('#caption').textContent = words[buddy][scene][lang]
+    // Keep French punctuation attached to the word when the bubble wraps.
+    $('#caption').textContent = words[buddy][scene][lang].replace(/ (?=[!?])/g, '\u00a0')
     $('#actorTitle').textContent = t.titleFor(t[buddy])
     stage?.setBuddy(buddy)
     if (!stage) $('#portrait').src = actors[buddy]
@@ -217,8 +225,9 @@ $('#choices').onclick = event => {
         if (+target === active) stop()
         else play(+target)
     } else if (pick !== undefined) {
-        if (favourites[buddy] === +pick) delete favourites[buddy]
-        else favourites[buddy] = +pick
+        const name = names[buddy][+pick]
+        if (favourites[lang][buddy] === name) delete favourites[lang][buddy]
+        else favourites[lang][buddy] = name
         save()
         details()
     }
@@ -231,24 +240,34 @@ $('#review').onclick = () => {
     $('#picksTitle').textContent = t.picks
     $('#closePicks').innerHTML = icon(X)
     $('#closePicks').setAttribute('aria-label', t.close)
-    $('#explain').textContent = !storage ? t.private : Object.keys(favourites).length ? t.saved : t.note
-    $('#saved').innerHTML = Object.entries(actors).map(([id, src]) =>
-        `<button data-review="${id}"><img src="${src}" alt="">${t[id]}<b>${names[id][favourites[id]] ?? t.change}</b>${icon(ChevronRight)}</button>`
-    ).join('')
+    $('#explain').textContent = !storage ? t.private : pickCount() ? t.saved : t.note
+    $('#saved').innerHTML = `<span></span><b lang="en">English</b><b lang="fr">Français</b>` +
+        Object.entries(actors).map(([id, src]) => {
+            const cells = locales.map(locale => {
+                const name = favourites[locale][id]
+                const label = [t[id], locale === 'en' ? 'English' : 'Français', name ?? t.change].join(', ')
+                return `<button data-review="${id}" data-locale="${locale}" aria-label="${label}">
+                    ${name ? icon(Heart, 14) : ''}${name ?? t.change}
+                </button>`
+            }).join('')
+            return `<span><img src="${src}" alt="">${t[id]}</span>${cells}`
+        }).join('')
     $('#download').innerHTML = icon(Download) + t.download
-    $('#download').disabled = !Object.keys(favourites).length
+    $('#download').disabled = !pickCount()
     dialog.showModal()
 }
 $('#closePicks').onclick = () => dialog.close()
 $('#saved').onclick = event => {
-    const id = event.target.closest('button')?.dataset.review
-    if (!id) return
+    const button = event.target.closest('button')
+    if (!button) return
+    const { review: id, locale } = button.dataset
     dialog.close()
+    lang = locale
     select($('[data-buddy="' + id + '"]'))
 }
 $('#download').onclick = () => {
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(selection(), null, 2)], { type: 'application/json' }))
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(favourites, null, 2)], { type: 'application/json' }))
     a.download = 'StudyBuddy-voices.json'
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)

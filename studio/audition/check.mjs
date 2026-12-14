@@ -6,7 +6,7 @@ import { chromium } from 'playwright-core'
 const html = await readFile(new URL('../dist-audition/index.html', import.meta.url), 'utf8')
 const script = JSON.parse(await readFile(new URL('./script.json', import.meta.url), 'utf8'))
 const timing = JSON.parse(await readFile(new URL('./timings.json', import.meta.url), 'utf8'))
-const recordings = new Set()
+const recordings = new Map()
 for (const [buddy, scenes] of Object.entries(script)) {
     for (const scene of Object.keys(scenes)) {
         for (const locale of ['en', 'fr']) {
@@ -16,7 +16,7 @@ for (const [buddy, scenes] of Object.entries(script)) {
                 const encoded = bytes.toString('base64')
                 assert(html.includes(encoded), id + ' not embedded')
                 assert(!recordings.has(encoded), id + ' duplicate')
-                recordings.add(encoded)
+                recordings.set(encoded, id)
                 const { levels, peaks, ms } = timing[id]
                 assert(ms >= 600 && ms <= 6100, id)
                 assert.match(peaks, /^\d{49}$/)
@@ -65,7 +65,7 @@ try {
         const picked = await page.locator('#choices [data-pick][aria-pressed="true"]').evaluateAll(
             buttons => buttons.map(button => Number(button.dataset.pick)),
         )
-        assert.deepEqual(picked, [index])
+        assert.deepEqual(picked, index === undefined ? [] : [index])
     }
     const checkWidth = async () => {
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1))
@@ -73,57 +73,108 @@ try {
 
     await page.goto(origin)
     assert(await page.isVisible('#character'))
+    await checkPick()
+    assert((await page.innerText('#review')).includes('0/6'))
+    await tap('#review')
+    assert(await page.isDisabled('#download'))
+    await tap('#closePicks')
     await checkWidth()
+    // Check all embedded takes, including the ones we don't play through in the UI.
+    await page.evaluate(async ({ clips, timing }) => {
+        const decoder = new OfflineAudioContext(1, 1, 24000)
+        for (const [encoded, id] of clips) {
+            const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0))
+            const audio = await decoder.decodeAudioData(bytes.buffer)
+            if (Math.abs(audio.duration * 1000 - timing[id].ms) > 50) throw new Error('Timing mismatch for ' + id)
+        }
+    }, { clips: [...recordings], timing })
     await tap('#playAll')
     await heard(2)
     await tap('#playAll')
     await stopped()
     assert(await page.evaluate(() => new Set(window.auditions).size === 2))
 
-    const buddies = Object.keys(script)
-    for (const [index, buddy] of buddies.entries()) {
-        const scene = ['reading', 'retry', 'celebrate'][index]
+    const auditions = [
+        { buddy: 'bunny', scene: 'reading', en: 0, fr: 1 },
+        { buddy: 'fox', scene: 'retry', en: 1, fr: 2 },
+        { buddy: 'panda', scene: 'celebrate', en: 2, fr: 0 },
+    ]
+    for (const { buddy, scene, ...choice } of auditions) {
         await tap(`#buddies [data-buddy="${buddy}"]`)
         await tap(`[data-scene="${scene}"]`)
-        await tap('[data-lang="en"]')
-        if (index === 0) await tap('[data-pick="2"]')
-        await tap(`[data-pick="${index}"]`)
         for (const lang of ['en', 'fr']) {
-            if (lang === 'fr') {
-                await tap('[data-lang="fr"]')
-                await stopped()
-            }
+            await tap(`[data-lang="${lang}"]`)
+            await stopped()
+            await checkPick()
+            const index = choice[lang]
+            if (buddy === 'bunny') await tap('[data-pick="2"]')
+            await tap(`[data-pick="${index}"]`)
             await checkPick(index)
             const caption = await page.innerText('#caption')
-            assert(caption.includes(script[buddy][scene][lang]), caption)
+            assert.equal(caption.replaceAll('\u00a0', ' '), script[buddy][scene][lang])
+            if (lang === 'fr') assert(!/ [!?]/.test(caption), caption)
             const count = await page.evaluate(() => window.auditions.length)
             await tap(`#choices [data-play="${index}"]`)
             await heard(count + 1)
+            const encoded = await page.evaluate(() => window.auditions.at(-1).split(',')[1])
+            assert.equal(recordings.get(encoded), [buddy, index, lang, scene].join('-'))
         }
     }
-    // Two queue items, then six takes. The English Bunny line also occurs in the queue.
-    assert(await page.evaluate(() => new Set(window.auditions.slice(2)).size === 6))
     await page.reload()
     await stopped()
     await page.setViewportSize({ width: 390, height: 844 })
-    await tap('[data-lang="fr"]')
-    for (const [index, buddy] of buddies.entries()) {
-        await tap(`#buddies [data-buddy="${buddy}"]`)
-        await checkPick(index)
-        await checkWidth()
+    assert.equal(await page.getAttribute('[data-lang="fr"]', 'aria-pressed'), 'true')
+    assert((await page.innerText('#review')).includes('6/6'))
+    for (const lang of ['en', 'fr']) {
+        await tap(`[data-lang="${lang}"]`)
+        for (const { buddy, ...choice } of auditions) {
+            await tap(`#buddies [data-buddy="${buddy}"]`)
+            await checkPick(choice[lang])
+            await checkWidth()
+        }
     }
     await tap('#review')
     assert(await page.isVisible('#picks'))
     await checkWidth()
+    assert(await page.locator('#picks').evaluate(el => el.scrollWidth <= el.clientWidth + 1))
     const downloaded = page.waitForEvent('download')
     await tap('#download')
     const file = await downloaded
     const picks = JSON.parse(await readFile(await file.path(), 'utf8'))
-    assert.deepEqual(picks, { bunny: 'Clover', fox: 'Ember', panda: 'Mochi' })
-    await tap('#closePicks')
+    assert.deepEqual(picks, {
+        en: { bunny: 'Clover', fox: 'Ember', panda: 'Mochi' },
+        fr: { bunny: 'Petal', fox: 'Finn', panda: 'Bao' },
+    })
+    for (const [lang, choices] of Object.entries(picks)) {
+        for (const [buddy, name] of Object.entries(choices)) {
+            const row = page.locator(`[data-review="${buddy}"][data-locale="${lang}"]`)
+            assert((await row.innerText()).includes(name))
+        }
+    }
+    await tap('[data-review="fox"][data-locale="en"]')
     assert(await page.isHidden('#picks'))
+    assert.equal(await page.getAttribute('[data-lang="en"]', 'aria-pressed'), 'true')
+    assert.equal(await page.getAttribute('[data-buddy="fox"]', 'aria-pressed'), 'true')
+    await checkPick(1)
+
+    // Only the English cast is unchanged from the previous shared selection.
+    await page.evaluate(() => {
+        localStorage.clear()
+        localStorage.setItem('studybuddy.voice-auditions.v1', JSON.stringify({ lang: 'en', bunny: 'Petal' }))
+    })
+    await page.reload()
+    assert((await page.innerText('#review')).includes('1/6'))
+    await checkPick(1)
+    await tap('[data-lang="fr"]')
+    await checkPick()
+    await tap('[data-pick="0"]')
+    await tap('[data-pick="0"]')
+    await page.reload()
+    await checkPick()
+    await tap('[data-lang="en"]')
+    await checkPick(1)
     assert.deepEqual(errors, [])
-    console.log('Passed offline audio, queue, three bilingual buddies, saved choices and phone layout.')
+    console.log('Passed offline audio, queue, per-language picks, migration, export and phone layout.')
 } finally {
     await browser.close()
 }
