@@ -217,8 +217,7 @@ class TablesDrillViewModel @Inject constructor(
 
     private fun appendDigit(digit: Int) {
         _state.update {
-            // Products top out at 144, so three digits is already generous.
-            if (it.isResolved || it.input.length >= MAX_INPUT_LENGTH) it else it.copy(input = it.input + digit)
+            if (it.isResolved) it else it.copy(input = it.input.withAnswerDigit(digit))
         }
     }
 
@@ -559,6 +558,5 @@ class TablesDrillViewModel @Inject constructor(
 
     private companion object {
         const val SLOW_SPEECH_RATE = 0.7f
-        const val MAX_INPUT_LENGTH = 3
     }
 }

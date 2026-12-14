@@ -5,6 +5,7 @@ import com.studybuddy.core.common.practice.PracticeDrafts
 import com.studybuddy.core.common.practice.PracticeKey
 import com.studybuddy.core.domain.model.DailyHomework
 import com.studybuddy.core.domain.model.DicteeList
+import com.studybuddy.core.domain.model.mathfacts.MathFactsRoster
 import com.studybuddy.core.domain.model.warmUp
 import com.studybuddy.core.domain.repository.ClubhouseStore
 import com.studybuddy.core.domain.repository.ParentPlanRepository
@@ -82,7 +83,8 @@ internal fun dicteeLink(
 }
 
 internal fun tablesLink(assignment: String?, draft: PracticeKey?): HomeworkLink {
-    val table = (assignment ?: draft?.target)?.toIntOrNull()?.takeIf { it in 2..9 }
+    val target = assignment ?: draft?.target
+    val table = MathFactsRoster.tables.firstOrNull { it.toString() == target }
     val resume = draft != null && (assignment == null || draft.mode == "TABLE" && assignment == draft.target)
     val mode = when {
         table != null -> "TABLE"

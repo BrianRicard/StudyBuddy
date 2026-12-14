@@ -9,7 +9,7 @@ data class TablesCard(
     val isNew: Boolean,
 )
 
-/** One table's row in the garden: its growth derived from all ten facts. */
+/** One table's row in the garden: its growth derived from all its facts. */
 data class TableGarden(
     val table: Int,
     val growth: LeitnerGrowth,

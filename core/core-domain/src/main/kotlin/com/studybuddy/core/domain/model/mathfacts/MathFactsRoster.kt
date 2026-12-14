@@ -1,15 +1,12 @@
 package com.studybuddy.core.domain.model.mathfacts
 
-/**
- * The Jardin des Tables roster: tables 2–9, facts ×1–×10 — the CE2 canon,
- * recited table by table at school. 80 cards total.
- */
+/** Tables 2 through 20, each with multipliers 1 through 20, for 380 ordered facts. */
 object MathFactsRoster {
 
     const val FIRST_TABLE = 2
-    const val LAST_TABLE = 9
+    const val LAST_TABLE = 20
     const val FIRST_MULTIPLICAND = 1
-    const val LAST_MULTIPLICAND = 10
+    const val LAST_MULTIPLICAND = 20
 
     /** All tables covered by the garden, in teaching order. */
     val tables: List<Int> = (FIRST_TABLE..LAST_TABLE).toList()
@@ -24,7 +21,7 @@ object MathFactsRoster {
         }
     }
 
-    /** The ten facts of one [table], or empty when the table is not in the garden. */
+    /** Every fact of one [table], or empty when the table is not in the garden. */
     fun factsOf(table: Int): List<MathFact> = all.filter { it.table == table }
 
     fun isValid(fact: MathFact): Boolean = fact.table in FIRST_TABLE..LAST_TABLE &&

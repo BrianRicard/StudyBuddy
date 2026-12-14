@@ -16,7 +16,7 @@ enum class TablesMode {
     /** Random facts from the whole garden. */
     SURPRISE,
 
-    /** The ten facts of one table, shuffled. */
+    /** Every fact of one table, shuffled. */
     TABLE,
 }
 
@@ -25,7 +25,7 @@ enum class TablesMode {
  *
  * 1. Due cards first, most overdue first — repetition beats novelty.
  * 2. Then new (never-seen) facts in introduction order: table-major (all of
- *    the table de 2 before the table de 3, …), ×1 up to ×10 — so tables are
+ *    the table de 2 before the table de 3, …), ×1 up to ×20 — so tables are
  *    learned one at a time, the way school recites them.
  * 3. If the session still has room, upcoming cards (soonest due first) fill
  *    it — reviewing a little early is harmless and the session should always

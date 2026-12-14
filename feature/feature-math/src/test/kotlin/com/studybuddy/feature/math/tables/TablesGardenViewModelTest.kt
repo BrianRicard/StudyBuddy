@@ -82,19 +82,19 @@ class TablesGardenViewModelTest {
     }
 
     @Test
-    fun `loads the eight-table garden with due counts`() = runTest {
+    fun `loads tables two through twenty with due counts`() = runTest {
         val viewModel = createViewModel(
             reviews = listOf(
                 review(2, 3),
                 review(2, 4),
-                review(7, 8),
+                review(20, 20),
             ),
         )
         advanceUntilIdle()
 
         val state = viewModel.state.value
         assertFalse(state.isLoading)
-        assertEquals((2..9).toList(), state.tables.map { it.table })
+        assertEquals((2..20).toList(), state.tables.map { it.table })
         assertEquals(3, state.dueCardCount)
         assertEquals(2, state.dueTableCount)
     }
@@ -136,8 +136,8 @@ class TablesGardenViewModelTest {
     @Test
     fun `a fully mastered table shows a tree`() = runTest {
         val viewModel = createViewModel(
-            reviews = (1..10).map { m ->
-                review(5, m, box = LeitnerSchedule.MAX_BOX, overdue = false)
+            reviews = MathFactsRoster.factsOf(5).map { fact ->
+                review(fact.table, fact.multiplicand, box = LeitnerSchedule.MAX_BOX, overdue = false)
             },
         )
         advanceUntilIdle()
@@ -178,11 +178,11 @@ class TablesGardenViewModelTest {
                     com.studybuddy.core.domain.model.mathfacts.FactDrillStyle.DIVISION,
                 ),
             )
-            viewModel.onIntent(TablesGardenIntent.OpenTable(8))
+            viewModel.onIntent(TablesGardenIntent.OpenTable(20))
             assertEquals(
                 TablesGardenEffect.NavigateToDrill(
                     TablesMode.TABLE,
-                    table = 8,
+                    table = 20,
                     style = com.studybuddy.core.domain.model.mathfacts.FactDrillStyle.DIVISION,
                 ),
                 awaitItem(),

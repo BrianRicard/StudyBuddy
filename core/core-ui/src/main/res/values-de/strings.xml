@@ -850,7 +850,7 @@
     <string name="home_brand_title">StudyBuddy</string>
     <string name="home_style_avatar">Stylen</string>
     <string name="home_multiplication_spotlight_title">Einmaleins-Garten</string>
-    <string name="home_multiplication_spotlight_subtitle">Übe das Einmaleins von ×2 bis ×12</string>
+    <string name="home_multiplication_spotlight_subtitle">Übe das Einmaleins von ×2 bis ×20</string>
     <plurals name="home_tables_due_subtitle">
         <item quantity="one">%d Reihe heute zum Gießen bereit</item>
         <item quantity="other">%d Reihen heute zum Gießen bereit</item>
@@ -858,7 +858,7 @@
     <string name="math_mult_quick_title">Schnelles Einmaleins</string>
     <string name="math_mult_preset_warmup">×2–×5 Aufwärmen</string>
     <string name="math_mult_preset_focus">×6–×9 Fokus</string>
-    <string name="math_mult_preset_master">×2–×12 Profi</string>
+    <string name="math_mult_preset_master">×2–×20 Profi</string>
     <string name="math_quit_session">Beenden</string>
     <string name="avatar_tab_characters">Begleiter</string>
     <string name="avatar_tab_hats">Hüte</string>

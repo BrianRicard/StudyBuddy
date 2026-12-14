@@ -61,7 +61,7 @@ class PdfReportFormatterTest {
         val allLines = ParentReportFormatter.formatSections(summary).flatMap { listOf(it.heading) + it.lines }
 
         assertTrue(allLines.any { it.contains("32 / 40") && it.contains("80%") })
-        assertTrue(allLines.any { it.contains("7 / 11") })
+        assertTrue("Blooming Times Tables: 7 / 19" in allLines)
         assertTrue(allLines.any { it.contains("28 / 90") })
         assertTrue(allLines.any { it.contains("×7, ×8") })
         assertTrue(allLines.any { it.contains("château, papillon") })

@@ -163,19 +163,38 @@
     border-radius: 0 0 16px 16px;
     padding: 8px 10px 12px;
 }
-.starGrid, .starGrid div {
+#starBoard.wide { grid-template-columns: minmax(0, 1fr); }
+#starBoard.wide .rowTools {
     display: grid;
-    grid-template-columns: repeat(var(--columns), minmax(0, 18px));
-    gap: 2px;
-    justify-content: center;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 8px;
 }
+#starBoard.wide [data-row] { margin-top: 0; }
+.starGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1px;
+    justify-items: center;
+}
+.starGrid > * {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    gap: 1px;
+}
+/* Leave a counting gap every five stars in both directions. */
+.starGrid > :nth-child(5n+6) { margin-top: 3px; }
+.starGrid i:nth-child(5n+6) { margin-left: 3px; }
 .starGrid div {
-    grid-column: 1 / -1;
     padding: 3px 0;
     background: #eee4ff;
     border-radius: 6px;
 }
 .starGrid i {
+    width: min(18px, 190px / var(--rows));
+    min-width: 0;
     aspect-ratio: 1;
     background: linear-gradient(135deg, #ffca28, #f59413);
     clip-path: polygon(50% 0, 67% 30%, 100% 37%, 76% 63%, 80% 98%, 50% 82%, 20% 98%, 24% 63%, 0 37%, 33% 30%);

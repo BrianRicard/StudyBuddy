@@ -49,7 +49,7 @@ internal fun CountingMat(board: FactBoard, highlighted: Boolean, modifier: Modif
         stringResource(R.string.board_stars_description, board.rows, table, board.placed)
     }
     Canvas(
-        modifier.fillMaxWidth().height(208.dp)
+        modifier.fillMaxWidth().height(if (board.displayRows > 10) 264.dp else 208.dp)
             .background(Brush.verticalGradient(listOf(Color(0xFF41336D), navy)), shape)
             .border(3.dp, if (highlighted) mint else Color.Transparent, shape)
             .semantics { contentDescription = description },
@@ -58,9 +58,7 @@ internal fun CountingMat(board: FactBoard, highlighted: Boolean, modifier: Modif
         val usable = size.height - 2 * pad
         val petSize = minOf((size.width - 2 * pad) / table, 34.dp.toPx())
         val header = if (board.division) petSize + 4.dp.toPx() else 0f
-        // In division, keep each column open. Pre-drawing empty places
-        // would inadvertently tell the child how many treats each pet gets.
-        val height = if (board.division) 10 else board.fact.multiplicand
+        val height = board.displayRows
         val cellHeight = minOf((usable - header) / height, 45.dp.toPx())
         val cellWidth = minOf((size.width - 2 * pad) / table, if (board.division) 48.dp.toPx() else cellHeight * 1.2f)
         val x0 = (size.width - (table - 1) * cellWidth) / 2

@@ -15,7 +15,10 @@ import com.studybuddy.core.domain.model.WeakSpotCategory
 import com.studybuddy.core.domain.model.WeakSpotInsight
 import com.studybuddy.core.domain.model.grammar.FrenchGrammarEngine
 import com.studybuddy.core.domain.model.grammar.GrammarMasteryCodec
+import com.studybuddy.core.domain.model.mathfacts.MathFactsMilestone
+import com.studybuddy.core.domain.model.mathfacts.MathFactsRoster
 import com.studybuddy.core.domain.repository.SettingsRepository
+import com.studybuddy.core.domain.usecase.mathfacts.GetTablesMilestonesUseCase
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.ByteArrayOutputStream
 import javax.inject.Inject
@@ -83,7 +86,7 @@ object ParentReportFormatter {
                 heading = "Math & Times Tables",
                 lines = listOf(
                     "Speed Math Sessions: ${summary.mathSessions} (Avg Accuracy: $mathAccuracy)",
-                    "Blooming Times Tables: ${summary.bloomingTablesCount} / 11",
+                    "Blooming Times Tables: ${summary.bloomingTablesCount} / ${MathFactsRoster.tables.size}",
                 ),
             ),
         )
@@ -148,6 +151,7 @@ class PdfReportGenerator @Inject constructor(
     @ApplicationContext private val context: Context,
     private val database: StudyBuddyDatabase,
     private val settingsRepository: SettingsRepository,
+    private val getTablesMilestones: GetTablesMilestonesUseCase,
 ) {
     suspend fun generateReport(profileId: String): ByteArray {
         val summary = buildSummary(profileId)
@@ -197,9 +201,8 @@ class PdfReportGenerator @Inject constructor(
         val goalsJson = settingsRepository.getParentGoalsJson(profileId).first()
         val activeGoals = ParentGoalCodec.decode(goalsJson).filterNot { it.isRedeemed }
 
-        val bloomingTables = mathReviews
-            .groupBy { it.table }
-            .count { (_, rows) -> rows.isNotEmpty() && rows.all { it.box >= MASTERED_BOX_THRESHOLD } }
+        val bloomingTables = getTablesMilestones(mathReviews)
+            .single { it.milestone == MathFactsMilestone.ALL_TABLES_MASTERED }.current
 
         val atelierMastered = atelierReviews.count { it.box >= MASTERED_BOX_THRESHOLD }
 

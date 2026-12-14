@@ -53,6 +53,17 @@ class GenerateProblemUseCaseTest {
     }
 
     @Test
+    fun `multiplication presets stay in range during long streaks`() {
+        for (range in listOf(2..5, 6..9, 2..20)) {
+            repeat(30) {
+                val problem = useCase(setOf(Operator.MULTIPLY), range, Difficulty.ADAPTIVE, 100)
+                assertTrue(problem.operandA in range && problem.operandB in range)
+                assertEquals(problem.operandA * problem.operandB, problem.correctAnswer)
+            }
+        }
+    }
+
+    @Test
     fun `adaptive difficulty expands range with streak`() {
         val problems = (1..50).map {
             useCase(setOf(Operator.PLUS), 1..10, Difficulty.ADAPTIVE, 20)

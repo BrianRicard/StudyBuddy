@@ -11,27 +11,27 @@ import org.junit.jupiter.params.provider.CsvSource
 class MathFactsRosterTest {
 
     @Test
-    fun `the roster is the CE2 canon — tables 2 to 9, facts 1 to 10`() {
-        assertEquals(80, MathFactsRoster.all.size)
-        assertEquals((2..9).toList(), MathFactsRoster.tables)
+    fun `the roster covers tables 2 to 20 and multipliers 1 to 20`() {
+        assertEquals(380, MathFactsRoster.all.size)
+        assertEquals((2..20).toList(), MathFactsRoster.tables)
         assertEquals(MathFactsRoster.all.size, MathFactsRoster.all.toSet().size)
-        assertTrue(MathFactsRoster.all.all { it.multiplicand in 1..10 })
+        assertTrue(MathFactsRoster.all.all { it.multiplicand in 1..20 })
     }
 
     @Test
     fun `facts are introduced table-major`() {
         // All of the table de 2 comes before anything from the table de 3.
-        assertEquals(List(10) { 2 }, MathFactsRoster.all.take(10).map { it.table })
-        assertEquals((1..10).toList(), MathFactsRoster.all.take(10).map { it.multiplicand })
-        assertEquals(3, MathFactsRoster.all[10].table)
+        assertEquals(List(20) { 2 }, MathFactsRoster.all.take(20).map { it.table })
+        assertEquals((1..20).toList(), MathFactsRoster.all.take(20).map { it.multiplicand })
+        assertEquals(3, MathFactsRoster.all[20].table)
     }
 
     @Test
     fun `factsOf returns the full recited table in order`() {
         val sept = MathFactsRoster.factsOf(7)
-        assertEquals(10, sept.size)
-        assertEquals((1..10).toList(), sept.map { it.multiplicand })
-        assertTrue(MathFactsRoster.factsOf(11).isEmpty())
+        assertEquals(20, sept.size)
+        assertEquals((1..20).toList(), sept.map { it.multiplicand })
+        assertTrue(MathFactsRoster.factsOf(21).isEmpty())
     }
 
     @ParameterizedTest
@@ -40,6 +40,8 @@ class MathFactsRosterTest {
         "9, 9, 81",
         "2, 1, 2",
         "6, 10, 60",
+        "13, 17, 221",
+        "20, 20, 400",
     )
     fun `products and prompts are consistent`(
         table: Int,
@@ -48,6 +50,7 @@ class MathFactsRosterTest {
     ) {
         val fact = MathFact(table, multiplicand)
         assertEquals(product, fact.product)
+        assertEquals("$product ÷ $table", fact.divisionPrompt)
         assertEquals("$table × $multiplicand", fact.prompt)
         assertEquals("$table fois $multiplicand", fact.spokenPrompt)
     }
@@ -64,8 +67,8 @@ class MathFactsRosterTest {
     fun `validity covers exactly the roster`() {
         assertTrue(MathFactsRoster.all.all { MathFactsRoster.isValid(it) })
         assertFalse(MathFactsRoster.isValid(MathFact(1, 5)))
-        assertFalse(MathFactsRoster.isValid(MathFact(10, 5)))
+        assertFalse(MathFactsRoster.isValid(MathFact(21, 5)))
         assertFalse(MathFactsRoster.isValid(MathFact(7, 0)))
-        assertFalse(MathFactsRoster.isValid(MathFact(7, 11)))
+        assertFalse(MathFactsRoster.isValid(MathFact(7, 21)))
     }
 }

@@ -195,9 +195,10 @@ class MathSetupViewModelTest {
     @Test
     fun `the multiplication preview uses both requested factors above twelve`() {
         val vm = createViewModel()
-        vm.onIntent(MathSetupIntent.SelectMultiplicationPreset(2, 12))
+        vm.onIntent(MathSetupIntent.SelectMultiplicationPreset(masterTablesRange.first, masterTablesRange.last))
+        assertEquals(2, vm.state.value.numberRangeMin)
+        assertEquals(20, vm.state.value.numberRangeMax)
         vm.onIntent(MathSetupIntent.SelectCustomRange)
-        vm.onIntent(MathSetupIntent.SetRangeMax(20))
         vm.onIntent(MathSetupIntent.SetRangeMin(13))
         val problems = generateSampleProblems(vm.state.value)
         assertEquals(3, problems.size)

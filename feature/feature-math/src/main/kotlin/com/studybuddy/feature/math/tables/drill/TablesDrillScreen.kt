@@ -3,7 +3,8 @@ package com.studybuddy.feature.math.tables.drill
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -222,6 +223,7 @@ private fun PrimaryAction(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PromptCard(
     card: TablesCard,
@@ -235,12 +237,13 @@ private fun PromptCard(
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+            ) {
                 Text(
                     text = "${state.currentPrompt} =",
                     style = MaterialTheme.typography.displaySmall,
                 )
-                Spacer(Modifier.size(12.dp))
                 AnswerSlot(input = state.input, isResolved = state.isResolved)
             }
             if (state.isResolved && state.isCurrentDivision) {

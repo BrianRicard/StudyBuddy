@@ -213,11 +213,16 @@ export function dailyPractice(id, date = new Date()) {
     const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000
     if (id === 'dictee') return workbookCards(day)
     if (id !== 'tables') throw new RangeError('Unknown practice')
-    // Five distinct facts from one rotating table. Stepping by three visits
-    // every multiplier from 1 to 10 before it repeats.
-    const table = 2 + (day % 9)
-    return Array.from({ length: 5 }, (_, i) => {
-        const groups = 1 + ((day + i * 3) % 10)
+    // Revisit each table every 19 days. On each visit take the next five
+    // multipliers, stepping by three to mix small and large groups.
+    const maxFactor = 20
+    const tableCount = maxFactor - 1
+    const roundSize = 5
+    const tableIndex = day % tableCount
+    const table = 2 + tableIndex
+    const offset = Math.floor(day / tableCount) * roundSize
+    return Array.from({ length: roundSize }, (_, i) => {
+        const groups = 1 + ((tableIndex + (offset + i) * 3) % maxFactor)
         return { table, groups, prompt: groups + ' × ' + table, answer: String(groups * table) }
     })
 }

@@ -195,11 +195,34 @@ class MultiProfileBackupRestoreTest {
             valid.copy(planTasks = listOf(assignment.copy(dayOfWeek = 2))),
             valid.copy(planTasks = listOf(assignment.copy(targetCount = 10))),
             valid.copy(planTasks = listOf(assignment.copy(targetCount = 0))),
-            valid.copy(planTasks = listOf(PlanTaskBackup("emma:1:TABLES", "emma", 1, "TABLES", 1, 100, "12"))),
+            valid.copy(planTasks = listOf(PlanTaskBackup("emma:1:TABLES", "emma", 1, "TABLES", 1, 100, "21"))),
             valid.copy(clubhouseRooms = listOf(ClubhouseRoomBackup("leo", 100, room))),
             valid.copy(clubhouseRooms = listOf(ClubhouseRoomBackup("leo", 150, "{}"))),
         )) {
             assertTrue(runCatching { json.decodeBackup(json.encodeToString(invalid)) }.isFailure)
+        }
+    }
+
+    @Test
+    fun `restore keeps old facts alongside table 20 assignments and reviews`() = runTest {
+        val mocks = mockDatabase()
+        val settings = mockk<SettingsRepository>(relaxed = true)
+        every { settings.getActiveProfileId() } returns flowOf("emma")
+        val backup = json.decodeBackup(siblingBackupJson()).copy(
+            planTasks = listOf(PlanTaskBackup("emma:1:TABLES", "emma", 1, "TABLES", 1, 100, "20")),
+            mathFactReviews = listOf(
+                MathFactReviewBackup("old", "emma", 7, 10, 4, 200, 0, 150, masteredAt = 140),
+                MathFactReviewBackup("new", "emma", 20, 20, 1, 300, 1, 200),
+            ),
+        )
+
+        BackupManager(mocks.db, settings).restoreFromBackup(json.encodeToString(backup))
+
+        val reviews = mocks.db.mathFactsReviewDao()
+        coVerify {
+            mocks.planDao.upsertTask(match { it.assignment == "20" })
+            reviews.insert(match { it.tableNumber == 7 && it.multiplicand == 10 && it.masteredAt == 140L })
+            reviews.insert(match { it.tableNumber == 20 && it.multiplicand == 20 && it.lapses == 1 })
         }
     }
 

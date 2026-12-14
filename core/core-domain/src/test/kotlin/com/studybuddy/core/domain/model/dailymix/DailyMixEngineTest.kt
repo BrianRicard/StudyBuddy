@@ -36,7 +36,7 @@ class DailyMixEngineTest {
     @Test
     fun `buildSession prioritizes due math facts and due spelling words`() {
         val cards = DailyMixEngine.buildSession(
-            dueMathFacts = listOf(7 to 8, 9 to 6),
+            dueMathFacts = listOf(21 to 2, 7 to 8, 20 to 20),
             dueVerbs = listOf(review("etre"), review("avoir")),
             dueSpellingWords = listOf("éléphant", "montagne"),
             grammarProgress = emptyMap(),
@@ -47,7 +47,7 @@ class DailyMixEngineTest {
 
         val mathPrompts = cards.filter { it.subject == DailyMixSubject.MATH }.map { it.prompt }
         assertTrue(mathPrompts.any { it.contains("7 × 8") })
-        assertTrue(mathPrompts.any { it.contains("9 × 6") })
+        assertEquals("400", cards.single { it.prompt == "20 × 20 = ?" }.correctAnswer)
 
         val spellingAnswers = cards.filter { it.subject == DailyMixSubject.SPELLING }.map { it.correctAnswer }
         assertTrue("éléphant" in spellingAnswers)

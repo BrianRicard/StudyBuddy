@@ -217,7 +217,7 @@ private fun FactPicker(
     BoxWithConstraints(
         Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp)),
     ) {
-        val narrow = maxWidth < (200 + 80 * LocalDensity.current.fontScale).dp
+        val narrow = maxWidth < (200 + 100 * LocalDensity.current.fontScale).dp
         val tables = MathFactsRoster.FIRST_TABLE..MathFactsRoster.LAST_TABLE
         val factors = MathFactsRoster.FIRST_MULTIPLICAND..MathFactsRoster.LAST_MULTIPLICAND
         Row(

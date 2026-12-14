@@ -50,6 +50,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studybuddy.core.domain.model.MathProblem
 import com.studybuddy.core.domain.model.Operator
+import com.studybuddy.core.domain.model.mathfacts.MathFactsRoster
 import com.studybuddy.core.domain.usecase.math.GenerateProblemUseCase
 import com.studybuddy.core.ui.R as CoreUiR
 import com.studybuddy.core.ui.components.StudyBuddyButton
@@ -457,6 +458,8 @@ private fun MathSetupScreenPreview() {
     }
 }
 
+internal val masterTablesRange = MathFactsRoster.FIRST_TABLE..MathFactsRoster.LAST_TABLE
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MultiplicationQuickPresetsSection(
@@ -467,7 +470,7 @@ private fun MultiplicationQuickPresetsSection(
     val presets = listOf(
         Triple(stringResource(CoreUiR.string.math_mult_preset_warmup), 2, 5),
         Triple(stringResource(CoreUiR.string.math_mult_preset_focus), 6, 9),
-        Triple(stringResource(CoreUiR.string.math_mult_preset_master), 2, 12),
+        Triple(stringResource(CoreUiR.string.math_mult_preset_master), masterTablesRange.first, masterTablesRange.last),
     )
 
     SectionCard(title = stringResource(CoreUiR.string.math_mult_quick_title)) {

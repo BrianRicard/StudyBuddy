@@ -73,9 +73,11 @@ android {
         // Clubhouse beta in place on the tablet, preserving its local profiles.
         create("playtest") {
             // Allow tablets with a differently signed build to keep it and its saves intact.
-            // GitHub builds 264 and 269 used different temporary signing keys.
-            // Leave both installed while a parent transfers a backup to the workbook.
-            if (providers.gradleProperty("clubhouseWorkbook").orNull == "true") {
+            // GitHub builds 264, 269 and 276 used temporary signing keys.
+            if (providers.gradleProperty("clubhouseTables").orNull == "true") {
+                applicationIdSuffix = ".tables"
+                manifestPlaceholders["clubhouseLabel"] = "Clubhouse ×20"
+            } else if (providers.gradleProperty("clubhouseWorkbook").orNull == "true") {
                 applicationIdSuffix = ".workbook"
                 manifestPlaceholders["clubhouseLabel"] = "Clubhouse Dictée"
             } else if (providers.gradleProperty("clubhousePreview").orNull == "true") {
@@ -111,8 +113,8 @@ android {
 
 androidComponents {
     onVariants(selector().withBuildType("playtest")) { variant ->
-        // Allow upgrades from the previous workbook build (275), including source archives.
-        val code = maxOf(276, (android.defaultConfig.versionCode ?: 0) + 1)
+        // Allow upgrades from the previous workbook build (276), including source archives.
+        val code = maxOf(277, (android.defaultConfig.versionCode ?: 0) + 1)
         variant.outputs.forEach { it.versionCode.set(code) }
     }
     onVariants { variant ->

@@ -97,7 +97,7 @@ internal fun TeachMath(first: MathFact, division: Boolean, onBack: () -> Unit) {
                 color = MaterialTheme.colorScheme.primary,
             )
             NumericKeypad(
-                onDigit = { if (input.length < 2) input += it },
+                onDigit = { input = input.withAnswerDigit(it) },
                 onBackspace = { input = input.dropLast(1) },
             )
             TutorStepButton(

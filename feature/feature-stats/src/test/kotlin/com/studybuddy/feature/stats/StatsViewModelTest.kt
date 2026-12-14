@@ -422,7 +422,7 @@ class StatsViewModelTest {
 
     @Test
     fun `tables stats surface mastered tables, due facts and milestones`() = runStatsTest {
-        val masteredTableOfSeven = MathFactsRoster.factsOf(7).map { fact ->
+        val masteredTableOfTwenty = MathFactsRoster.factsOf(20).map { fact ->
             MathFactReview(
                 id = "fact-${fact.table}-${fact.multiplicand}",
                 profileId = "default",
@@ -445,14 +445,14 @@ class StatsViewModelTest {
             lapses = 0,
             updatedAt = Clock.System.now(),
         )
-        setupDefaultMocks(mathFactReviews = masteredTableOfSeven + dueFact)
+        setupDefaultMocks(mathFactReviews = masteredTableOfTwenty + dueFact)
 
         val viewModel = createViewModel()
         runCurrent()
 
         val state = viewModel.state.value
         assertEquals(1, state.tablesMastered)
-        assertEquals(MathFactsRoster.tables.size, state.tablesTotal)
+        assertEquals(19, state.tablesTotal)
         assertEquals(1, state.tablesFactsDue)
         assertTrue(
             state.tablesMilestones.single {
@@ -492,9 +492,11 @@ class StatsViewModelTest {
 
     @Test
     fun `stale rows outside the roster are not counted as due`() = runStatsTest {
-        // A table 13 row left by an older build must not inflate the stat.
         setupDefaultMocks(
-            mathFactReviews = listOf(tablesDueFact(table = 13)),
+            mathFactReviews = listOf(
+                tablesDueFact(table = 21),
+                tablesDueFact(table = 20).copy(multiplicand = 21),
+            ),
         )
 
         val viewModel = createViewModel()

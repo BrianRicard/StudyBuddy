@@ -17,6 +17,8 @@ internal data class FactBoard(
         require(rows in 0..fact.multiplicand)
     }
 
+    // Keep division columns the same height for every quotient to avoid giving away the answer.
+    val displayRows get() = if (division) MathFactsRoster.LAST_MULTIPLICAND else fact.multiplicand
     val placed get() = fact.table * rows
     val left get() = fact.product - placed
     val complete get() = left == 0
@@ -28,9 +30,8 @@ internal data class FactBoard(
         fun start(fact: MathFact, division: Boolean, recurring: Boolean = false): FactBoard {
             val rows = when {
                 division -> 0
-                // Change tactics on a recurring miss. Anchor at five for
-                // larger factors, or count up from an empty board.
-                recurring -> if (fact.multiplicand > 5) 5 else 0
+                // On a recurring miss, count on from the previous group of five.
+                recurring -> (fact.multiplicand - 1) / 5 * 5
                 else -> fact.multiplicand - 1
             }
             return FactBoard(fact, division, rows)

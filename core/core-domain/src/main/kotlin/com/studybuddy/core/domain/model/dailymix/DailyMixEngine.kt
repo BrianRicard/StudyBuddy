@@ -12,6 +12,8 @@ import com.studybuddy.core.domain.model.frenchSpellingClue
 import com.studybuddy.core.domain.model.frenchSpellingVariant
 import com.studybuddy.core.domain.model.grammar.FrenchGrammarEngine
 import com.studybuddy.core.domain.model.grammar.GrammarCardProgress
+import com.studybuddy.core.domain.model.mathfacts.MathFact
+import com.studybuddy.core.domain.model.mathfacts.MathFactsRoster
 import java.text.Normalizer
 import kotlin.random.Random
 
@@ -107,10 +109,11 @@ object DailyMixEngine {
         desired: Int,
         random: Random,
     ): List<DailyMixCard> {
-        val fallback = (3..9).flatMap { a -> (3..9).map { b -> a to b } }
-        val chosen = (dueFacts + fallback.shuffled(random)).distinct().take(desired)
-        return chosen.mapIndexed { idx, (a, b) ->
-            val ans = a * b
+        val due = dueFacts.map { (a, b) -> MathFact(a, b) }.filter(MathFactsRoster::isValid)
+        val chosen = (due + MathFactsRoster.all.shuffled(random)).distinct().take(desired)
+        return chosen.mapIndexed { idx, fact ->
+            val (a, b) = fact
+            val ans = fact.product
             val options = linkedSetOf(ans)
             listOf(ans + a, (ans - b).coerceAtLeast(1), a + b, ans + 2, ans + b).forEach { c ->
                 if (c > 0 && options.size < 4) options.add(c)
@@ -123,7 +126,7 @@ object DailyMixEngine {
                 id = "mix_math_${idx}_${a}x$b",
                 subject = DailyMixSubject.MATH,
                 badgeEmoji = "🧮",
-                prompt = "$a × $b = ?",
+                prompt = "${fact.prompt} = ?",
                 subPrompt = when (language) {
                     SupportedLocale.FRENCH -> "Tables de multiplication"
                     SupportedLocale.GERMAN -> "Einmaleins"
@@ -131,7 +134,7 @@ object DailyMixEngine {
                 },
                 options = options.map { it.toString() }.shuffled(random),
                 correctAnswer = ans.toString(),
-                explanation = "$a × $b = $ans",
+                explanation = "${fact.prompt} = $ans",
             )
         }
     }

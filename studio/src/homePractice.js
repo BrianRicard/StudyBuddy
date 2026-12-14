@@ -130,8 +130,9 @@ function starBoard(find, signal, react) {
             added = false
             expand(false)
             const stars = '<i></i>'.repeat(card.table)
-            grid.style.setProperty('--columns', card.table)
-            grid.innerHTML = stars.repeat(card.groups - 1) + '<div>' + stars + '</div>'
+            board.classList.toggle('wide', card.table > 10)
+            grid.style.setProperty('--rows', card.groups)
+            grid.innerHTML = ('<span>' + stars + '</span>').repeat(card.groups - 1) + '<div>' + stars + '</div>'
             drawRow()
         },
         expand,

@@ -17,7 +17,7 @@ try {
     page.setDefaultTimeout(90_000)
     const errors = []
     page.on('pageerror', (error) => { errors.push(error.message); console.error(error) })
-    const day = new Date(2027, 2, 17, 9) // quelques-unes, longtemps, libre and 8 × 7
+    const day = new Date(2027, 2, 17, 9) // quelques-unes, longtemps, libre and 2 × 15
     await page.clock.setFixedTime(day)
     await page.route('https://tutor.invalid/', (route) =>
         route.fulfill({ contentType: 'text/html;charset=utf-8', body: html }))
@@ -75,25 +75,26 @@ try {
     const facts = dailyPractice('tables', day)
     await answer(facts[0].answer)
     assert(!await page.isVisible('#starBoard'))
-    await answer('49')
+    await answer('15')
     assert(await page.isVisible('#starBoard'))
-    assert.equal(await text('[data-equation]'), '7 × 7 = 49')
-    assert.equal(await page.locator('.starGrid > i').count(), 49)
-    assert.equal(await page.locator('.starGrid div i').count(), 7)
+    assert.equal(await text('[data-equation]'), '1 × 15 = 15')
+    assert.equal(await text('[data-count]'), '1 rangée de 15')
+    assert.equal(await page.locator('.starGrid span i').count(), 15)
+    assert.equal(await page.locator('.starGrid div i').count(), 15)
     await shot('Build')
     await page.locator('[data-row]').tap()
-    assert.equal(await text('[data-equation]'), '49 + 7 = ?')
-    assert.equal(await text('[data-count]'), '8 rangées de 7')
-    assert.equal(await page.locator('.starGrid.filled i').count(), 56)
+    assert.equal(await text('[data-equation]'), '15 + 15 = ?')
+    assert.equal(await text('[data-count]'), '2 rangées de 15')
+    assert.equal(await page.locator('.starGrid.filled i').count(), 30)
     await shot('Stars')
     await click('[data-row]')
-    assert.equal(await text('[data-equation]'), '7 × 7 = 49')
+    assert.equal(await text('[data-equation]'), '1 × 15 = 15')
     assert.deepEqual((await readSavedRoom(page)).practiceProgress, { tables: 1 })
     await answer(facts[1].answer)
     assert(!await page.isVisible('#starBoard'))
     await click('[data-stars]')
     await click('[data-row]')
-    assert.equal(await text('[data-count]'), '1 rangée de 7')
+    assert.equal(await text('[data-count]'), '5 rangées de 15')
     await page.setViewportSize({ width: 390, height: 844 })
     const fit = await page.locator('#modal').evaluate((modal) => modal.scrollWidth <= modal.clientWidth)
     assert(fit)
@@ -182,6 +183,38 @@ try {
         assert.deepEqual((await readSavedRoom(page)).homeworkDone, ['dictee'])
     }
     assert.deepEqual([...cases.keys()], [])
+
+    const maxDay = Array.from({ length: 76 }, (_, i) =>
+        new Date(date.getFullYear(), date.getMonth(), date.getDate() + i + 1, 9))
+        .find((d) => dailyPractice('tables', d).some((card) => card.answer === '400'))
+    assert(maxDay)
+    await page.clock.setFixedTime(maxDay)
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await click('aside [data-homework=tables]')
+    await page.setViewportSize({ width: 320, height: 760 })
+    for (const card of dailyPractice('tables', maxDay)) {
+        await click('[data-stars]')
+        assert(await page.locator('.starGrid').evaluate((grid) => grid.scrollWidth <= grid.clientWidth))
+        if (card.answer === '400') {
+            await answer('380')
+            assert.equal(await text('[data-equation]'), '19 × 20 = 380')
+            await click('[data-row]')
+            assert.equal(await text('[data-equation]'), '380 + 20 = ?')
+            assert.equal(await text('[data-count]'), '20 rangées de 20')
+            assert.equal(await page.locator('.starGrid.filled i').count(), 400)
+            for (const viewport of [{ width: 1280, height: 800 }, { width: 320, height: 760 }]) {
+                await page.setViewportSize(viewport)
+                assert(await page.locator('#modal').evaluate((modal) => modal.scrollWidth <= modal.clientWidth))
+                assert(await page.locator('.starGrid i').evaluateAll((stars) =>
+                    stars.every((s) => s.offsetWidth >= 8 && s.offsetHeight >= 8)))
+                await shot('Stars-' + viewport.width, '#starBoard')
+            }
+            await answer('350')
+            assert.equal(await text('[data-feedback]'), '19 × 20 = 380. Ajoute encore 20.')
+        }
+        await answer(card.answer)
+    }
+    assert.deepEqual((await readSavedRoom(page)).homeworkDone, ['tables'])
     assert.deepEqual(errors, [])
     console.log('Passed French spelling, accents, homophones, agreement, review, star rows and homework credit.')
 } finally {

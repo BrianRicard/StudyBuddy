@@ -10,10 +10,11 @@ import org.junit.jupiter.api.Test
 
 class FactBoardTest {
     @Test
-    fun `all tables including times one and ten build from their previous row`() {
+    fun `all tables including times one and twenty build from their previous row`() {
         MathFactsRoster.all.forEach { fact ->
             val initial = FactBoard.start(fact, division = false)
             assertEquals(fact.prompt, initial.prompt)
+            assertEquals(fact.multiplicand, initial.displayRows)
             assertEquals(fact.hintNeighbor?.product ?: 0, initial.placed)
             assertFalse(initial.complete)
             val built = initial.addRow()
@@ -30,7 +31,8 @@ class FactBoardTest {
     fun `repeated misses switch strategies and never start with an answer`() {
         MathFactsRoster.all.forEach { fact ->
             val board = FactBoard.start(fact, division = false, recurring = true)
-            assertEquals(if (fact.multiplicand > 5) 5 else 0, board.rows)
+            assertEquals(0, board.rows % 5)
+            assertTrue(fact.multiplicand - board.rows in 1..5)
             assertFalse(board.complete)
         }
         assertEquals(35, FactBoard.start(MathFact(7, 8), false, recurring = true).placed)
@@ -41,11 +43,13 @@ class FactBoardTest {
         MathFactsRoster.all.forEach { fact ->
             var board = FactBoard.start(fact, division = true)
             assertEquals(fact.divisionPrompt, board.prompt)
+            assertEquals(20, board.displayRows)
             assertEquals(fact.product, board.left)
             repeat(fact.multiplicand) { count ->
                 assertFalse(board.complete)
                 val next = board.addRow()
                 assertEquals(count + 1, next.rows)
+                assertTrue(next.rows <= next.displayRows)
                 assertEquals(fact.table, board.left - next.left)
                 assertEquals(fact.product, next.left + next.placed)
                 board = next
@@ -77,9 +81,12 @@ class FactBoardTest {
                     val wrong = BuddyGuess(fact, division, shift)
                     assertFalse(wrong.check(""))
                     assertFalse(wrong.check(wrong.proposal.toString()))
-                    assertTrue(wrong.check(answer.toString()))
+                    val correction = answer.toString().fold("") { input, digit ->
+                        input.withAnswerDigit(digit.digitToInt())
+                    }
+                    assertTrue(wrong.check(correction))
                     val step = if (division) 1 else fact.table
-                    assertTrue(wrong.proposal in step..10 * step)
+                    assertTrue(wrong.proposal in step..MathFactsRoster.LAST_MULTIPLICAND * step)
                     assertEquals(step, kotlin.math.abs(answer - wrong.proposal))
                 }
             }

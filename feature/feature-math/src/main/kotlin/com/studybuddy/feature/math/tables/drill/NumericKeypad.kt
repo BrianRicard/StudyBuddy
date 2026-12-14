@@ -17,7 +17,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.studybuddy.core.domain.model.mathfacts.MathFactsRoster
 import com.studybuddy.core.ui.R as CoreUiR
+
+private val answerDigits = (MathFactsRoster.LAST_TABLE * MathFactsRoster.LAST_MULTIPLICAND).toString().length
+
+/** Allow the largest product in both drill answers and corrections to the buddy's guesses. */
+internal fun String.withAnswerDigit(digit: Int): String =
+    if (length < answerDigits && digit in 0..9) this + digit else this
 
 /**
  * A big-button 0–9 pad. Deliberately not the system keyboard: it keeps the

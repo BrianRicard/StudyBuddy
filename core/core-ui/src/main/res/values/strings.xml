@@ -851,7 +851,7 @@
     <string name="home_brand_title">StudyBuddy</string>
     <string name="home_style_avatar">Style</string>
     <string name="home_multiplication_spotlight_title">Times Tables Garden</string>
-    <string name="home_multiplication_spotlight_subtitle">Practice ×2 to ×12 and grow every table</string>
+    <string name="home_multiplication_spotlight_subtitle">Practice ×2 to ×20 and grow every table</string>
     <plurals name="home_tables_due_subtitle">
         <item quantity="one">%d table ready to water today</item>
         <item quantity="other">%d tables ready to water today</item>
@@ -859,7 +859,7 @@
     <string name="math_mult_quick_title">Quick Multiplication Practice</string>
     <string name="math_mult_preset_warmup">×2–×5 Warm-up</string>
     <string name="math_mult_preset_focus">×6–×9 Focus</string>
-    <string name="math_mult_preset_master">×2–×12 Master</string>
+    <string name="math_mult_preset_master">×2–×20 Master</string>
     <string name="math_quit_session">Quit</string>
     <string name="avatar_tab_characters">Buddies</string>
     <string name="avatar_tab_hats">Hats</string>

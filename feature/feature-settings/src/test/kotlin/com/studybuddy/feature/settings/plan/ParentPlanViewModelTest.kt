@@ -164,7 +164,7 @@ class ParentPlanViewModelTest {
     fun `copy waits for earlier edits and preserves assignments and explicit opt outs`() = planTest {
         runCurrent()
         val source = state.selectedDay
-        vm.onIntent(Assign(TABLES, "8"))
+        vm.onIntent(Assign(TABLES, "20"))
         vm.onIntent(ChangeCount(TABLES, 1))
         vm.onIntent(ChangeCount(TABLES, 1))
         vm.onIntent(ChangeCount(DICTEE, -1))
@@ -173,7 +173,7 @@ class ParentPlanViewModelTest {
         runCurrent()
         for (day in 1..7) {
             assertEquals(3, state.taskFor(TABLES, day)?.targetCount)
-            assertEquals("8", state.taskFor(TABLES, day)?.assignment)
+            assertEquals("20", state.taskFor(TABLES, day)?.assignment)
             assertEquals(0, state.taskFor(DICTEE, day)?.targetCount)
         }
         vm.onIntent(ClearDay)
@@ -191,6 +191,7 @@ class ParentPlanViewModelTest {
         coVerify(exactly = 1) { dictee.seedDefaultLists("a") }
         coVerify(exactly = 1) { settings.setDicteeSeeded("a", true) }
         assertEquals(listOf("Animals"), state.wordLists.map { it.title })
+        vm.onIntent(Assign(TABLES, "21"))
         vm.onIntent(Assign(TABLES, "100"))
         vm.onIntent(Assign(DICTEE, "Duplicates"))
         vm.onIntent(Assign(DICTEE, "English"))

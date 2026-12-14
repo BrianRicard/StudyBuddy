@@ -58,7 +58,7 @@ class GetTablesMilestonesUseCaseTest {
 
     @Test
     fun `a partly-learned table is not a mastered table`() {
-        // Nine of ten facts at the top box: close, but not a table.
+        // All but one fact at the top box: close, but not a table.
         val reviews = masteredTable(7, TABLES_TEST_NOW).drop(1)
 
         val table = statusOf(reviews, MathFactsMilestone.FIRST_TABLE_MASTERED)
@@ -171,9 +171,9 @@ class GetTablesMilestonesUseCaseTest {
 
     @Test
     fun `rows outside the roster never count towards a milestone`() {
-        // A table 13 left behind by an older build must not fake progress.
-        val reviews = (1..10).map { m ->
-            factReview(13, m, box = LeitnerSchedule.MAX_BOX, dueAt = TABLES_TEST_NOW)
+        // An out-of-range table must not count toward progress.
+        val reviews = (1..20).map { m ->
+            factReview(21, m, box = LeitnerSchedule.MAX_BOX, dueAt = TABLES_TEST_NOW)
         }
 
         val statuses = useCase(reviews)

@@ -111,8 +111,10 @@ try {
     await updateHomework(0, 0)
     await page.evaluate(() => {
         Object.assign(data.homework.dictee, { label: '<b>Week 5</b>', resume: true, progress: 3, total: 7 })
+        Object.assign(data.homework.tables, { label: '× 20', resume: true, progress: 19, total: 20 })
         window.clubhouseUpdate(structuredClone(data))
     })
+    assert.match(await page.innerText('aside [data-homework=tables]'), /Continue · 19 \/ 20 · 0 \/ 2 sessions · × 20/)
     assert.match(await page.innerText('aside [data-homework=dictee]'), /Continue · 3 \/ 7 · <b>Week 5<\/b>/)
     assert.equal(await page.locator('.assignmentLabel b').count(), 0)
     await click('nav [data-view=garden]')

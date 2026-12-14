@@ -41,6 +41,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studybuddy.core.domain.model.mathfacts.FactDrillStyle
 import com.studybuddy.core.domain.model.mathfacts.MathFact
+import com.studybuddy.core.domain.model.mathfacts.MathFactsRoster
 import com.studybuddy.core.domain.model.mathfacts.TableGarden
 import com.studybuddy.core.domain.model.srs.LeitnerGrowth
 import com.studybuddy.core.ui.R as CoreUiR
@@ -255,7 +256,7 @@ private fun TablesGardenPreview() {
         TablesGardenContent(
             state = TablesGardenState(
                 dueCardCount = 7,
-                tables = (2..9).map { TableGarden(it, LeitnerGrowth.SPROUT) },
+                tables = MathFactsRoster.tables.map { TableGarden(it, LeitnerGrowth.SPROUT) },
                 isLoading = false,
             ),
             onIntent = {},

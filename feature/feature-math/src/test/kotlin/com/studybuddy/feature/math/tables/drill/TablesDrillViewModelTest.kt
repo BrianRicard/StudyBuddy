@@ -3,9 +3,11 @@ package com.studybuddy.feature.math.tables.drill
 import androidx.lifecycle.SavedStateHandle
 import com.studybuddy.core.common.constants.PointValues
 import com.studybuddy.core.common.practice.PracticeDrafts
+import com.studybuddy.core.common.practice.PracticeKey
 import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.mathfacts.MathFact
 import com.studybuddy.core.domain.model.mathfacts.MathFactReview
+import com.studybuddy.core.domain.model.mathfacts.TablesCard
 import com.studybuddy.core.domain.repository.ActiveProfileProvider
 import com.studybuddy.core.domain.repository.MathFactAnswerOutcome
 import com.studybuddy.core.domain.repository.MathFactsReviewRepository
@@ -80,11 +82,6 @@ class TablesDrillViewModelTest {
         updatedAt = NOW,
     )
 
-    /**
-     * TABLE mode yields all ten facts of the table de 7. The *set* is fixed but
-     * the order is shuffled, so tests that care about a particular fact walk to
-     * it rather than assuming it comes first.
-     */
     private fun createViewModel(
         mode: String = "TABLE",
         table: String? = "7",
@@ -121,9 +118,6 @@ class TablesDrillViewModelTest {
 
     /** Walks (answering cleanly) until the current fact has a smaller neighbour. */
     private fun TablesDrillViewModel.driveToFactWithNeighbor(): MathFact = driveUntil { it.multiplicand > 1 }
-
-    /** Walks (answering cleanly) until the current fact is a ×1, which has no neighbour. */
-    private fun TablesDrillViewModel.driveToTimesOneFact(): MathFact = driveUntil { it.multiplicand == 1 }
 
     private fun TablesDrillViewModel.driveUntil(predicate: (MathFact) -> Boolean): MathFact {
         while (!predicate(state.value.currentCard!!.fact)) {
@@ -166,14 +160,43 @@ class TablesDrillViewModelTest {
     }
 
     @Test
-    fun `a table session loads its ten facts and starts drilling`() = runTest {
-        val viewModel = createViewModel()
+    fun `table twenty starts a drill with every factor from one to twenty`() = runTest {
+        val viewModel = createViewModel(table = "20")
         advanceUntilIdle()
 
         val state = viewModel.state.value
         assertEquals(TablesDrillPhase.DRILLING, state.phase)
-        assertEquals(10, state.total)
-        assertTrue(state.cards.all { it.fact.table == 7 })
+        assertEquals(20, state.total)
+        assertTrue(state.cards.all { it.fact.table == 20 })
+        assertEquals((1..20).toList(), state.cards.map { it.fact.multiplicand }.sorted())
+    }
+
+    @Test
+    fun `twenty times twenty resumes a partial answer and the neighbor hint then accepts four hundred`() = runTest {
+        val drafts = PracticeDrafts()
+        val first = createViewModel(table = "20", drafts = drafts)
+        advanceUntilIdle()
+        first.driveUntil { it.multiplicand == 20 }
+        assertEquals("20 × 20", first.state.value.currentPrompt)
+        repeat(2) {
+            first.type(380)
+            first.onIntent(TablesDrillIntent.Submit)
+        }
+        first.type(40)
+
+        val resumed = createViewModel(table = "20", drafts = drafts)
+        advanceUntilIdle()
+        assertTrue(resumed.state.value.resumed)
+        assertEquals("40", resumed.state.value.input)
+        val hint = assertInstanceOf(TablesFeedback.Strategy::class.java, resumed.state.value.feedback)
+        assertEquals(MathFact(20, 19), hint.neighbor)
+        assertEquals(380, hint.neighborProduct)
+        resumed.type(0)
+        assertEquals("400", resumed.state.value.input)
+        resumed.onIntent(TablesDrillIntent.Submit)
+        advanceUntilIdle()
+        assertTrue(resumed.state.value.isResolved)
+        coVerify(exactly = 1) { repository.recordAnswer("default", 20, 20, false, any()) }
     }
 
     @Test
@@ -289,7 +312,7 @@ class TablesDrillViewModelTest {
         advanceUntilIdle()
 
         val state = viewModel.state.value
-        assertEquals(11, state.total)
+        assertEquals(21, state.total)
         assertEquals(stumbled.fact, state.cards.last().fact)
         // A retry pauses the combo instead of resetting it.
         assertTrue(state.comboPaused)
@@ -307,10 +330,10 @@ class TablesDrillViewModelTest {
         viewModel.onIntent(TablesDrillIntent.Submit)
         viewModel.answerCurrentCorrectly()
         advanceUntilIdle()
-        assertEquals(11, viewModel.state.value.total)
+        assertEquals(21, viewModel.state.value.total)
 
-        // Walk the remaining nine originals cleanly to reach the requeued copy.
-        repeat(9) {
+        // Walk the remaining originals cleanly to reach the requeued copy.
+        repeat(viewModel.state.value.plannedTotal - 1) {
             viewModel.onIntent(TablesDrillIntent.Next)
             viewModel.answerCurrentCorrectly()
             advanceUntilIdle()
@@ -324,7 +347,7 @@ class TablesDrillViewModelTest {
         viewModel.answerCurrentCorrectly()
         advanceUntilIdle()
 
-        assertEquals(11, viewModel.state.value.total)
+        assertEquals(21, viewModel.state.value.total)
     }
 
     @Test
@@ -370,7 +393,7 @@ class TablesDrillViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
-        repeat(10) {
+        repeat(viewModel.state.value.plannedTotal) {
             viewModel.answerCurrentCorrectly()
             advanceUntilIdle()
             viewModel.onIntent(TablesDrillIntent.Next)
@@ -379,9 +402,9 @@ class TablesDrillViewModelTest {
 
         val state = viewModel.state.value
         assertEquals(TablesDrillPhase.RESULTS, state.phase)
-        assertEquals(10, state.firstTryCount)
+        assertEquals(20, state.firstTryCount)
         assertEquals(
-            10 * PointValues.MATH_FACTS_FIRST_TRY + PointValues.MATH_FACTS_SESSION_COMPLETE,
+            20 * PointValues.MATH_FACTS_FIRST_TRY + PointValues.MATH_FACTS_SESSION_COMPLETE,
             state.sessionPoints,
         )
         coVerify {
@@ -406,7 +429,7 @@ class TablesDrillViewModelTest {
         viewModel.onIntent(TablesDrillIntent.Submit)
         viewModel.answerCurrentCorrectly()
         advanceUntilIdle()
-        repeat(9) {
+        repeat(viewModel.state.value.plannedTotal - 1) {
             viewModel.onIntent(TablesDrillIntent.Next)
             viewModel.answerCurrentCorrectly()
             advanceUntilIdle()
@@ -437,10 +460,43 @@ class TablesDrillViewModelTest {
     }
 
     @Test
+    fun `twenty missed facts resume for one bonus lap and count as twenty attempts`() = runTest {
+        val drafts = PracticeDrafts()
+        val first = createViewModel(table = "20", drafts = drafts)
+        advanceUntilIdle()
+        val prompts = first.state.value.cards.map { it.fact.prompt }
+        repeat(20) {
+            first.type(0)
+            first.onIntent(TablesDrillIntent.Submit)
+            first.answerCurrentCorrectly()
+            first.onIntent(TablesDrillIntent.Next)
+        }
+        advanceUntilIdle()
+        val resumed = createViewModel(table = "20", drafts = drafts)
+        advanceUntilIdle()
+        val afterMisses = resumed.state.value
+        assertTrue(afterMisses.resumed)
+        assertTrue(afterMisses.isBonusLap)
+        assertEquals(20, afterMisses.plannedTotal)
+        assertEquals(40, afterMisses.total)
+        for (prompt in prompts) {
+            assertEquals(prompt, resumed.state.value.currentPrompt)
+            resumed.answerCurrentCorrectly()
+            resumed.onIntent(TablesDrillIntent.Next)
+        }
+        advanceUntilIdle()
+        assertEquals(TablesDrillPhase.RESULTS, resumed.state.value.phase)
+        coVerify(exactly = 20) { repository.recordAnswer("default", 20, any(), any(), any()) }
+        coVerify(exactly = 1) {
+            recordSession.practice("default", LearningMode.TABLES, "20", 0, 20, prompts, true)
+        }
+    }
+
+    @Test
     fun `the progress denominator never grows when a fact is requeued`() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
-        assertEquals(10, viewModel.state.value.plannedTotal)
+        assertEquals(20, viewModel.state.value.plannedTotal)
 
         viewModel.type(99)
         viewModel.onIntent(TablesDrillIntent.Submit)
@@ -448,8 +504,8 @@ class TablesDrillViewModelTest {
         advanceUntilIdle()
 
         // The session grew, but what the child is counting towards did not.
-        assertEquals(11, viewModel.state.value.total)
-        assertEquals(10, viewModel.state.value.plannedTotal)
+        assertEquals(21, viewModel.state.value.total)
+        assertEquals(20, viewModel.state.value.plannedTotal)
     }
 
     @Test
@@ -488,18 +544,20 @@ class TablesDrillViewModelTest {
         assertTrue(copy.state.value.resumed)
         assertTrue(copy.state.value.isResolved)
         assertEquals(first.state.value.cards, copy.state.value.cards)
-        assertEquals(11, copy.state.value.total)
+        assertEquals(21, copy.state.value.total)
         copy.onIntent(TablesDrillIntent.Submit)
         advanceUntilIdle()
         coVerify(exactly = 1) { awardPointsUseCase(any(), any(), any(), any(), any()) }
 
-        repeat(10) {
+        repeat(copy.state.value.plannedTotal) {
             copy.onIntent(TablesDrillIntent.Next)
             copy.answerCurrentCorrectly()
         }
         copy.onIntent(TablesDrillIntent.Next)
         advanceUntilIdle()
-        coVerify(exactly = 1) { recordSession.practice("default", LearningMode.TABLES, "7", 9, 10, listOf(prompt), true) }
+        coVerify(exactly = 1) {
+            recordSession.practice("default", LearningMode.TABLES, "7", 19, 20, listOf(prompt), true)
+        }
         assertEquals(null, drafts.latest("default", 0, "tables", null))
     }
 
@@ -513,13 +571,13 @@ class TablesDrillViewModelTest {
         vm.onIntent(TablesDrillIntent.Submit)
         vm.answerCurrentCorrectly()
         vm.onIntent(TablesDrillIntent.Next)
-        repeat(10) {
+        repeat(vm.state.value.plannedTotal) {
             vm.answerCurrentCorrectly()
             vm.onIntent(TablesDrillIntent.Next)
         }
         advanceUntilIdle()
         coVerify(exactly = 1) {
-            recordSession.practice("default", LearningMode.TABLES, "7", 9, 10, listOf(prompt), false)
+            recordSession.practice("default", LearningMode.TABLES, "7", 19, 20, listOf(prompt), false)
         }
     }
 
@@ -534,7 +592,7 @@ class TablesDrillViewModelTest {
         }
         assertEquals(TablesDrillPhase.RESULTS, viewModel.state.value.phase)
         coVerify(exactly = 1) {
-            recordSession.practice("default", LearningMode.TABLES, "7", 10, 10, emptyList(), false)
+            recordSession.practice("default", LearningMode.TABLES, "7", 20, 20, emptyList(), false)
         }
     }
 
@@ -543,7 +601,7 @@ class TablesDrillViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
-        repeat(10) {
+        repeat(viewModel.state.value.plannedTotal) {
             viewModel.answerCurrentCorrectly()
             advanceUntilIdle()
             viewModel.onIntent(TablesDrillIntent.Next)
@@ -558,7 +616,7 @@ class TablesDrillViewModelTest {
         }
 
         assertEquals(settled, viewModel.state.value.sessionPoints)
-        coVerify(exactly = 1) { recordSession.practice("default", LearningMode.TABLES, "7", 10, 10, emptyList(), true) }
+        coVerify(exactly = 1) { recordSession.practice("default", LearningMode.TABLES, "7", 20, 20, emptyList(), true) }
         coVerify(exactly = 1) {
             awardPointsUseCase(
                 profileId = any(),
@@ -591,10 +649,20 @@ class TablesDrillViewModelTest {
     }
 
     @Test
-    fun `a x1 fact has no neighbour so it goes straight to the reveal`() = runTest {
-        val viewModel = createViewModel()
+    fun `a saved one through ten deck resumes with the times one hint still skipping to the reveal`() = runTest {
+        val drafts = PracticeDrafts()
+        val slot = PracticeKey("default", 0, drafts.today(), "tables", "TABLE", "7", "MULTIPLICATION")
+        val original = TablesDrillState(
+            cards = (1..10).map { TablesCard(MathFact(7, it), box = 0, isNew = false) },
+            cardIsDivision = List(10) { false },
+            plannedTotal = 10,
+        )
+        drafts.save(slot, true, original.snapshot())
+        val viewModel = createViewModel(drafts = drafts)
         advanceUntilIdle()
-        val fact = viewModel.driveToTimesOneFact()
+        assertTrue(viewModel.state.value.resumed)
+        assertEquals(original.cards, viewModel.state.value.cards)
+        val fact = viewModel.state.value.currentCard!!.fact
 
         repeat(2) {
             viewModel.type(99)
@@ -630,7 +698,7 @@ class TablesDrillViewModelTest {
         assertEquals(0, state.index)
         assertEquals(0, state.sessionPoints)
         assertEquals(0, state.resolvedCount)
-        assertEquals(10, state.plannedTotal)
+        assertEquals(20, state.plannedTotal)
         assertEquals(TablesFeedback.Idle, state.feedback)
     }
 
@@ -678,15 +746,15 @@ class TablesDrillViewModelTest {
 
     @Test
     fun `division drill style prompts inverse division and grades against multiplicand`() = runTest {
-        val viewModel = createViewModel(style = "DIVISION")
+        val viewModel = createViewModel(table = "20", style = "DIVISION")
         advanceUntilIdle()
-
+        val fact = viewModel.driveUntil { it.multiplicand == 20 }
         val state = viewModel.state.value
-        val fact = state.currentCard!!.fact
+        assertEquals("400 ÷ 20", state.currentPrompt)
         assertTrue(state.isCurrentDivision)
         assertEquals(fact.divisionPrompt, state.currentPrompt)
 
-        // Attempt 1 -> Nudge, Attempt 2 -> DivisionStrategy ("Think: 7 × ? = product")
+        // Attempt 1 -> Nudge, Attempt 2 -> DivisionStrategy ("Think: 20 × ? = 400")
         repeat(2) {
             viewModel.type(99)
             viewModel.onIntent(TablesDrillIntent.Submit)
@@ -713,7 +781,7 @@ class TablesDrillViewModelTest {
         advanceUntilIdle()
 
         val flags = viewModel.state.value.cardIsDivision
-        assertEquals(10, flags.size)
+        assertEquals(20, flags.size)
         assertTrue(flags.any { it })
         assertTrue(flags.any { !it })
     }

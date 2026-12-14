@@ -130,9 +130,9 @@ test('keyboard typography is flexible but apostrophes, hyphens and spaces stay d
     for (const guess of ['dèsque', 'dès-que', 'dès’que']) assert.match(checkPractice(when, guess, 0), /space/)
 })
 
-test('five daily problems cycle through all multipliers for the 2–10 tables, with guided retries', () => {
+test('five daily problems cover each fact in the 2–20 tables once per cycle, with guided retries', () => {
     const tasks = new Set()
-    for (let day = 1; day <= 90; day++) {
+    for (let day = 1; day <= 76; day++) {
         const cards = dailyPractice('tables', new Date(2026, 3, day))
         assert.equal(cards.length, 5)
         assert.equal(new Set(cards.map(({ groups }) => groups)).size, 5)
@@ -140,8 +140,8 @@ test('five daily problems cycle through all multipliers for the 2–10 tables, w
         for (const card of cards) {
             const { groups, table, answer, prompt } = card
             tasks.add(prompt)
-            assert.ok(groups >= 1 && groups <= 10)
-            assert.ok(table >= 2 && table <= 10)
+            assert.ok(groups >= 1 && groups <= 20)
+            assert.ok(table >= 2 && table <= 20)
             assert.equal(prompt, groups + ' × ' + table)
             assert.equal(checkPractice(card, String(groups * table), 0), null)
             assert.match(checkPractice(card, '', 0), /try/)
@@ -151,7 +151,9 @@ test('five daily problems cycle through all multipliers for the 2–10 tables, w
             assert.ok(checkPractice(card, '<b>7</b>', 3))
         }
     }
-    assert.equal(tasks.size, 90)
+    assert.equal(tasks.size, 380)
+    assert(tasks.has('20 × 20'))
+    assert.deepEqual(dailyPractice('tables', new Date(2026, 3, 77)), dailyPractice('tables', new Date(2026, 3, 1)))
 })
 
 test('targeted spelling tips cover only a matching slip and pinpoint the letters to replace', () => {

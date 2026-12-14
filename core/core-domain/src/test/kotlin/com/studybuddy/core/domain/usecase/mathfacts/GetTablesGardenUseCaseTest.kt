@@ -28,14 +28,14 @@ class GetTablesGardenUseCaseTest {
 
     @Test
     fun `a fully mastered table grows a tree, others stay seeds`() = runTest {
-        repository.reviews = (1..10).map { multiplicand ->
-            factReview(7, multiplicand, box = LeitnerSchedule.MAX_BOX, dueAt = TABLES_TEST_NOW + 5.days)
+        repository.reviews = (1..20).map { multiplicand ->
+            factReview(20, multiplicand, box = LeitnerSchedule.MAX_BOX, dueAt = TABLES_TEST_NOW + 5.days)
         }
 
         val garden = useCase(TABLES_TEST_PROFILE).first()
 
-        assertEquals(LeitnerGrowth.TREE, garden.tables.first { it.table == 7 }.growth)
-        assertTrue(garden.tables.filter { it.table != 7 }.all { it.growth == LeitnerGrowth.SEED })
+        assertEquals(LeitnerGrowth.TREE, garden.tables.first { it.table == 20 }.growth)
+        assertTrue(garden.tables.filter { it.table != 20 }.all { it.growth == LeitnerGrowth.SEED })
     }
 
     @Test
@@ -56,11 +56,11 @@ class GetTablesGardenUseCaseTest {
 
     @Test
     fun `rows outside the roster are ignored everywhere`() = runTest {
-        repository.reviews = listOf(factReview(13, 2, dueAt = TABLES_TEST_NOW - 1.days))
+        repository.reviews = listOf(factReview(21, 2, dueAt = TABLES_TEST_NOW - 1.days))
 
         val garden = useCase(TABLES_TEST_PROFILE).first()
 
         assertEquals(0, garden.dueCardCount)
-        assertTrue(garden.tables.none { it.table == 13 })
+        assertTrue(garden.tables.none { it.table == 21 })
     }
 }
