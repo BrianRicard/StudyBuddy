@@ -8,4 +8,10 @@
     <string name="buddy_finish">Geschafft! Gib mir fünf!</string>
     <string name="buddy_persistence">Du bist drangeblieben. Toll!</string>
     <string name="buddy_high_five">Richtig! Gib mir fünf!</string>
+    <string name="buddy_try_again_bunny">@string/buddy_try_again</string>
+    <string name="buddy_try_again_fox">@string/buddy_try_again</string>
+    <string name="buddy_try_again_panda">@string/buddy_try_again</string>
+    <string name="buddy_high_five_bunny">@string/buddy_high_five</string>
+    <string name="buddy_high_five_fox">@string/buddy_high_five</string>
+    <string name="buddy_high_five_panda">@string/buddy_high_five</string>
 </resources>

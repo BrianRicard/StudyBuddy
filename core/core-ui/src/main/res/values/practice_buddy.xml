@@ -8,4 +8,10 @@
     <string name="buddy_finish">We did it! High five!</string>
     <string name="buddy_persistence">You kept trying. Great work!</string>
     <string name="buddy_high_five">You got it! High five!</string>
+    <string name="buddy_try_again_bunny">One little hop at a time. Let’s try again!</string>
+    <string name="buddy_try_again_fox">Hmm, let’s try a different trick!</string>
+    <string name="buddy_try_again_panda">Take your time. We can try together.</string>
+    <string name="buddy_high_five_bunny">You did it! I’m hopping for joy!</string>
+    <string name="buddy_high_five_fox">Aha! You cracked it! High five!</string>
+    <string name="buddy_high_five_panda">You did it! Big panda hug!</string>
 </resources>

@@ -1,6 +1,7 @@
 package com.studybuddy.core.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -43,6 +44,10 @@ class ClubhouseCompanion internal constructor(
     @get:DrawableRes
     val portrait: Int? get() = portraits[selection.value]
 
+    /** Use the recorded wording even when muted. A null result keeps the lesson's original message. */
+    @StringRes
+    internal fun caption(clip: String?): Int? = practiceCaptions[clip]?.get(selection.value)
+
     /** Speak a new scored cue once. A restored result or unmuting must not replay an old answer. */
     @Composable
     internal fun Encouragement(clip: String?) {
@@ -73,6 +78,21 @@ class ClubhouseCompanion internal constructor(
 }
 
 internal fun isClubhouseSpecies(species: String): Boolean = species in portraits
+
+// The Clubhouse sends the reading caption from its web page. Only the two
+// native practice reactions have a character-specific script on Android.
+private val practiceCaptions = mapOf(
+    "buddy_try_again" to mapOf(
+        "bunny" to R.string.buddy_try_again_bunny,
+        "fox" to R.string.buddy_try_again_fox,
+        "panda" to R.string.buddy_try_again_panda,
+    ),
+    "buddy_high_five" to mapOf(
+        "bunny" to R.string.buddy_high_five_bunny,
+        "fox" to R.string.buddy_high_five_fox,
+        "panda" to R.string.buddy_high_five_panda,
+    ),
+)
 
 private val portraits = mapOf(
     "bunny" to R.drawable.clubhouse_bunny,

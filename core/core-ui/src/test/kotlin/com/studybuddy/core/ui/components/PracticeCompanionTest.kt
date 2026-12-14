@@ -44,6 +44,29 @@ class PracticeCompanionTest {
     }
 
     @Test
+    fun `practice captions follow the equipped species only for its recorded reactions`() {
+        val companion = ClubhouseCompanion("A", 7, mutableStateOf(null))
+        val retry = practiceCue(0, 7, false, 0, false).voiceClip
+        val cheer = practiceCue(0, 7, true, 1, false).voiceClip
+        assertNull(companion.caption(retry))
+        val captions = listOf(
+            Triple("bunny", R.string.buddy_try_again_bunny, R.string.buddy_high_five_bunny),
+            Triple("fox", R.string.buddy_try_again_fox, R.string.buddy_high_five_fox),
+            Triple("panda", R.string.buddy_try_again_panda, R.string.buddy_high_five_panda),
+        )
+        for ((species, retryText, cheerText) in captions) {
+            companion.equip("A", 7, species)
+            assertEquals(retryText, companion.caption(retry))
+            assertEquals(cheerText, companion.caption(cheer))
+            assertNull(companion.caption(null))
+            assertNull(companion.caption("buddy_finish"))
+        }
+        companion.equip("A", 7, "cat")
+        assertNull(companion.caption(retry))
+        assertNull(companion.caption(cheer))
+    }
+
+    @Test
     fun `only the active profile may select a known species`() {
         val selection = mutableStateOf<String?>(null)
         val companion = ClubhouseCompanion("A", 7, selection)

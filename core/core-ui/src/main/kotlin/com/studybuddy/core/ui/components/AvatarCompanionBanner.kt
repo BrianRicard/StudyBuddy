@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -60,6 +61,7 @@ fun AvatarCompanionBanner(
     val reducedMotion = isReducedMotionEnabled()
     val companion = LocalClubhouseCompanion.current
     val portrait = companion?.portrait
+    val caption = companion?.caption(voiceClip)
     companion?.Encouragement(voiceClip)
     // Leave room for longer translated cues in the tablet's narrow dictée pane.
     val showBadge = !compact || portrait == null
@@ -116,7 +118,7 @@ fun AvatarCompanionBanner(
                 }
             }
             Text(
-                text = message,
+                text = if (caption != null) stringResource(caption) else message,
                 style = if (compact) {
                     MaterialTheme.typography.bodyMedium
                 } else {

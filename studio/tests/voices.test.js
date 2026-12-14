@@ -2,7 +2,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { avatars } from '../src/species.js'
-import { voiceLines } from '../src/voiceLines.js'
+import cast from '../audition/cast.json' with { type: 'json' }
+import timing from '../audition/timings.json' with { type: 'json' }
+import audition from '../audition/script.json' with { type: 'json' }
+import { voiceCaption, voiceLines } from '../src/voiceLines.js'
 import { mouthOpening } from '../src/voiceMotion.js'
 
 const load = (name) => JSON.parse(readFileSync(new URL('../voices/' + name + '.json', import.meta.url)))
@@ -33,9 +36,27 @@ test('every caption has a distinct offline recording per buddy and a matching mo
                 const page = bytes.lastIndexOf('OggS')
                 assert(bytes[page + 5] & 4, label + ' missing end of stream')
                 const samples = Number(bytes.readBigUInt64LE(page + 6)) - bytes.readUInt16LE(38)
+                if (cast.buddies[id] && cast.cues[clip]) {
+                    const take = [id, cast.buddies[id].index, lang, cast.cues[clip]].join('-')
+                    assert.equal(Math.round(samples / 48), timing[take].ms, label + ' must use the audition take')
+                }
                 const track = motion[id][lang][clip]
                 assert.match(track, /^[0-9]*[5-9][0-9]*0$/, label)
                 assert.equal(track.length, Math.ceil(samples / 2400) + 1, label)
+            }
+        }
+    }
+})
+
+test('the cast uses the audition script while all other cues use the shared text', () => {
+    const scenes = { read: 'reading', buddy_try_again: 'retry', buddy_high_five: 'celebrate' }
+    for (const { id } of avatars) {
+        for (const clip of clips) {
+            for (const [index, lang] of ['en', 'fr'].entries()) {
+                const expected = ['bunny', 'fox', 'panda'].includes(id) && scenes[clip]
+                    ? audition[id][scenes[clip]][lang]
+                    : voiceLines[clip][index]
+                assert.equal(voiceCaption(id, clip, lang), expected, [id, clip, lang].join('/'))
             }
         }
     }
@@ -51,6 +72,13 @@ test('English and French practice recordings match the Android encouragements', 
             assert(match, id)
             // The streak count is shown only on the screen.
             assert.equal(match[1].split(' %1$d')[0], voiceLines[id][index])
+        }
+        for (const species of ['bunny', 'fox', 'panda']) {
+            for (const clip of ['buddy_try_again', 'buddy_high_five']) {
+                const id = clip + '_' + species
+                const match = strings.match(new RegExp('<string name="' + id + '">([^<]+)</string>'))
+                assert.equal(match?.[1], voiceCaption(species, clip, index ? 'fr' : 'en'), id)
+            }
         }
     }
 })

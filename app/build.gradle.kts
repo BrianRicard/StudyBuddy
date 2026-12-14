@@ -49,7 +49,7 @@ val bundleClubhouse = tasks.register<Exec>("bundleClubhouse") {
     inputs.files(
         fileTree(studio) {
             include("index.html", "src/**", "public/**", "package*.json", "vite.config.js")
-            include("tools/bundleVoices.js", "voices/**/*.json")
+            include("tools/bundleVoices.js", "voices/**/*.json", "audition/script.json", "audition/cast.json")
         },
     )
     outputs.dir(clubhouseAssets)
@@ -125,8 +125,8 @@ android {
 
 androidComponents {
     onVariants(selector().withBuildType("playtest")) { variant ->
-        // Allow upgrades from the previous Clubhouse build (279), including source archives.
-        val code = maxOf(280, (android.defaultConfig.versionCode ?: 0) + 1)
+        // Keep the voice update installable from source archives without git history.
+        val code = maxOf(284, (android.defaultConfig.versionCode ?: 0) + 1)
         variant.outputs.forEach { it.versionCode.set(code) }
     }
     onVariants { variant ->

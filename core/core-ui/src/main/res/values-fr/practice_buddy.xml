@@ -8,4 +8,10 @@
     <string name="buddy_finish">On a réussi ! Tape m’en cinq !</string>
     <string name="buddy_persistence">Tu as persévéré. Bravo !</string>
     <string name="buddy_high_five">Bravo ! Tape m’en cinq !</string>
+    <string name="buddy_try_again_bunny">Un petit bond à la fois. On réessaie !</string>
+    <string name="buddy_try_again_fox">On essaie un autre truc ?</string>
+    <string name="buddy_try_again_panda">Prends ton temps. On essaie ensemble ?</string>
+    <string name="buddy_high_five_bunny">Bravo ! Je saute de joie !</string>
+    <string name="buddy_high_five_fox">Tu as trouvé ! Tape dans ma patte !</string>
+    <string name="buddy_high_five_panda">Tu as réussi ! Un gros câlin de panda pour toi !</string>
 </resources>

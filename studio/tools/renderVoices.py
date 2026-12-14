@@ -10,18 +10,13 @@ import subprocess
 
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
 import numpy as np
-import onnxruntime as ort
 import soundfile as sf
-from kokoro_onnx import Kokoro
 
 ROOT = Path(__file__).resolve().parents[1]
 # Base English style, relative pitch, target pace, French blend strength.
 # A small shift moves the formants too, like changing the size of the speaker.
 CAST = {
-    "bunny": ("af_heart", 1.20, 1.05, .34),
-    "fox": ("am_puck", 1.17, 1.08, .46),
     "cat": ("bf_emma", 1.12, 1.02, .36),
-    "panda": ("am_michael", 1.04, .92, .43),
     "dog": ("am_eric", 1.15, 1.06, .38),
     "owl": ("bm_george", .97, .94, .50),
     "axolotl": ("af_bella", 1.27, 1.11, .46),
@@ -38,6 +33,9 @@ TRIM_END = {("cat", "en", "read"): .20, ("royal_unicorn", "en", "read"): .235}
 
 
 def setup(folder):
+    import onnxruntime as ort
+    from kokoro_onnx import Kokoro
+
     global engine, styles
     options = ort.SessionOptions()
     options.intra_op_num_threads = options.inter_op_num_threads = 1
@@ -71,8 +69,12 @@ def render(job):
         samples = np.pad(samples, (0, 2 * fade))
     samples *= min(.84 / np.max(np.abs(samples)), .10 / np.sqrt(np.mean(samples**2)))
     assert .35 < len(samples) / (rate * pitch) < 7.5, (species, language, key)
+    encode(samples, round(rate * pitch), path)
+
+
+def encode(samples, rate, path):
     encoded = subprocess.run([
-        "ffmpeg", "-loglevel", "error", "-f", "f32le", "-ar", str(round(rate * pitch)),
+        "ffmpeg", "-loglevel", "error", "-f", "f32le", "-ar", str(rate),
         "-ac", "1", "-i", "-", "-ar", "24000", "-c:a", "libopus", "-b:a", "24k",
         "-application", "voip", "-fflags", "+bitexact", "-flags:a", "+bitexact", "-f", "ogg", "-",
     ], input=samples.astype("<f4").tobytes(), check=True, stdout=subprocess.PIPE).stdout
@@ -102,6 +104,9 @@ def main():
     ]:
         if hashlib.sha256((args.folder / name).read_bytes()).hexdigest() != expected:
             raise ValueError("Unexpected model file " + name)
+    custom = json.loads((ROOT / "audition" / "cast.json").read_text())["buddies"]
+    if set(custom).intersection(CAST):
+        raise ValueError("A selected voice must not be overwritten by a Kokoro preset")
     script = "import {voiceLines} from './src/voiceLines.js'; console.log(JSON.stringify(voiceLines))"
     lines = json.loads(subprocess.check_output(["node", "--input-type=module", "-e", script], cwd=ROOT))
     jobs, banks = [], {}
@@ -120,14 +125,21 @@ def main():
         for n, _ in enumerate(pool.map(render, jobs), 1):
             if n % 24 == 0:
                 print(n, "/", len(jobs), flush=True)
-    motion = {}
+    write_banks(banks)
+
+
+def write_banks(banks):
+    # Each engine owns a subset of the cast. Preserve the other recordings
+    # and their motion data when rebuilding one subset.
+    motion_path = ROOT / "voices" / "motion.json"
+    motion = json.loads(motion_path.read_text()) if motion_path.exists() else {}
     for (species, lang), paths in banks.items():
         bank = {key: base64.b64encode(path.read_bytes()).decode() for key, path in paths.items()}
         output = ROOT / "voices" / species / (lang + ".json")
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(json.dumps(bank, indent=2) + "\n")
         motion.setdefault(species, {})[lang] = {key: mouth_track(path) for key, path in paths.items()}
-    (ROOT / "voices" / "motion.json").write_text(json.dumps(motion, indent=2) + "\n")
+    motion_path.write_text(json.dumps(motion, indent=2) + "\n")
 
 
 if __name__ == "__main__":

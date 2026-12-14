@@ -4,7 +4,7 @@ A fun, animated study aid for kids ages 6-10, built with Kotlin and Jetpack Comp
 
 ## StudyBuddy Clubhouse for Android
 
-[Try the Qwen3-TTS voice studio](studio/audition/README.md) to audition new English and French voices for Bunny, Fox and Panda. This separate demo leaves the app’s voices unchanged.
+[Listen to the bilingual cast](studio/docs/voice-studio.mp3) featuring Clover as Bunny, Finn as Fox and Mochi as Panda. Compare alternatives in the [voice studio](studio/audition/README.md). Your studio picks stay in the demo.
 
 [Hear the 12 Clubhouse voices](studio/docs/buddy-voices.mp3). Each buddy has its own prerecorded English and French lines. Tap **Reading** or try **Wave** in Avatar studio. The speaker button mutes buddy speech and sound effects. The captions stay on.
 

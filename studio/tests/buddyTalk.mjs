@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
-import { voiceLines } from '../src/voiceLines.js'
+import audition from '../audition/script.json' with { type: 'json' }
+import { voiceCaption } from '../src/voiceLines.js'
 import { quickPractice } from '../src/quickPractice.js'
 
 const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8')
@@ -58,7 +59,7 @@ try {
         assert.deepEqual(await last(), [species, clip])
         const language = await page.getAttribute('html', 'lang')
         assert(await page.isVisible(selector), selector)
-        assert.equal(await page.innerText(selector), voiceLines[clip][language === 'fr' ? 1 : 0])
+        assert.equal(await page.innerText(selector), voiceCaption(species, clip, language))
     }
     const launched = () => page.evaluate(() => launches.at(-1))
     const advance = async (ms) => {
@@ -261,7 +262,7 @@ try {
     await click('.pin.bed')
     assert(!await page.isVisible('.buddyInline'))
     await expectClip('read')
-    assert.equal(await bubble.innerText(), 'Yay! I love reading!')
+    assert.equal(await bubble.innerText(), audition.bunny.reading.en)
     await click('dialog [data-launch=poems]')
     assert.equal(await launched(), 'poems')
     assert.equal(await last(), 'STOP')
@@ -313,7 +314,7 @@ try {
             return audio.currentSrc === 'data:audio/ogg;base64,' + encoded && audio.duration > 0
         }, french[clip])
         assert(matches, clip)
-        assert.equal(await web.innerText('#buddyBubble'), voiceLines[clip][1])
+        assert.equal(await web.innerText('#buddyBubble'), voiceCaption('bunny', clip, 'fr'))
     }
     await web.route('**/*', (r) => {
         if (r.request().url() === 'https://web.invalid/') {
@@ -338,7 +339,7 @@ try {
     await web.locator('#audio').evaluate((el) => el.click())
     await web.evaluate(() => { speechSynthesis.speaking = true })
     await web.locator('.pin.bed').evaluate((el) => el.click())
-    assert.equal(await web.innerText('#buddyBubble'), voiceLines.read[1])
+    assert.equal(await web.innerText('#buddyBubble'), audition.bunny.reading.fr)
     assert.equal(await web.evaluate(() => players.length), 2)
     assert.deepEqual(errors, [])
     console.log('PASS · bilingual offline clips, species, actions, encouragement, pause, mute, assignments and locks')

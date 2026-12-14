@@ -1,4 +1,7 @@
-// Every spoken line is authored here. Profile names, custom lesson titles and
+import cast from '../audition/cast.json' with { type: 'json' }
+import audition from '../audition/script.json' with { type: 'json' }
+
+// Only authored lines are spoken. Profile names, custom lesson titles and
 // children's answers never become speech input.
 export const requests = {
     dictee: [
@@ -73,3 +76,10 @@ for (const [id, lines] of Object.entries(requests)) {
     lines.forEach((pair, index) => { voiceLines[requestKey(id, index)] = pair })
 }
 sayings.forEach((pair, index) => { voiceLines[sayingKey(index)] = pair })
+
+// The cast uses the audition script for its original takes only.
+export function voiceCaption(species, clip, lang) {
+    const scene = cast.cues[clip]
+    if (scene && cast.buddies[species]) return audition[species][scene][lang]
+    return voiceLines[clip][lang === 'fr' ? 1 : 0]
+}

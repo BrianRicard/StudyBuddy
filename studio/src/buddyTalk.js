@@ -1,7 +1,7 @@
 import voicePacks from 'virtual:buddy-voices'
 import tracks from '../voices/motion.json'
 import { matchesTask } from './buddyLines.js'
-import { voiceLines, requestKey, sayingKey } from './voiceLines.js'
+import { voiceCaption, requestKey, sayingKey } from './voiceLines.js'
 import { mouthOpening } from './voiceMotion.js'
 
 const firstIdle = 35_000
@@ -67,11 +67,12 @@ export function buddyTalk({ android, animal, sound, stage, canIdle }) {
         speaker.stop()
     }
     function line(clip, caption = showBubble, audible = true) {
-        const french = document.documentElement.lang === 'fr'
-        const text = voiceLines[clip][french ? 1 : 0]
+        const lang = document.documentElement.lang === 'fr' ? 'fr' : 'en'
+        const species = animal()
+        const text = voiceCaption(species, clip, lang)
         if (!paused && !document.hidden) {
             caption?.(text)
-            if (audible && sound()) speaker.say(animal(), french ? 'fr' : 'en', clip)
+            if (audible && sound()) speaker.say(species, lang, clip)
         }
         return text
     }
