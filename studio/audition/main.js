@@ -1,5 +1,16 @@
 import { createElement, Heart, Play, Square, BookOpen, RotateCcw, PartyPopper, X, Download, ListMusic, Check } from 'lucide'
 import { createBuddyStage } from './buddyStage.js'
+import { avatars } from '../src/species.js'
+import { collectionFrench } from '../src/frCollection.js'
+import cat from '../src/thumbs/cat.webp'
+import dog from '../src/thumbs/dog.webp'
+import owl from '../src/thumbs/owl.webp'
+import axolotl from '../src/thumbs/axolotl.webp'
+import hero_gecko from '../src/thumbs/hero_gecko.webp'
+import thunder_ram from '../src/thumbs/thunder_ram.webp'
+import royal_unicorn from '../src/thumbs/royal_unicorn.webp'
+import moon_wolf from '../src/thumbs/moon_wolf.webp'
+import crystal_dragon from '../src/thumbs/crystal_dragon.webp'
 import bunny from '../src/thumbs/bunny.webp'
 import fox from '../src/thumbs/fox.webp'
 import panda from '../src/thumbs/panda.webp'
@@ -7,36 +18,67 @@ import meadow from './meadow.svg?raw'
 import words from './script.json'
 import timing from './timings.json'
 import cast from './cast.json'
+import crew from './crew.json'
 import './style.css'
 
 const clips = import.meta.glob('./clips/*.mp3', { eager: true, query: '?inline', import: 'default' })
-const actors = { bunny, fox, panda }
+const actors = { cat, dog, owl, axolotl, hero_gecko, thunder_ram, royal_unicorn, moon_wolf, crystal_dragon, bunny, fox, panda }
+const labels = Object.fromEntries(avatars.map(({ id, label }) => [id, { en: label, fr: collectionFrench[label] }]))
 const scenes = { reading: BookOpen, retry: RotateCcw, celebrate: PartyPopper }
 const names = {
+    ...crew,
     bunny: ['Clover', 'Petal', 'Pip'],
     fox: ['Scout', 'Ember', 'Finn'],
     panda: ['Bao', 'Lulu', 'Mochi'],
 }
 const copy = {
     en: {
-        bunny: 'Bunny', fox: 'Fox', panda: 'Panda', reading: 'Reading', retry: 'Try again', celebrate: 'Celebrate',
-        title: 'Voice studio', subtitle: 'Find the perfect voice for each buddy.', language: 'Language', who: 'Choose a buddy',
-        which: 'Choose a line', titleFor: name => name + '’s voices', playAll: 'Play all', play: 'Play', stop: 'Stop',
+        short: { hero_gecko: 'Gecko', thunder_ram: 'Ram', royal_unicorn: 'Unicorn', moon_wolf: 'Wolf', crystal_dragon: 'Dragon' },
+        reading: 'Reading', retry: 'Try again', celebrate: 'Celebrate',
+        title: 'Voice studio', subtitle: 'Pick a buddy and compare three voices.', language: 'Language', who: 'Choose a buddy',
+        which: 'Choose a line', playAll: 'Play all', play: 'Play', stop: 'Stop',
         pick: 'Choose', picks: 'My picks', close: 'Close', change: 'Choose', download: 'Download my picks',
         saved: 'Your picks are saved on this device.', note: 'Choose English and French voices separately.',
         private: 'Storage is unavailable. Download your picks before closing this page.',
         error: 'This clip couldn’t play. Tap play to try again.',
-        desc: { bunny: ['Bright & bouncy', 'Soft & calm', 'Playful & quick'], fox: ['Cheeky & curious', 'Bright & curious', 'Clever & quick'], panda: ['Cozy & calm', 'Soft & dreamy', 'Sleepy & sweet'] },
+        desc: {
+            cat: ['Bright & curious', 'Soft & soothing', 'Quick & cheeky'],
+            dog: ['Bouncy & eager', 'Warm & cheerful', 'Deep & friendly'],
+            owl: ['Wise & calm', 'Musical & clear', 'Young & curious'],
+            axolotl: ['Bubbly & sweet', 'Soft & dreamy', 'Bouncy & playful'],
+            hero_gecko: ['Fast & fearless', 'Bold & playful', 'Cool & calm'],
+            thunder_ram: ['Husky & upbeat', 'Deep & funny', 'Strong & lively'],
+            royal_unicorn: ['High & bright', 'Warm & graceful', 'Regal & playful'],
+            moon_wolf: ['Soft & dreamy', 'Low & steady', 'Sweet & eager'],
+            crystal_dragon: ['Raspy & brave', 'Clear & musical', 'Tiny & curious'],
+            bunny: ['Bright & bouncy', 'Soft & calm', 'Playful & quick'],
+            fox: ['Cheeky & curious', 'Bright & curious', 'Clever & quick'],
+            panda: ['Cozy & calm', 'Soft & dreamy', 'Sleepy & sweet'],
+        },
     },
     fr: {
-        bunny: 'Lapin', fox: 'Renard', panda: 'Panda', reading: 'Lecture', retry: 'Réessayer', celebrate: 'Bravo',
-        title: 'Studio de voix', subtitle: 'Trouve la voix idéale pour chaque compagnon.', language: 'Langue', who: 'Choisir un compagnon',
-        which: 'Choisir une réplique', titleFor: name => 'Voix du ' + name.toLowerCase(), playAll: 'Tout écouter', play: 'Écouter', stop: 'Arrêter',
+        short: { hero_gecko: 'Gecko', thunder_ram: 'Bélier', royal_unicorn: 'Licorne', moon_wolf: 'Loup', crystal_dragon: 'Dragon' },
+        reading: 'Lecture', retry: 'Réessayer', celebrate: 'Bravo',
+        title: 'Studio de voix', subtitle: 'Choisis un compagnon et compare trois voix.', language: 'Langue', who: 'Choisir un compagnon',
+        which: 'Choisir une réplique', playAll: 'Tout écouter', play: 'Écouter', stop: 'Arrêter',
         pick: 'Choisir', picks: 'Mes choix', close: 'Fermer', change: 'Choisir', download: 'Télécharger mes choix',
         saved: 'Tes choix sont enregistrés sur cet appareil.', note: 'Choisis les voix en français et en anglais séparément.',
         private: 'Le stockage est indisponible. Télécharge tes choix avant de quitter la page.',
         error: 'Lecture impossible. Appuie sur le bouton pour réessayer.',
-        desc: { bunny: ['Vif et enjoué', 'Doux et calme', 'Vif et taquin'], fox: ['Curieux et espiègle', 'Vif et curieux', 'Rapide et malin'], panda: ['Chaleureux et calme', 'Doux et rêveur', 'Tendre et endormi'] },
+        desc: {
+            cat: ['Vive et curieuse', 'Douce et paisible', 'Grave et taquin'],
+            dog: ['Vif et enjoué', 'Gaie et chantante', 'Grave et amical'],
+            owl: ['Sage et posé', 'Claire et expressive', 'Jeune et curieux'],
+            axolotl: ['Gaie et pétillante', 'Douce et rêveuse', 'Calme et curieux'],
+            hero_gecko: ['Vif et intrépide', 'Vive et décidée', 'Calme et complice'],
+            thunder_ram: ['Rauque et enjoué', 'Grave et drôle', 'Forte et entraînante'],
+            royal_unicorn: ['Claire et vive', 'Douce et élégante', 'Royal et taquin'],
+            moon_wolf: ['Douce et rêveuse', 'Grave et rassurant', 'Tendre et curieux'],
+            crystal_dragon: ['Rauque et brave', 'Douce et musicale', 'Petit et curieux'],
+            bunny: ['Vif et enjoué', 'Doux et calme', 'Vif et taquin'],
+            fox: ['Curieux et espiègle', 'Vif et curieux', 'Rapide et malin'],
+            panda: ['Chaleureux et calme', 'Doux et rêveur', 'Tendre et endormi'],
+        },
     },
 }
 const $ = selector => document.querySelector(selector)
@@ -56,7 +98,7 @@ const locales = Object.keys(favourites)
 const totalPicks = locales.length * Object.keys(actors).length
 const pickCount = () => locales.reduce((sum, key) => sum + Object.keys(favourites[key]).length, 0)
 let lang = navigator.language.startsWith('fr') ? 'fr' : 'en'
-let buddy = 'bunny', scene = 'reading', stage, storage = true
+let buddy = 'cat', scene = 'reading', stage, storage = true
 try {
     // Earlier pairs still identify the English takes. The French cast has changed.
     const saved = JSON.parse(localStorage.getItem(storageKey))
@@ -152,7 +194,10 @@ function details() {
     $('#review').setAttribute('aria-label', t.picks + ' ' + count)
     $('#review').innerHTML = icon(Heart) + '<span>' + t.picks + '</span><b>' + count + '</b>'
     for (const button of document.querySelectorAll('[data-buddy]')) {
-        button.classList.toggle('picked', button.dataset.buddy in favourites[lang])
+        const id = button.dataset.buddy
+        const pick = favourites[lang][id]
+        button.classList.toggle('picked', !!pick)
+        button.setAttribute('aria-label', pick ? labels[id][lang] + ', ' + pick : labels[id][lang])
     }
     for (const [index, name] of names[buddy].entries()) {
         const choice = pickButton(index)
@@ -175,7 +220,9 @@ function render() {
         button.setAttribute('aria-pressed', String(button.dataset.lang === lang))
     $('#buddies').setAttribute('aria-label', t.who)
     $('#buddies').innerHTML = Object.entries(actors).map(([id, src]) =>
-        `<button data-buddy="${id}" aria-pressed="${buddy === id}"><img src="${src}" alt="">${t[id]}<i>${icon(Check, 12)}</i></button>`
+        `<button data-buddy="${id}" title="${labels[id][lang]}" aria-pressed="${buddy === id}">
+            <img src="${src}" alt=""><span>${t.short[id] ?? labels[id][lang]}</span><i>${icon(Check, 12)}</i>
+        </button>`
     ).join('')
     $('#scenes').setAttribute('aria-label', t.which)
     $('#scenes').innerHTML = Object.entries(scenes).map(([id, glyph]) =>
@@ -183,7 +230,7 @@ function render() {
     ).join('')
     // Keep French punctuation attached to the word when the bubble wraps.
     $('#caption').textContent = words[buddy][scene][lang].replace(/ (?=[!?])/g, '\u00a0')
-    $('#actorTitle').textContent = t.titleFor(t[buddy])
+    $('#actorTitle').textContent = labels[buddy][lang]
     stage?.setBuddy(buddy)
     if (!stage) $('#portrait').src = actors[buddy]
     $('#choices').innerHTML = names[buddy].map((name, i) => {
@@ -244,20 +291,24 @@ $('#review').onclick = () => {
     $('#closePicks').innerHTML = icon(X)
     $('#closePicks').setAttribute('aria-label', t.close)
     $('#explain').textContent = !storage ? t.private : pickCount() ? t.saved : t.note
-    $('#saved').innerHTML = `<span></span><b lang="en">English</b><b lang="fr">Français</b>` +
-        Object.entries(actors).map(([id, src]) => {
+    // Put selected voices first so a small screen opens on the child's choices.
+    const picked = id => locales.some(locale => favourites[locale][id])
+    const roster = Object.entries(actors).sort(([a], [b]) => picked(b) - picked(a))
+    $('#saved').innerHTML = `<div><b lang="en">English</b><b lang="fr">Français</b></div>` +
+        roster.map(([id, src]) => {
             const cells = locales.map(locale => {
                 const name = favourites[locale][id]
-                const label = [t[id], locale === 'en' ? 'English' : 'Français', name ?? t.change].join(', ')
-                return `<button data-review="${id}" data-locale="${locale}" aria-label="${label}">
+                const label = [labels[id][lang], locale === 'en' ? 'English' : 'Français', name ?? t.change].join(', ')
+                return `<button data-review="${id}" data-locale="${locale}" aria-label="${label}" class="${name ? 'picked' : ''}">
                     ${name ? icon(Heart, 14) : ''}${name ?? t.change}
                 </button>`
             }).join('')
-            return `<span><img src="${src}" alt="">${t[id]}</span>${cells}`
+            return `<span><img src="${src}" alt="">${labels[id][lang]}</span>${cells}`
         }).join('')
     $('#download').innerHTML = icon(Download) + t.download
     $('#download').disabled = !pickCount()
     dialog.showModal()
+    $('#saved').scrollTop = 0
 }
 $('#closePicks').onclick = () => dialog.close()
 $('#saved').onclick = event => {

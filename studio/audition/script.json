@@ -13,5 +13,50 @@
     "reading": { "en": "Mmm, a cozy story before my nap?", "fr": "Une petite histoire avant ma sieste ?" },
     "retry": { "en": "Take your time. We can try together.", "fr": "Prends ton temps. On essaie ensemble ?" },
     "celebrate": { "en": "You did it! Big panda hug!", "fr": "Tu as réussi ! Un gros câlin de panda pour toi !" }
+  },
+  "cat": {
+    "reading": { "en": "I found a sunny spot. Read to me?", "fr": "J’ai trouvé un coin au soleil. Tu me lis une histoire ?" },
+    "retry": { "en": "One paw at a time. Try again!", "fr": "Une patte à la fois. On réessaie !" },
+    "celebrate": { "en": "You got it! Listen to me purr!", "fr": "Bravo ! Tu m’entends ronronner ?" }
+  },
+  "dog": {
+    "reading": { "en": "I brought my favourite book! Can we read it?", "fr": "J’ai apporté mon livre préféré ! On le lit ?" },
+    "retry": { "en": "I’m right here. Let’s try again!", "fr": "Je suis là ! On essaie encore ?" },
+    "celebrate": { "en": "You did it! My tail won’t stop wagging!", "fr": "Bravo ! Ma queue bouge dans tous les sens !" }
+  },
+  "owl": {
+    "reading": { "en": "Who left this book in my nest? Let’s read it!", "fr": "Qui a laissé ce livre dans mon nid ? On le lit ?" },
+    "retry": { "en": "Take your time. Look for a clue.", "fr": "Prends ton temps. Cherche un indice." },
+    "celebrate": { "en": "What a clever answer! Well done!", "fr": "Quelle bonne réponse ! Bravo !" }
+  },
+  "axolotl": {
+    "reading": { "en": "Is there a story about bubbles in here?", "fr": "Il y a une histoire de bulles dans ce livre ?" },
+    "retry": { "en": "Take a breath. Let’s try together.", "fr": "Respire un peu. On essaie ensemble ?" },
+    "celebrate": { "en": "You did it! Bubbles everywhere!", "fr": "Bravo ! Des bulles partout !" }
+  },
+  "hero_gecko": {
+    "reading": { "en": "A secret mission! Let’s read the first page!", "fr": "Une mission secrète ! Lisons la première page !" },
+    "retry": { "en": "New plan! Let’s try another way.", "fr": "Nouveau plan ! On essaie autrement ?" },
+    "celebrate": { "en": "Mission complete! High five, partner!", "fr": "Mission accomplie ! Tape dans ma main !" }
+  },
+  "thunder_ram": {
+    "reading": { "en": "A story about thunder? Turn it up!", "fr": "Une histoire de tonnerre ? Lis-la bien fort !" },
+    "retry": { "en": "One more step. You’re getting closer!", "fr": "Encore un pas. Tu te rapproches !" },
+    "celebrate": { "en": "What a finish! Let’s stomp our feet!", "fr": "Bravo ! On tape des pieds !" }
+  },
+  "royal_unicorn": {
+    "reading": { "en": "A castle in the clouds! Read me that part!", "fr": "Un château dans les nuages ! Lis-moi ce passage !" },
+    "retry": { "en": "Let’s slow down and try together.", "fr": "On prend notre temps et on réessaie ?" },
+    "celebrate": { "en": "A golden crown for you! Bravo!", "fr": "Une couronne en or pour toi ! Bravo !" }
+  },
+  "moon_wolf": {
+    "reading": { "en": "The moon is out. How about a story?", "fr": "La lune est là. Tu me racontes une histoire ?" },
+    "retry": { "en": "I’m with you. Let’s try once more.", "fr": "Je suis avec toi. On essaie encore ?" },
+    "celebrate": { "en": "You did it! Let’s howl at the moon!", "fr": "Bravo ! On hurle à la lune ?" }
+  },
+  "crystal_dragon": {
+    "reading": { "en": "A treasure map! What does it say?", "fr": "Une carte au trésor ! Qu’est-ce qui est écrit ?" },
+    "retry": { "en": "Look again. We might find a clue!", "fr": "Regarde bien. On va trouver un indice !" },
+    "celebrate": { "en": "You found it! My crystals are glowing!", "fr": "Tu as trouvé ! Mes cristaux brillent !" }
   }
 }

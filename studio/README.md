@@ -84,7 +84,7 @@ The standalone browser demo includes spelling clues, a review round and an inter
 
 ## Qwen3-TTS voice auditions
 
-[Try the offline voice studio](audition/README.md) to compare three voices per buddy and save favourites separately for English and French. [Compare the old and new French recordings](docs/voice-studio-fr-comparison.mp3) with the original first for each character. The [bilingual sample](docs/voice-studio.mp3) features Clover as Bunny, Finn as Fox and Mochi as Panda, each reading a line in English and French.
+[Try the offline voice studio](audition/README.md) to compare three voices per buddy and save favourites separately for English and French. [Compare the old and new French recordings](docs/voice-studio-fr-comparison.mp3) with the original first for each character. The [bilingual sample](docs/voice-studio.mp3) features Clover as Bunny, Finn as Fox and Mochi as Panda. The other nine buddies each have three candidates to audition. Hear their reading lines in [English](docs/crew-en.mp3) or [French](docs/crew-fr.mp3). The studio saves choices separately from the game.
 
 ## Buddy voices
 
@@ -186,13 +186,13 @@ Use JDK 17, Android SDK 35 and Node.js 22.12+ with npm. From the repository root
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-For the Pixel Tablet playtest package, run the following command. Omit the arm64 property to include all supported architectures.
+For the **Clubhouse Voices** Pixel Tablet playtest, run the following command. Omit the arm64 property to include all supported architectures.
 
 ```sh
-./gradlew :app:assemblePlaytest -PclubhouseArm64=true
+./gradlew :app:assemblePlaytest -PclubhouseArm64=true -PclubhouseVoices=true
 ```
 
-The APK is in `app/build/outputs/apk/playtest/`. Android accepts updates signed with the same development key as the installed APK. If the signing keys differ, add `-PclubhousePreview=true` to the build command to install **Clubhouse Preview** alongside the original. Uninstalling deletes local room data. This variant disables debugging and omits the crash sender and development inspectors.
+The APK is in `app/build/outputs/apk/playtest/`. Android accepts updates signed with the same development key as the installed APK. GitHub build 277 used a temporary key. **Clubhouse Voices** uses its own package and installs alongside **Clubhouse ×20**. Keep the old app installed. Finish any active drills, save a JSON with **Parent Zone → Backup & Export → Backup Now** in the old app, then select **Restore from Backup** in the new app. Check that the profiles, rooms and daily plan transferred. The two apps save changes separately. This variant disables debugging and omits the crash sender and development inspectors.
 
 Gradle installs the pinned npm packages if needed and runs Vite in Android mode. It packages the page at `assets/clubhouse/index.html` and individual audio clips under `assets/clubhouse/voices/`. No development server or Blender installation is needed on the device. The embedded module is authorized by SHA-256. The host blocks network loading, file and content access, external navigation and arbitrary Android routes.
 

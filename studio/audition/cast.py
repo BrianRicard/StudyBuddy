@@ -36,3 +36,14 @@ def tune(samples, sr, buddy, index, language):
         '-af', filters, '-f', 'f32le', '-',
     ], input=data, stdout=subprocess.PIPE, check=True).stdout
     return np.frombuffer(wav, dtype='<f4').copy()
+
+
+def shorten_pauses(samples, rate):
+    # A long gap makes a two-sentence cheer sound finished mid-line.
+    # Cut only sustained silence, leaving at least 200 ms on each side.
+    active = np.flatnonzero(np.abs(samples) > np.max(np.abs(samples)) * .008)
+    gaps = np.flatnonzero(np.diff(active) > rate)
+    margin = rate // 5
+    for i in reversed(gaps):
+        samples = np.concatenate((samples[:active[i] + margin], samples[active[i + 1] - margin:]))
+    return samples

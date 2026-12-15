@@ -11,7 +11,7 @@ import soundfile as sf
 from renderVoices import ROOT, encode, write_banks
 
 sys.path.insert(0, str(ROOT / 'audition'))
-from cast import CAST, reference, tune
+from cast import CAST, reference, shorten_pauses, tune
 
 ROLES = CAST['buddies']
 SCENES = CAST['cues']
@@ -68,17 +68,6 @@ def perform(args, lines):
         )
         for job, wav in zip(batch, waves, strict=True):
             save(job[0], wav, rate)
-
-
-def shorten_pauses(samples, rate):
-    # A long gap makes a two-sentence cheer sound finished mid-line.
-    # Cut only sustained silence, leaving at least 200 ms on each side.
-    active = np.flatnonzero(np.abs(samples) > np.max(np.abs(samples)) * .008)
-    gaps = np.flatnonzero(np.diff(active) > rate)
-    margin = rate // 5
-    for i in reversed(gaps):
-        samples = np.concatenate((samples[:active[i] + margin], samples[active[i + 1] - margin:]))
-    return samples
 
 
 def samples_for(work, trims, buddy, index, lang, key):

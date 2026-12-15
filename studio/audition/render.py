@@ -13,7 +13,6 @@ from cast import reference
 ROOT = Path(__file__).resolve().parent
 SCRIPT = json.loads((ROOT / 'script.json').read_text())
 LANGS = {'en': 'English', 'fr': 'French'}
-CAST = [(buddy, i) for i in range(3) for buddy in SCRIPT]
 
 
 def save(path, wav, sr):
@@ -29,10 +28,12 @@ def load(work, model):
     )
 
 
-def render(work, phase, seed, lang):
+def render(work, phase, seed, lang, crew=False):
     raw = work / 'takes'
     raw.mkdir(exist_ok=True)
     torch.set_num_threads(4)
+    roles = json.loads((ROOT / 'crew.json').read_text()) if crew else SCRIPT
+    cast = [(buddy, i) for i in range(3) for buddy in roles]
 
     def take(buddy, index, scene):
         return raw / f'{buddy}-{index}-{lang}-{scene}.wav'
@@ -41,7 +42,7 @@ def render(work, phase, seed, lang):
         directions = json.loads((ROOT / f'direction.{lang}.json').read_text())
         model = load(work, '1.7B-VoiceDesign')
         for col in range(3):
-            batch = [(b, i) for b, i in CAST if i == col and not take(b, i, 'reading').exists()]
+            batch = [(b, i) for b, i in cast if i == col and not take(b, i, 'reading').exists()]
             if not batch:
                 continue
             torch.manual_seed(seed + col)
@@ -55,15 +56,13 @@ def render(work, phase, seed, lang):
     else:
         # Prefer the reviewed WAVs. The checked-in reading clips also let us
         # generate new lines for an existing cast without recreating its voices.
-        refs = [reference(b, i, lang, raw) for b, i in CAST]
+        refs = [reference(b, i, lang, raw) for b, i in cast]
         model = load(work, '0.6B-Base')
         prompt = model.create_voice_clone_prompt(
-            ref_audio=refs, ref_text=[SCRIPT[b]['reading'][lang] for b, _ in CAST]
+            ref_audio=refs, ref_text=[SCRIPT[b]['reading'][lang] for b, _ in cast]
         )
-        for k, scene in enumerate(SCRIPT['bunny']):
-            if scene == 'reading':
-                continue
-            batch = [(b, i, p) for (b, i), p in zip(CAST, prompt, strict=True)
+        for k, scene in enumerate(('retry', 'celebrate'), start=1):
+            batch = [(b, i, p) for (b, i), p in zip(cast, prompt, strict=True)
                      if not take(b, i, scene).exists()]
             if not batch:
                 continue
@@ -83,5 +82,6 @@ if __name__ == '__main__':
     parser.add_argument('phase', choices=('design', 'perform'))
     parser.add_argument('--language', choices=LANGS, required=True)
     parser.add_argument('--seed', type=int, default=572)
+    parser.add_argument('--crew', action='store_true', help='Only render the nine buddies listed in crew.json')
     args = parser.parse_args()
-    render(args.work, args.phase, args.seed, args.language)
+    render(args.work, args.phase, args.seed, args.language, args.crew)

@@ -1,0 +1,11 @@
+{
+  "cat": ["Miso", "Velvet", "Ziggy"],
+  "dog": ["Biscuit", "Sunny", "Bruno"],
+  "owl": ["Sage", "Olive", "Hugo"],
+  "axolotl": ["Bubbles", "Coral", "Nori"],
+  "hero_gecko": ["Dash", "Pepper", "Rio"],
+  "thunder_ram": ["Rocky", "Boom", "Roxy"],
+  "royal_unicorn": ["Stella", "Pearl", "Prince"],
+  "moon_wolf": ["Luna", "Ash", "Echo"],
+  "crystal_dragon": ["Flint", "Opal", "Spark"]
+}

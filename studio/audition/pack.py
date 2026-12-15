@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from cast import tune
+from cast import shorten_pauses, tune
 
 ROOT = Path(__file__).resolve().parent
 
@@ -22,11 +22,13 @@ def envelope(samples, step):
 
 def package(source, dest, buddy, index, language):
     x, sr = sf.read(source, dtype='float32')
-    if sr != 24000 or x.ndim != 1 or not np.isfinite(x).all():
+    if (sr != 24000 or x.ndim != 1 or not x.size or not np.isfinite(x).all()
+            or np.max(np.abs(x)) < .01):
         raise ValueError(source)
     x = tune(x, sr, buddy, index, language)
     active = np.flatnonzero(np.abs(x) > np.max(np.abs(x)) * .018)
     x = x[max(0, active[0] - 1920):active[-1] + 3360]
+    x = shorten_pauses(x, sr)
     # A short fade removes edge clicks. Preserve consonants and internal pauses.
     fade = np.linspace(0, 1, 240)
     x[:240] *= fade
@@ -52,14 +54,18 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('work', type=Path)
     parser.add_argument('--buddy', help='Only update this species')
+    parser.add_argument('--crew', action='store_true', help='Only update the nine buddies listed in crew.json')
     parser.add_argument('--index', type=int, choices=range(3), help='Only update this audition slot')
     parser.add_argument('--language', choices=('en', 'fr'), required=True)
     args = parser.parse_args()
     (ROOT / 'clips').mkdir(exist_ok=True)
     timing_file = ROOT / 'timings.json'
     timing = json.loads(timing_file.read_text())
+    crew = json.loads((ROOT / 'crew.json').read_text())
     count = 0
     for buddy, lines in json.loads((ROOT / 'script.json').read_text()).items():
+        if args.crew and buddy not in crew:
+            continue
         for index in range(3):
             if args.buddy and buddy != args.buddy:
                 continue

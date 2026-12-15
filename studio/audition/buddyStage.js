@@ -4,6 +4,15 @@ import { mouthOpening } from '../src/voiceMotion.js'
 
 // Frames include the headphones and space for the tallest pose in each take.
 const framing = {
+    cat: { height: 1.8, width: 1.84, tempo: 1.08 },
+    dog: { height: 1.98, width: 1.61, tempo: 1.18 },
+    owl: { height: 1.88, width: 1.86, tempo: 0.88 },
+    axolotl: { height: 1.82, width: 2.26, tempo: 1.06 },
+    hero_gecko: { height: 1.81, width: 1.76, tempo: 1.19 },
+    thunder_ram: { height: 1.87, width: 1.97, tempo: 0.98 },
+    royal_unicorn: { height: 2.14, width: 1.65, tempo: 0.95 },
+    moon_wolf: { height: 2.14, width: 1.68, tempo: 0.91 },
+    crystal_dragon: { height: 2.1, width: 1.89, tempo: 1.09 },
     bunny: { height: 2.2, width: 1.56, tempo: 1.04 },
     fox: { height: 1.97, width: 1.82, tempo: 1.1 },
     panda: { height: 1.93, width: 1.86, tempo: 0.82 },
