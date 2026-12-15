@@ -8,7 +8,7 @@ import soundfile as sf
 import torch
 from qwen_tts import Qwen3TTSModel
 
-from cast import reference
+from cast import NEW_BUDDIES, reference
 
 ROOT = Path(__file__).resolve().parent
 SCRIPT = json.loads((ROOT / 'script.json').read_text())
@@ -32,7 +32,7 @@ def render(work, phase, seed, lang, crew=False):
     raw = work / 'takes'
     raw.mkdir(exist_ok=True)
     torch.set_num_threads(4)
-    roles = json.loads((ROOT / 'crew.json').read_text()) if crew else SCRIPT
+    roles = NEW_BUDDIES if crew else SCRIPT
     cast = [(buddy, i) for i in range(3) for buddy in roles]
 
     def take(buddy, index, scene):
@@ -82,6 +82,6 @@ if __name__ == '__main__':
     parser.add_argument('phase', choices=('design', 'perform'))
     parser.add_argument('--language', choices=LANGS, required=True)
     parser.add_argument('--seed', type=int, default=572)
-    parser.add_argument('--crew', action='store_true', help='Only render the nine buddies listed in crew.json')
+    parser.add_argument('--crew', action='store_true', help='Only render the nine buddies added after the pilot')
     args = parser.parse_args()
     render(args.work, args.phase, args.seed, args.language, args.crew)

@@ -11,9 +11,8 @@ import soundfile as sf
 from renderVoices import ROOT, encode, write_banks
 
 sys.path.insert(0, str(ROOT / 'audition'))
-from cast import CAST, reference, shorten_pauses, tune
+from cast import CAST, CREW, reference, selected_index, shorten_pauses, tune
 
-ROLES = CAST['buddies']
 SCENES = CAST['cues']
 LANGS = {'en': 'English', 'fr': 'French'}
 
@@ -23,6 +22,11 @@ def load_script():
     lines = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', script], cwd=ROOT))
     if not SCENES.keys() <= lines.keys():
         raise ValueError('Unknown audition cue')
+    for lang in LANGS:
+        if CAST['picks'][lang].keys() != CREW.keys():
+            raise ValueError(f'Incomplete {lang} cast')
+        for buddy in CREW:
+            selected_index(buddy, lang)  # Fail before generation on an unknown voice.
     return lines
 
 
@@ -30,13 +34,14 @@ def perform(args, lines):
     from render import SCRIPT, load, save
     import torch
 
-    out = args.work / 'takes'
-    out.mkdir(parents=True, exist_ok=True)
     jobs, refs, texts = [], [], []
     for column, lang in enumerate(LANGS):
-        for buddy, info in ROLES.items():
+        for buddy in args.buddies:
+            # Changing the pick in one language must never reuse a different voice's WAVs.
+            out = args.work / 'takes' / CAST['picks'][lang][buddy]
+            out.mkdir(parents=True, exist_ok=True)
             index = len(refs)
-            refs.append(reference(buddy, info['index'], lang, args.work / 'references'))
+            refs.append(reference(buddy, selected_index(buddy, lang), lang, args.work / 'references'))
             texts.append(SCRIPT[buddy]['reading'][lang])
             for key, pair in lines.items():
                 if key in SCENES:
@@ -70,13 +75,14 @@ def perform(args, lines):
             save(job[0], wav, rate)
 
 
-def samples_for(work, trims, buddy, index, lang, key):
+def samples_for(work, trims, buddy, lang, key):
+    index = selected_index(buddy, lang)
     if key in SCENES:
         # The audition clips already have their final tuning and fades.
         path = ROOT / 'audition' / 'clips' / f'{buddy}-{index}-{lang}-{SCENES[key]}.mp3'
         samples, rate = sf.read(path, dtype='float32')
     else:
-        path = work / 'takes' / f'{buddy}-{lang}-{key}.wav'
+        path = work / 'takes' / CAST['picks'][lang][buddy] / f'{buddy}-{lang}-{key}.wav'
         samples, rate = sf.read(path, dtype='float32')
         samples = samples[round(rate * trims.get(path.name, 0)):]
         # A failed render can be seconds of very quiet noise. Reject before
@@ -100,16 +106,16 @@ def samples_for(work, trims, buddy, index, lang, key):
     return samples, rate
 
 
-def package(work, lines):
+def package(work, lines, buddies):
     folder = work / 'opus'
     folder.mkdir(exist_ok=True)
     trims = json.loads((work / 'trims.json').read_text()) if (work / 'trims.json').exists() else {}
     banks = {}
-    for buddy, info in ROLES.items():
+    for buddy in buddies:
         for lang in LANGS:
             bank = banks[buddy, lang] = {}
             for key in lines:
-                samples, rate = samples_for(work, trims, buddy, info['index'], lang, key)
+                samples, rate = samples_for(work, trims, buddy, lang, key)
                 bank[key] = folder / f'{buddy}-{lang}-{key}.ogg'
                 encode(samples, rate, bank[key])
     write_banks(banks)
@@ -123,6 +129,8 @@ if __name__ == '__main__':
     parser.add_argument('--models', type=Path)
     parser.add_argument('--seed', type=int, default=2501)
     parser.add_argument('--batch', type=int, default=24)
+    parser.add_argument('--buddies', nargs='+', choices=list(CREW), default=list(CREW),
+                        help='Only render or replace the listed buddies')
     parser.add_argument('--only', nargs='+', help='Only synthesize the given basenames without .wav')
     args = parser.parse_args()
     if args.batch < 1:
@@ -130,4 +138,4 @@ if __name__ == '__main__':
     if args.phase == 'perform':
         perform(args, load_script())
     else:
-        package(args.work, load_script())
+        package(args.work, load_script(), args.buddies)

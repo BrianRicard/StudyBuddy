@@ -11,7 +11,25 @@
     <string name="buddy_try_again_bunny">@string/buddy_try_again</string>
     <string name="buddy_try_again_fox">@string/buddy_try_again</string>
     <string name="buddy_try_again_panda">@string/buddy_try_again</string>
+    <string name="buddy_try_again_cat">@string/buddy_try_again</string>
+    <string name="buddy_try_again_dog">@string/buddy_try_again</string>
+    <string name="buddy_try_again_owl">@string/buddy_try_again</string>
+    <string name="buddy_try_again_axolotl">@string/buddy_try_again</string>
+    <string name="buddy_try_again_hero_gecko">@string/buddy_try_again</string>
+    <string name="buddy_try_again_thunder_ram">@string/buddy_try_again</string>
+    <string name="buddy_try_again_royal_unicorn">@string/buddy_try_again</string>
+    <string name="buddy_try_again_moon_wolf">@string/buddy_try_again</string>
+    <string name="buddy_try_again_crystal_dragon">@string/buddy_try_again</string>
     <string name="buddy_high_five_bunny">@string/buddy_high_five</string>
     <string name="buddy_high_five_fox">@string/buddy_high_five</string>
     <string name="buddy_high_five_panda">@string/buddy_high_five</string>
+    <string name="buddy_high_five_cat">@string/buddy_high_five</string>
+    <string name="buddy_high_five_dog">@string/buddy_high_five</string>
+    <string name="buddy_high_five_owl">@string/buddy_high_five</string>
+    <string name="buddy_high_five_axolotl">@string/buddy_high_five</string>
+    <string name="buddy_high_five_hero_gecko">@string/buddy_high_five</string>
+    <string name="buddy_high_five_thunder_ram">@string/buddy_high_five</string>
+    <string name="buddy_high_five_royal_unicorn">@string/buddy_high_five</string>
+    <string name="buddy_high_five_moon_wolf">@string/buddy_high_five</string>
+    <string name="buddy_high_five_crystal_dragon">@string/buddy_high_five</string>
 </resources>

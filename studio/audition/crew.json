@@ -7,5 +7,8 @@
   "thunder_ram": ["Rocky", "Boom", "Roxy"],
   "royal_unicorn": ["Stella", "Pearl", "Prince"],
   "moon_wolf": ["Luna", "Ash", "Echo"],
-  "crystal_dragon": ["Flint", "Opal", "Spark"]
+  "crystal_dragon": ["Flint", "Opal", "Spark"],
+  "bunny": ["Clover", "Petal", "Pip"],
+  "fox": ["Scout", "Ember", "Finn"],
+  "panda": ["Bao", "Lulu", "Mochi"]
 }

@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from cast import shorten_pauses, tune
+from cast import NEW_BUDDIES, shorten_pauses, tune
 
 ROOT = Path(__file__).resolve().parent
 
@@ -54,17 +54,16 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('work', type=Path)
     parser.add_argument('--buddy', help='Only update this species')
-    parser.add_argument('--crew', action='store_true', help='Only update the nine buddies listed in crew.json')
+    parser.add_argument('--crew', action='store_true', help='Only update the nine buddies added after the pilot')
     parser.add_argument('--index', type=int, choices=range(3), help='Only update this audition slot')
     parser.add_argument('--language', choices=('en', 'fr'), required=True)
     args = parser.parse_args()
     (ROOT / 'clips').mkdir(exist_ok=True)
     timing_file = ROOT / 'timings.json'
     timing = json.loads(timing_file.read_text())
-    crew = json.loads((ROOT / 'crew.json').read_text())
     count = 0
     for buddy, lines in json.loads((ROOT / 'script.json').read_text()).items():
-        if args.crew and buddy not in crew:
+        if args.crew and buddy not in NEW_BUDDIES:
             continue
         for index in range(3):
             if args.buddy and buddy != args.buddy:

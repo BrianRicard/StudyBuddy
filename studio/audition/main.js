@@ -18,19 +18,13 @@ import meadow from './meadow.svg?raw'
 import words from './script.json'
 import timing from './timings.json'
 import cast from './cast.json'
-import crew from './crew.json'
+import names from './crew.json'
 import './style.css'
 
 const clips = import.meta.glob('./clips/*.mp3', { eager: true, query: '?inline', import: 'default' })
 const actors = { cat, dog, owl, axolotl, hero_gecko, thunder_ram, royal_unicorn, moon_wolf, crystal_dragon, bunny, fox, panda }
 const labels = Object.fromEntries(avatars.map(({ id, label }) => [id, { en: label, fr: collectionFrench[label] }]))
 const scenes = { reading: BookOpen, retry: RotateCcw, celebrate: PartyPopper }
-const names = {
-    ...crew,
-    bunny: ['Clover', 'Petal', 'Pip'],
-    fox: ['Scout', 'Ember', 'Finn'],
-    panda: ['Bao', 'Lulu', 'Mochi'],
-}
 const copy = {
     en: {
         short: { hero_gecko: 'Gecko', thunder_ram: 'Ram', royal_unicorn: 'Unicorn', moon_wolf: 'Wolf', crystal_dragon: 'Dragon' },
@@ -92,8 +86,7 @@ const icon = (glyph, size = 20) => {
 }
 
 const storageKey = 'studybuddy.voice-auditions.v2'
-const defaults = Object.fromEntries(Object.entries(cast.buddies).map(([id, role]) => [id, role.name]))
-const favourites = { en: { ...defaults }, fr: { ...defaults } }
+const favourites = { en: { ...cast.picks.en }, fr: { ...cast.picks.fr } }
 const locales = Object.keys(favourites)
 const totalPicks = locales.length * Object.keys(actors).length
 const pickCount = () => locales.reduce((sum, key) => sum + Object.keys(favourites[key]).length, 0)

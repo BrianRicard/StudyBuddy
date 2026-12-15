@@ -80,6 +80,6 @@ sayings.forEach((pair, index) => { voiceLines[sayingKey(index)] = pair })
 // The cast uses the audition script for its original takes only.
 export function voiceCaption(species, clip, lang) {
     const scene = cast.cues[clip]
-    if (scene && cast.buddies[species]) return audition[species][scene][lang]
+    if (scene && audition[species]) return audition[species][scene][lang]
     return voiceLines[clip][lang === 'fr' ? 1 : 0]
 }

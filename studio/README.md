@@ -84,7 +84,7 @@ The standalone browser demo includes spelling clues, a review round and an inter
 
 ## Qwen3-TTS voice auditions
 
-[Try the offline voice studio](audition/README.md) to compare three voices per buddy and save favourites separately for English and French. [Compare the old and new French recordings](docs/voice-studio-fr-comparison.mp3) with the original first for each character. The [bilingual sample](docs/voice-studio.mp3) features Clover as Bunny, Finn as Fox and Mochi as Panda. The other nine buddies each have three candidates to audition. Hear their reading lines in [English](docs/crew-en.mp3) or [French](docs/crew-fr.mp3). The studio saves choices separately from the game.
+[Try the offline voice studio](audition/README.md) to compare three voices per buddy and save favourites separately for English and French. [Compare the old and new French recordings](docs/voice-studio-fr-comparison.mp3) with the original first for each character. The [bilingual sample](docs/voice-studio.mp3) features Clover as Bunny, Finn as Fox and Mochi as Panda. The [selected cast](voices/README.md#selected-cast) has 24 picks. You can still audition three candidates per language for the other nine buddies. Hear their reading lines in [English](docs/crew-en.mp3) or [French](docs/crew-fr.mp3). The studio saves choices separately from the game.
 
 ## Buddy voices
 

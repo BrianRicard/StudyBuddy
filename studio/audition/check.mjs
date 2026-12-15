@@ -8,20 +8,13 @@ import { collectionFrench } from '../src/frCollection.js'
 const html = await readFile(new URL('../dist-audition/index.html', import.meta.url), 'utf8')
 const script = JSON.parse(await readFile(new URL('./script.json', import.meta.url), 'utf8'))
 const timing = JSON.parse(await readFile(new URL('./timings.json', import.meta.url), 'utf8'))
-const { buddies } = JSON.parse(await readFile(new URL('./cast.json', import.meta.url), 'utf8'))
-const crew = JSON.parse(await readFile(new URL('./crew.json', import.meta.url), 'utf8'))
-const names = {
-    bunny: ['Clover', 'Petal', 'Pip'],
-    fox: ['Scout', 'Ember', 'Finn'],
-    panda: ['Bao', 'Lulu', 'Mochi'],
-    ...crew,
-}
+const cast = JSON.parse(await readFile(new URL('./cast.json', import.meta.url), 'utf8'))
+const names = JSON.parse(await readFile(new URL('./crew.json', import.meta.url), 'utf8'))
 const ids = Object.keys(names)
 const labels = Object.fromEntries(avatars.map(({ id, label }) => [id, { en: label, fr: collectionFrench[label] }]))
 const locales = ['en', 'fr']
 const scenes = ['reading', 'retry', 'celebrate']
 const total = ids.length * locales.length
-assert.equal(Object.keys(crew).length, 9)
 assert.deepEqual([...ids].sort(), avatars.map(({ id }) => id).sort())
 assert.deepEqual(Object.keys(script).sort(), [...ids].sort())
 const recordings = new Map()
@@ -115,7 +108,12 @@ try {
     assert.deepEqual(errors, [])
     assert(await page.isVisible('#character'))
     assert.equal(await page.getAttribute('body', 'data-active'), 'cat')
-    await checkCount(6)
+    await checkCount(total)
+    await tap('#review')
+    const initialDownload = page.waitForEvent('download')
+    await tap('#download')
+    assert.deepEqual(JSON.parse(await readFile(await (await initialDownload).path(), 'utf8')), cast.picks)
+    await tap('#closePicks')
     const buttons = await page.locator('#buddies [data-buddy]').evaluateAll(items =>
         items.map(button => [button.dataset.buddy, button.querySelector('img').src]))
     assert.deepEqual(buttons.map(([buddy]) => buddy).sort(), [...ids].sort())
@@ -126,7 +124,10 @@ try {
     // A fresh copy starts with the Clubhouse cast. Each pick remains editable.
     for (const lang of ['fr', 'en']) {
         await tap(`[data-lang="${lang}"]`)
-        for (const [id, { name, index }] of Object.entries(buddies)) {
+        for (const id of ids) {
+            const name = cast.picks[lang][id]
+            const index = names[id].indexOf(name)
+            assert(index >= 0, id + '/' + lang)
             await choose(id)
             await checkPick(index)
             assert.equal(await page.innerText(`[data-play="${index}"] strong`), name)

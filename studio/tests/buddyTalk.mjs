@@ -286,7 +286,6 @@ try {
 
     // Observe actual Chromium playback of the embedded French clips. Even when
     // a local voice is installed, buddy lines must leave dictée speech alone.
-    const french = JSON.parse(await readFile(new URL('../voices/bunny/fr.json', import.meta.url), 'utf8'))
     const web = await browser.newPage({
         viewport: { width: 960, height: 680 }, deviceScaleFactor: 0.5, locale: 'fr-CA', reducedMotion: 'reduce',
     })
@@ -294,6 +293,7 @@ try {
     await web.clock.install({ time: new Date(2026, 10, 5, 9) })
     await web.clock.pauseAt(new Date(2026, 10, 5, 9, 1))
     await web.addInitScript(() => {
+        localStorage.setItem('studybuddy-studio-v1', JSON.stringify({ owned: ['crystal_dragon'] }))
         window.players = []
         const play = HTMLMediaElement.prototype.play
         HTMLMediaElement.prototype.play = function () {
@@ -307,14 +307,15 @@ try {
             cancel() { throw new Error('Buddy cancelled dictée speech') },
         } })
     })
-    const checkRecording = async (clip) => {
+    const checkRecording = async (clip, species = 'bunny') => {
+        const french = JSON.parse(await readFile(new URL('../voices/' + species + '/fr.json', import.meta.url), 'utf8'))
         const matches = await web.evaluate(async (encoded) => {
             const { audio, started } = players.at(-1)
             await started
             return audio.currentSrc === 'data:audio/ogg;base64,' + encoded && audio.duration > 0
         }, french[clip])
         assert(matches, clip)
-        assert.equal(await web.innerText('#buddyBubble'), voiceCaption('bunny', clip, 'fr'))
+        assert.equal(await web.innerText('#buddyBubble'), voiceCaption(species, clip, 'fr'))
     }
     await web.route('**/*', (r) => {
         if (r.request().url() === 'https://web.invalid/') {
@@ -341,6 +342,21 @@ try {
     await web.locator('.pin.bed').evaluate((el) => el.click())
     assert.equal(await web.innerText('#buddyBubble'), audition.bunny.reading.fr)
     assert.equal(await web.evaluate(() => players.length), 2)
+    // These buddies have different English and French casting choices. Both
+    // generated lines and the original reading takes must follow the selection.
+    await web.evaluate(() => {
+        speechSynthesis.speaking = false
+        window.clubhouseBack()
+    })
+    for (const species of ['dog', 'crystal_dragon']) {
+        await web.locator('nav [data-view=studio]').evaluate(el => el.click())
+        await web.locator('[data-value=' + species + ']').evaluate(el => el.click())
+        await checkRecording('hello', species)
+        await web.evaluate(() => window.clubhouseBack())
+        await web.locator('.pin.bed').evaluate(el => el.click())
+        await checkRecording(species === 'dog' ? 'story' : 'read', species)
+        await web.evaluate(() => window.clubhouseBack())
+    }
     assert.deepEqual(errors, [])
     console.log('PASS · bilingual offline clips, species, actions, encouragement, pause, mute, assignments and locks')
 } finally {

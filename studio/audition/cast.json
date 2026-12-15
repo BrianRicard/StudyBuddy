@@ -1,8 +1,38 @@
 {
-  "buddies": {
-    "bunny": { "name": "Clover", "index": 0 },
-    "fox": { "name": "Finn", "index": 2, "semitones": { "fr": 1.5 } },
-    "panda": { "name": "Mochi", "index": 2 }
+  "picks": {
+    "en": {
+      "cat": "Miso",
+      "dog": "Biscuit",
+      "owl": "Olive",
+      "axolotl": "Bubbles",
+      "hero_gecko": "Dash",
+      "thunder_ram": "Boom",
+      "royal_unicorn": "Pearl",
+      "moon_wolf": "Luna",
+      "crystal_dragon": "Opal",
+      "bunny": "Clover",
+      "fox": "Finn",
+      "panda": "Mochi"
+    },
+    "fr": {
+      "cat": "Miso",
+      "dog": "Sunny",
+      "owl": "Olive",
+      "axolotl": "Bubbles",
+      "hero_gecko": "Dash",
+      "thunder_ram": "Boom",
+      "royal_unicorn": "Pearl",
+      "moon_wolf": "Luna",
+      "crystal_dragon": "Spark",
+      "bunny": "Clover",
+      "fox": "Finn",
+      "panda": "Mochi"
+    }
+  },
+  "semitones": {
+    "Finn": {
+      "fr": 1.5
+    }
   },
   "cues": {
     "read": "reading",

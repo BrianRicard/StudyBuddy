@@ -53,6 +53,15 @@ class PracticeCompanionTest {
             Triple("bunny", R.string.buddy_try_again_bunny, R.string.buddy_high_five_bunny),
             Triple("fox", R.string.buddy_try_again_fox, R.string.buddy_high_five_fox),
             Triple("panda", R.string.buddy_try_again_panda, R.string.buddy_high_five_panda),
+            Triple("cat", R.string.buddy_try_again_cat, R.string.buddy_high_five_cat),
+            Triple("dog", R.string.buddy_try_again_dog, R.string.buddy_high_five_dog),
+            Triple("owl", R.string.buddy_try_again_owl, R.string.buddy_high_five_owl),
+            Triple("axolotl", R.string.buddy_try_again_axolotl, R.string.buddy_high_five_axolotl),
+            Triple("hero_gecko", R.string.buddy_try_again_hero_gecko, R.string.buddy_high_five_hero_gecko),
+            Triple("thunder_ram", R.string.buddy_try_again_thunder_ram, R.string.buddy_high_five_thunder_ram),
+            Triple("royal_unicorn", R.string.buddy_try_again_royal_unicorn, R.string.buddy_high_five_royal_unicorn),
+            Triple("moon_wolf", R.string.buddy_try_again_moon_wolf, R.string.buddy_high_five_moon_wolf),
+            Triple("crystal_dragon", R.string.buddy_try_again_crystal_dragon, R.string.buddy_high_five_crystal_dragon),
         )
         for ((species, retryText, cheerText) in captions) {
             companion.equip("A", 7, species)
@@ -61,9 +70,6 @@ class PracticeCompanionTest {
             assertNull(companion.caption(null))
             assertNull(companion.caption("buddy_finish"))
         }
-        companion.equip("A", 7, "cat")
-        assertNull(companion.caption(retry))
-        assertNull(companion.caption(cheer))
     }
 
     @Test

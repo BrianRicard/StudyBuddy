@@ -8,6 +8,12 @@ import soundfile as sf
 
 ROOT = Path(__file__).resolve().parent
 CAST = json.loads((ROOT / 'cast.json').read_text())
+CREW = json.loads((ROOT / 'crew.json').read_text())
+NEW_BUDDIES = [buddy for buddy in CREW if buddy not in ('bunny', 'fox', 'panda')]
+
+
+def selected_index(buddy, language):
+    return CREW[buddy].index(CAST['picks'][language][buddy])
 
 
 def reference(buddy, index, language, folder):
@@ -22,9 +28,9 @@ def reference(buddy, index, language, folder):
 
 
 def tune(samples, sr, buddy, index, language):
-    info = CAST['buddies'].get(buddy, {})
-    shift = info.get('semitones', {}).get(language, 0)
-    if index != info.get('index') or not shift:
+    name = CREW[buddy][index]
+    shift = CAST['semitones'].get(name, {}).get(language, 0)
+    if not shift:
         return samples
     ratio = 2 ** (shift / 12)
     # Raise the pitch, then restore the original pace. Pad the unvoiced

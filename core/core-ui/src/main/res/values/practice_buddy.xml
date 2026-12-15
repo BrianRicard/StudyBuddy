@@ -11,7 +11,25 @@
     <string name="buddy_try_again_bunny">One little hop at a time. Let’s try again!</string>
     <string name="buddy_try_again_fox">Hmm, let’s try a different trick!</string>
     <string name="buddy_try_again_panda">Take your time. We can try together.</string>
+    <string name="buddy_try_again_cat">One paw at a time. Try again!</string>
+    <string name="buddy_try_again_dog">I’m right here. Let’s try again!</string>
+    <string name="buddy_try_again_owl">Take your time. Look for a clue.</string>
+    <string name="buddy_try_again_axolotl">Take a breath. Let’s try together.</string>
+    <string name="buddy_try_again_hero_gecko">New plan! Let’s try another way.</string>
+    <string name="buddy_try_again_thunder_ram">One more step. You’re getting closer!</string>
+    <string name="buddy_try_again_royal_unicorn">Let’s slow down and try together.</string>
+    <string name="buddy_try_again_moon_wolf">I’m with you. Let’s try once more.</string>
+    <string name="buddy_try_again_crystal_dragon">Look again. We might find a clue!</string>
     <string name="buddy_high_five_bunny">You did it! I’m hopping for joy!</string>
     <string name="buddy_high_five_fox">Aha! You cracked it! High five!</string>
     <string name="buddy_high_five_panda">You did it! Big panda hug!</string>
+    <string name="buddy_high_five_cat">You got it! Listen to me purr!</string>
+    <string name="buddy_high_five_dog">You did it! My tail won’t stop wagging!</string>
+    <string name="buddy_high_five_owl">What a clever answer! Well done!</string>
+    <string name="buddy_high_five_axolotl">You did it! Bubbles everywhere!</string>
+    <string name="buddy_high_five_hero_gecko">Mission complete! High five, partner!</string>
+    <string name="buddy_high_five_thunder_ram">What a finish! Let’s stomp our feet!</string>
+    <string name="buddy_high_five_royal_unicorn">A golden crown for you! Bravo!</string>
+    <string name="buddy_high_five_moon_wolf">You did it! Let’s howl at the moon!</string>
+    <string name="buddy_high_five_crystal_dragon">You found it! My crystals are glowing!</string>
 </resources>
