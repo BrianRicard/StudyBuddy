@@ -81,12 +81,14 @@ android {
     }
 
     buildTypes {
-        // A separately built, non-debuggable APK that updates the original
-        // Clubhouse beta in place on the tablet, preserving its local profiles.
+        // A non-debuggable APK for testing the Clubhouse on a tablet.
         create("playtest") {
             // Allow tablets with a differently signed build to keep it and its saves intact.
-            // GitHub builds 264, 269 and 276 used temporary signing keys.
-            if (providers.gradleProperty("clubhouseTables").orNull == "true") {
+            // GitHub builds 264, 269, 276 and 277 used temporary signing keys.
+            if (providers.gradleProperty("clubhouseVoices").orNull == "true") {
+                applicationIdSuffix = ".voices"
+                manifestPlaceholders["clubhouseLabel"] = "Clubhouse Voices"
+            } else if (providers.gradleProperty("clubhouseTables").orNull == "true") {
                 applicationIdSuffix = ".tables"
                 manifestPlaceholders["clubhouseLabel"] = "Clubhouse ×20"
             } else if (providers.gradleProperty("clubhouseWorkbook").orNull == "true") {
@@ -126,7 +128,7 @@ android {
 androidComponents {
     onVariants(selector().withBuildType("playtest")) { variant ->
         // Keep the voice update installable from source archives without git history.
-        val code = maxOf(284, (android.defaultConfig.versionCode ?: 0) + 1)
+        val code = maxOf(285, (android.defaultConfig.versionCode ?: 0) + 1)
         variant.outputs.forEach { it.versionCode.set(code) }
     }
     onVariants { variant ->
