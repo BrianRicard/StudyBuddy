@@ -22,7 +22,7 @@
     <string name="reading_false">Falsch</string>
     <string name="reading_results_title">Super gemacht!</string>
     <string name="reading_correct_answers">richtige Antworten</string>
-    <string name="reading_first_try_bonus">Erstversuch-Bonus! +5</string>
+    <string name="reading_first_try_bonus">Erstversuch-Bonus! +2</string>
     <string name="reading_read_again">Nochmal lesen</string>
     <string name="reading_go_home">Zur\u00fcck zur Startseite</string>
     <string name="mode_reading">Lesen</string>
@@ -67,8 +67,8 @@
     <string name="reading_delete_action">Gescannten Text löschen</string>
 
     <!-- Eigene Lektüre abschließen & Silbenhilfe -->
-    <string name="reading_finish_custom">Fertig gelesen! (+10 ⭐)</string>
-    <string name="reading_finish_custom_awarded">Toll gelesen! +10 ⭐ verdient!</string>
+    <string name="reading_finish_custom">Fertig gelesen! (+3 ⭐)</string>
+    <string name="reading_finish_custom_awarded">Toll gelesen! +3 ⭐ verdient!</string>
     <string name="reading_back_to_list">Zurück zu den Texten</string>
     <string name="reading_tap_any_word_hint">Tippe ein beliebiges Wort an, um es zu hören und seine Silben zu sehen</string>
     <string name="reading_syllable_count_one">1 Silbe</string>

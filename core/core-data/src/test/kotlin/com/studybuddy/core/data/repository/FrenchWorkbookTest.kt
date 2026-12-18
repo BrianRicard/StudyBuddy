@@ -70,9 +70,14 @@ class FrenchWorkbookTest {
         assertTrue(units.single { it.unit == "6.5" }.words.containsAll(listOf("août", "bas", "basse", "vacances")))
         assertTrue(words.containsAll(listOf("d’abord", "quelqu’un", "quelqu’une", "quelques-uns", "quelques-unes", "sans que")))
         assertTrue(words.containsAll(listOf("boîte", "clé", "moi", "mois", "quel", "quelle", "quels", "quelles")))
-        for (word in words) {
-            assertTrue(frenchSpellingClue(word)?.contains("___") == true, word)
-            assertTrue(frenchSpellingPrompt(word).contains(word, ignoreCase = true), word)
+        for (word in words.distinct()) {
+            val clues = (0..2).map { turn ->
+                val clue = requireNotNull(frenchSpellingClue(word, turn)) { word }
+                assertTrue(clue.contains("___"), word)
+                assertTrue(frenchSpellingPrompt(word, turn).startsWith(clue.replace("___", word)), word)
+                clue
+            }
+            assertEquals(3, clues.distinct().size, word)
         }
     }
 

@@ -1,10 +1,12 @@
-import { ArrowLeft, BookOpen, Check, Gift, Plus, Sprout, Trees, Bug, RotateCcw, ChevronRight } from 'lucide'
+import { ArrowLeft, BookOpen, Check, Gift, Plus, Sprout, Trees, Bug, RotateCcw, ChevronRight, FlaskConical } from 'lucide'
 import { icon, star } from '../panels.js'
 import { answerGarden, gardenPrize } from '../state.js'
 import { gardenGifts } from '../keepsakes.js'
 import { art } from './art.js'
 import { crops, kinds, stages, stageIcons, growth, finished, lesson, plantSeed } from './lessons.js'
 import './garden.css'
+import { startTrial } from './experiment.js'
+import { renderTrial, handleTrial } from './experimentView.js'
 
 const insects = {
     bee: [
@@ -138,8 +140,9 @@ const thumb = (id, active, attr, subtitle = '') =>
     (subtitle ? '<small>' + subtitle + '</small>' : '') +
     '</span></button>'
 const notebook = action('guide', icon(BookOpen, 18) + 'Field guide', 'fieldGuide')
+const lab = action('lab', icon(FlaskConical, 18) + 'Plant lab', 'fieldGuide openLab')
 const eyebrow = (text) =>
-    '<div class="gardenTop"><span>' + icon(Sprout, 18) + text + '</span>' + notebook + '</div>'
+    '<div class="gardenTop"><span>' + icon(Sprout, 18) + text + '</span>' + lab + notebook + '</div>'
 const heading = (title) => '<h1 tabindex="-1">' + title + '</h1>'
 
 function seedPicker(kind, owned) {
@@ -331,6 +334,7 @@ export function createGarden({ state, stage, chime, save, decorate }) {
     const overlay = document.querySelector('#gardenOverlay')
     const canvas = document.querySelector('#canvas')
     let page,
+        trial,
         won,
         phase,
         kind = kinds[0],
@@ -339,6 +343,14 @@ export function createGarden({ state, stage, chime, save, decorate }) {
         insect = 'bee'
     function render(cue, focus) {
         const plot = garden.plots[garden.active]
+        toolbar.innerHTML = page
+            ? action('return', icon(ArrowLeft, 18) + 'Back to my plot', 'hint')
+            : plotButtons(garden)
+        if (page === 'lab') {
+            renderTrial(trial, panel, overlay, canvas, stage, focus)
+            if (focus === 'h1') revealCanvas()
+            return
+        }
         const step = page ? null : (plot?.step ?? null)
         const types = page === 'types'
         const species = types ? specimen : (!page && plot?.kind) || kind
@@ -356,9 +368,6 @@ export function createGarden({ state, stage, chime, save, decorate }) {
             : plot
               ? lessonPanel(plot, gift, won)
               : seedPicker(kind, state.owned.includes(gift.id))
-        toolbar.innerHTML = page
-            ? action('return', icon(ArrowLeft, 18) + 'Back to my plot', 'hint')
-            : plotButtons(garden)
         overlay.innerHTML =
             '<div class="plotCaption">' +
             (page === 'bugs' ? icon(Bug, 17) : icon(Sprout, 18)) +
@@ -377,10 +386,11 @@ export function createGarden({ state, stage, chime, save, decorate }) {
         if (focus) panel.querySelector(focus)?.focus({ preventScroll: true })
         panel.scrollTop = page === 'types' && guess ? panel.scrollHeight : 0
         save()
-        if (window.scrollY && (cue || page || focus === 'h1') && !(page === 'types' && guess)) {
-            const top = canvas.getBoundingClientRect().top
-            if (top < -8) window.scrollBy(0, top - 8)
-        }
+        if ((cue || page || focus === 'h1') && !(page === 'types' && guess)) revealCanvas()
+    }
+    function revealCanvas() {
+        const top = canvas.getBoundingClientRect().top
+        if (window.scrollY && top < -8) window.scrollBy(0, top - 8)
     }
     function open() {
         page = null
@@ -389,8 +399,9 @@ export function createGarden({ state, stage, chime, save, decorate }) {
     }
     function back() {
         if (!page) return false
+        const focus = page === 'lab' ? '.openLab' : '[data-garden="guide"]'
         page = null
-        render(null, '.fieldGuide')
+        render(null, focus)
         return true
     }
     function handle(button, dragged = false) {
@@ -403,7 +414,13 @@ export function createGarden({ state, stage, chime, save, decorate }) {
             decorate()
             return true
         }
-        if (plot !== undefined) {
+        if (act === 'lab') {
+            page = 'lab'
+            trial = startTrial(current?.kind || kind)
+        } else if (page === 'lab') {
+            focus = handleTrial(trial, button)
+            if (!focus) return false
+        } else if (plot !== undefined) {
             garden.active = Number(plot)
             won = false
             kind = kinds.find((id) => !garden.plots.some((p) => p?.kind === id)) || kinds[0]

@@ -219,7 +219,7 @@ class BattleViewModelTest {
         assertEquals(3, armed.comboStreak)
         assertEquals(3, armed.bestCombo)
         assertTrue(armed.hasShield)
-        assertEquals(9, armed.comboBonusPoints)
+        assertEquals(3, armed.comboBonusPoints)
 
         // First miss is absorbed by the shield without breaking comboStreak.
         val fourth = viewModel.state.value.currentRound!!

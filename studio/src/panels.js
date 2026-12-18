@@ -163,13 +163,22 @@ function trial(s, preview) {
     )
 }
 
-export function avatarPanel(s, key, preview) {
+export function avatarPanel(s, key, preview, filter = 'all') {
     const current = preview?.id || s[key]
-    const choices = catalog[key].filter((item) => allowed(s, item))
+    const available = catalog[key].filter((item) => allowed(s, item))
+    const owned = (item) => !item.price || s.owned.includes(item.id)
+    const choices = {
+        all: available,
+        mine: available.filter(owned),
+        shop: available.filter((item) => !owned(item)).sort((a, b) => a.price - b.price),
+    }
+    const filters = Object.entries({ all: 'All', mine: 'Mine', shop: 'Shop' }).map(([id, label]) => {
+        const count = choices[id].filter((item) => item.id !== 'none').length
+        return `<button data-closet="${id}" aria-pressed="${filter === id}">${label}<span>${count}</span></button>`
+    })
     return (
         '<div class="shelf">' +
-        back +
-        '<h1>Avatar studio</h1>' +
+        '<div class="closetTitle">' + back + '<h1>Avatar studio</h1></div>' +
         '<div class="categories" role="group" aria-label="Studio categories">' +
         Object.entries(categories)
             .map(
@@ -185,10 +194,12 @@ export function avatarPanel(s, key, preview) {
             )
             .join('') +
         '</div>' +
+        '<div class="closetFilters" role="group" aria-label="Show items">' + filters.join('') + '</div>' +
         trial(s, preview) +
         '</div>' +
         '<div class="closetGrid">' +
-        choices
+        (choices[filter].length ? '' : '<p class="collectionDone">' + icon(Check, 21) + 'You have them all!</p>') +
+        choices[filter]
             .map((item) => {
                 const cost = price(s, key, item.id),
                     isOn = item.id === current
@@ -213,7 +224,7 @@ export function avatarPanel(s, key, preview) {
                     '</span><strong>' +
                     item.label +
                     '</strong>' +
-                    '<span class="meta">' +
+                    '<span class="meta' + (cost && cost <= s.stars ? ' affordable' : '') + '">' +
                     rank +
                     (cost ? stars(cost) : isOn ? icon(Check, 16) : item.trait || 'Owned') +
                     '</span></button>'

@@ -1,9 +1,9 @@
 // Each round uses the same input model. A tap chooses one of the displayed
 // values, and a round ends once the complete answer has been entered in order.
 export const games = [
-    { id: 'cloud-hop', label: 'Cloud Hop', bonus: 15 },
-    { id: 'word-picnic', label: 'Word Picnic', bonus: 15 },
-    { id: 'jelly-jam', label: 'Jelly Jam', bonus: 15 },
+    { id: 'cloud-hop', label: 'Cloud Hop', bonus: 3 },
+    { id: 'word-picnic', label: 'Word Picnic', bonus: 3 },
+    { id: 'jelly-jam', label: 'Jelly Jam', bonus: 3 },
 ]
 
 function pick(values) {

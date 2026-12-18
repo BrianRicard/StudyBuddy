@@ -1,4 +1,5 @@
 <resources>
+    <string name="dictee_another_sentence">Autre phrase</string>
     <string name="dictee_study_present">Conjuguer « %1$s » au présent</string>
     <string name="dictee_study_imperfect">Conjuguer « %1$s » à l’imparfait</string>
     <string name="dictee_study_future">Conjuguer « %1$s » au futur simple</string>

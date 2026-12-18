@@ -95,11 +95,11 @@ class GrammarWorkshopViewModelTest {
 
         assertEquals(GrammarScreenPhase.COMPLETE, vm.state.value.phase)
         assertEquals(FrenchGrammarEngine.DEFAULT_SESSION_SIZE, vm.state.value.correctCount)
-        assertEquals(100, vm.state.value.sessionPoints) // 8 * 10 + 20 bonus
+        assertEquals(19, vm.state.value.sessionPoints) // 8 * 2 + 3 bonus
         coVerify(exactly = 1) {
             awardPointsUseCase(
                 profileId = any(),
-                basePoints = 100,
+                basePoints = 19,
                 streak = 0,
                 source = PointSource.GRAMMAR,
                 reason = any(),

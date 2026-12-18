@@ -4,6 +4,7 @@ import { createPlant } from './plants.js'
 import { createBug } from './bugs.js'
 import { crops, growth } from './lessons.js'
 import { bean, freeze } from '../buddy.js'
+import { makeExperimentScene } from './experimentScene.js'
 
 const plantX = 0.65
 const { sin, cos, PI } = Math
@@ -59,10 +60,18 @@ export function makeGardenScene(rig, dispose) {
         time = 0,
         lastSize = ''
     let cue,
+        experiment,
         started = 0,
         carried = null
     function sync(model) {
         carried = null
+        if (model.trial) {
+            experiment ??= makeExperimentScene(dispose)
+            experiment.sync(model.trial, time)
+            return
+        }
+        experiment?.close()
+        experiment = null
         step = model.step
         guide = model.insect
         const next = growth[step] ?? model.preview
@@ -120,6 +129,7 @@ export function makeGardenScene(rig, dispose) {
 
     function render(renderer, canvas, t, still) {
         time = t
+        if (experiment) return experiment.render(renderer, canvas, t, still)
         layout(canvas)
         const elapsed = still ? 3 : t - started
         const phase = still ? 0 : t
@@ -210,6 +220,7 @@ export function makeGardenScene(rig, dispose) {
     }
 
     function close() {
+        experiment?.close()
         home.add(buddy)
         buddy.position.copy(start)
         dispose(scene)

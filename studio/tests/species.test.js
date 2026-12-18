@@ -3,14 +3,14 @@ import assert from 'node:assert/strict'
 import { Box3, Vector3 } from 'three'
 import { avatars, createBuddy } from '../src/buddy.js'
 
-test('the roster has unique IDs, starter choices, and an affordable first unlock', () => {
+test('the roster has unique IDs, starter choices, and a clear first savings goal', () => {
     assert.equal(new Set(avatars.map((a) => a.id)).size, avatars.length)
     const starters = avatars.filter((a) => a.price === 0).map((a) => a.id)
     assert.ok(starters.includes('bunny') && starters.includes('fox'))
-    assert.ok(avatars.some((a) => a.price > 0 && a.price <= 20))
+    assert.deepEqual(avatars.filter((a) => a.price).map((a) => a.price), [320, 450, 600, 750, 950, 1200])
     for (const { id, label, trait, price, rarity } of avatars) {
         assert.ok(label && trait, id)
-        assert.ok(Number.isSafeInteger(price) && price >= 0 && price <= 180, id)
+        assert.ok(Number.isSafeInteger(price) && price >= 0 && price <= 1200, id)
         assert.ok(['common', 'rare', 'epic', 'legendary'].includes(rarity), id)
     }
 })

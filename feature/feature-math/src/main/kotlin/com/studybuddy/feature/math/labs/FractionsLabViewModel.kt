@@ -2,6 +2,7 @@ package com.studybuddy.feature.math.labs
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.studybuddy.core.common.constants.PointValues
 import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.PointSource
 import com.studybuddy.core.domain.model.mathlabs.FractionComparison
@@ -110,7 +111,7 @@ class FractionsLabViewModel @Inject constructor(
     }
 
     private fun resolveRound(isCorrect: Boolean) {
-        val earned = if (isCorrect) POINTS_PER_CORRECT else 0
+        val earned = if (isCorrect) PointValues.PRACTICE_CORRECT else 0
         _state.update { current ->
             val nextStreak = if (isCorrect) current.streak + 1 else 0
             current.copy(
@@ -141,7 +142,7 @@ class FractionsLabViewModel @Inject constructor(
     private fun finishSession() {
         val current = _state.value
         if (current.isComplete) return
-        val totalAward = current.sessionPoints + COMPLETION_BONUS
+        val totalAward = current.sessionPoints + PointValues.PRACTICE_COMPLETE
         _state.update { it.copy(isComplete = true, sessionPoints = totalAward) }
         viewModelScope.launch {
             val profileId = activeProfile.currentProfileId()
@@ -154,10 +155,5 @@ class FractionsLabViewModel @Inject constructor(
             )
             recordSession(profileId = profileId, mode = LearningMode.FRACTIONS_LAB)
         }
-    }
-
-    private companion object {
-        const val POINTS_PER_CORRECT = 10
-        const val COMPLETION_BONUS = 20
     }
 }

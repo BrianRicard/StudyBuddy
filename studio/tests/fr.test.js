@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { frenchText, frenchClues } from '../src/fr.js'
 import { quickPractice } from '../src/quickPractice.js'
 import { dailyPractice } from '../src/practiceRounds.js'
+import { sentencesFor } from '../src/workbookWords.js'
 import { roundsFor } from '../src/arcadeRules.js'
 import { snack } from '../src/arcadeArt.js'
 import { catalog, challenges } from '../src/state.js'
@@ -48,7 +49,10 @@ test('English and French workbook clues do not give away any of the 484 distinct
             assert.ok(clue && clue !== prompt)
             assert.equal(clue, sentence)
             assert.equal(clue.split('___').length, 2)
-            for (const hint of [prompt, clue]) {
+            const sentences = sentencesFor({ answer, sentence })
+            assert.equal(new Set(sentences).size, 3, answer)
+            for (const line of sentences) assert.equal(line.split('___').length, 2, answer)
+            for (const hint of [prompt, ...sentences]) {
                 assert.doesNotMatch(hint, new RegExp('(^|[^\\p{L}])' + answer + '($|[^\\p{L}])', 'iu'), answer)
             }
         }

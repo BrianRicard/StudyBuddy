@@ -1,4 +1,5 @@
 <resources>
+    <string name="dictee_another_sentence">Another sentence</string>
     <string name="dictee_study_present">Practise “%1$s” in the present tense</string>
     <string name="dictee_study_imperfect">Practise “%1$s” in the imperfect tense</string>
     <string name="dictee_study_future">Practise “%1$s” in the simple future tense</string>

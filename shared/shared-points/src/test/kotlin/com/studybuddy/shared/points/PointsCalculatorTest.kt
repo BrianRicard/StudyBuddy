@@ -13,7 +13,7 @@ class PointsCalculatorTest {
             correctWords = 8,
             inputMode = InputMode.KEYBOARD,
         )
-        assertEquals(8 * 10 + 50, points) // 80 + 50 = 130
+        assertEquals(8 + 3, points)
     }
 
     @Test
@@ -23,7 +23,7 @@ class PointsCalculatorTest {
             correctWords = 6,
             inputMode = InputMode.KEYBOARD,
         )
-        assertEquals(6 * 10, points) // 60, no bonus
+        assertEquals(6, points)
     }
 
     @Test
@@ -33,7 +33,7 @@ class PointsCalculatorTest {
             correctWords = 5,
             inputMode = InputMode.HANDWRITING,
         )
-        assertEquals(5 * 15 + 50, points) // 75 + 50 = 125
+        assertEquals(5 * 2 + 3, points)
     }
 
     @Test
@@ -49,25 +49,25 @@ class PointsCalculatorTest {
     @Test
     fun `math points with no streak bonus`() {
         val points = PointsCalculator.calculateMathPoints(correctCount = 10, streak = 3)
-        assertEquals(10 * 5, points) // 50
+        assertEquals(10, points)
     }
 
     @Test
     fun `math points with streak 5 bonus`() {
         val points = PointsCalculator.calculateMathPoints(correctCount = 10, streak = 5)
-        assertEquals(50 + 25, points) // 50 + streak_5 bonus
+        assertEquals(10 + 2, points)
     }
 
     @Test
     fun `math points with streak 10 bonus`() {
         val points = PointsCalculator.calculateMathPoints(correctCount = 10, streak = 10)
-        assertEquals(50 + 25 + 75, points) // 50 + streak_5 + streak_10
+        assertEquals(10 + 2 + 3, points)
     }
 
     @Test
     fun `math points with streak 20 bonus`() {
         val points = PointsCalculator.calculateMathPoints(correctCount = 10, streak = 20)
-        assertEquals(50 + 25 + 75 + 150, points) // 50 + all streak bonuses
+        assertEquals(10 + 2 + 3 + 5, points)
     }
 
     @Test
@@ -83,26 +83,22 @@ class PointsCalculatorTest {
     fun `streak bonus accumulates correctly`() {
         assertEquals(0, PointsCalculator.calculateStreakBonus(0))
         assertEquals(0, PointsCalculator.calculateStreakBonus(4))
-        assertEquals(25, PointsCalculator.calculateStreakBonus(5))
-        assertEquals(25 + 75, PointsCalculator.calculateStreakBonus(10))
-        assertEquals(25 + 75 + 150, PointsCalculator.calculateStreakBonus(20))
+        assertEquals(2, PointsCalculator.calculateStreakBonus(5))
+        assertEquals(2 + 3, PointsCalculator.calculateStreakBonus(10))
+        assertEquals(2 + 3 + 5, PointsCalculator.calculateStreakBonus(20))
     }
 
     // --- Regression tests: no double multiplier on math points (bug fix #21) ---
 
     @Test
     fun `math points with streak 20 and 20 correct returns exact value without double multiplier`() {
-        // correctCount=20, streak=20:
-        // basePoints = 20 * 5 = 100
-        // streakBonus = 25 (streak_5) + 75 (streak_10) + 150 (streak_20) = 250
-        // total = 100 + 250 = 350
         // A previous bug applied the streak multiplier ON TOP of the streak bonus,
         // inflating the result. This test ensures no double multiplier.
         val points = PointsCalculator.calculateMathPoints(correctCount = 20, streak = 20)
         assertEquals(
-            350,
+            30,
             points,
-            "calculateMathPoints(20, 20) = 20*5 + 25 + 75 + 150 = 350, not an inflated value",
+            "calculateMathPoints(20, 20) = 20 + 2 + 3 + 5 = 30",
         )
     }
 
@@ -132,12 +128,7 @@ class PointsCalculatorTest {
 
     @Test
     fun `calculateMathPoints does not apply streak multiplier to result`() {
-        // streak=10 -> multiplier would be 2.0x if applied
-        // basePoints = 10 * 5 = 50
-        // streakBonus = 25 + 75 = 100
-        // correct total = 50 + 100 = 150
-        // wrong total (if multiplied) would be 150 * 2.0 = 300
         val points = PointsCalculator.calculateMathPoints(correctCount = 10, streak = 10)
-        assertEquals(150, points, "Math points must be base + bonus, not multiplied")
+        assertEquals(15, points, "Math points must be base + bonus, not multiplied")
     }
 }

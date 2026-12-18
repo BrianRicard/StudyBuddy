@@ -1,4 +1,5 @@
 <resources>
+    <string name="dictee_another_sentence">Anderer Satz</string>
     <string name="dictee_study_present">„%1$s“ im Präsens üben</string>
     <string name="dictee_study_imperfect">„%1$s“ im Imparfait üben</string>
     <string name="dictee_study_future">„%1$s“ im Futur simple üben</string>

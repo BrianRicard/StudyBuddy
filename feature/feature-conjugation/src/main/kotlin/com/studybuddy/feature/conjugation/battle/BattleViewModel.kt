@@ -68,7 +68,7 @@ data class BattleState(
 
     companion object {
         const val SHIELD_COMBO_THRESHOLD = 3
-        const val COMBO_POINTS_MULTIPLIER = 3
+        const val COMBO_POINTS_MULTIPLIER = 1
     }
 }
 

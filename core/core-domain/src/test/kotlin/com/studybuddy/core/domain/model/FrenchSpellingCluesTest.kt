@@ -4,7 +4,6 @@ import com.studybuddy.core.common.locale.SupportedLocale
 import java.util.Locale
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -21,7 +20,11 @@ class FrenchSpellingCluesTest {
             "mai" to "mais", "mai" to "mes", "mais" to "mes",
         )
         for ((a, b) in pairs) {
-            assertNotEquals(frenchSpellingClue(a), frenchSpellingClue(b))
+            val first = (0..2).map { requireNotNull(frenchSpellingClue(a, it)) }.toSet()
+            val second = (0..2).map { requireNotNull(frenchSpellingClue(b, it)) }.toSet()
+            assertEquals(3, first.size, a)
+            assertEquals(3, second.size, b)
+            assertTrue(first.intersect(second).isEmpty(), "$a / $b")
             for (word in listOf(a, b)) {
                 val clue = requireNotNull(frenchSpellingClue(word))
                 assertTrue(clue.contains("___"))
@@ -30,8 +33,8 @@ class FrenchSpellingCluesTest {
                 assertTrue(prompt.endsWith(word))
             }
         }
-        assertNull(frenchSpellingClue("zébu"))
-        assertEquals("zébu", frenchSpellingPrompt("zébu"))
+        assertNull(frenchSpellingClue("zébu", 2))
+        assertEquals("zébu", frenchSpellingPrompt("zébu", 2))
     }
 
     @Test
@@ -40,11 +43,13 @@ class FrenchSpellingCluesTest {
             "aujourd'hui", "c'est", "s'est", "qu'", "lorsqu'", "parce qu'", "d'abord", "quelqu'un", "quelqu'une",
         )
         for (word in words) {
-            val clue = requireNotNull(frenchSpellingClue(word)) { word }
-            for (mark in listOf("'", "’", "ʼ")) {
-                val printed = word.replace("'", mark)
-                assertEquals(clue, frenchSpellingClue(printed.uppercase()))
-                assertTrue(frenchSpellingPrompt(printed).startsWith(clue.replace("___", printed)), printed)
+            for (turn in 0..2) {
+                val clue = requireNotNull(frenchSpellingClue(word, turn)) { word }
+                for (mark in listOf("'", "’", "ʼ")) {
+                    val printed = word.replace("'", mark)
+                    assertEquals(clue, frenchSpellingClue(printed.uppercase(), turn))
+                    assertTrue(frenchSpellingPrompt(printed, turn).startsWith(clue.replace("___", printed)), printed)
+                }
             }
         }
         val misspellings = listOf(
@@ -67,7 +72,7 @@ class FrenchSpellingCluesTest {
     }
 
     @Test
-    fun `each school word has one written gap and a spoken sentence followed by the target`() {
+    fun `every school word cycles through three distinct sentences with one gap and matching speech`() {
         val words = """
             alphabet boîte bonjour bonsoir coin étoile mois point septembre soin trottoir boire croire rejoindre valoir moi
             amoureux choix moyen pays prix rayon voyage zoo fixe joyeux vieux payer assez chez mieux
@@ -136,12 +141,17 @@ class FrenchSpellingCluesTest {
             repeats,
         )
         for (word in words + listOf("boite", "clef", "fraiche", "paraitre", "aout", "mettre")) {
-            val clue = requireNotNull(frenchSpellingClue(word)) { word }
-            assertEquals(2, clue.split("___").size, word)
-            assertFalse(Regex("\\b$word\\b", RegexOption.IGNORE_CASE).containsMatchIn(clue), word)
-            val spoken = frenchSpellingPrompt(word)
-            assertTrue(spoken.startsWith(clue.replace("___", word)), word)
-            assertTrue(spoken.endsWith(" $word"), word)
+            val clues = (0..2).map { turn ->
+                val clue = requireNotNull(frenchSpellingClue(word, turn)) { word }
+                assertEquals(2, clue.split("___").size, word)
+                assertFalse(Regex("\\b$word\\b", RegexOption.IGNORE_CASE).containsMatchIn(clue), word)
+                val spoken = frenchSpellingPrompt(word, turn)
+                assertTrue(spoken.startsWith(clue.replace("___", word)), word)
+                assertTrue(spoken.endsWith(" $word"), word)
+                clue
+            }
+            assertEquals(3, clues.distinct().size, word)
+            assertEquals(clues, (3..5).map { frenchSpellingClue(word, it) }, word)
         }
     }
 
@@ -151,15 +161,17 @@ class FrenchSpellingCluesTest {
             "clé" to "clef", "boîte" to "boite", "fraîche" to "fraiche", "paraître" to "paraitre", "août" to "aout",
         )
         for ((standard, variant) in pairs) {
-            val clue = requireNotNull(frenchSpellingClue(standard))
-            assertEquals(clue, frenchSpellingClue(variant.uppercase()))
             assertEquals(variant, frenchSpellingVariant(standard))
             assertEquals(standard, frenchSpellingVariant(variant))
-            for (spelling in listOf(standard, variant)) {
-                assertEquals(
-                    clue.replace("___", spelling) + " Écris le mot manquant. " + spelling,
-                    frenchSpellingPrompt(spelling),
-                )
+            for (turn in 0..2) {
+                val clue = requireNotNull(frenchSpellingClue(standard, turn))
+                assertEquals(clue, frenchSpellingClue(variant.uppercase(), turn))
+                for (spelling in listOf(standard, variant)) {
+                    assertEquals(
+                        clue.replace("___", spelling) + " Écris le mot manquant. " + spelling,
+                        frenchSpellingPrompt(spelling, turn),
+                    )
+                }
             }
         }
         assertEquals("clef", frenchSpellingVariant(" CLE\u0301 "))

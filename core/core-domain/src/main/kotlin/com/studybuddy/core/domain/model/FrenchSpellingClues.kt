@@ -1,6 +1,7 @@
 package com.studybuddy.core.domain.model
 
 import com.studybuddy.core.common.extensions.normalizedSpelling
+import kotlinx.serialization.json.Json
 
 // A visible gap indicates which sound to spell. The speaker reads the complete
 // sentence, then repeats its target. Keep the noun visible for silent plurals.
@@ -614,13 +615,26 @@ private val frenchVariants = listOf(
 
 fun frenchSpellingVariant(word: String): String? = frenchVariants[word.normalizedSpelling()]
 
-fun frenchSpellingClue(word: String): String? {
-    val key = word.normalizedSpelling()
-    return frenchSentences[key] ?: frenchVariants[key]?.let(frenchSentences::get)
+// Additional contexts are shared with the browser and bundled for offline use.
+// Keep first encounters and custom words independent of resource loading.
+private object AdditionalSentences {
+    val byWord = javaClass.getResourceAsStream("/dictee_examples.json")?.bufferedReader()?.use {
+        Json.decodeFromString<Map<String, List<String>>>(it.readText())
+    }.orEmpty()
 }
 
-fun frenchSpellingPrompt(word: String): String {
-    val clue = frenchSpellingClue(word) ?: return word
+/** Advance with practice, keeping replay and slow speech on the same turn as the visible gap. */
+fun frenchSpellingClue(word: String, turn: Int = 0): String? {
+    val key = word.normalizedSpelling()
+    val spelling = if (key in frenchSentences) key else frenchVariants[key] ?: return null
+    val first = frenchSentences[spelling] ?: return null
+    if (turn == 0) return first
+    val others = AdditionalSentences.byWord[spelling] ?: return first
+    return others.getOrNull(turn.mod(others.size + 1) - 1) ?: first
+}
+
+fun frenchSpellingPrompt(word: String, turn: Int = 0): String {
+    val clue = frenchSpellingClue(word, turn) ?: return word
     return when (word.normalizedSpelling()) {
         "m." -> "Monsieur Dupont. Écris l’abréviation du mot monsieur, avec son point."
         "monsieur" -> "Bonjour, monsieur Dupont ! Écris le mot monsieur en toutes lettres."

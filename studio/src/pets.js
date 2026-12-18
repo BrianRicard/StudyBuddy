@@ -5,11 +5,11 @@ import { clear, deck, gate, nearestFree, pathTo } from './routes.js'
 
 export const pets = [
     { id: 'kitten', label: 'Kitten', trait: 'Book napper', price: 0, rarity: 'common' },
-    { id: 'puppy', label: 'Puppy', trait: 'Zoomies', price: 15, rarity: 'rare' },
-    { id: 'chick', label: 'Chick', trait: 'Tiny dancer', price: 10, rarity: 'common' },
+    { id: 'puppy', label: 'Puppy', trait: 'Zoomies', price: 110, rarity: 'rare' },
+    { id: 'chick', label: 'Chick', trait: 'Tiny dancer', price: 80, rarity: 'common' },
     { id: 'egg', label: 'Egg', trait: 'Shy explorer', price: 0, rarity: 'common' },
-    { id: 'dragon', label: 'Little Dragon', trait: 'Cloud surfer', price: 40, rarity: 'legendary' },
-    { id: 'butterfly', label: 'Butterfly', trait: 'Flower seeker', price: 25, rarity: 'epic' },
+    { id: 'dragon', label: 'Little Dragon', trait: 'Cloud surfer', price: 240, rarity: 'legendary' },
+    { id: 'butterfly', label: 'Butterfly', trait: 'Flower seeker', price: 160, rarity: 'epic' },
 ]
 
 const { sin, cos, PI, abs } = Math

@@ -43,7 +43,7 @@ data class WeeklyChestStatus(
 object StreakAndChestEngine {
 
     const val WEEKLY_CHEST_REQUIRED_DAYS = 3
-    const val WEEKLY_CHEST_REWARD_STARS = 50
+    const val WEEKLY_CHEST_REWARD_STARS = 15
     const val STREAK_FREEZE_COST = 75
     const val MAX_STREAK_FREEZES = 3
     const val STARTER_STREAK_FREEZES = 1

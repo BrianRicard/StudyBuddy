@@ -83,7 +83,7 @@ object ReadingFluencyScorer {
                 accuracyPct = 0,
                 wordsPerMinute = 0,
                 starRating = 1,
-                bonusStars = 5,
+                bonusStars = computeBonusStars(1),
                 practiceWords = emptyList(),
             )
         }
@@ -98,7 +98,7 @@ object ReadingFluencyScorer {
                 accuracyPct = 0,
                 wordsPerMinute = 0,
                 starRating = 1,
-                bonusStars = 5,
+                bonusStars = computeBonusStars(1),
                 practiceWords = extractPracticeWords(missedWords),
             )
         }
@@ -262,9 +262,9 @@ object ReadingFluencyScorer {
     }
 
     private fun computeBonusStars(starRating: Int): Int = when (starRating) {
-        5 -> 20
-        4 -> 15
-        3 -> 10
-        else -> 5
+        5 -> 6
+        4 -> 4
+        3 -> 2
+        else -> 1
     }
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { readSavedRoom, withCompletedHomework } from './completedHomework.mjs'
 
-const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8')
+const html = await readFile(process.env.CLUBHOUSE_HTML || new URL('../dist/index.html', import.meta.url), 'utf8')
 const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium',
     args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
@@ -30,6 +30,7 @@ try {
     const go = () => tap('nav [data-view=garden]')
     const pick = (id) => tap('aside [data-pick=' + id + ']')
     const act = (id) => tap('aside [data-garden=' + id + ']')
+    const lab = (name, value) => tap('[data-lab=' + name + ']' + (value ? '[value=' + value + ']' : ''))
     const step = async (n) => {
         const { active, plots } = (await saved()).garden
         assert.equal(plots[active]?.step, n)
@@ -67,6 +68,34 @@ try {
     await step(3)
     await hasText('.gardenFeedback', /beetle/)
     await pick('ladybug')
+    // An experiment borrows the current crop without affecting the real plot.
+    const before = await saved()
+    await act('lab')
+    assert.equal(await page.locator('[data-lab=kind][aria-pressed=true]').getAttribute('value'), 'pumpkin')
+    await lab('kind', 'sunflower')
+    await lab('water', 'moist')
+    await lab('light', 'shade')
+    await lab('predict', 'A')
+    await hasText('.lab h2', /1 \/ 7/)
+    assert.equal(await page.locator('[data-lab=light]').count(), 0)
+    for (let day = 2; day <= 7; day++) await lab('next')
+    await hasText('.labReport', /B grew taller.*surprised/)
+    await hasText('.labReport', /weaker/)
+    assert.deepEqual(await page.locator('.labPot strong').allTextContents(), ['13 cm', '16 cm'])
+    await lab('reset')
+    await lab('water', 'soaked')
+    await lab('light', 'scorching')
+    await hasText('.labTip', /Two changes/)
+    await lab('predict', 'A')
+    await lab('finish')
+    await hasText('.labReport', /prediction matched/)
+    await hasText('.labReport', /oxygen/)
+    await hasText('.labReport', /brown tips/)
+    await tap('[data-garden=return]')
+    const after = await saved()
+    assert.deepEqual(after.garden, before.garden)
+    assert.deepEqual(after.owned, before.owned)
+    assert.equal(after.stars, before.stars)
     await pick('bloom')
     await pick('pollen')
     await tap('[data-pin=left]')
@@ -86,7 +115,7 @@ try {
     await step(8)
     await pick('flower')
     await step(9)
-    assert.equal((await saved()).stars, 35)
+    assert.equal((await saved()).stars, 25)
     await act('gifts')
     await tap('[data-gift=harvest_pumpkin]')
     assert.equal((await saved()).layout.nightstand, 'harvest_pumpkin')
@@ -130,17 +159,24 @@ try {
     await step(9)
     await tap('[data-plot="2"]')
     await tap('[data-seed=radish]')
+    await act('lab')
+    await lab('predict', 'A')
+    await lab('finish')
+    await hasText('.labReport', /droop/)
+    assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth))
+    await page.keyboard.press('Escape')
+    assert.equal(await page.locator('[data-seed=radish]').getAttribute('aria-pressed'), 'true')
     assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth))
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await act('plant')
     await tap('[data-pin=water]')
     await step(1)
     await page.reload()
-    assert.equal((await saved()).stars, 50)
+    assert.equal((await saved()).stars, 30)
     assert.equal((await saved()).layout.nightstand, 'harvest_pumpkin')
     assert.deepEqual(errors, [])
     console.log(
-        'Passed garden touch, pollen drag, tap alternatives, plot saves, gifts, field guide, back and mobile play.',
+        'Passed garden touch, plant experiments, pollen drag, tap alternatives, plot saves, gifts, field guide, back and mobile play.',
     )
 } finally {
     await browser.close()

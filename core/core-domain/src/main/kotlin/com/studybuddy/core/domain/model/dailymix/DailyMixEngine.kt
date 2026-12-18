@@ -42,7 +42,7 @@ data class DailyMixCard(
 object DailyMixEngine {
 
     const val DEFAULT_MIX_SIZE = 8
-    const val COMBO_FINISH_BONUS = 30
+    const val COMBO_FINISH_BONUS = 4
 
     private data class SpellingQuickItem(
         val correct: String,

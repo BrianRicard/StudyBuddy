@@ -18,90 +18,110 @@ export const wardrobe = {
         item('crown', 'Crown'),
         item('headphones', 'Headset'),
         item('berry_beret', 'Berry beret'),
-        item('lemon_pom', 'Pom-pom', 8),
-        item('sprout_hat', 'Sprout', 12),
-        item('baker', 'Little chef', 16),
-        item('pudding', 'Caramel flan', 24, 'rare'),
-        item('lily_pad', 'Frog friend', 32, 'rare'),
-        item('toadstool', 'Toadstool', 36, 'rare'),
-        item('party_cone', 'Birthday', 54, 'epic'),
-        item('saturn', 'Planet Pop', 75, 'epic'),
-        item('swan_tiara', 'Swan queen', 125, 'legendary'),
+        item('lemon_pom', 'Pom-pom', 30),
+        item('sprout_hat', 'Sprout', 35),
+        item('baker', 'Little chef', 45),
+        item('straw_hat', 'Sun hat', 50),
+        item('pudding', 'Caramel flan', 60, 'rare'),
+        item('grad_cap', 'Graduate', 65, 'rare'),
+        item('lily_pad', 'Frog friend', 75, 'rare'),
+        item('toadstool', 'Toadstool', 80, 'rare'),
+        item('party_cone', 'Birthday', 115, 'epic'),
+        item('penguin_hat', 'Penguin', 135, 'epic'),
+        item('saturn', 'Planet Pop', 155, 'epic'),
+        item('octopus_hat', 'Octo pal', 230, 'legendary'),
+        item('swan_tiara', 'Swan queen', 245, 'legendary'),
     ],
     outfit: [
         none,
         item('sailor', 'Sailor'),
         item('sunny', 'Sunshine'),
-        item('honeybee', 'Honeybee', 10),
-        item('varsity', 'Varsity', 14),
-        item('sprinkles', 'Cake skirt', 18),
-        item('tux', 'Tuxedo', 24, 'rare'),
-        item('ladybug', 'Ladybug', 28, 'rare'),
-        item('stargazer', 'Star PJs', 35, 'rare'),
-        item('raincoat', 'Raincoat', 38, 'rare'),
-        item('sakura', 'Cherry bloom', 60, 'epic'),
-        item('orbit_suit', 'Space suit', 75, 'epic'),
-        item('mermaid', 'Sea princess', 130, 'legendary'),
+        item('honeybee', 'Honeybee', 35),
+        item('varsity', 'Varsity', 40),
+        item('overalls', 'Overalls', 45),
+        item('sprinkles', 'Cake skirt', 50),
+        item('tux', 'Tuxedo', 60, 'rare'),
+        item('ladybug', 'Ladybug', 65, 'rare'),
+        item('argyle', 'Argyle', 75, 'rare'),
+        item('stargazer', 'Star PJs', 80, 'rare'),
+        item('raincoat', 'Raincoat', 85, 'rare'),
+        item('dive_suit', 'Diver', 110, 'epic'),
+        item('sakura', 'Cherry bloom', 125, 'epic'),
+        item('orbit_suit', 'Space suit', 155, 'epic'),
+        item('frost_dress', 'Frost fairy', 220, 'legendary'),
+        item('mermaid', 'Sea princess', 255, 'legendary'),
     ],
     shoes: [
         none,
         item('high_tops', 'High tops'),
         item('teacup', 'Tea shoes'),
-        item('wellies', 'Rain boots', 12),
-        item('skaters', 'Skaters', 15),
-        item('berry_boot', 'Berry boots', 22, 'rare'),
-        item('fluffy', 'Cloud slippers', 30, 'rare'),
-        item('duck_slip', 'Ducky feet', 38, 'rare'),
-        item('lady_boot', 'Bug boots', 54, 'epic'),
-        item('rocket_boot', 'Rocket boots', 65, 'epic'),
-        item('wing_boot', 'Sky runners', 110, 'legendary'),
+        item('wellies', 'Rain boots', 35),
+        item('skaters', 'Skaters', 45),
+        item('flower_clogs', 'Flower clogs', 50),
+        item('berry_boot', 'Berry boots', 55, 'rare'),
+        item('fluffy', 'Cloud slippers', 70, 'rare'),
+        item('polar_boots', 'Polar boots', 80, 'rare'),
+        item('duck_slip', 'Ducky feet', 85, 'rare'),
+        item('lady_boot', 'Bug boots', 115, 'epic'),
+        item('shark_slips', 'Shark fins', 120, 'epic'),
+        item('rocket_boot', 'Rocket boots', 135, 'epic'),
+        item('wing_boot', 'Sky runners', 220, 'legendary'),
     ],
     backpack: [
         none,
         item('satchel', 'Book bag'),
         item('peach_pack', 'Peach pack'),
-        item('trail', 'Trail pack', 16),
-        item('bumble', 'Bee bag', 25, 'rare'),
-        item('frog_pack', 'Froggy', 30, 'rare'),
-        item('picnic', 'Picnic', 36, 'rare'),
-        item('jetpack', 'Jetpack', 60, 'epic'),
-        item('cherub', 'Cloud wings', 75, 'epic'),
-        item('fairy', 'Fairy wings', 140, 'legendary'),
+        item('trail', 'Trail pack', 45),
+        item('pencil_pack', 'Pencil case', 50, 'rare'),
+        item('bumble', 'Bee bag', 60, 'rare'),
+        item('frog_pack', 'Froggy', 70, 'rare'),
+        item('garden_basket', 'Flower basket', 80, 'rare'),
+        item('picnic', 'Picnic', 80, 'rare'),
+        item('jetpack', 'Jetpack', 125, 'epic'),
+        item('sub_pack', 'Submarine', 140, 'epic'),
+        item('cherub', 'Cloud wings', 155, 'epic'),
+        item('fairy', 'Fairy wings', 275, 'legendary'),
     ],
     glasses: [
         none,
         item('readers', 'Readers'),
         item('gumdrop', 'Gumdrop'),
-        item('square', 'Ink frames', 8),
-        item('rose_gold', 'Rose gold', 12),
-        item('sundae', 'Sun shades', 20, 'rare'),
-        item('heart_specs', 'Sweetheart', 25, 'rare'),
-        item('hex_specs', 'Honeycomb', 30, 'rare'),
-        item('bubble', 'Swim goggles', 50, 'epic'),
-        item('cat_specs', 'Cat eyes', 60, 'epic'),
-        item('superstar', 'Superstar', 105, 'legendary'),
+        item('square', 'Ink frames', 30),
+        item('rose_gold', 'Rose gold', 35),
+        item('apple_specs', 'Candy apple', 45),
+        item('sundae', 'Sun shades', 50, 'rare'),
+        item('heart_specs', 'Sweetheart', 60, 'rare'),
+        item('hex_specs', 'Honeycomb', 70, 'rare'),
+        item('bloom_specs', 'Flower power', 80, 'rare'),
+        item('bubble', 'Swim goggles', 110, 'epic'),
+        item('cat_specs', 'Cat eyes', 125, 'epic'),
+        item('snow_specs', 'Ice crystals', 135, 'epic'),
+        item('superstar', 'Superstar', 210, 'legendary'),
     ],
     charm: [
         none,
         item('red_bow', 'Ruby bow'),
         item('daisy', 'Daisy'),
-        item('peach_heart', 'Peach heart', 8),
-        item('cherries', 'Cherries', 12),
-        item('sparkle', 'Twinkle', 24, 'rare'),
-        item('rainbow_pin', 'Prism', 52, 'epic'),
-        item('butterfly_pin', 'Butterfly', 100, 'legendary'),
-        item('carrot_pin', 'Baby carrot', 12, 'common', 'bunny'),
-        item('maple_pin', 'Maple leaf', 12, 'common', 'fox'),
-        item('fish_pin', 'Little fish', 12, 'common', 'cat'),
-        item('bamboo_pin', 'Bamboo', 12, 'common', 'panda'),
-        item('cookie_pin', 'Biscuit', 12, 'common', 'dog'),
-        item('quill_pin', 'Quill', 15, 'common', 'owl'),
-        item('shell_pin', 'Seashell', 22, 'rare', 'axolotl'),
-        item('leaf_pin', 'Island leaf', 22, 'rare', 'hero_gecko'),
-        item('bolt_pin', 'Lightning', 22, 'rare', 'thunder_ram'),
-        item('ice_pin', 'Soft serve', 28, 'rare', 'royal_unicorn'),
-        item('luna_pin', 'Moonbeam', 32, 'rare', 'moon_wolf'),
-        item('gem_pin', 'Geode', 32, 'rare', 'crystal_dragon'),
+        item('peach_heart', 'Peach heart', 30),
+        item('pencil_pin', 'Pencil', 35),
+        item('cherries', 'Cherries', 35),
+        item('anchor_pin', 'Anchor', 45),
+        item('sparkle', 'Twinkle', 60, 'rare'),
+        item('snow_pin', 'Snowflake', 70, 'rare'),
+        item('rainbow_pin', 'Prism', 110, 'epic'),
+        item('butterfly_pin', 'Butterfly', 200, 'legendary'),
+        item('carrot_pin', 'Baby carrot', 35, 'common', 'bunny'),
+        item('maple_pin', 'Maple leaf', 35, 'common', 'fox'),
+        item('fish_pin', 'Little fish', 35, 'common', 'cat'),
+        item('bamboo_pin', 'Bamboo', 35, 'common', 'panda'),
+        item('cookie_pin', 'Biscuit', 35, 'common', 'dog'),
+        item('quill_pin', 'Quill', 45, 'common', 'owl'),
+        item('shell_pin', 'Seashell', 55, 'rare', 'axolotl'),
+        item('leaf_pin', 'Island leaf', 55, 'rare', 'hero_gecko'),
+        item('bolt_pin', 'Lightning', 55, 'rare', 'thunder_ram'),
+        item('ice_pin', 'Soft serve', 65, 'rare', 'royal_unicorn'),
+        item('luna_pin', 'Moonbeam', 75, 'rare', 'moon_wolf'),
+        item('gem_pin', 'Geode', 75, 'rare', 'crystal_dragon'),
     ],
 }
 
@@ -109,7 +129,7 @@ const worn = new WeakMap()
 
 // One draw call for each occupied attachment point. Share the character's
 // cel material, but own the clothing meshes so a swap can release just those.
-function attach(rig, slot, id) {
+function attach(rig, slot, id, animal) {
     const pieces = []
     function on(name, build, side) {
         const parent = rig.root.getObjectByName(name)
@@ -130,8 +150,8 @@ function attach(rig, slot, id) {
         on('FootR', shoes, 1)
     }
     if (slot === 'backpack') on('Body', backpack)
-    if (slot === 'glasses') on('Head', glasses)
-    if (slot === 'charm') on('Head', pin)
+    if (slot === 'glasses') on('Head', (node) => glasses(node, id, animal))
+    if (slot === 'charm') on('Head', (node) => pin(node, id, animal))
     if (slot === 'hat' && !rig.root.getObjectByName(id)) on('Head', hat)
     return pieces
 }
@@ -169,10 +189,15 @@ export function dress(rig, state) {
             node.traverse((child) => child.geometry?.dispose())
         }
         if (slot === 'hat') rig.setHat(id)
+        if (slot === 'shoes') {
+            // Tuck toes inside the curved sides without shrinking the shoe joint.
+            for (const side of ['L', 'R'])
+                rig.root.getObjectByName('Foot' + side + 'Shape').scale.setScalar(id === 'none' ? 1 : 0.92)
+        }
         if (slot === 'backpack' || slot === 'outfit') {
             const base = rig.root.getObjectByName(slot === 'backpack' ? 'NaturalWings' : 'Collar')
             if (base) base.visible = id === 'none'
         }
-        current[slot] = { id, pieces: id === 'none' ? [] : attach(rig, slot, id) }
+        current[slot] = { id, pieces: id === 'none' ? [] : attach(rig, slot, id, state.animal) }
     }
 }

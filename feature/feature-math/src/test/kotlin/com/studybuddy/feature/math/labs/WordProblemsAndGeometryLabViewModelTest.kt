@@ -64,9 +64,9 @@ class WordProblemsAndGeometryLabViewModelTest {
         advanceUntilIdle()
 
         assertTrue(vm.state.value.isComplete)
-        assertEquals(100, vm.state.value.sessionPoints)
+        assertEquals(19, vm.state.value.sessionPoints)
         coVerify(exactly = 1) {
-            awardPointsUseCase(any(), 100, 0, PointSource.MATH, any())
+            awardPointsUseCase(any(), 19, 0, PointSource.MATH, any())
         }
         coVerify(exactly = 1) { recordSession(any(), LearningMode.WORD_PROBLEMS_LAB) }
     }
@@ -95,9 +95,9 @@ class WordProblemsAndGeometryLabViewModelTest {
         advanceUntilIdle()
 
         assertTrue(vm.state.value.isComplete)
-        assertEquals(100, vm.state.value.sessionPoints)
+        assertEquals(19, vm.state.value.sessionPoints)
         coVerify(exactly = 1) {
-            awardPointsUseCase(any(), 100, 0, PointSource.MATH, any())
+            awardPointsUseCase(any(), 19, 0, PointSource.MATH, any())
         }
         coVerify(exactly = 1) { recordSession(any(), LearningMode.GEOMETRY_LAB) }
     }

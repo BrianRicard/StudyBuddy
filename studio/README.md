@@ -12,6 +12,14 @@ By default each child practices **one dictée list and one times-tables drill pe
 - Leave a round and use **Continue** on the same day. Android saves unfinished practice on the device for each profile and exercise. The report in **Daily plan** separates practice from homework credit, shows first-try accuracy and lists words and facts to revisit. One completed drill counts as one session regardless of how many star awards it generates. The Garden and Arcade open without spending stars.
 - The **standalone browser** uses its own daily set of three French words and five multiplication facts drawn from the same range through 20 × 20. **Listen** uses a local French voice when installed. Picture clues, accent keys and **Peek** also work offline. The browser saves the number of questions completed for the current local day. Typed answers stay out of browser storage and progress is separate from Android.
 
+## Practise with your own list
+
+1. Open **Dictée → +** and choose **Scan Camera** or **From Photo**. Frame the printed vocabulary section closely. Scanning runs on the tablet. It checks orientation, looks for gaps between columns and filters common workbook headings and grammar notes.
+2. In **Detected Words**, tap a word to skip it or use **Edit Word List** to fix accents and separate entries. Keep one word or phrase per line. Check the result before adding it, especially if a photo includes handwritten notes. Duplicate entries are skipped.
+3. Save the French list with at least three distinct words to assign it in **Parent Zone → Daily plan**.
+
+Every one of the 484 distinct workbook spellings has three French sentence clues. Android rotates them with practice. **Another sentence** changes the context and keeps the child's input. Replay and slow speech follow the displayed sentence. A custom French word with no matching example uses plain word playback. Browser practice shares the [extra examples](../core/core-domain/src/main/resources/dictee_examples.json) and starts a tricky-word review with a fresh clue.
+
 ## French workbook in build 276
 
 Open **Spelling → Dictée** or choose a unit in **Parent Zone → Daily plan**. Android and the standalone browser read the same [28 word lists](../core/core-data/src/main/res/raw/dictee_fr_default.json). The browser demo rotates through three different units each day. The Android lesson covers the selected list.
@@ -145,10 +153,18 @@ After finishing homework, choose **Garden** in the main navigation. If your room
 1. Pick one of three plots and preview a sunflower, climbing pea, pumpkin vine or radish. Select **Plant** to begin. The cutaway shows the root below the soil and the shoot above it.
 2. Tap the watering can, identify the root and help the seedling make sugar. When aphids arrive, find an insect that eats them. An incorrect guess gives a hint. Plants wait for you between sessions.
 3. Explore how pollen moves. Drag pollen to a flower, tap the flower or use the labeled answer buttons. A pumpkin has male and female flowers. A pea often pollinates itself. The radish visitor brings pollen from another plant.
-4. Follow the flower to its fruit and find the seeds. The first completed cycle for each species earns 15 Clubhouse stars and a miniature. Choose **Decorate with gifts** to put it on a surface. You can replant a finished plot for free.
+4. Follow the flower to its fruit and find the seeds. The first completed cycle for each species earns 5 Clubhouse stars and a miniature. Choose **Decorate with gifts** to put it on a surface. You can replant a finished plot for free.
 5. Open **Field guide** at any time. Select a crop and tap the six pictures to revisit its life cycle. **Insects** magnifies the bee, butterfly, aphid and ladybug. In **Plant types**, match a sunflower, pine and fern to flowers, cones and spores. Use Back to return to your plot.
 
 The models condense real growth into a few actions. The plots, gifts and stars belong to the local profile and share its storage and backup limits. Visiting the guide never advances a plot. The garden uses the same sound and reduced-motion settings as the room.
+
+### Plant lab
+
+Open **Garden → Plant lab** and choose the same crop for two seedlings. A stays in bright light and moist soil. Try changing just B’s soil to **Dry**. Predict which will be taller, advance one day at a time, and compare the roots, leaves and height chart. Then repeat with **Soaked** soil. What changes when the roots have less air?
+
+Try **Deep shade** with **Moist** soil next. A taller shoot can have weaker leaves. Try **Hot sun** and look for brown tips. This is a teaching simulation with illustrative heights. Experiments leave saved plots, harvests and stars alone.
+
+[![Day seven comparison of a well-watered sunflower and a wilting sunflower in dry soil](docs/plant-lab.png)](docs/plant-lab.png)
 
 ## Redesign a room
 
@@ -169,6 +185,21 @@ The starting layout in Build mode and after tapping **Done**
 The desk, chair and workbook move as a unit. The reading quilt, live TV, light sources, shelf items, activity cameras and pet perches follow their furniture. The desk, bed, TV, bookcase, plant, wardrobe, bedside table and rug can all move within the main room. The deck stays open for the buddy and pets.
 
 ## Growing a room
+
+**Avatar studio** has 95 wearables, including 20 additions across four themes. Use **Mine** for items you can equip immediately. **Shop** shows the remaining items in price order and highlights affordable prices in green. Pick any item to try it on. Confirm an unlock to spend stars. [See the shop in French](docs/shop-fr.png).
+
+[![Buddies wearing the garden, deep sea, school and winter accessories](docs/wardrobe-sets.png)](docs/wardrobe-sets.png)
+
+Paid wearables cost 30–275 stars, pets cost 80–240 and buddies cost 320–1,200. Existing balances and purchases carry over. For example, three perfect 20-word typed dictées and two perfect 20-fact drills earn 185 stars before daily bonuses. A child can buy several small items or save toward a buddy.
+
+| Android activity | Stars |
+| --- | ---: |
+| Perfect typed dictée, 10 / 20 words | 17 / 33 |
+| Table drill, 10 / 20 first-try answers including completion | 23 / 43 |
+| Perfect eight-question math lab or grammar workshop | 19 |
+| Perfect eight-card Daily Mix | 20 |
+| Default daily plan completion bonus, adjustable by a parent | 10 |
+| Daily streak, one per day in the run | 1–14 |
 
 * Every profile begins with 20 clubhouse stars. The six starting buddies, Kitten, Egg and 16 wearables are free. A priced item can be previewed before spending. Unlocking it makes future changes free. A character-specific charm goes back in the wardrobe when the child switches to a different species.
 * Native lesson earnings add to the room once per newly earned point. The app remembers the highest imported total. The room has its own spending balance. Its purchases and mini-game scores do not change the Android lesson ledger. Quick practice and the three TV games each pay once per local day.
@@ -206,6 +237,7 @@ npm test
 CHROMIUM_PATH=/usr/bin/chromium npm run smoke
 CHROMIUM_PATH=/usr/bin/chromium npm run test:homework
 CHROMIUM_PATH=/usr/bin/chromium npm run test:bridge
+CHROMIUM_PATH=/usr/bin/chromium node tests/closet.mjs
 CHROMIUM_PATH=/usr/bin/chromium node tests/fr.mjs
 CHROMIUM_PATH=/usr/bin/chromium node tests/buddyTalk.mjs
 CHROMIUM_PATH=/usr/bin/chromium node tests/practiceTutor.mjs

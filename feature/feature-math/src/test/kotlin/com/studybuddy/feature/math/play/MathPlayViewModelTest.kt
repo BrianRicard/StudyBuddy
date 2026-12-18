@@ -471,9 +471,9 @@ class MathPlayViewModelTest {
     fun `completeSession awards points via RewardCalculator`() = runTest {
         // RewardCalculator computes session points based on difficulty factors.
         // With 2 correct out of 2, PLUS only, range 1-12, timer 15s:
-        //   base=2, timeFactor=1.8, opFactor=0.8, rangeFactor=1.0
-        //   diffMult=1.44, accMult=1.5, raw=floor(2*1.44*1.5)=4, volumeBonus=0, total=4
-        val expectedScore = 4
+        //   base=1, timeFactor=1.8, opFactor=0.8, rangeFactor=1.0
+        //   diffMult=1.44, accMult=1.5, raw=floor(1*1.44*1.5)=2, volumeBonus=0, total=2
+        val expectedScore = 2
         coEvery {
             awardPoints(
                 profileId = any(),

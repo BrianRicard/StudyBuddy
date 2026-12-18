@@ -2,6 +2,7 @@ package com.studybuddy.feature.home.dailymix
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.studybuddy.core.common.constants.PointValues
 import com.studybuddy.core.common.locale.SupportedLocale
 import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.PointSource
@@ -132,7 +133,7 @@ class DailyMixViewModel @Inject constructor(
         if (current.isAnswered) return
         val card = current.currentCard ?: return
         val isCorrect = option == card.correctAnswer
-        val earned = if (isCorrect) POINTS_PER_CORRECT else 0
+        val earned = if (isCorrect) PointValues.PRACTICE_CORRECT else 0
         _state.update {
             it.copy(
                 selectedOption = option,
@@ -179,7 +180,6 @@ class DailyMixViewModel @Inject constructor(
     }
 
     private companion object {
-        const val POINTS_PER_CORRECT = 10
         const val MILLIS_PER_DAY = 86_400_000L
     }
 }

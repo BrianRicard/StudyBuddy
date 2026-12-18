@@ -151,7 +151,7 @@ class ReadingDetailViewModelTest {
         coVerify(exactly = 1) {
             awardPointsUseCase(
                 profileId = any(),
-                basePoints = 10,
+                basePoints = 3,
                 streak = 0,
                 source = PointSource.READING,
                 reason = any(),
@@ -221,7 +221,7 @@ class ReadingDetailViewModelTest {
         coVerify(exactly = 1) {
             awardPointsUseCase(
                 profileId = any(),
-                basePoints = 20,
+                basePoints = 6,
                 streak = 0,
                 source = PointSource.READING,
                 reason = any(),

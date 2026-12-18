@@ -31,7 +31,7 @@ test('all six adoptions have fixed IDs, a trait, rarity and a supported price', 
         assert.ok(pet.label && pet.trait)
         assert.ok(['common', 'rare', 'epic', 'legendary'].includes(pet.rarity))
         if (['kitten', 'egg'].includes(pet.id)) assert.equal(pet.price, 0)
-        else assert.ok(pet.price >= 10 && pet.price <= 40)
+        else assert.ok(pet.price >= 80 && pet.price <= 240)
     }
     assert.throws(() => createPet('unknown'), RangeError)
 })

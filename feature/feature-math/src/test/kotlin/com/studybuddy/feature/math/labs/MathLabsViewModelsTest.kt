@@ -65,11 +65,11 @@ class MathLabsViewModelsTest {
 
         assertTrue(vm.state.value.isComplete)
         assertEquals(totalRounds, vm.state.value.correctCount)
-        assertEquals(totalRounds * 10 + 20, vm.state.value.sessionPoints)
+        assertEquals(totalRounds * 2 + 3, vm.state.value.sessionPoints)
         coVerify(exactly = 1) {
             awardPointsUseCase(
                 profileId = "default",
-                basePoints = totalRounds * 10 + 20,
+                basePoints = totalRounds * 2 + 3,
                 streak = 0,
                 source = PointSource.MATH,
                 reason = any(),
@@ -104,7 +104,7 @@ class MathLabsViewModelsTest {
         coVerify(exactly = 1) {
             awardPointsUseCase(
                 profileId = "default",
-                basePoints = totalRounds * 10 + 20,
+                basePoints = totalRounds * 2 + 3,
                 streak = 0,
                 source = PointSource.MATH,
                 reason = any(),
@@ -138,7 +138,7 @@ class MathLabsViewModelsTest {
         coVerify(exactly = 1) {
             awardPointsUseCase(
                 profileId = "default",
-                basePoints = totalRounds * 10 + 20,
+                basePoints = totalRounds * 2 + 3,
                 streak = 0,
                 source = PointSource.MATH,
                 reason = any(),

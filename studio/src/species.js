@@ -8,12 +8,12 @@ export const avatars = [
     { id: 'panda', label: 'Panda', price: 0, rarity: 'common', trait: 'Bamboo sway' },
     { id: 'dog', label: 'Dog', price: 0, rarity: 'common', trait: 'Happy wiggle' },
     { id: 'owl', label: 'Owl', price: 0, rarity: 'common', trait: 'Wing beats' },
-    { id: 'axolotl', label: 'Axolotl', price: 20, rarity: 'rare', trait: 'Bubble bounce' },
-    { id: 'hero_gecko', label: 'Hero Gecko', price: 35, rarity: 'rare', trait: 'Super leap' },
-    { id: 'thunder_ram', label: 'Thunder Ram', price: 60, rarity: 'epic', trait: 'Lightning stomp' },
-    { id: 'royal_unicorn', label: 'Royal Unicorn', price: 95, rarity: 'epic', trait: 'Royal prance' },
-    { id: 'moon_wolf', label: 'Moon Wolf', price: 130, rarity: 'legendary', trait: 'Moonwalk' },
-    { id: 'crystal_dragon', label: 'Crystal Dragon', price: 180, rarity: 'legendary', trait: 'Sky twirl' },
+    { id: 'axolotl', label: 'Axolotl', price: 320, rarity: 'rare', trait: 'Bubble bounce' },
+    { id: 'hero_gecko', label: 'Hero Gecko', price: 450, rarity: 'rare', trait: 'Super leap' },
+    { id: 'thunder_ram', label: 'Thunder Ram', price: 600, rarity: 'epic', trait: 'Lightning stomp' },
+    { id: 'royal_unicorn', label: 'Royal Unicorn', price: 750, rarity: 'epic', trait: 'Royal prance' },
+    { id: 'moon_wolf', label: 'Moon Wolf', price: 950, rarity: 'legendary', trait: 'Moonwalk' },
+    { id: 'crystal_dragon', label: 'Crystal Dragon', price: 1200, rarity: 'legendary', trait: 'Sky twirl' },
 ]
 
 const cream = 0xfff5e7,

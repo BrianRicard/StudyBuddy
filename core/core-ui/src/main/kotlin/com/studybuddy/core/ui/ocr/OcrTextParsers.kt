@@ -1,5 +1,8 @@
 package com.studybuddy.core.ui.ocr
 
+import com.studybuddy.core.common.extensions.normalizedSpelling
+import java.text.Normalizer
+
 /**
  * Structured poem fields parsed from raw OCR text.
  */
@@ -14,86 +17,77 @@ data class ParsedOcrPoem(
  * weekly school dictée / spelling sheets (EN, FR, DE).
  */
 object DicteeOcrParser {
-
-    private const val MAX_WORDS_PER_ENTRY = 4
-    private const val MIN_LETTER_COUNT = 2
-    private const val MAX_ENTRY_LENGTH = 48
-
-    private val TWO_COLUMN_NUMBERED_SPLIT = Regex("(?<=\\S)\\s{2,}(?=\\d+\\s*[.):\\-])")
-    private val LIST_DELIMITER_REGEX = Regex("[,;|•·▪▫◦‣]")
-    private val LEADING_NUMBER_OR_BULLET = Regex("^\\s*(?:\\d+\\s*[.)\\-:]\\s*|[-–—*]+\\s*)+")
-    private val TRAILING_NOISE_PUNCT = Regex("[.:;!?]+$")
-    private val MULTI_SPACE = Regex("\\s+")
-    private val DATE_OR_PURE_NUMBER = Regex("^[\\d/\\-.\\s]+$")
-    private val HEADER_PREFIXES = listOf(
-        "nom", "prénom", "prenom", "name", "date", "classe", "class", "grade",
-        "dictée", "dictee", "spelling", "diktat", "liste", "list",
-        "semaine", "week", "woche", "mots", "words", "wörter", "worter",
-        "test", "quiz", "évaluation", "evaluation",
+    private val columnBreak = Regex("""\t+| {2,}|(?<=\S) +(?=\d+ *[.):-])""")
+    private val annotation = Regex(""" *\([^()\n]{1,32}\)""")
+    private val listDelimiter = Regex("""[,;/|•·▪▫◦‣]""")
+    private val leadingNumberOrBullet = Regex("""^(?:\d+ *[.)\-:] *|[-–—*]+ *)+""")
+    private val trailingPunctuation = Regex("""[.:;!?]+$""")
+    private val apostrophe = Regex(""" *['’‘ʼ] *""")
+    private val hyphen = Regex(""" *[‐‑–-] *""")
+    private val rectifiedSpelling = Regex("""(?<=[a-zà-ÿ]) *OR$""")
+    private val space = Regex("""[\s\p{Zs}]+""")
+    private val entry = Regex("""\p{L}+(?:[' -]\p{L}+)*""")
+    private val heading = Regex(
+        """^(?:unit[ée]|chapitre|orthographe|dict[ée]e|spelling|diktat|liste?|semaine|week|woche|mots|words|w[oö]rter|quiz|[ée]valuation)\b""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val category = Regex(
+        """^(?:(?:noms|adjectifs?|verbes?|d[ée]terminants?|autres? mots?)\s*)+$""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val studyNote = Regex(
+        """(?:[àa] l'|au |[àa] tous les )(?:[ée]tude|indicatif|imparfait|infinitif|futur|conditionnel|participe|temps)\b""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val label = Regex(
+        """^(?:nom|pr[ée]nom|name|date|classe?|grade|test)(?:$|[ :])""",
+        RegexOption.IGNORE_CASE,
     )
 
     fun extractWords(rawText: String): List<String> {
-        if (rawText.isBlank()) return emptyList()
-
-        val seen = mutableSetOf<String>()
-        val results = mutableListOf<String>()
-
-        rawText.lines().forEach { rawLine ->
-            val trimmedLine = rawLine.trim()
-            if (trimmedLine.isEmpty()) return@forEach
-
-            // Handle two-column numbered sheets like "1. bonjour   6. fenêtre"
-            val columnParts = trimmedLine.split(TWO_COLUMN_NUMBERED_SPLIT)
-            columnParts.forEach { colPart ->
-                // Split comma/bullet separated entries on the same line
-                val segments = colPart.split(LIST_DELIMITER_REGEX)
-                segments.forEach { segment ->
-                    val candidate = cleanCandidate(segment)
-                    if (candidate != null) {
-                        val key = candidate.lowercase()
-                        if (seen.add(key)) {
-                            results.add(candidate)
-                        }
-                    }
+        val candidates = mutableListOf<String>()
+        var inExercises = false
+        for (line in rawText.lineSequence()) {
+            val text = line.trim().replace('\u00a0', ' ').replace('\u202f', ' ')
+            if (text.startsWith("Je regroupe des mots", ignoreCase = true)) inExercises = true
+            if (text.startsWith("Unité", ignoreCase = true)) inExercises = false
+            if (inExercises) continue
+            // A grammatical annotation also marks the end of a cell when OCR joins columns.
+            for (column in text.split(columnBreak)) {
+                val normalized = normalize(column)
+                if (label.containsMatchIn(normalized) && !annotation.containsMatchIn(normalized)) continue
+                val vocabulary = normalized.split(studyNote, limit = 2).first()
+                for (part in vocabulary.replace(annotation, "|").split(listDelimiter)) {
+                    cleanCandidate(part)?.let(candidates::add)
                 }
             }
         }
-        return results
+        return newWords(candidates)
     }
+
+    /** Use the same comparison in preview and on import, leaving manually entered words intact. */
+    fun newWords(words: List<String>, existing: List<String> = emptyList()): List<String> {
+        val seen = existing.mapTo(mutableSetOf()) { it.normalizedSpelling() }
+        return words.map(::normalize).filter { it.isNotEmpty() && seen.add(it.normalizedSpelling()) }
+    }
+
+    private fun normalize(value: String): String = Normalizer.normalize(value, Normalizer.Form.NFC)
+        .trim()
+        .replace(apostrophe, "'")
+        .replace(hyphen, "-")
+        .replace(space, " ")
 
     private fun cleanCandidate(raw: String): String? {
-        val stripped = raw
-            .replace(LEADING_NUMBER_OR_BULLET, "")
-            .replace(TRAILING_NOISE_PUNCT, "")
-            .replace(MULTI_SPACE, " ")
+        val stripped = raw.trim()
+            .replace(leadingNumberOrBullet, "")
+            .replace(trailingPunctuation, "")
+            // Some French spelling sheets mark accepted alternative spellings with superscript OR.
+            .replace(rectifiedSpelling, "")
             .trim()
-
-        if (stripped.isEmpty() || stripped.length > MAX_ENTRY_LENGTH) return null
-        if (DATE_OR_PURE_NUMBER.matches(stripped)) return null
-
-        val letterCount = stripped.count { it.isLetter() }
-        if (letterCount < MIN_LETTER_COUNT) return null
-
-        val lower = stripped.lowercase()
-        if (isLikelyHeaderLine(lower)) return null
-
-        val wordTokens = stripped.split(' ').filter { it.isNotEmpty() }
-        if (wordTokens.size > MAX_WORDS_PER_ENTRY) return null
-
+        if (stripped.length !in 2..48 || stripped.count { it == ' ' } >= 4) return null
+        if (!entry.matches(stripped)) return null
+        if (heading.containsMatchIn(stripped) || category.matches(stripped)) return null
         return stripped
-    }
-
-    private fun isLikelyHeaderLine(lower: String): Boolean {
-        if (lower.contains(':')) return true
-        val firstToken = lower.substringBefore(' ').trim { !it.isLetter() }
-        if (firstToken in HEADER_PREFIXES) {
-            val hasDigits = lower.any { it.isDigit() }
-            val hasMultipleWords = lower.contains(' ')
-            if (hasDigits || hasMultipleWords || firstToken in setOf("nom", "name", "date", "dictée", "dictee")) {
-                return true
-            }
-        }
-        return false
     }
 }
 

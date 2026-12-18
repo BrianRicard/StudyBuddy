@@ -9,6 +9,7 @@ import {
     Volume2, Waves, createElement,
 } from 'lucide'
 import { accents, checkPractice, dailyPractice, practiceInput, spellingHint } from './practiceRounds.js'
+import { sentencesFor } from './workbookWords.js'
 import './homePractice.css'
 
 const pictures = {
@@ -177,6 +178,7 @@ export function startPractice({ id, host, sound, react, chime, encourage, comple
                 <div id="practiceClue" hidden></div>
                 <div class="practiceTools">
                     <button type="button" data-listen hidden>${icon(Volume2)} Listen</button>
+                    <button type="button" data-example>Another sentence</button>
                     <button type="button" data-peek></button>
                 </div>` : `
                 <button type="button" data-stars aria-controls="starBoard">${icon(Star)}<span></span></button>
@@ -212,9 +214,10 @@ export function startPractice({ id, host, sound, react, chime, encourage, comple
     const clue = find('#practiceClue')
     const stars = !spelling && starBoard(find, signal, react)
     const current = () => cards[index]
+    let sentences, turn
     const stop = spelling ? setupSpeech(listen, sound, () => {
-        const { answer, sentence } = current()
-        return answer + '. ' + sentence.replace('___', answer)
+        const { answer } = current()
+        return answer + '. ' + sentences[turn].replace('___', answer)
     }, showHint, signal, updateClue) : () => {}
 
     function showHint(message) {
@@ -239,9 +242,15 @@ export function startPractice({ id, host, sound, react, chime, encourage, comple
             find('#practiceUnit').textContent = 'Unit ' + card.unit
             find('.joinKeys').hidden = !/[’ -]/.test(card.answer)
             find('label').textContent = card.answer.includes(' ') ? 'Spell the French phrase' : 'Spell the French word'
-            prompt.innerHTML = icon(pictures[card.answer] || BookOpen, 30) +
-                (reveal ? '<span lang="fr" translate="no">' + card.answer + '</span>'
-                    : '<span class="contextClue">' + card.prompt + '</span>')
+            prompt.innerHTML = icon(turn ? BookOpen : pictures[card.answer] || BookOpen, 30)
+            const text = document.createElement('span')
+            if (!reveal) text.className = 'contextClue'
+            if (reveal || turn) {
+                text.lang = 'fr'
+                text.translate = false
+                text.textContent = reveal ? card.answer : sentences[turn]
+            } else text.textContent = card.prompt
+            prompt.append(text)
             peek.setAttribute('aria-pressed', String(reveal))
             updateClue()
             peek.innerHTML = reveal ? icon(EyeOff) + ' Hide' : icon(Eye) + ' Peek'
@@ -254,6 +263,10 @@ export function startPractice({ id, host, sound, react, chime, encourage, comple
     function next() {
         retries = 0
         peeked = false
+        if (spelling) {
+            sentences = sentencesFor(current())
+            turn = review ? 1 : 0
+        }
         progress.textContent = (spelling ? 'Word ' : 'Fact ') + (index + 1) + ' of ' + cards.length
         host.querySelectorAll('.practiceTrack i').forEach((dot, i) => dot.classList.toggle('active', i <= index))
         showPrompt()
@@ -281,6 +294,12 @@ export function startPractice({ id, host, sound, react, chime, encourage, comple
         next()
     }
     if (spelling) {
+        find('[data-example]').addEventListener('click', () => {
+            stop()
+            turn = (turn + 1) % sentences.length
+            showHint('')
+            showPrompt()
+        }, { signal })
         peek.addEventListener('click', () => {
             peeked = true
             showPrompt(peek.getAttribute('aria-pressed') !== 'true')

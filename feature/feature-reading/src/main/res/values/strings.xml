@@ -22,7 +22,7 @@
     <string name="reading_false">False</string>
     <string name="reading_results_title">Great Job!</string>
     <string name="reading_correct_answers">correct answers</string>
-    <string name="reading_first_try_bonus">First try bonus! +5</string>
+    <string name="reading_first_try_bonus">First try bonus! +2</string>
     <string name="reading_read_again">Read Again</string>
     <string name="reading_go_home">Back to Home</string>
     <string name="mode_reading">Reading</string>
@@ -67,8 +67,8 @@
     <string name="reading_delete_action">Delete scanned passage</string>
 
     <!-- Custom Scanned Reading Finish & Word Syllable Helper -->
-    <string name="reading_finish_custom">I Finished Reading! (+10 ⭐)</string>
-    <string name="reading_finish_custom_awarded">Awesome reading! +10 ⭐ earned!</string>
+    <string name="reading_finish_custom">I Finished Reading! (+3 ⭐)</string>
+    <string name="reading_finish_custom_awarded">Awesome reading! +3 ⭐ earned!</string>
     <string name="reading_back_to_list">Back to Readings</string>
     <string name="reading_tap_any_word_hint">Tap any word to hear it &amp; see its syllables</string>
     <string name="reading_syllable_count_one">1 syllable</string>

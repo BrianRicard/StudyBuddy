@@ -9,6 +9,7 @@ import com.studybuddy.core.domain.repository.ActiveProfileProvider
 import com.studybuddy.core.domain.repository.DicteeRepository
 import com.studybuddy.core.domain.usecase.plan.RecordSessionUseCase
 import com.studybuddy.core.ui.R as CoreUiR
+import com.studybuddy.core.ui.ocr.DicteeOcrParser
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
 import javax.inject.Inject
@@ -208,17 +209,9 @@ class AddDicteeViewModel @Inject constructor(
 
     private fun addScannedWords(words: List<String>) {
         if (words.isEmpty()) return
-        val existingKeys = _state.value.words
-            .map { it.word.trim().lowercase() }
-            .toMutableSet()
-        val newDrafts = words.mapNotNull { raw ->
-            val trimmed = raw.trim()
-            val key = trimmed.lowercase()
-            if (trimmed.isEmpty() || !existingKeys.add(key)) {
-                null
-            } else {
-                DicteeWordDraft(id = UUID.randomUUID().toString(), word = trimmed)
-            }
+        val existing = _state.value.words.map { it.word }
+        val newDrafts = DicteeOcrParser.newWords(words, existing).map { word ->
+            DicteeWordDraft(id = UUID.randomUUID().toString(), word = word)
         }
         if (newDrafts.isEmpty()) return
         _state.update { it.copy(words = it.words + newDrafts) }

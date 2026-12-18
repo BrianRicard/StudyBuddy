@@ -11,7 +11,7 @@ const add = ([x, y, z], [a, b, c]) => [x + a, y + b, z + c]
 
 // Bake all the petals, veins and seeds into one draw call. The anchors in
 // userData remain relative to the soil, so visitors can ride a swaying leaf.
-export function createPlant(kind, stage) {
+export function createPlant(kind, stage, stress) {
     const root = new T.Group()
     root.name = kind + '-' + stage
     const parts = []
@@ -61,6 +61,8 @@ export function createPlant(kind, stage) {
             if (type === 'sunflower') span *= 1.4 - 0.85 * t
             const p = add(a, mul(delta, t))
             p[1] += wave * width * 0.43
+            // Bend the veins and blade together as the leaf loses firmness.
+            if (stress) p[1] -= stress.wilt * Math.min(0.82, a[1] * 0.9) * t * t
             p[2] += wave * width * (0.38 - 0.49 * s * s)
             return add(p, mul(normal, span * width * s))
         }
@@ -70,6 +72,15 @@ export function createPlant(kind, stage) {
                 g.attributes.position.setXYZ(i * 5 + j, ...blade(i / 24, j * 0.5 - 1))
         g.computeVertexNormals()
         paint(g, color)
+        if (stress) {
+            const tint = new T.Color(color).lerp(new T.Color(0xffcf42), stress.yellow)
+            const brown = new T.Color(0xa45329)
+            for (let i = 0; i < 25; i++) {
+                const tip = stress.burn * T.MathUtils.smoothstep(i, 10, 21)
+                const shade = tint.clone().lerp(brown, tip)
+                for (let j = 0; j <= 4; j++) shade.toArray(g.attributes.color.array, (i * 5 + j) * 3)
+            }
+        }
         const rib = (t, s = 0) => add(blade(t, s), [0, 0.005, 0.006])
         vine(light, width * 0.045, rib(0), rib(0.34), rib(0.64), rib(0.94))
         if (width > 0.17)

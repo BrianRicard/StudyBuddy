@@ -414,7 +414,7 @@ class ReadingDetailViewModel @Inject constructor(
 
     companion object {
         private const val AMPLITUDE_UPDATE_MS = 100L
-        private const val CUSTOM_READING_STARS = 10
+        private const val CUSTOM_READING_STARS = 3
 
         fun splitSentences(text: String): List<String> = ReadingPassage.splitSentences(text)
     }

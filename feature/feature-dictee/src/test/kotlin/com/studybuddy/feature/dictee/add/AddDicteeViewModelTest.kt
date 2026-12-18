@@ -75,11 +75,12 @@ class AddDicteeViewModelTest {
 
         viewModel.onIntent(AddDicteeIntent.UpdateWordInput("l'école"))
         viewModel.onIntent(AddDicteeIntent.AddWord)
+        viewModel.onIntent(AddDicteeIntent.UpdateWordInput("au rev"))
 
         viewModel.effects.test {
             viewModel.onIntent(
                 AddDicteeIntent.AddScannedWords(
-                    listOf("L'ÉCOLE", "fenêtre", "arc-en-ciel", "FENÊTRE"),
+                    listOf("L'ÉCOLE", "L’E\u0301COLE", "fenêtre", "arc-en-ciel", "FENÊTRE", "  "),
                 ),
             )
             advanceUntilIdle()
@@ -89,6 +90,7 @@ class AddDicteeViewModelTest {
             assertEquals(2, (effect as AddDicteeEffect.ShowSnackbar).formatArg)
         }
 
+        assertEquals("au rev", viewModel.state.value.currentWordInput)
         assertEquals(
             listOf("l'école", "fenêtre", "arc-en-ciel"),
             viewModel.state.value.words.map { it.word },

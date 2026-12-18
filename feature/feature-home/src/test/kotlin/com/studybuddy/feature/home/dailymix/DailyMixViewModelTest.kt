@@ -84,7 +84,7 @@ class DailyMixViewModelTest {
 
         assertTrue(vm.state.value.isComplete)
         assertEquals(DailyMixEngine.DEFAULT_MIX_SIZE, vm.state.value.correctCount)
-        val expectedStars = DailyMixEngine.DEFAULT_MIX_SIZE * 10 + DailyMixEngine.COMBO_FINISH_BONUS
+        val expectedStars = DailyMixEngine.DEFAULT_MIX_SIZE * 2 + DailyMixEngine.COMBO_FINISH_BONUS
         assertEquals(expectedStars, vm.state.value.sessionPoints)
         coVerify(exactly = 1) { planRepo.recordSession("default", LearningMode.DAILY_MIX, any()) }
         coVerify(exactly = 1) {

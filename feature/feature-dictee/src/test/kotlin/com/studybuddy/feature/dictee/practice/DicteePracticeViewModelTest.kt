@@ -11,6 +11,8 @@ import com.studybuddy.core.domain.model.InputMode
 import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.PointSource
 import com.studybuddy.core.domain.model.WordGardenSummary
+import com.studybuddy.core.domain.model.frenchSpellingClue
+import com.studybuddy.core.domain.model.frenchSpellingPrompt
 import com.studybuddy.core.domain.repository.DicteeRepository
 import com.studybuddy.core.domain.repository.SettingsRepository
 import com.studybuddy.core.domain.usecase.dictee.GetDicteeWordGardenUseCase
@@ -575,6 +577,87 @@ class DicteePracticeViewModelTest {
         strict.onIntent(DicteePracticeIntent.CheckAnswer)
         advanceUntilIdle()
         assertEquals(false, strict.state.value.feedback?.isCorrect)
+    }
+
+    @Test
+    fun `another sentence keeps the same word partial answer grading and voice across resume`() = runTest {
+        val drafts = PracticeDrafts()
+        val word = testWords.first().copy(word = "aujourd’hui", attempts = 1)
+        every { dicteeRepository.getList("list1") } returns flowOf(testList.copy(language = "fr_CA"))
+        every { getPracticeWordsUseCase("list1") } returns flowOf(listOf(word))
+        val voice = MutableStateFlow<TtsState>(TtsState.Ready)
+        every { ttsManager.state } returns voice
+        val first = createViewModel(drafts = drafts)
+        advanceUntilIdle()
+        assertEquals(frenchSpellingClue(word.word, 1), first.state.value.spellingClue)
+        first.onIntent(DicteePracticeIntent.PlayWord)
+        val prompt = frenchSpellingPrompt(word.word, 1)
+        verify { ttsManager.speak(prompt, Locale.CANADA_FRENCH, TtsManager.SPEED_NORMAL) }
+        voice.value = TtsState.Speaking(prompt)
+        advanceUntilIdle()
+        first.onIntent(DicteePracticeIntent.AnotherSentence)
+        assertEquals(1, first.state.value.sentenceTurn)
+        voice.value = TtsState.Ready
+        advanceUntilIdle()
+        first.onIntent(DicteePracticeIntent.UpdateInput("aujour"))
+        first.onIntent(DicteePracticeIntent.AnotherSentence)
+        val other = frenchSpellingPrompt(word.word, 2)
+        verify { ttsManager.speak(other, Locale.CANADA_FRENCH, TtsManager.SPEED_NORMAL) }
+        assertEquals(frenchSpellingClue(word.word, 2), first.state.value.spellingClue)
+        assertEquals("aujour", first.state.value.userInput)
+        coVerify(exactly = 0) { dicteeRepository.recordAttempt(any(), any(), any()) }
+
+        val restored = createViewModel(drafts = drafts)
+        advanceUntilIdle()
+        assertTrue(restored.state.value.resumed)
+        assertEquals("aujour", restored.state.value.userInput)
+        assertEquals(first.state.value.spellingClue, restored.state.value.spellingClue)
+        restored.onIntent(DicteePracticeIntent.PlayWordSlow)
+        verify { ttsManager.speak(other, Locale.CANADA_FRENCH, TtsManager.SPEED_SLOW) }
+        restored.onIntent(DicteePracticeIntent.UpdateInput("aujourd'hui"))
+        restored.onIntent(DicteePracticeIntent.CheckAnswer)
+        advanceUntilIdle()
+        assertTrue(restored.state.value.feedback!!.isCorrect)
+        coVerify(exactly = 1) { dicteeRepository.recordAttempt("default", word.id, true) }
+    }
+
+    @Test
+    fun `a repeated spelling from another unit gets a fresh context in the same challenge`() = runTest {
+        every { dicteeRepository.getList("list2") } returns flowOf(testList.copy(id = "list2"))
+        val ids = listOf("list1", "list2")
+        every { getMixedPracticeWordsUseCase(ids) } returns flowOf(
+            listOf(DicteeWord("a", "list1", "hôpital"), DicteeWord("b", "list2", "HÔPITAL")),
+        )
+        val round = createViewModel(SavedStateHandle(mapOf("listIds" to ids.joinToString("|"))))
+        advanceUntilIdle()
+        assertEquals(frenchSpellingClue("hôpital"), round.state.value.spellingClue)
+        round.onIntent(DicteePracticeIntent.SkipWord)
+        assertEquals(frenchSpellingClue("hôpital", 1), round.state.value.spellingClue)
+        assertEquals("HÔPITAL", round.state.value.currentWord?.word)
+        coVerify(exactly = 0) { dicteeRepository.recordAttempt(any(), any(), any()) }
+    }
+
+    @Test
+    fun `French examples rotate on later attempts even without a voice and stay off other languages`() = runTest {
+        every { ttsManager.state } returns MutableStateFlow(TtsState.Error("No voice"))
+        val word = testWords.first().copy(word = "clé", attempts = 2)
+        every { getPracticeWordsUseCase("list1") } returns flowOf(listOf(word))
+        val french = createViewModel()
+        advanceUntilIdle()
+        french.onIntent(DicteePracticeIntent.PlayWord)
+        assertEquals(frenchSpellingClue("clé", 2), french.state.value.spellingClue)
+        french.onIntent(DicteePracticeIntent.AnotherSentence)
+        assertEquals(frenchSpellingClue("clé"), french.state.value.spellingClue)
+        assertTrue(french.state.value.isInputEnabled)
+
+        every { dicteeRepository.getList("list1") } returns flowOf(testList.copy(language = "en"))
+        val english = createViewModel()
+        advanceUntilIdle()
+        english.onIntent(DicteePracticeIntent.PlayWord)
+        english.onIntent(DicteePracticeIntent.AnotherSentence)
+        assertNull(english.state.value.spellingClue)
+        assertEquals(false, english.state.value.hasAnotherSentence)
+        verify(exactly = 1) { ttsManager.speak(word.word, any(), any()) }
     }
 
     @Test

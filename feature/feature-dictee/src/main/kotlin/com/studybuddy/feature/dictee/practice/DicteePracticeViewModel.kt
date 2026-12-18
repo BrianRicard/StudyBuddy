@@ -14,7 +14,6 @@ import com.studybuddy.core.domain.model.Difficulty
 import com.studybuddy.core.domain.model.InputMode
 import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.PointSource
-import com.studybuddy.core.domain.model.frenchSpellingClue
 import com.studybuddy.core.domain.model.frenchSpellingPrompt
 import com.studybuddy.core.domain.model.isHomeworkLanguage
 import com.studybuddy.core.domain.repository.DicteeRepository
@@ -102,6 +101,8 @@ class DicteePracticeViewModel @Inject constructor(
     private var originalSummary: DicteePracticeState? = null
     private var scoringJob: Job? = null
     private var recognitionJob: Job? = null
+    // A challenge can contain the same spelling from two different workbook units.
+    private val nextSentenceTurns = mutableMapOf<String, Int>()
 
     private fun checkpoint() {
         val slot = key ?: return
@@ -165,6 +166,14 @@ class DicteePracticeViewModel @Inject constructor(
                 if (isSlowReadAloud) TtsManager.SPEED_SLOW else TtsManager.SPEED_NORMAL,
             )
             is DicteePracticeIntent.PlayWordSlow -> playCurrentWord(TtsManager.SPEED_SLOW)
+            DicteePracticeIntent.AnotherSentence -> {
+                val current = state.value
+                if (!current.isInputEnabled || current.isPlaying || !current.hasAnotherSentence) return
+                _state.update { it.copy(sentenceTurn = it.sentenceTurn + 1) }
+                if (!current.speechUnavailable) {
+                    playCurrentWord(if (isSlowReadAloud) TtsManager.SPEED_SLOW else TtsManager.SPEED_NORMAL)
+                }
+            }
             is DicteePracticeIntent.UpdateInput -> {
                 // A typed edit, Clear or Undo supersedes any outstanding stroke.
                 recognitionJob?.cancel()
@@ -282,7 +291,7 @@ class DicteePracticeViewModel @Inject constructor(
             _state.update {
                 it.copy(
                     french = it.words.all { word -> isHomeworkLanguage(getCurrentLanguage(word)) },
-                    spellingClue = clueFor(it.currentWord),
+                    sentenceTurn = if (it.resumed) it.sentenceTurn else it.currentWord?.attempts ?: 0,
                     currentWordFrench = it.currentWord?.let { word -> isHomeworkLanguage(getCurrentLanguage(word)) } == true,
                 ).withVariantTiles()
             }
@@ -344,10 +353,6 @@ class DicteePracticeViewModel @Inject constructor(
         _state.update { it.copy(words = words) }
     }
 
-    private fun clueFor(word: DicteeWord?): String? = word
-        ?.takeIf { isHomeworkLanguage(getCurrentLanguage(it)) }
-        ?.let { frenchSpellingClue(it.word) }
-
     private fun observeTtsState() {
         viewModelScope.launch {
             ttsManager.state.collect { ttsState ->
@@ -375,10 +380,11 @@ class DicteePracticeViewModel @Inject constructor(
     }
 
     private fun playCurrentWord(speed: Float) {
-        val word = _state.value.currentWord ?: return
+        val current = state.value
+        val word = current.currentWord ?: return
         val langCode = getCurrentLanguage(word)
         val locale = SupportedLocale.voiceLocale(langCode)
-        val prompt = if (isHomeworkLanguage(langCode)) frenchSpellingPrompt(word.word) else word.word
+        val prompt = if (current.currentWordFrench) frenchSpellingPrompt(word.word, current.sentenceTurn) else word.word
         _state.update {
             it.copy(
                 replayCount = it.replayCount + 1,
@@ -539,10 +545,13 @@ class DicteePracticeViewModel @Inject constructor(
 
     private fun nextWord(finishAsPractice: Boolean = false) {
         val currentState = _state.value
-        if (currentState.currentWord == null) return
+        val word = currentState.currentWord ?: return
         val nextIndex = currentState.currentIndex + 1
         // Ignore a second Next tap before an answer (or explicit skip) for the new word.
         if (currentState.sessionResults.size != nextIndex) return
+        if (currentState.currentWordFrench) {
+            nextSentenceTurns[word.word.normalizedSpelling()] = currentState.sentenceTurn + 1
+        }
 
         recognitionJob?.cancel()
         if (nextIndex >= currentState.words.size) {
@@ -584,10 +593,11 @@ class DicteePracticeViewModel @Inject constructor(
     }
 
     private fun presentWord(current: DicteePracticeState, index: Int) {
+        val word = current.words[index]
         val next = current.copy(
             currentIndex = index,
-            spellingClue = clueFor(current.words[index]),
-            currentWordFrench = isHomeworkLanguage(getCurrentLanguage(current.words[index])),
+            sentenceTurn = nextSentenceTurns[word.word.normalizedSpelling()] ?: word.attempts,
+            currentWordFrench = isHomeworkLanguage(getCurrentLanguage(word)),
             userInput = "",
             feedback = null,
             retriedCurrentWord = index in current.mistakes,

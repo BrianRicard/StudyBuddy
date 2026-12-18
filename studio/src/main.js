@@ -73,7 +73,8 @@ let arcade,
     zooming = false,
     celebrateOnReturn = false,
     preview = null,
-    category = 'animal'
+    category = 'animal',
+    closetFilter = 'all'
 let s = restore(null)
 const storageKey = 'studybuddy-studio-v1'
 // Use the restored native room first. Older builds only had Web Storage.
@@ -373,7 +374,7 @@ function draw(persist = true) {
     const scroll = aside.scrollTop
     const gridPosition = $('.closetGrid')?.scrollTop || 0
     aside.innerHTML = studio
-        ? avatarPanel(s, category, preview)
+        ? avatarPanel(s, category, preview, closetFilter)
         : panel === 'quests'
           ? questPanel(s, profile, plan)
           : decorPanel(s, panel, preview)
@@ -451,6 +452,7 @@ function openView(name, newPanel = 'quests', proceed = false) {
     if (name === 'garden' && view === 'studio' && preview) stage.sync(s, true)
     preview = null
     category = 'animal'
+    closetFilter = 'all'
     turn = false
     stage.turntable(false)
     if (modal.open) modal.close()
@@ -800,7 +802,10 @@ function choose(key, id, buying = false) {
     if (key === 'animal') android?.setBuddy?.(s.animal)
     preview = null
     if (modal.open) modal.close()
+    const showPurchase = view === 'studio' && buying && closetFilter === 'shop'
+    if (showPurchase) closetFilter = 'mine'
     draw()
+    if (showPurchase) $('.collectible[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' })
     stage.react(key === 'pet' && id !== 'none' ? 'pet' : cost || key === 'animal' ? 'celebrate' : 'happy')
     if (key === 'animal') talk.line('hello')
     if (key === 'pet' && id !== 'none') sound.greet(id)
@@ -912,6 +917,14 @@ if (stage) {
             if (!alreadyOffered &&
                 offerInstead('practice', 'data-practice="' + b.dataset.practice + '"', 'Quick practice')) return
             return ask(b.dataset.practice)
+        }
+        if (b.dataset.closet) {
+            closetFilter = b.dataset.closet
+            preview = null
+            draw(false)
+            $('.closetGrid').scrollTop = 0
+            $('.closetFilters [aria-pressed=true]').focus({ preventScroll: true })
+            return
         }
         if (b.dataset.category || action === 'pets') {
             if (action === 'pets') openView('studio')

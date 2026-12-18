@@ -939,7 +939,10 @@
     <string name="ocr_no_text_found">No text found in that photo. Try brighter lighting or closer framing.</string>
     <string name="ocr_scan_failed">Could not scan that photo. Please try again.</string>
     <string name="ocr_review_title">Detected Words</string>
-    <string name="ocr_review_subtitle">Tap any word to unselect before adding:</string>
+    <string name="ocr_review_subtitle">Tap to skip a word or edit the list to fix spelling.</string>
+    <string name="ocr_one_per_line">One word or phrase per line</string>
+    <string name="ocr_duplicates">Duplicates are skipped.</string>
+    <string name="ocr_add_one">Add 1 word</string>
     <string name="ocr_add_selected">Add %1$d words</string>
     <string name="ocr_poem_scanned">Poem scanned! Review and tap Save.</string>
 
@@ -1159,7 +1162,7 @@
     <!-- 1-Tap Daily Mix Guided Session -->
     <string name="daily_mix_title">Daily Mix</string>
     <string name="daily_mix_cta_title">Daily Mix • 5-Min Quest</string>
-    <string name="daily_mix_cta_subtitle">Math, Grammar, Verbs &amp; Spelling in one quick warm-up (+30 ⭐ bonus!)</string>
+    <string name="daily_mix_cta_subtitle">Math, Grammar, Verbs &amp; Spelling in one quick warm-up (+4 ⭐ bonus!)</string>
     <string name="daily_mix_subject_math">Math Garden</string>
     <string name="daily_mix_subject_grammar">French Grammar</string>
     <string name="daily_mix_subject_verbs">French Verbs</string>

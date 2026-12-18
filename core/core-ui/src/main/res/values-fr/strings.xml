@@ -938,7 +938,10 @@
     <string name="ocr_no_text_found">Aucun texte détecté sur cette photo. Essaie avec plus de lumière ou de plus près.</string>
     <string name="ocr_scan_failed">Impossible de lire cette photo. Réessaie.</string>
     <string name="ocr_review_title">Mots détectés</string>
-    <string name="ocr_review_subtitle">Appuie sur un mot pour le désélectionner avant d\'ajouter :</string>
+    <string name="ocr_review_subtitle">Touche un mot pour le retirer ou modifie la liste pour corriger les erreurs.</string>
+    <string name="ocr_one_per_line">Un mot ou une expression par ligne</string>
+    <string name="ocr_duplicates">Les doublons sont ignorés.</string>
+    <string name="ocr_add_one">Ajouter 1 mot</string>
     <string name="ocr_add_selected">Ajouter %1$d mots</string>
     <string name="ocr_poem_scanned">Poème scanné ! Vérifie le texte puis appuie sur Enregistrer.</string>
 
@@ -1158,7 +1161,7 @@
     <!-- Mix du Jour (Quête 5 min) -->
     <string name="daily_mix_title">Mix du Jour</string>
     <string name="daily_mix_cta_title">Mix du Jour • Quête 5 min</string>
-    <string name="daily_mix_cta_subtitle">Maths, Grammaire, Verbes et Dictée en un clic (bonus +30 ⭐ !)</string>
+    <string name="daily_mix_cta_subtitle">Maths, Grammaire, Verbes et Dictée en un clic (bonus +4 ⭐ !)</string>
     <string name="daily_mix_subject_math">Jardin des Tables</string>
     <string name="daily_mix_subject_grammar">Grammaire</string>
     <string name="daily_mix_subject_verbs">Verbes</string>

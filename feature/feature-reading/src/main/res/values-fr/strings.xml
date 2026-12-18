@@ -22,7 +22,7 @@
     <string name="reading_false">Faux</string>
     <string name="reading_results_title">Bravo !</string>
     <string name="reading_correct_answers">bonnes r\u00e9ponses</string>
-    <string name="reading_first_try_bonus">Bonus premier essai ! +5</string>
+    <string name="reading_first_try_bonus">Bonus premier essai ! +2</string>
     <string name="reading_read_again">Relire</string>
     <string name="reading_go_home">Retour \u00e0 l\'accueil</string>
     <string name="mode_reading">Lecture</string>
@@ -67,8 +67,8 @@
     <string name="reading_delete_action">Supprimer le texte scanné</string>
 
     <!-- Fin de lecture scannée & Aide syllabique -->
-    <string name="reading_finish_custom">J\'ai fini de lire ! (+10 ⭐)</string>
-    <string name="reading_finish_custom_awarded">Super lecture ! +10 ⭐ gagnées !</string>
+    <string name="reading_finish_custom">J\'ai fini de lire ! (+3 ⭐)</string>
+    <string name="reading_finish_custom_awarded">Super lecture ! +3 ⭐ gagnées !</string>
     <string name="reading_back_to_list">Retour aux lectures</string>
     <string name="reading_tap_any_word_hint">Appuie sur n\'importe quel mot pour l\'écouter et voir ses syllabes</string>
     <string name="reading_syllable_count_one">1 syllabe</string>

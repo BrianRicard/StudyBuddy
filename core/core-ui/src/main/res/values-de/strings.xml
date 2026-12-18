@@ -938,7 +938,10 @@
     <string name="ocr_no_text_found">Kein Text auf dem Foto erkannt. Versuch es bei besserem Licht oder näher dran.</string>
     <string name="ocr_scan_failed">Foto konnte nicht gescannt werden. Bitte erneut versuchen.</string>
     <string name="ocr_review_title">Erkannte Wörter</string>
-    <string name="ocr_review_subtitle">Tippe ein Wort an, um es vor dem Hinzufügen abzuwählen:</string>
+    <string name="ocr_review_subtitle">Tippe auf ein Wort, um es abzuwählen, oder bearbeite die Liste.</string>
+    <string name="ocr_one_per_line">Ein Wort oder Ausdruck pro Zeile</string>
+    <string name="ocr_duplicates">Doppelte Einträge werden übersprungen.</string>
+    <string name="ocr_add_one">1 Wort hinzufügen</string>
     <string name="ocr_add_selected">%1$d Wörter hinzufügen</string>
     <string name="ocr_poem_scanned">Gedicht gescannt! Prüfe den Text und tippe auf Speichern.</string>
 
@@ -1158,7 +1161,7 @@
     <!-- Tages-Mix (5-Minuten-Quest) -->
     <string name="daily_mix_title">Tages-Mix</string>
     <string name="daily_mix_cta_title">Tages-Mix • 5-Min.-Quest</string>
-    <string name="daily_mix_cta_subtitle">Mathe, Grammatik, Verben &amp; Rechtschreibung mit +30 ⭐ Bonus!</string>
+    <string name="daily_mix_cta_subtitle">Mathe, Grammatik, Verben &amp; Rechtschreibung mit +4 ⭐ Bonus!</string>
     <string name="daily_mix_subject_math">Einmaleins-Garten</string>
     <string name="daily_mix_subject_grammar">Grammatik</string>
     <string name="daily_mix_subject_verbs">Verben</string>

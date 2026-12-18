@@ -1368,6 +1368,56 @@ body.still * {
     position: relative;
     top: auto;
 }
+.closetTitle,
+.closetFilters,
+.collectionDone {
+    display: flex;
+    align-items: center;
+}
+.closetTitle {
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+.closetTitle h1 {
+    font-size: clamp(21px, 1.8vw, 26px);
+    margin: 0;
+}
+.closetTitle .text {
+    min-height: 36px;
+    letter-spacing: 0.6px;
+}
+.closetFilters {
+    background: #f3f0fa;
+    margin-top: 13px;
+    padding: 3px;
+    border-radius: 15px;
+}
+.closetFilters button {
+    color: #675b89;
+    min-height: 38px;
+    font-size: 14px;
+    font-weight: 900;
+    flex: 1;
+    gap: 5px;
+    border-radius: 12px;
+}
+.closetFilters span {
+    font-size: 12px;
+    font-weight: 800;
+}
+.closetFilters [aria-pressed='true'] {
+    color: #5835c3;
+    background: white;
+    box-shadow: 0 1px 4px #46356b28;
+}
+.collectionDone {
+    grid-column: 1 / -1;
+    justify-content: center;
+    gap: 6px;
+    padding: 20px 0;
+    color: #20715d;
+}
 .categories,
 .closetGrid {
     display: grid;
@@ -1459,6 +1509,12 @@ body.still * {
 }
 .meta .price {
     gap: 1px;
+}
+.meta.affordable .price {
+    color: #176453;
+    background: #d6f8e8;
+    border-radius: 12px;
+    padding-inline: 5px;
 }
 #studioLabels span {
     display: flex;
@@ -1680,7 +1736,7 @@ body.zooming {
     [data-view='studio'] aside {
         /* Fit the shelf, an active try-on and at least one full row of items
            on landscape phones. The outer page can scroll at this breakpoint. */
-        height: clamp(460px, 72svh, 600px);
+        height: clamp(490px, 72svh, 600px);
         padding: 16px;
     }
     .shelf {

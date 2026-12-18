@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { meshKit } from './buddy.js'
+import { cheekDepth, silhouettes } from './silhouettes.js'
 
 const { line, part, profile, star } = meshKit
 const { PI, sin, cos } = Math
@@ -65,12 +66,21 @@ function badge(p, c, x, y, z, shape, roll = 0) {
         roll,
     )
 }
-function petals(p, x, y, z, r, c) {
+function petals(p, x, y, z, r, c, center = yellow) {
     for (let i = 0; i < 5; i++) {
         const a = (i * PI * 2) / 5
         bean(p, c, x - sin(a) * r * 0.55, y + cos(a) * r * 0.55, z, r * 0.36, r * 0.5, r * 0.21, a, 0, 10)
     }
-    dot(p, yellow, x, y, z + 0.012, r * 0.34)
+    dot(p, center, x, y, z + 0.012, r * 0.34)
+}
+function snowflake(p, x, y, z, r) {
+    const branch = [
+        [-0.05, 0.14], [-0.05, 0.52], [-0.24, 0.65], [-0.21, 0.71], [-0.05, 0.64],
+        [0, 1], [0.05, 0.64], [0.21, 0.71], [0.24, 0.65], [0.05, 0.52], [0.05, 0.14],
+    ].map(([u, v]) => [u * r, v * r])
+    for (let i = 0; i < 6; i++) badge(p, sky, x, y, z, branch, (PI * i) / 3)
+    dot(p, white, x, y, z + 0.01, r * 0.36)
+    dot(p, blue, x, y, z + r * 0.36, r * 0.18)
 }
 function bow(p, x, y, z, r, c, center) {
     for (const s of sides) {
@@ -82,6 +92,66 @@ function bow(p, x, y, z, r, c, center) {
 
 export function hat(p, id) {
     p.position.set(0, 0.366, 0.036)
+    if (id === 'straw_hat') {
+        // Shorter brim at the back leaves room for long ears and horns.
+        part(
+            p,
+            profile([
+                [-0.014, 0.25], [-0.003, 0.451, 0.363, 0, 0.054],
+                [0.018, 0.486, 0.406, 0, 0.067], [0.035, 0.479, 0.401, 0, 0.063],
+                [0.068, 0.329], [0.18, 0.294], [0.228, 0.256], [0.244, 0.201], [0.244, 0],
+            ]),
+            (_, y) => (y < 0.03 ? tan : lemon),
+        )
+        part(p, profile([[0.058, 0.337], [0.136, 0.316]]), teal)
+        bean(p, leaf, 0.129, 0.128, 0.318, 0.038, 0.088, 0.019, 1.1)
+        bean(p, leaf, 0.283, 0.087, 0.231, 0.042, 0.086, 0.028, -1.2, 0.57)
+        petals(p, 0.207, 0.14, 0.282, 0.097, yellow, cocoa)
+        return
+    }
+    if (id === 'grad_cap') {
+        part(p, profile([[-0.025, 0.312], [0.03, 0.35], [0.161, 0.303]]), navy)
+        part(p, profile([[-0.008, 0.331], [0.016, 0.346]]), yellow)
+        part(p, new RoundedBoxGeometry(0.713, 0.058, 0.713, 2, 0.02), ink, 0, 0.176, 0, 0, PI / 4)
+        line(p, yellow, 0.012, [
+            [0, 0.215, 0], [0.318, 0.211, 0.174], [0.391, 0.172, 0.228], [0.416, 0.082, 0.254],
+        ])
+        dot(p, yellow, 0, 0.215, 0, 0.038)
+        dot(p, orange, 0.416, 0.082, 0.254, 0.032)
+        part(p, new THREE.CylinderGeometry(0.018, 0.051, 0.114, 12), yellow, 0.416, 0.01, 0.254)
+        return
+    }
+    if (id === 'octopus_hat' || id === 'penguin_hat') {
+        const penguin = id === 'penguin_hat'
+        part(p, profile([
+            [-0.032, 0], [-0.032, 0.319], [0.023, 0.353], [0.098, 0.349], [0.165, 0.327],
+            [0.232, 0.271], [0.29, 0.191], [0.329, 0.088], [0.338, 0],
+        ]), penguin ? navy : 0xff7280)
+        for (const s of sides) {
+            if (penguin) {
+                bean(p, white, s * 0.093, 0.111, 0.286, 0.154, 0.136, 0.072, 0, s * 0.3)
+                bean(p, navy, s * 0.334, 0.028, 0.084, 0.061, 0.119, 0.092, s * 0.68)
+            }
+            const eyeDepth = penguin ? 0.352 : 0.327
+            bean(p, ink, s * 0.112, 0.134, eyeDepth, 0.03, 0.039, 0.022)
+            dot(p, white, s * 0.112 - 0.008, 0.147, eyeDepth + 0.016, 0.011)
+            bean(p, penguin ? pink : berry, s * 0.162, 0.083, eyeDepth - 0.012, 0.039, 0.019, 0.018, 0, s * 0.41)
+        }
+        if (penguin) {
+            bean(p, orange, 0, 0.096, 0.367, 0.054, 0.029, 0.034)
+            part(p, profile([[-0.034, 0.318], [-0.025, 0.37], [0.029, 0.375], [0.047, 0.35]]), red)
+            dot(p, red, 0, 0.361, 0, 0.082)
+        } else {
+            part(p, new THREE.TorusGeometry(0.037, 0.019, 8, 16), berry, 0, 0.109, 0.351)
+            for (let i = 0; i < 8; i++) {
+                const a = (i + 0.5) * PI / 4
+                bean(p, 0xff7280, 0.316 * sin(a), 0.004, 0.316 * cos(a), 0.108, 0.074, 0.126, 0, a)
+                bean(p, pink, 0.4 * sin(a), -0.013, 0.4 * cos(a), 0.044, 0.026, 0.046, 0, a)
+            }
+            for (const i of [-1, 0, 1]) dot(p, lemon, i * 0.049, 0.27 - 0.008 * i * i, 0.225, i ? 0.018 : 0.025)
+        }
+        return
+    }
     if (id === 'berry_beret') {
         p.rotation.z = -0.13
         part(
@@ -312,6 +382,9 @@ export function hat(p, id) {
 // Glasses sit on two tangent planes. Each temple curves back to the head,
 // leaving the eye and smile joints free to blink or react inside the rims.
 const rims = {
+    apple_specs: red,
+    bloom_specs: berry,
+    snow_specs: blue,
     readers: ink,
     gumdrop: pink,
     square: navy,
@@ -330,7 +403,11 @@ function rim(p, c, s, yaw, vertices, r) {
     )
     part(p, new THREE.TubeGeometry(curve, 48, r, 8, true), c, 0.224 * s, 0, 0.487, 0, yaw)
 }
-export function glasses(p, id) {
+export function glasses(p, id, animal) {
+    const { snout, eyes } = silhouettes[animal] ?? silhouettes.bunny
+    // Move the front rims clear of the muzzle while keeping the temples on the head.
+    p.scale.z = 1 + snout * 1.4
+    p.scale.y = 1 + Math.max(0, eyes[1] - 1) * 0.5
     const c = rims[id]
     const radius = id === 'rose_gold' ? 0.012 : id === 'bubble' ? 0.032 : 0.019
     line(p, c, radius * 0.84, [
@@ -347,7 +424,32 @@ export function glasses(p, id) {
             [0.575 * s, 0.021, 0.027],
         ])
         dot(p, id === 'rose_gold' ? white : yellow, 0.375 * s, 0.024, 0.439, 0.02)
-        if (id === 'square' || id === 'cat_specs') {
+        if (id === 'apple_specs') {
+            rim(p, c, s, yaw, [
+                [-0.148, 0.023], [-0.111, 0.115], [-0.055, 0.135], [0, 0.121],
+                [0.069, 0.139], [0.149, 0.055], [0.12, -0.067], [0.066, -0.143],
+                [0, -0.128], [-0.063, -0.143], [-0.113, -0.078],
+            ], radius)
+            bean(p, cocoa, 0.212 * s, 0.148, 0.495, 0.014, 0.049, 0.014, s * 0.33)
+            bean(p, leaf, 0.258 * s, 0.16, 0.49, 0.022, 0.052, 0.016, -s * 1.02, yaw)
+        } else if (id === 'bloom_specs') {
+            const petalsRim = Array.from({ length: 24 }, (_, i) => {
+                const a = (i * PI) / 12
+                const r = 0.142 + 0.019 * cos(6 * a)
+                return [r * cos(a), r * sin(a) * 1.08]
+            })
+            rim(p, c, s, yaw, petalsRim, radius)
+            petals(p, 0.354 * s, 0.081, 0.459, 0.054, pink)
+        } else if (id === 'snow_specs') {
+            rim(p, c, s, yaw, [
+                [-0.147, 0.052], [-0.132, 0.093], [0, 0.129], [0.165, 0.082],
+                [0.116, -0.058], [0.009, -0.156], [-0.109, -0.073],
+            ], radius)
+            for (const i of [-1, 0, 1]) {
+                bean(p, i ? sky : white, (0.377 + 0.018 * i) * s, 0.095 - 0.019 * i,
+                    0.45, 0.019, i ? 0.049 : 0.07, 0.02, -s * (0.71 + i * 0.53), yaw)
+            }
+        } else if (id === 'square' || id === 'cat_specs') {
             const cat = id === 'cat_specs'
             rim(
                 p,
@@ -429,11 +531,32 @@ export function glasses(p, id) {
 }
 
 // Pins share a spot above the left temple between the hat and the glasses.
-// Only the lower edge sinks into the fur, like a real barrette.
-export function pin(p, id) {
-    p.position.set(-0.37, 0.235, 0.291)
+// Seat the clasp in the fur. A fixed depth hides the pin on wider faces.
+export function pin(p, id, animal) {
+    const x = -0.37, y = 0.235
+    const surface = cheekDepth(silhouettes[animal] ?? silhouettes.bunny, x, y)
+    p.position.set(x, y, surface + 0.025)
     p.rotation.set(-0.531, -0.65, 0.135, 'YXZ')
     bean(p, cocoa, id === 'luna_pin' ? -0.069 : 0, 0, -0.021, 0.012, 0.012, 0.026)
+    if (id === 'pencil_pin') {
+        p.rotation.z = -0.72
+        box(p, yellow, 0, 0, 0, 0.064, 0.138, 0.036, 0.009)
+        box(p, orange, 0.021, 0, 0.017, 0.014, 0.128, 0.005, 0.002)
+        box(p, pink, 0, 0.084, 0, 0.063, 0.045, 0.036, 0.011)
+        box(p, navy, 0, 0.064, 0, 0.067, 0.022, 0.042, 0.006)
+        badge(p, tan, 0, -0.066, -0.005, [[-0.026, 0], [0, -0.049], [0.026, 0]])
+        dot(p, ink, 0, -0.109, 0, 0.011)
+    }
+    if (id === 'snow_pin') snowflake(p, 0, 0, 0, 0.105)
+    if (id === 'anchor_pin') {
+        part(p, new THREE.TorusGeometry(0.024, 0.011, 8, 16), yellow, 0, 0.075, 0)
+        box(p, navy, 0, -0.011, 0, 0.035, 0.132, 0.031, 0.009)
+        box(p, red, 0, 0.019, 0.005, 0.108, 0.026, 0.031, 0.011)
+        for (const s of sides) {
+            line(p, navy, 0.016, [[0, -0.075, 0], [0.056 * s, -0.061, 0], [0.085 * s, -0.027, 0]])
+            badge(p, navy, 0.083 * s, -0.031, -0.004, [[-0.021, 0], [0, 0.03], [0.021, 0]], -s * 0.51)
+        }
+    }
     if (id === 'red_bow') bow(p, 0, 0, 0, 0.104, red, yellow)
     if (id === 'daisy') petals(p, 0, 0, 0, 0.101, white)
     if (id === 'peach_heart') {
@@ -658,6 +781,10 @@ export function pin(p, id) {
 }
 
 const fabrics = {
+    overalls: [0x4b8bdb, lemon, navy],
+    argyle: [0x942a58, white, 0xf69f83],
+    dive_suit: [navy, teal, yellow],
+    frost_dress: [lilac, white, blue],
     sailor: [blue, white, red],
     sunny: [yellow, orange, lemon],
     honeybee: [yellow, ink, white],
@@ -672,10 +799,12 @@ const fabrics = {
     mermaid: [teal, mint, lilac],
 }
 
+const skirtStyles = ['sprinkles', 'sakura', 'mermaid', 'frost_dress']
+
 export function sleeves(p, id) {
     const [cloth, trim] = fabrics[id]
-    const baseball = id === 'varsity'
-    const puff = ['sprinkles', 'sakura', 'mermaid'].includes(id)
+    const baseball = ['varsity', 'overalls', 'argyle'].includes(id)
+    const puff = skirtStyles.includes(id)
     bean(p, baseball ? trim : cloth, 0, -0.061, 0, puff ? 0.126 : 0.111, 0.13, puff ? 0.131 : 0.114)
     if (!puff)
         part(
@@ -697,7 +826,7 @@ export function sleeves(p, id) {
 // The vest ends above the feet, so a skirt can flare without hiding the shoes.
 export function outfit(p, id) {
     const [cloth, trim, accent] = fabrics[id]
-    const skirt = ['sprinkles', 'sakura', 'mermaid'].includes(id)
+    const skirt = skirtStyles.includes(id)
     const stripe = (y) => id === 'honeybee' && ((y >= -0.087 && y <= -0.017) || (y >= 0.056 && y <= 0.125))
     part(
         p,
@@ -772,6 +901,52 @@ export function outfit(p, id) {
             ]),
             trim,
         )
+    }
+    if (id === 'overalls') {
+        for (const s of sides) {
+            line(p, cloth, 0.034, [
+                [s * 0.19, 0.202, 0.203], [s * 0.153, 0.146, 0.287], [s * 0.141, 0.056, 0.285],
+            ])
+            dot(p, yellow, s * 0.144, 0.074, 0.305, 0.026)
+        }
+        box(p, accent, 0, -0.056, 0.302, 0.198, 0.134, 0.051, 0.025)
+        box(p, trim, 0, -0.004, 0.329, 0.196, 0.017, 0.013, 0.006)
+        for (const s of sides) bean(p, mint, s * 0.024, -0.06, 0.331, 0.019, 0.04, 0.013, -s * 0.88)
+    }
+    if (id === 'argyle') {
+        for (const s of sides)
+            bean(p, trim, s * 0.083, 0.127, 0.303, 0.054, 0.105, 0.018, -s * 0.79, 0.27 * s)
+        box(p, navy, 0, 0.102, 0.324, 0.07, 0.071, 0.035, 0.016)
+        for (const i of [-2, -1, 0, 1, 2]) {
+            const yaw = i * 0.34
+            part(
+                p,
+                new RoundedBoxGeometry(0.078, 0.078, 0.014, 1, 0.005).rotateZ(PI / 4).scale(1, 1.47, 1),
+                i % 2 ? trim : accent, 0.344 * sin(yaw), -0.042, 0.313 * cos(yaw), 0, yaw,
+            )
+        }
+    }
+    if (id === 'dive_suit') {
+        for (const s of sides) {
+            line(p, trim, 0.025, [
+                [0.19 * s, 0.134, 0.258], [0.103 * s, 0.023, 0.298], [0.189 * s, -0.135, 0.236],
+            ])
+        }
+        box(p, sky, 0, -0.018, 0.306, 0.026, 0.26, 0.017, 0.008)
+        part(p, new THREE.TorusGeometry(0.029, 0.01, 6, 16), accent, 0, 0.061, 0.324)
+        // Depth gauge and hose.
+        line(p, ink, 0.017, [[0.147, -0.049, 0.285], [0.226, -0.118, 0.239], [0.335, 0.044, 0.111]])
+        dot(p, accent, 0.147, -0.049, 0.286, 0.064)
+        bean(p, white, 0.147, -0.049, 0.334, 0.046, 0.046, 0.019)
+        bean(p, red, 0.153, -0.042, 0.35, 0.008, 0.025, 0.006, -0.73)
+    }
+    if (id === 'frost_dress') {
+        for (let i = -4; i <= 4; i++) {
+            const a = 0.307 * i
+            bean(p, trim, 0.311 * sin(a), 0.112, 0.28 * cos(a), 0.075, 0.066, 0.056, 0, a)
+            dot(p, sky, 0.367 * sin(a), -0.155, 0.321 * cos(a), 0.025)
+        }
+        snowflake(p, 0, 0.004, 0.335, 0.086)
     }
     if (id === 'sailor' || id === 'tux') {
         for (const s of sides) {
@@ -919,6 +1094,9 @@ export function outfit(p, id) {
 }
 
 const footwear = {
+    flower_clogs: [teal, lemon],
+    polar_boots: [0x8574d8, sky],
+    shark_slips: [0x388fda, white],
     high_tops: [red, white],
     teacup: [pink, berry],
     wellies: [yellow, teal],
@@ -966,7 +1144,7 @@ export function shoes(p, id, s) {
     // Paw-print tread becomes visible in the sitting and jumping poses.
     bean(p, cloth, 0, -0.211, 0.026, 0.073, 0.006, 0.056)
     for (const i of [-1, 0, 1]) bean(p, cloth, 0.061 * i, -0.211, i ? 0.112 : 0.143, 0.025, 0.006, 0.031)
-    if (['wellies', 'berry_boot', 'rocket_boot', 'lady_boot'].includes(id)) {
+    if (['wellies', 'berry_boot', 'rocket_boot', 'lady_boot', 'polar_boots'].includes(id)) {
         part(
             p,
             profile(
@@ -991,6 +1169,36 @@ export function shoes(p, id, s) {
             ),
             trim,
         )
+    }
+    if (id === 'flower_clogs') {
+        line(p, mint, 0.021, [
+            [-0.149, -0.054, 0.067], [-0.111, -0.021, 0.143], [0, -0.009, 0.18],
+            [0.111, -0.021, 0.143], [0.149, -0.054, 0.067],
+        ])
+        dot(p, yellow, s * 0.157, -0.054, 0.067, 0.023)
+        petals(p, 0, -0.066, 0.249, 0.075, yellow, cocoa)
+        for (const d of sides) dot(p, mint, d * 0.098, -0.098, 0.22, 0.016)
+    }
+    if (id === 'polar_boots') {
+        for (let i = 0; i < 10; i++) {
+            const a = (i * PI) / 5
+            dot(p, white, 0.14 * sin(a), 0.039, 0.136 * cos(a), 0.053)
+        }
+        for (const d of sides)
+            line(p, lemon, 0.012, [
+                [0.063 * d, -0.007, 0.162], [0, -0.046, 0.239], [-0.068 * d, -0.102, 0.251],
+            ])
+        dot(p, sky, s * 0.161, -0.07, 0.068, 0.031)
+    }
+    if (id === 'shark_slips') {
+        bean(p, cloth, s * 0.149, -0.12, 0.017, 0.093, 0.027, 0.056, -0.3 * s, s * 0.52)
+        badge(p, cloth, 0, -0.025, 0.193, [[-0.047, -0.031], [0.023, 0.086], [0.048, -0.031]])
+        bean(p, ink, 0, -0.126, 0.251, 0.084, 0.038, 0.024)
+        for (const d of sides) {
+            dot(p, ink, d * 0.083, -0.076, 0.234, 0.018)
+            dot(p, white, d * 0.083 - 0.004, -0.071, 0.249, 0.006)
+            badge(p, trim, d * 0.031, -0.098, 0.258, [[-0.015, 0], [0, -0.021], [0.015, 0]])
+        }
     }
     if (id === 'high_tops' || id === 'skaters') {
         bean(p, white, 0, -0.126, 0.212, 0.122, 0.055, 0.066)
@@ -1068,6 +1276,9 @@ export function shoes(p, id, s) {
 }
 
 const bags = {
+    pencil_pack: [0x404990, yellow],
+    garden_basket: [tan, teal],
+    sub_pack: [yellow, navy],
     satchel: [tan, cocoa],
     peach_pack: [pink, berry],
     trail: [teal, yellow],
@@ -1136,12 +1347,53 @@ export function backpack(p, id) {
         star(p, 0, 0.055, 0.379, 0.092, yellow)
         return
     }
+    if (id === 'sub_pack') {
+        // Build out toward the camera to keep the periscope behind the head.
+        bean(p, cloth, -0.025, 0.033, 0.346, 0.323, 0.158, 0.159)
+        box(p, cloth, -0.033, 0.171, 0.405, 0.155, 0.092, 0.116, 0.03)
+        line(p, trim, 0.025, [[-0.044, 0.189, 0.428], [-0.047, 0.258, 0.478], [-0.108, 0.267, 0.478]])
+        box(p, red, -0.119, 0.267, 0.478, 0.041, 0.074, 0.076, 0.013)
+        for (const s of sides) {
+            bean(p, red, 0.307, 0.033 + 0.058 * s, 0.346, 0.049, 0.085, 0.033, -s * 0.52)
+            dot(p, trim, s * 0.094 - 0.041, 0.04, 0.477, 0.071)
+            dot(p, sky, s * 0.094 - 0.041, 0.04, 0.501, 0.056)
+            dot(p, white, s * 0.094 - 0.059, 0.059, 0.547, 0.014)
+        }
+        dot(p, orange, 0.284, 0.033, 0.353, 0.047)
+        return
+    }
     line(p, trim, 0.024, [
         [-0.071, 0.182, 0.331],
         [0, 0.252, 0.331],
         [0.071, 0.182, 0.331],
     ])
     box(p, cloth, 0, 0.044, 0.322, 0.463, 0.341, 0.23, 0.083)
+    if (id === 'pencil_pack') {
+        for (const [i, c] of [red, yellow, teal, lilac].entries()) {
+            const x = (i - 1.5) * 0.094
+            const y = i === 1 ? 0.27 : i === 2 ? 0.232 : 0.201
+            part(p, new THREE.CylinderGeometry(0.045, 0.045, 0.22, 6), c, x, y - 0.11, 0.418)
+            part(p, new THREE.CylinderGeometry(0.015, 0.045, 0.06, 6), lemon, x, y + 0.03, 0.418)
+            part(p, new THREE.ConeGeometry(0.016, 0.033, 6), c, x, y + 0.075, 0.418)
+        }
+        box(p, blue, 0, -0.006, 0.432, 0.43, 0.219, 0.112, 0.041)
+        box(p, trim, 0, 0.053, 0.488, 0.379, 0.018, 0.012, 0.005)
+        part(p, new THREE.TorusGeometry(0.022, 0.009, 6, 12), white, -0.139, 0.032, 0.501)
+        star(p, 0.104, -0.039, 0.489, 0.057, trim)
+    }
+    if (id === 'garden_basket') {
+        for (const i of [-1, 0, 1]) {
+            box(p, 0xc27442, 0, i * 0.065, 0.322, 0.479, 0.026, 0.249, 0.013)
+            box(p, cloth, i * 0.14, 0, 0.444, 0.035, 0.182, 0.016, 0.008)
+        }
+        box(p, trim, 0, 0.113, 0.333, 0.486, 0.047, 0.272, 0.021)
+        for (const s of sides) {
+            bean(p, leaf, s * 0.244, 0.183, 0.378, 0.051, 0.116, 0.032, -s * 0.96)
+            bean(p, teal, s * 0.103, 0.224, 0.39, 0.046, 0.1, 0.027, -s * 0.37)
+            petals(p, 0.164 * s, 0.174, 0.431, 0.093, s < 0 ? pink : white)
+        }
+        petals(p, 0, 0.23, 0.451, 0.111, yellow, cocoa)
+    }
     if (id === 'satchel' || id === 'peach_pack') {
         box(p, trim, 0, 0.107, 0.423, 0.42, 0.166, 0.083, 0.041)
         if (id === 'satchel') {

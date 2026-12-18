@@ -16,7 +16,7 @@ import kotlin.math.roundToInt
  *
  * Design goals:
  * - Effort = Reward (harder challenges earn proportionally more)
- * - All sections feel worthwhile (~15-25 pts per 5 min of medium effort)
+ * - All sections feel worthwhile (~10-18 pts per 5 min of medium effort)
  * - Economy has longevity (Starter avatars quick, Legendary takes weeks)
  * - Never punitive (minimum 1 point for any completed session)
  */
@@ -50,33 +50,18 @@ class RewardCalculator @Inject constructor() {
         }
 
         val volumeBonus = when {
-            input.completeness >= 0.90f -> 5
-            input.completeness >= 0.70f -> 3
+            input.completeness >= 0.90f -> 3
+            input.completeness >= 0.70f -> 2
             input.completeness >= 0.50f -> 1
             else -> 0
         }
 
-        val raw = (base * diffMultiplier * accMultiplier).toInt()
-        val total = (raw + volumeBonus).coerceAtLeast(1)
-
-        return RewardResult(
-            basePoints = base,
-            difficultyMultiplier = diffMultiplier,
-            accuracyMultiplier = accMultiplier,
-            volumeBonus = volumeBonus,
-            totalPoints = total,
-            breakdown = PointBreakdown(
-                base = base,
-                difficultyBonus = (base * diffMultiplier).toInt() - base,
-                accuracyBonus = raw - (base * diffMultiplier).toInt(),
-                volumeBonus = volumeBonus,
-                total = total,
-            ),
-        )
+        return result(base, diffMultiplier, accMultiplier, volumeBonus)
     }
 
     internal fun calculateDicteeReward(input: RewardInput.DicteeReward): RewardResult {
-        val base = (input.totalWords * DICTEE_POINTS_PER_WORD).coerceAtLeast(2)
+        // Bound the base for long imported lists. Each practice still earns stars.
+        val base = input.totalWords.coerceIn(1, 20) * DICTEE_POINTS_PER_WORD
 
         val diffBase = when (input.difficulty) {
             Difficulty.EASY -> 0.8f
@@ -99,33 +84,17 @@ class RewardCalculator @Inject constructor() {
         }
 
         val volumeBonus = when {
-            input.totalWords >= 20 -> 5
-            input.totalWords >= 10 -> 3
+            input.totalWords >= 20 -> 3
+            input.totalWords >= 10 -> 2
             input.totalWords >= 5 -> 1
             else -> 0
         }
 
-        val raw = (base * diffMultiplier * accMultiplier).toInt()
-        val total = (raw + volumeBonus).coerceAtLeast(1)
-
-        return RewardResult(
-            basePoints = base,
-            difficultyMultiplier = diffMultiplier,
-            accuracyMultiplier = accMultiplier,
-            volumeBonus = volumeBonus,
-            totalPoints = total,
-            breakdown = PointBreakdown(
-                base = base,
-                difficultyBonus = (base * diffMultiplier).toInt() - base,
-                accuracyBonus = raw - (base * diffMultiplier).toInt(),
-                volumeBonus = volumeBonus,
-                total = total,
-            ),
-        )
+        return result(base, diffMultiplier, accMultiplier, volumeBonus)
     }
 
     internal fun calculateSpeedMathReward(input: RewardInput.SpeedMathReward): RewardResult {
-        val base = input.totalProblems.coerceAtLeast(1)
+        val base = (input.totalProblems.coerceIn(1, 24) + 1) / 2
 
         // Factor 1: Time pressure
         val timeFactor = when (input.timeLimitSeconds) {
@@ -168,34 +137,18 @@ class RewardCalculator @Inject constructor() {
         }
 
         val volumeBonus = when {
-            input.totalProblems >= 50 -> 8
-            input.totalProblems >= 30 -> 5
-            input.totalProblems >= 20 -> 3
+            input.totalProblems >= 50 -> 4
+            input.totalProblems >= 30 -> 3
+            input.totalProblems >= 20 -> 2
             input.totalProblems >= 10 -> 1
             else -> 0
         }
 
-        val raw = (base * diffMultiplier * accMultiplier).toInt()
-        val total = (raw + volumeBonus).coerceAtLeast(1)
-
-        return RewardResult(
-            basePoints = base,
-            difficultyMultiplier = diffMultiplier,
-            accuracyMultiplier = accMultiplier,
-            volumeBonus = volumeBonus,
-            totalPoints = total,
-            breakdown = PointBreakdown(
-                base = base,
-                difficultyBonus = (base * diffMultiplier).toInt() - base,
-                accuracyBonus = raw - (base * diffMultiplier).toInt(),
-                volumeBonus = volumeBonus,
-                total = total,
-            ),
-        )
+        return result(base, diffMultiplier, accMultiplier, volumeBonus)
     }
 
     internal fun calculateChallengeReward(input: RewardInput.MathChallengeReward): RewardResult {
-        val base = (input.score / 100f).roundToInt().coerceAtLeast(1)
+        val base = (input.score / 250f).roundToInt().coerceIn(1, 16)
 
         val diffMultiplier = when {
             input.highestLevel >= 8 -> 2.0f
@@ -215,29 +168,13 @@ class RewardCalculator @Inject constructor() {
         }
 
         val volumeBonus = when {
-            input.longestStreak >= 15 -> 8
-            input.longestStreak >= 10 -> 5
-            input.longestStreak >= 5 -> 2
+            input.longestStreak >= 15 -> 4
+            input.longestStreak >= 10 -> 2
+            input.longestStreak >= 5 -> 1
             else -> 0
         }
 
-        val raw = (base * diffMultiplier * accMultiplier).toInt()
-        val total = (raw + volumeBonus).coerceAtLeast(1)
-
-        return RewardResult(
-            basePoints = base,
-            difficultyMultiplier = diffMultiplier,
-            accuracyMultiplier = accMultiplier,
-            volumeBonus = volumeBonus,
-            totalPoints = total,
-            breakdown = PointBreakdown(
-                base = base,
-                difficultyBonus = (base * diffMultiplier).toInt() - base,
-                accuracyBonus = raw - (base * diffMultiplier).toInt(),
-                volumeBonus = volumeBonus,
-                total = total,
-            ),
-        )
+        return result(base, diffMultiplier, accMultiplier, volumeBonus)
     }
 
     internal fun calculateReadingReward(input: RewardInput.ReadingReward): RewardResult {
@@ -258,6 +195,10 @@ class RewardCalculator @Inject constructor() {
 
         val volumeBonus = if (input.allCorrectFirstTry) READING_FIRST_TRY_BONUS else 0
 
+        return result(base, diffMultiplier, accMultiplier, volumeBonus)
+    }
+
+    private fun result(base: Int, diffMultiplier: Float, accMultiplier: Float, volumeBonus: Int): RewardResult {
         val raw = (base * diffMultiplier * accMultiplier).toInt()
         val total = (raw + volumeBonus).coerceAtLeast(1)
 
@@ -270,7 +211,7 @@ class RewardCalculator @Inject constructor() {
             breakdown = PointBreakdown(
                 base = base,
                 difficultyBonus = (base * diffMultiplier).toInt() - base,
-                accuracyBonus = raw - (base * diffMultiplier).toInt(),
+                accuracyBonus = total - volumeBonus - (base * diffMultiplier).toInt(),
                 volumeBonus = volumeBonus,
                 total = total,
             ),
@@ -278,11 +219,11 @@ class RewardCalculator @Inject constructor() {
     }
 
     companion object {
-        const val POEM_BASE_POINTS = 10
-        const val DICTEE_POINTS_PER_WORD = 2
-        const val READING_BASE_3Q = 15
-        const val READING_BASE_4Q = 20
-        const val READING_BASE_5Q = 30
-        const val READING_FIRST_TRY_BONUS = 5
+        const val POEM_BASE_POINTS = 4
+        const val DICTEE_POINTS_PER_WORD = 1
+        const val READING_BASE_3Q = 6
+        const val READING_BASE_4Q = 8
+        const val READING_BASE_5Q = 12
+        const val READING_FIRST_TRY_BONUS = 2
     }
 }

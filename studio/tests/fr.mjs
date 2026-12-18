@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { dailyPractice } from '../src/practiceRounds.js'
+import { sentencesFor } from '../src/workbookWords.js'
 import { frenchClues, frenchText } from '../src/fr.js'
 import { quickPractice } from '../src/quickPractice.js'
 import { localDay } from '../src/homework.js'
@@ -57,6 +58,17 @@ try {
     await click('#audio')
     await click('[data-listen]')
     assert.deepEqual(await page.evaluate(() => window.spoken), ['fr-CA', 'beau. Quel beau jardin fleuri !'])
+    await page.fill('#practiceAnswer', 'be')
+    assert.equal(await text('[data-example]'), 'Autre phrase')
+    const sentences = sentencesFor(words[0])
+    for (const turn of [1, 2, 0]) {
+        await click('[data-example]')
+        assert.equal(await text('#practicePrompt'), sentences[turn])
+        assert.equal(await page.inputValue('#practiceAnswer'), 'be')
+        await click('[data-listen]')
+        assert.deepEqual(await page.evaluate(() => window.spoken),
+            ['fr-CA', 'beau. ' + sentences[turn].replace('___', 'beau')])
+    }
     await click('#audio')
     await page.fill('#practiceAnswer', 'Garden')
     assert.equal(await page.inputValue('#practiceAnswer'), 'Garden')

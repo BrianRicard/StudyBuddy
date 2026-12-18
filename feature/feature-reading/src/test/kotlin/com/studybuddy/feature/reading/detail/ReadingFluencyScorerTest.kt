@@ -20,7 +20,7 @@ class ReadingFluencyScorerTest {
 
         assertEquals(100, report.accuracyPct)
         assertEquals(5, report.starRating)
-        assertEquals(20, report.bonusStars)
+        assertEquals(6, report.bonusStars)
         assertEquals(120, report.wordsPerMinute)
         assertTrue(report.practiceWords.isEmpty())
         assertEquals(FluencyWordStatus.CORRECT, report.statusAt(0, 0))
@@ -56,7 +56,7 @@ class ReadingFluencyScorerTest {
         assertEquals(0, report.accuracyPct)
         assertEquals(0, report.wordsPerMinute)
         assertEquals(1, report.starRating)
-        assertEquals(5, report.bonusStars)
+        assertEquals(1, report.bonusStars)
         assertTrue(report.practiceWords.isNotEmpty())
     }
 

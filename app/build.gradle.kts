@@ -46,6 +46,7 @@ val bundleClubhouse = tasks.register<Exec>("bundleClubhouse") {
     dependsOn(installClubhouseDependencies)
     workingDir(studio)
     inputs.file(rootProject.file("core/core-data/src/main/res/raw/dictee_fr_default.json"))
+    inputs.file(rootProject.file("core/core-domain/src/main/resources/dictee_examples.json"))
     inputs.files(
         fileTree(studio) {
             include("index.html", "src/**", "public/**", "package*.json", "vite.config.js")

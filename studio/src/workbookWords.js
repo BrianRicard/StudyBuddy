@@ -1,4 +1,5 @@
 import banks from '../../core/core-data/src/main/res/raw/dictee_fr_default.json' with { type: 'json' }
+import examples from '../../core/core-domain/src/main/resources/dictee_examples.json' with { type: 'json' }
 
 // Only the shared workbook determines which words are assigned. Each hint
 // pairs a meaning for English readers with a French sentence. The missing
@@ -118,7 +119,7 @@ const hints = {
     cuisine: ['The kitchen', 'Le four est dans la ___.'],
     fraise: ['A red strawberry', 'Je cueille une ___ bien rouge.'],
     poussin: ['A baby chick', 'Le petit ___ sort de son œuf.'],
-    saison: ['A season, like winter', 'L’hiver est la ___ la plus froide.'],
+    saison: ['A season, like winter', 'Quelle est ta ___ préférée ?'],
     troisième: ['Third in line', 'Après le deuxième vient le ___.'],
     usine: ['A factory that makes toys', 'On fabrique des jouets dans cette ___.'],
     visite: ['A visit to Grandma', 'Je rends ___ à ma grand-mère.'],
@@ -518,6 +519,9 @@ const hints = {
 }
 
 export const frenchClues = Object.fromEntries(Object.values(hints))
+export function sentencesFor(card) {
+    return [card.sentence, ...examples[card.answer.replaceAll('’', "'")]]
+}
 export const acceptedVariants = {
     boîte: 'boite', boite: 'boîte', clé: 'clef', clef: 'clé', fraîche: 'fraiche', fraiche: 'fraîche',
     paraître: 'paraitre', paraitre: 'paraître', août: 'aout', aout: 'août',

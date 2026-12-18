@@ -82,24 +82,29 @@ export function makeGardenBed() {
             )
         }
     }
-    // A wooden frame surrounds a visible face of soil. The middle stays open
-    // so the taproot connects to the shoot in the low, front-facing view.
+    planter(bed, soilX)
+    return bake(bed)
+}
+
+// The cutaway stays open so the taproot connects to the shoot in front view.
+export function planter(bed, soilX, water = 'moist', rail = 0xffb766, rim = 0xffcb79) {
+    const soil = { moist: 0x824334, dry: 0xc78954, soaked: 0x543445 }[water]
     box(bed, 0xd07b4d, soilX, -0.52, -0.12, 2.68, 0.99, 1.3, 0.085)
-    box(bed, 0x824334, soilX, -0.41, 0.12, 2.44, 0.81, 0.91)
+    box(bed, soil, soilX, -0.41, 0.12, 2.44, 0.81, 0.91)
     for (const s of [-1, 1]) {
-        box(bed, 0xffb766, soilX + s * 1.274, -0.42, 0, 0.155, 0.96, 1.34)
-        box(bed, 0xffcb79, soilX + s * 1.285, 0.012, 0, 0.204, 0.134, 1.42)
-        for (const y of [-0.65, -0.145]) oval(0x9a543d, soilX + s * 1.274, y, 0.68, 0.039, 0.039, 0.014)
+        box(bed, rail, soilX + s * 1.274, -0.42, 0, 0.155, 0.96, 1.34)
+        box(bed, rim, soilX + s * 1.285, 0.012, 0, 0.204, 0.134, 1.42)
+        for (const y of [-0.65, -0.145])
+            bean(bed, 0x9a543d, soilX + s * 1.274, y, 0.68, 0.039, 0.039, 0.014, 0, 0, 10)
     }
-    box(bed, 0xffaa62, soilX, -0.806, 0.609, 2.64, 0.17, 0.132)
-    box(bed, 0xffbc68, soilX, 0, -0.69, 2.68, 0.115, 0.174)
+    box(bed, rail, soilX, -0.806, 0.609, 2.64, 0.17, 0.132)
+    box(bed, rim, soilX, 0, -0.69, 2.68, 0.115, 0.174)
     for (let i = 0; i < 46; i++) {
         const x = soilX + (((i * 17) % 47) / 47 - 0.5) * 2.31
         const y = -0.37 + 0.29 * sin(i * 2.5)
-        oval(i % 2 ? 0xb16541 : 0x693329, x, y, 0.574, 0.015 + (i % 5) * 0.01, 0.023, 0.014, i)
-        if (i % 2) oval(0x9c583c, x, 0, 0.29 * cos(i), 0.046, 0.024, 0.035)
+        bean(bed, i % 2 ? 0xb16541 : 0x693329, x, y, 0.574, 0.015 + (i % 5) * 0.01, 0.023, 0.014, i, 0, 10)
+        if (i % 2) bean(bed, 0x9c583c, x, 0, 0.29 * cos(i), 0.046, 0.024, 0.035, 0, 0, 10)
     }
-    return bake(bed)
 }
 
 export function makeRoots(kind, stage) {

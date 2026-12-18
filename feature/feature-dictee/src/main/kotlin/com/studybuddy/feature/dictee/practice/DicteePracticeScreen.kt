@@ -554,6 +554,7 @@ private fun SpeakerButton(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SlowReplayAndHint(
     state: DicteePracticeState,
@@ -623,9 +624,24 @@ private fun SlowReplayAndHint(
         }
     }
 
-    if (!state.hintVisible && state.canAnswer) {
-        OutlinedButton(onClick = { onIntent(DicteePracticeIntent.ShowHint) }) {
-            Text(stringResource(if (copyMode) CoreUiR.string.dictee_show_word else CoreUiR.string.dictee_show_hint))
+    if (state.canAnswer) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        ) {
+            if (!state.hintVisible) {
+                OutlinedButton(onClick = { onIntent(DicteePracticeIntent.ShowHint) }) {
+                    Text(stringResource(if (copyMode) CoreUiR.string.dictee_show_word else CoreUiR.string.dictee_show_hint))
+                }
+            }
+            if (state.hasAnotherSentence) {
+                OutlinedButton(
+                    onClick = { onIntent(DicteePracticeIntent.AnotherSentence) },
+                    enabled = state.isInputEnabled && !state.isPlaying,
+                ) {
+                    Text(stringResource(R.string.dictee_another_sentence))
+                }
+            }
         }
     }
 }

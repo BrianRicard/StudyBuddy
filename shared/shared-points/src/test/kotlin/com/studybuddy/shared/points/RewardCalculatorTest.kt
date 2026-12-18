@@ -14,7 +14,7 @@ class RewardCalculatorTest {
     // --- Poem Rewards ---
 
     @Test
-    fun `poem - perfect short poem earns around 20 points`() {
+    fun `poem - perfect short poem earns 9 points`() {
         val result = calculator.calculate(
             RewardInput.PoemReward(
                 starRating = 5,
@@ -24,11 +24,11 @@ class RewardCalculatorTest {
                 language = "fr",
             ),
         )
-        assertTrue(result.totalPoints in 15..25, "Expected ~20, got ${result.totalPoints}")
+        assertEquals(9, result.totalPoints)
     }
 
     @Test
-    fun `poem - good medium poem earns around 18 points`() {
+    fun `poem - good medium poem earns 8 points`() {
         val result = calculator.calculate(
             RewardInput.PoemReward(
                 starRating = 4,
@@ -38,11 +38,11 @@ class RewardCalculatorTest {
                 language = "fr",
             ),
         )
-        assertTrue(result.totalPoints in 14..22, "Expected ~18, got ${result.totalPoints}")
+        assertEquals(8, result.totalPoints)
     }
 
     @Test
-    fun `poem - perfect long poem earns around 35 points`() {
+    fun `poem - perfect long poem earns 15 points`() {
         val result = calculator.calculate(
             RewardInput.PoemReward(
                 starRating = 5,
@@ -52,7 +52,7 @@ class RewardCalculatorTest {
                 language = "en",
             ),
         )
-        assertTrue(result.totalPoints in 30..40, "Expected ~35, got ${result.totalPoints}")
+        assertEquals(15, result.totalPoints)
     }
 
     @Test
@@ -73,7 +73,7 @@ class RewardCalculatorTest {
     // --- Dictee Rewards ---
 
     @Test
-    fun `dictee - perfect easy 5 word keyboard earns around 13 points`() {
+    fun `dictee - perfect easy 5 word keyboard earns 7 points`() {
         val result = calculator.calculate(
             RewardInput.DicteeReward(
                 correctWords = 5,
@@ -83,11 +83,11 @@ class RewardCalculatorTest {
                 averageSimilarity = 1.0f,
             ),
         )
-        assertTrue(result.totalPoints in 10..16, "Expected ~13, got ${result.totalPoints}")
+        assertEquals(7, result.totalPoints)
     }
 
     @Test
-    fun `dictee - perfect hard 10 word handwriting earns around 51 points`() {
+    fun `dictee - perfect hard 10 word handwriting earns 26 points`() {
         val result = calculator.calculate(
             RewardInput.DicteeReward(
                 correctWords = 10,
@@ -97,7 +97,7 @@ class RewardCalculatorTest {
                 averageSimilarity = 1.0f,
             ),
         )
-        assertTrue(result.totalPoints in 45..60, "Expected ~51, got ${result.totalPoints}")
+        assertEquals(26, result.totalPoints)
     }
 
     @Test
@@ -116,7 +116,7 @@ class RewardCalculatorTest {
     }
 
     @Test
-    fun `dictee - perfect medium 20 word earns around 65 points`() {
+    fun `dictee - perfect medium 20 word earns 33 points`() {
         val result = calculator.calculate(
             RewardInput.DicteeReward(
                 correctWords = 20,
@@ -126,7 +126,7 @@ class RewardCalculatorTest {
                 averageSimilarity = 1.0f,
             ),
         )
-        assertTrue(result.totalPoints in 55..75, "Expected ~65, got ${result.totalPoints}")
+        assertEquals(33, result.totalPoints)
     }
 
     // --- Speed Math Rewards (THE KEY FIX) ---
@@ -164,13 +164,13 @@ class RewardCalculatorTest {
             ),
         )
         assertTrue(
-            result.totalPoints >= 150,
-            "Hard Speed Math should reward 150+, got ${result.totalPoints}",
+            result.totalPoints in 40..48,
+            "Hard Speed Math should award 40–48 stars, got ${result.totalPoints}",
         )
     }
 
     @Test
-    fun `speed math - easy casual earns around 13 points`() {
+    fun `speed math - easy casual earns 7 points`() {
         val result = calculator.calculate(
             RewardInput.SpeedMathReward(
                 correctAnswers = 8,
@@ -182,7 +182,7 @@ class RewardCalculatorTest {
                 averageResponseTimeMs = 5000,
             ),
         )
-        assertTrue(result.totalPoints in 8..18, "Expected ~13, got ${result.totalPoints}")
+        assertEquals(7, result.totalPoints)
     }
 
     @Test
@@ -278,7 +278,7 @@ class RewardCalculatorTest {
     }
 
     @Test
-    fun `challenge - decent run earns around 23 points`() {
+    fun `challenge - decent run earns 9 points`() {
         val result = calculator.calculate(
             RewardInput.MathChallengeReward(
                 score = 1500,
@@ -288,11 +288,11 @@ class RewardCalculatorTest {
                 longestStreak = 7,
             ),
         )
-        assertTrue(result.totalPoints in 15..35, "Decent run: expected ~23, got ${result.totalPoints}")
+        assertEquals(9, result.totalPoints)
     }
 
     @Test
-    fun `challenge - great run earns around 57 points`() {
+    fun `challenge - great run earns 22 points`() {
         val result = calculator.calculate(
             RewardInput.MathChallengeReward(
                 score = 2500,
@@ -302,11 +302,11 @@ class RewardCalculatorTest {
                 longestStreak = 12,
             ),
         )
-        assertTrue(result.totalPoints in 40..70, "Great run: expected ~57, got ${result.totalPoints}")
+        assertEquals(22, result.totalPoints)
     }
 
     @Test
-    fun `challenge - amazing run earns around 128 points`() {
+    fun `challenge - amazing run earns 52 points`() {
         val result = calculator.calculate(
             RewardInput.MathChallengeReward(
                 score = 4000,
@@ -316,13 +316,13 @@ class RewardCalculatorTest {
                 longestStreak = 18,
             ),
         )
-        assertTrue(result.totalPoints in 90..160, "Amazing run: expected ~128, got ${result.totalPoints}")
+        assertEquals(52, result.totalPoints)
     }
 
     // --- Reading Rewards ---
 
     @Test
-    fun `reading - perfect tier 1 with 3 questions earns 15 plus first try bonus`() {
+    fun `reading - perfect tier 1 with 3 questions earns 6 plus first try bonus`() {
         val result = calculator.calculate(
             RewardInput.ReadingReward(
                 correctAnswers = 3,
@@ -331,12 +331,11 @@ class RewardCalculatorTest {
                 allCorrectFirstTry = true,
             ),
         )
-        // base=15 * diff=1.0 * acc=1.0 + bonus=5 = 20
-        assertEquals(20, result.totalPoints)
+        assertEquals(8, result.totalPoints)
     }
 
     @Test
-    fun `reading - perfect tier 2 with 4 questions earns 30 plus first try bonus`() {
+    fun `reading - perfect tier 2 with 4 questions earns 12 plus first try bonus`() {
         val result = calculator.calculate(
             RewardInput.ReadingReward(
                 correctAnswers = 4,
@@ -345,12 +344,11 @@ class RewardCalculatorTest {
                 allCorrectFirstTry = true,
             ),
         )
-        // base=20 * diff=1.5 * acc=1.0 + bonus=5 = 35
-        assertEquals(35, result.totalPoints)
+        assertEquals(14, result.totalPoints)
     }
 
     @Test
-    fun `reading - perfect tier 3 with 5 questions earns 60 plus first try bonus`() {
+    fun `reading - perfect tier 3 with 5 questions earns 24 plus first try bonus`() {
         val result = calculator.calculate(
             RewardInput.ReadingReward(
                 correctAnswers = 5,
@@ -359,8 +357,7 @@ class RewardCalculatorTest {
                 allCorrectFirstTry = true,
             ),
         )
-        // base=30 * diff=2.0 * acc=1.0 + bonus=5 = 65
-        assertEquals(65, result.totalPoints)
+        assertEquals(26, result.totalPoints)
     }
 
     @Test
@@ -373,8 +370,7 @@ class RewardCalculatorTest {
                 allCorrectFirstTry = false,
             ),
         )
-        // base=20 * diff=1.0 * acc=0.5 + bonus=0 = 10
-        assertEquals(10, result.totalPoints)
+        assertEquals(4, result.totalPoints)
     }
 
     @Test
@@ -478,6 +474,16 @@ class RewardCalculatorTest {
         )
     }
 
+    @Test
+    fun `oversized imports and extreme scores cannot pay hundreds of stars`() {
+        val inputs = listOf(
+            RewardInput.DicteeReward(500, 500, InputMode.HANDWRITING, Difficulty.HARD, 1f),
+            RewardInput.SpeedMathReward(500, 500, 10, Operator.entries.toSet(), 0, 500, 500),
+            RewardInput.MathChallengeReward(Int.MAX_VALUE, 500, 600_000, 10, 500),
+        )
+        assertEquals(listOf(51, 58, 52), inputs.map { calculator.calculate(it).totalPoints })
+    }
+
     // --- Breakdown ---
 
     @Test
@@ -507,6 +513,9 @@ class RewardCalculatorTest {
         )
         inputs.forEach { input ->
             val result = calculator.calculate(input)
+            with(result.breakdown) {
+                assertEquals(result.totalPoints, base + difficultyBonus + accuracyBonus + volumeBonus)
+            }
             assertTrue(
                 result.totalPoints >= 1,
                 "Minimum 1 point for any completed session: ${input::class.simpleName} gave ${result.totalPoints}",

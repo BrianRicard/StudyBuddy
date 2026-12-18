@@ -53,7 +53,7 @@ try {
         window.buddies = []
         window.data = {
             name: first ? '<b>"Zoe"</b>' : 'Alex',
-            earned: first ? 216 : 0,
+            earned: first ? 1071 : 0,
             sound: false,
             streak: 3,
             reduced: true,
@@ -196,7 +196,7 @@ try {
         window.clubhouseUpdate(data)
         window.clubhouseUpdate(data)
     })
-    assert.equal((await save()).stars, 260)
+    assert.equal((await save()).stars, 1115)
     await click('[data-action=pets]')
     await click('[data-value=dragon]')
     assert.equal((await save()).pet, 'kitten')

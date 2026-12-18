@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import com.google.mlkit.vision.digitalink.Ink
 import com.studybuddy.core.domain.model.DicteeWord
 import com.studybuddy.core.domain.model.InputMode
+import com.studybuddy.core.domain.model.frenchSpellingClue
 import com.studybuddy.core.domain.model.frenchSpellingVariant
 import com.studybuddy.core.domain.model.isHomeworkList
 import kotlinx.serialization.Serializable
@@ -46,7 +47,7 @@ data class DicteePracticeState(
     val mistakes: List<Int> = emptyList(),
     val resumed: Boolean = false,
     val revisitingSkipped: Boolean = false,
-    val spellingClue: String? = null,
+    val sentenceTurn: Int = 0,
     val speechUnavailable: Boolean = false,
     val french: Boolean = true,
     val currentWordFrench: Boolean = true,
@@ -69,6 +70,11 @@ data class DicteePracticeState(
     val answerSlots: List<Char?> = emptyList(),
 ) {
     val currentWord: DicteeWord? get() = words.getOrNull(currentIndex)
+    val spellingClue: String? get() = currentWord?.takeIf { currentWordFrench }
+        ?.let { frenchSpellingClue(it.word, sentenceTurn) }
+    internal val hasAnotherSentence: Boolean get() = currentWord?.let {
+        currentWordFrench && spellingClue != frenchSpellingClue(it.word, sentenceTurn + 1)
+    } == true
     internal val alternateSpelling: String? get() =
         if (currentWordFrench) currentWord?.word?.let(::frenchSpellingVariant) else null
     val progress: Float get() = if (words.isEmpty()) 0f else currentIndex.toFloat() / words.size
@@ -114,6 +120,7 @@ sealed interface DicteePracticeIntent {
     data object ReturnToSummary : DicteePracticeIntent
     data object PlayWord : DicteePracticeIntent
     data object PlayWordSlow : DicteePracticeIntent
+    data object AnotherSentence : DicteePracticeIntent
     data class UpdateInput(val text: String) : DicteePracticeIntent
     data class SwitchInputMode(val mode: InputMode) : DicteePracticeIntent
     data object ShowHint : DicteePracticeIntent

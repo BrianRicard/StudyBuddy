@@ -23,6 +23,9 @@ internal data class DicteeCheckpoint(
     val slots: List<Char?>,
     val revisitingSkipped: Boolean = false,
     val version: Int = 1,
+    // Each attempt updates mastery immediately. Even if that count changes,
+    // keep the same sentence for a partially typed answer or a retry.
+    val sentenceTurn: Int = 0,
 ) {
     @Serializable
     data class Word(val id: String, val spelling: String)
@@ -63,6 +66,7 @@ internal data class DicteeCheckpoint(
         return state.copy(
             words = ordered,
             currentIndex = index,
+            sentenceTurn = sentenceTurn,
             userInput = input,
             inputMode = mode,
             recognizedText = input.takeIf { mode == InputMode.HANDWRITING },
@@ -88,5 +92,6 @@ internal fun DicteePracticeState.snapshot(): String = Json.encodeToString(
         sessionResults.map { DicteeCheckpoint.Answer(it.childAnswer, it.inputMode, it.accentStrict) },
         mistakes, retriedCurrentWord, hasListenedAtLeastOnce, streak, letterTiles, answerSlots, revisitingSkipped,
         version = 3,
+        sentenceTurn = sentenceTurn,
     ),
 )

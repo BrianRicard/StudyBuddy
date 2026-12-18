@@ -10,7 +10,7 @@ test('A completed quest grants stars just once per day', () => {
         assert.equal(reward(s, id), challenges[id].bonus)
         assert.equal(reward(s, id), 0)
     }
-    assert.equal(s.stars, before + 60)
+    assert.equal(s.stars, before + 16)
     assert.deepEqual(restore({ ...s, day: today() }), s)
     assert.deepEqual(restore({ ...s, day: 'yesterday' }), { ...s, done: [] })
 })
@@ -18,13 +18,13 @@ test('The wallet guards a paid item, and owned styles can be reapplied for free'
     const s = defaults()
     assert.equal(equip(s, 'rug', 'star'), false)
     assert.deepEqual(s, defaults())
-    reward(s, 'desk')
+    for (const id in challenges) reward(s, id)
     assert(equip(s, 'rug', 'star'))
-    assert.equal(s.stars, 5)
+    assert.equal(s.stars, 6)
     assert(equip(s, 'rug', 'peach'))
     assert.equal(price(s, 'rug', 'star'), 0)
     assert(equip(s, 'rug', 'star'))
-    assert.equal(s.stars, 5)
+    assert.equal(s.stars, 6)
     assert.equal(restore(s).rug, 'star')
 })
 test('Preferences are restored with safe defaults', () => {
@@ -90,7 +90,7 @@ test('Paid items cannot be loaded for free and character pins stay in the closet
     assert.equal(s.charm, 'none')
     assert(equip(s, 'animal', 'bunny'))
     assert(equip(s, 'charm', 'carrot_pin'))
-    assert.equal(s.stars, 58)
+    assert.equal(s.stars, 35)
     assert.equal(restore(s).charm, s.charm)
 })
 test('Profile earnings are credited once, even across reloads, rollbacks, and purchases', () => {
@@ -111,6 +111,37 @@ test('The three arcade rewards survive a reload and reset with the other daily q
     assert.equal(reward(s, 'not-a-game'), 0)
     const reload = restore({ ...s, day: today() })
     for (const { id } of games) assert.equal(reward(reload, id), 0)
-    assert.equal(reload.stars, 65)
+    assert.equal(reload.stars, 29)
     assert.deepEqual(restore({ ...reload, day: 'yesterday' }).done, [])
+})
+
+test('A week of saving buys a buddy while smaller rewards stay within reach', () => {
+    const accessories = ['hat', 'outfit', 'shoes', 'backpack', 'glasses', 'charm']
+        .flatMap((slot) => catalog[slot]).filter((item) => item.id !== 'none')
+    const prices = accessories.map((item) => item.price).filter(Boolean)
+    assert.equal(accessories.length, 95)
+    assert.equal(Math.min(...prices), 30)
+    assert.equal(Math.max(...prices), 275)
+    const s = defaults()
+    // A perfect 20-word medium dictée and ten first-try table facts.
+    const daily = 33 + 23
+    syncEarnings(s, 3 * 33 + 2 * 23)
+    assert(s.stars >= Math.min(...prices))
+    assert(prices.every((cost) => cost < price(s, 'animal', 'axolotl')))
+    assert(!equip(s, 'animal', 'axolotl'))
+    syncEarnings(s, 7 * daily)
+    assert(equip(s, 'animal', 'axolotl'))
+    assert.equal(s.stars, 92)
+})
+
+test('An existing wallet and unlocks retain their value across repricing', () => {
+    const old = { stars: 7, imported: 650, owned: ['moon_wolf', 'saturn', 'chick'],
+        animal: 'moon_wolf', hat: 'saturn', pet: 'chick' }
+    const s = restore(old)
+    for (const key of ['animal', 'hat', 'pet']) {
+        assert.equal(s[key], old[key])
+        assert.equal(price(s, key, old[key]), 0)
+    }
+    assert.equal(syncEarnings(s, 650), 0)
+    assert.equal(s.stars, 7)
 })

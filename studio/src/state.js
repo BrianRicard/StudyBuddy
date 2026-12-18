@@ -11,10 +11,10 @@ import { upgrades } from './environment.js'
 import { defaultLayout, restoreLayout } from './layout.js'
 
 export const challenges = {
-    desk: { title: 'Quick math', sub: 'A little addition', bonus: 15 },
-    bed: { title: 'Story time', sub: 'Read a tiny tale', bonus: 20 },
-    books: { title: 'Word wizard', sub: 'Find the missing letter', bonus: 15 },
-    tv: { title: 'Pattern play', sub: 'Complete a sequence', bonus: 10 },
+    desk: { title: 'Quick math', sub: 'A little addition', bonus: 4 },
+    bed: { title: 'Story time', sub: 'Read a tiny tale', bonus: 5 },
+    books: { title: 'Word wizard', sub: 'Find the missing letter', bonus: 4 },
+    tv: { title: 'Pattern play', sub: 'Complete a sequence', bonus: 3 },
 }
 export const collections = {
     theme: [
@@ -55,7 +55,7 @@ const prizes = new Map([
     ...Object.entries(challenges).map(([id, c]) => [id, c.bonus]),
     ...games.map((g) => [g.id, g.bonus]),
 ])
-export const gardenPrize = 15
+export const gardenPrize = 5
 const inventory = new Map([
     ...Object.values(catalog).flat().concat(keepsakes).filter((item) => item.price)
         .map((item) => [item.id, item.price]),

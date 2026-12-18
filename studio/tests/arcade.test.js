@@ -6,7 +6,7 @@ import { snack } from '../src/arcadeArt.js'
 test('Each TV game has a unique reward ID and a playable set of rounds', () => {
     assert.equal(new Set(games.map((g) => g.id)).size, games.length)
     for (const game of games) {
-        assert(game.bonus >= 10 && game.bonus <= 20)
+        assert.equal(game.bonus, 3)
         assert(roundsFor(game.id).length >= 3)
     }
     assert.throws(() => roundsFor('unknown'), RangeError)
