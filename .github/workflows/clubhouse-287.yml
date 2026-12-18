@@ -1,0 +1,228 @@
+name: Build signed StudyBuddy Clubhouse 287
+
+on:
+  push:
+    branches: [release/clubhouse-287]
+    paths: [.github/workflows/clubhouse-287.yml]
+
+permissions:
+  contents: write
+
+concurrency: clubhouse-playtest-287
+
+jobs:
+  android:
+    if: github.repository == 'BrianRicard/StudyBuddy'
+    runs-on: ubuntu-latest
+    environment: GITHUB_CRASH_TOKEN
+    timeout-minutes: 40
+    env:
+      SOURCE_SHA: 768f2eb1c9d49a9ff6974edfca1a95bf145eca04
+      TAG: clubhouse-playtest-287
+      DRAFT_ID: '487380279'
+      APK: StudyBuddy-Clubhouse-287.apk
+    steps:
+      - name: Check out the verified Clubhouse source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Check release source and prepare Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          test "$(git rev-list --count HEAD)" = 287
+          # Give git describe the draft version in this checkout only.
+          git tag "$TAG" "$SOURCE_SHA"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            'platforms;android-35' 'build-tools;34.0.0' 'build-tools;35.0.0' \
+            'ndk;27.0.12077973' 'cmake;3.22.1'
+
+      - name: Create release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          # Fail fast if any required signing secret is missing. Without these,
+          # the workflow used to silently generate an ephemeral keystore on every
+          # run, producing APKs that could not be installed as upgrades over
+          # previous releases ("App Not Installed" / INSTALL_FAILED_UPDATE_INCOMPATIBLE).
+          missing=()
+          [ -z "${KEYSTORE_BASE64:-}" ] && missing+=("KEYSTORE_BASE64")
+          [ -z "${KEYSTORE_PASSWORD:-}" ] && missing+=("KEYSTORE_PASSWORD")
+          [ -z "${KEY_ALIAS:-}" ] && missing+=("KEY_ALIAS")
+          [ -z "${KEY_PASSWORD:-}" ] && missing+=("KEY_PASSWORD")
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Missing required signing secrets: ${missing[*]}"
+            echo "::error::These must be set on the 'GITHUB_CRASH_TOKEN' environment in repository settings."
+            echo "::error::Repository-level secrets will NOT be visible to this job."
+            exit 1
+          fi
+
+          STORE_PASS="$KEYSTORE_PASSWORD"
+
+          # Strip any whitespace/newlines that may have been introduced when
+          # copying the base64 value into the GitHub secret (common on Windows).
+          # Then sanity-check that the cleaned value is at least plausibly
+          # base64 before invoking base64 -d, so we can give a clear diagnostic
+          # instead of a cryptic "base64: invalid input".
+          cleaned=$(printf '%s' "$KEYSTORE_BASE64" | tr -d ' \t\r\n')
+          cleaned_len=${#cleaned}
+          echo "Sanitized KEYSTORE_BASE64 length: $cleaned_len chars"
+
+          if [ "$cleaned_len" -lt 100 ]; then
+            echo "::error::KEYSTORE_BASE64 looks too short ($cleaned_len chars). A base64-encoded keystore is typically 3000+ chars."
+            exit 1
+          fi
+          if ! printf '%s' "$cleaned" | grep -qE '^[A-Za-z0-9+/=]+$'; then
+            echo "::error::KEYSTORE_BASE64 contains characters that are not valid base64 (allowed: A-Z a-z 0-9 + / =). The secret was likely stored as raw binary or includes a BOM. Re-encode with: base64 -w 0 yourkey.jks"
+            exit 1
+          fi
+
+          if ! printf '%s' "$cleaned" | base64 -d > app/release-src.keystore 2>/dev/null; then
+            echo "::error::Failed to base64-decode KEYSTORE_BASE64 even after whitespace stripping. Re-encode the keystore with 'base64 -w 0' and update the secret."
+            exit 1
+          fi
+          echo "Decoded keystore size: $(wc -c < app/release-src.keystore) bytes"
+
+          converted=false
+          # Try PKCS12 -> JKS conversion first (most common)
+          if keytool -importkeystore \
+               -srckeystore app/release-src.keystore -srcstorepass "$STORE_PASS" -srcstoretype PKCS12 \
+               -destkeystore app/release.keystore -deststoretype JKS \
+               -deststorepass "$STORE_PASS" -noprompt 2>&1; then
+            echo "Converted PKCS12 keystore to JKS"
+            converted=true
+          # Try JKS -> JKS (already JKS, just copy)
+          elif keytool -list -keystore app/release-src.keystore -storepass "$STORE_PASS" -storetype JKS >/dev/null 2>&1; then
+            echo "Keystore is already JKS, using directly"
+            cp app/release-src.keystore app/release.keystore
+            converted=true
+          # Try auto-detect source type
+          elif keytool -importkeystore \
+               -srckeystore app/release-src.keystore -srcstorepass "$STORE_PASS" \
+               -destkeystore app/release.keystore -deststoretype JKS \
+               -deststorepass "$STORE_PASS" -noprompt 2>&1; then
+            echo "Converted keystore to JKS (auto-detected source type)"
+            converted=true
+          fi
+          rm -f app/release-src.keystore
+
+          if [ "$converted" != "true" ]; then
+            echo "::error::Failed to load KEYSTORE_BASE64 as PKCS12 or JKS. Check the secret value and KEYSTORE_PASSWORD."
+            exit 1
+          fi
+
+          # Print the cert SHA-256 fingerprint so any future cert change is
+          # immediately visible in the build log. A drift here means upgrades
+          # will break for installed users.
+          echo "::group::Release signing certificate fingerprint"
+          keytool -list -v -keystore app/release.keystore -storepass "$STORE_PASS" -alias "$KEY_ALIAS" \
+            | grep -E "SHA256:|Owner:|Valid from:" || true
+          echo "::endgroup::"
+
+      - name: Build Release APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --max-workers=3 :app:assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/$APK"
+
+      - name: Check the APK signature, package, CPU and embedded game
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="$RUNNER_TEMP/$APK"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --print-certs "$apk"
+          "$tools/apksigner" verify --print-certs "$apk" | grep -F 'certificate SHA-256 digest: e74770fc76378b6740109f0007e7ce5e0541a56549d945bf970ce437c4233619'
+          unzip -tq "$apk"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
+          grep -Fq "package: name='com.studybuddy.app.clubhouse' versionCode='287'" "$RUNNER_TEMP/badging.txt"
+          grep -Fxq "application-label:'StudyBuddy Clubhouse'" "$RUNNER_TEMP/badging.txt"
+          grep -E "^native-code: " "$RUNNER_TEMP/badging.txt" | grep -Fq "'arm64-v8a'"
+          if grep -q 'application-debuggable' "$RUNNER_TEMP/badging.txt"; then exit 1; fi
+          unzip -p "$apk" assets/clubhouse/index.html | cmp - studio/dist-android/index.html
+          python3 - "$apk" <<'PYTHON'
+          import base64, json, pathlib, sys, zipfile
+          voices = pathlib.Path('studio/voices')
+          expected = {}
+          for bank in voices.glob('*/*.json'):
+              data = json.loads(bank.read_text())
+              assert len(data) == 49
+              for key, clip in data.items():
+                  path = f'assets/clubhouse/voices/{bank.parent.name}/{bank.stem}/{key}.ogg'
+                  expected[path] = base64.b64decode(clip, validate=True)
+          assert len(expected) == 1176
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              assert {p for p in apk.namelist() if p.startswith('assets/clubhouse/voices/') and p.endswith('.ogg')} == set(expected)
+              for path, clip in expected.items():
+                  assert apk.getinfo(path).compress_type == zipfile.ZIP_STORED
+                  assert apk.read(path) == clip
+          PYTHON
+
+          python3 - "$apk" <<'PYTHON'
+          import json, pathlib, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              html = apk.read('assets/clubhouse/index.html').decode()
+              for clue in ['Plant lab', 'Deep shade', 'Soaked', 'Hot sun', 'Autre phrase', 'closetFilters', 'straw_hat', 'penguin_hat']:
+                  assert clue in html, clue
+              data = apk.read('dictee_examples.json')
+              assert data == pathlib.Path('core/core-domain/src/main/resources/dictee_examples.json').read_bytes()
+              assert sum(map(len, json.loads(data).values())) == 1072
+              assert 'lib/arm64-v8a/libmlkit_google_ocr_pipeline.so' in apk.namelist()
+              workbook = pathlib.Path('core/core-data/src/main/res/raw/dictee_fr_default.json').read_bytes()
+              assert len(json.loads(workbook)) == 28
+              assert any(apk.read(item) == workbook for item in apk.infolist() if item.file_size == len(workbook))
+          PYTHON
+
+      - name: Attach only to the existing unpublished draft and refresh the file details
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          endpoint="repos/$GITHUB_REPOSITORY/releases/$DRAFT_ID"
+          draft() {
+            gh api "$endpoint" | jq -e '
+              select(.draft and .prerelease and .published_at == null
+                and .target_commitish == env.SOURCE_SHA and .tag_name == env.TAG)'
+          }
+          draft | jq -e '(.assets | length) == 0 and (.body | contains(env.APK))' >/dev/null
+          export BYTES="$(stat -c %s "$APK")"
+          export SHA="$(sha256sum "$APK" | cut -d " " -f 1)"
+          gh release upload "$TAG" "$APK" --repo "$GITHUB_REPOSITORY"
+          draft | jq -e '
+            select(any(.assets[]; .name == env.APK and .state == "uploaded"
+              and .size == (env.BYTES | tonumber) and .digest == ("sha256:" + env.SHA)))
+            | {name,tag_name,target_commitish,draft:true,prerelease:true,
+               body:(.body | split("\n") | map(
+                 if startswith("| File size |") then "| File size | " + env.BYTES + " bytes |"
+                 elif startswith("| SHA-256 |") then "| SHA-256 | `" + env.SHA + "` |"
+                 else . end) | join("\n"))}' > draft-update.json
+          gh api --method PATCH "$endpoint" --input draft-update.json --silent
+          draft | jq -e '(.body | contains(env.SHA)) and (.assets | length) == 1
+            and .assets[0].name == env.APK and .assets[0].state == "uploaded"
+            and .assets[0].digest == ("sha256:" + env.SHA)' >/dev/null
+          echo "Verified $APK ($BYTES bytes) in the private draft." >> "$GITHUB_STEP_SUMMARY"
