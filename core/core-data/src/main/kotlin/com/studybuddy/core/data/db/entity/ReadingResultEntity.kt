@@ -27,5 +27,6 @@ data class ReadingResultEntity(
     val questionsTimeMs: Long,
     val completedAt: Long,
     val allCorrectFirstTry: Boolean,
-    val profileId: String?, // Null only for scores saved before schema 10.
+    // Null only for scores saved before schema 10.
+    val profileId: String?,
 )

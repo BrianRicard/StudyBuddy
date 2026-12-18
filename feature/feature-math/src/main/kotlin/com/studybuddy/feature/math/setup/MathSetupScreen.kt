@@ -331,7 +331,11 @@ private fun NumberRangeSection(
                 Text(
                     text = stringResource(CoreUiR.string.math_custom_range_tip, GenerateProblemUseCase.MAX_OPERAND),
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (invalid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (invalid) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                 )
             }
         }

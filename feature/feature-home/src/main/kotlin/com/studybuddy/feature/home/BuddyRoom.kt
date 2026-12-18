@@ -87,9 +87,15 @@ internal data class Walk(
     val skip: Boolean = false,
 ) {
     companion object {
-        fun toFurniture(item: Furniture, current: Walk?) = Walk(item.destination, item, current?.furniture == item)
+        fun toFurniture(
+            item: Furniture,
+            current: Walk?,
+        ) = Walk(item.destination, item, current?.furniture == item)
 
-        fun fromBackground(tap: Offset, current: Walk?): Walk {
+        fun fromBackground(
+            tap: Offset,
+            current: Walk?,
+        ): Walk {
             val item = Furniture.entries.firstOrNull { tap in it.bounds }
             return if (item == null) acrossFloor(tap) else toFurniture(item, current)
         }

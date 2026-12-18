@@ -8,8 +8,8 @@ import com.studybuddy.core.domain.model.DicteeList
 import com.studybuddy.core.domain.model.mathfacts.MathFactsRoster
 import com.studybuddy.core.domain.model.warmUp
 import com.studybuddy.core.domain.repository.ClubhouseStore
-import com.studybuddy.core.domain.repository.ParentPlanRepository
 import com.studybuddy.core.domain.repository.DicteeRepository
+import com.studybuddy.core.domain.repository.ParentPlanRepository
 import com.studybuddy.core.ui.navigation.StudyBuddyRoutes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.net.URLEncoder
@@ -38,22 +38,30 @@ internal class ClubhouseViewModel @Inject constructor(
     private val lists: DicteeRepository,
     private val plans: ParentPlanRepository,
 ) : ViewModel() {
-    fun warmUp(id: String, homework: DailyHomework) = TimeZone.currentSystemDefault().let { zone ->
+    fun warmUp(
+        id: String,
+        homework: DailyHomework,
+    ) = TimeZone.currentSystemDefault().let { zone ->
         val start = homework.day.minus(DatePeriod(days = 6)).atStartOfDayIn(zone)
         val end = homework.day.plus(DatePeriod(days = 1)).atStartOfDayIn(zone)
         plans.getPractice(id, start, end).map { homework.warmUp(it) }
             .catch { emit(emptyList()) }.flowOn(Dispatchers.IO)
     }
 
-    fun links(id: String, createdAt: Long, homework: DailyHomework) =
-        lists.getListsForProfile(id).map { owned ->
-            fun draft(subject: String, assignment: String?) =
-                drafts.latest(id, createdAt, subject, assignment)?.takeIf { it.day == homework.day.toString() }
-            HomeworkLinks(
-                dicteeLink(id, owned, homework.dictee.assignment, draft("dictee", homework.dictee.assignment)),
-                tablesLink(homework.tables.assignment, draft("tables", homework.tables.assignment)),
-            )
-        }.flowOn(Dispatchers.IO)
+    fun links(
+        id: String,
+        createdAt: Long,
+        homework: DailyHomework,
+    ) = lists.getListsForProfile(id).map { owned ->
+        fun draft(
+            subject: String,
+            assignment: String?,
+        ) = drafts.latest(id, createdAt, subject, assignment)?.takeIf { it.day == homework.day.toString() }
+        HomeworkLinks(
+            dicteeLink(id, owned, homework.dictee.assignment, draft("dictee", homework.dictee.assignment)),
+            tablesLink(homework.tables.assignment, draft("tables", homework.tables.assignment)),
+        )
+    }.flowOn(Dispatchers.IO)
 }
 
 // Only native destinations can be opened. Never put a string from the WebView into a route.
@@ -82,7 +90,10 @@ internal fun dicteeLink(
     )
 }
 
-internal fun tablesLink(assignment: String?, draft: PracticeKey?): HomeworkLink {
+internal fun tablesLink(
+    assignment: String?,
+    draft: PracticeKey?,
+): HomeworkLink {
     val target = assignment ?: draft?.target
     val table = MathFactsRoster.tables.firstOrNull { it.toString() == target }
     val resume = draft != null && (assignment == null || draft.mode == "TABLE" && assignment == draft.target)

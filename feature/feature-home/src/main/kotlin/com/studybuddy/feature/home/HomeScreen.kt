@@ -4,11 +4,11 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -284,7 +284,10 @@ private fun HomeContent(
 }
 
 @Composable
-private fun HomeOverlays(state: HomeState, onIntent: (HomeIntent) -> Unit) {
+private fun HomeOverlays(
+    state: HomeState,
+    onIntent: (HomeIntent) -> Unit,
+) {
     CelebrationOverlay(
         visible = state.showChestCelebration,
         onDismiss = { onIntent(HomeIntent.DismissChestCelebration) },
@@ -826,36 +829,60 @@ private data class Game(
 
 private val games = listOf(
     Game(
-        CoreUiR.string.nav_reading, CoreUiR.string.label_reading_comprehension,
-        CoreUiR.drawable.ic_subject_reading, SubjectReading, HomeIntent.NavigateToReading,
+        CoreUiR.string.nav_reading,
+        CoreUiR.string.label_reading_comprehension,
+        CoreUiR.drawable.ic_subject_reading,
+        SubjectReading,
+        HomeIntent.NavigateToReading,
     ),
     Game(
-        CoreUiR.string.mode_math, CoreUiR.string.label_mental_math,
-        CoreUiR.drawable.ic_subject_math, SubjectMath, HomeIntent.NavigateToMath,
+        CoreUiR.string.mode_math,
+        CoreUiR.string.label_mental_math,
+        CoreUiR.drawable.ic_subject_math,
+        SubjectMath,
+        HomeIntent.NavigateToMath,
     ),
     Game(
-        CoreUiR.string.mode_dictee, CoreUiR.string.label_spelling_practice,
-        CoreUiR.drawable.ic_subject_dictee, SubjectDictee, HomeIntent.NavigateToDictee,
+        CoreUiR.string.mode_dictee,
+        CoreUiR.string.label_spelling_practice,
+        CoreUiR.drawable.ic_subject_dictee,
+        SubjectDictee,
+        HomeIntent.NavigateToDictee,
     ),
     Game(
-        CoreUiR.string.mode_poems, CoreUiR.string.label_reading_poems,
-        CoreUiR.drawable.ic_subject_poems, SubjectPoems, HomeIntent.NavigateToPoems,
+        CoreUiR.string.mode_poems,
+        CoreUiR.string.label_reading_poems,
+        CoreUiR.drawable.ic_subject_poems,
+        SubjectPoems,
+        HomeIntent.NavigateToPoems,
     ),
     Game(
-        CoreUiR.string.mode_conjugation, CoreUiR.string.label_conjugation,
-        CoreUiR.drawable.ic_subject_verbs, SubjectVerbs, HomeIntent.NavigateToConjugation,
+        CoreUiR.string.mode_conjugation,
+        CoreUiR.string.label_conjugation,
+        CoreUiR.drawable.ic_subject_verbs,
+        SubjectVerbs,
+        HomeIntent.NavigateToConjugation,
     ),
     Game(
-        CoreUiR.string.mode_math_challenge, CoreUiR.string.label_falling_equations,
-        CoreUiR.drawable.ic_subject_arcade, SubjectArcade, HomeIntent.NavigateToMathChallenge,
+        CoreUiR.string.mode_math_challenge,
+        CoreUiR.string.label_falling_equations,
+        CoreUiR.drawable.ic_subject_arcade,
+        SubjectArcade,
+        HomeIntent.NavigateToMathChallenge,
     ),
     Game(
-        CoreUiR.string.home_math_labs_title, CoreUiR.string.home_math_labs_subtitle,
-        CoreUiR.drawable.ic_subject_math, SubjectMath, HomeIntent.NavigateToMathLabs,
+        CoreUiR.string.home_math_labs_title,
+        CoreUiR.string.home_math_labs_subtitle,
+        CoreUiR.drawable.ic_subject_math,
+        SubjectMath,
+        HomeIntent.NavigateToMathLabs,
     ),
     Game(
-        CoreUiR.string.daily_mix_title, R.string.room_mix_hint,
-        CoreUiR.drawable.ic_milestone_star, PointsGold, HomeIntent.NavigateToDailyMix,
+        CoreUiR.string.daily_mix_title,
+        R.string.room_mix_hint,
+        CoreUiR.drawable.ic_milestone_star,
+        PointsGold,
+        HomeIntent.NavigateToDailyMix,
     ),
 )
 

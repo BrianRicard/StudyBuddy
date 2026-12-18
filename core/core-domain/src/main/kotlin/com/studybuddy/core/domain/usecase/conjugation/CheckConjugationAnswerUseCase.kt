@@ -11,7 +11,10 @@ import javax.inject.Inject
  * keyboard gymnastics — a hint shows the accented spelling either way.
  */
 class CheckConjugationAnswerUseCase @Inject constructor() {
-    fun matchingForm(input: String, cue: ConjugationCue): String? {
+    fun matchingForm(
+        input: String,
+        cue: ConjugationCue,
+    ): String? {
         val given = input.canonical()
         return cue.acceptedForms.firstOrNull {
             invoke(given, it) is Feedback.Correct || invoke(given, cue.withSubject(it)) is Feedback.Correct

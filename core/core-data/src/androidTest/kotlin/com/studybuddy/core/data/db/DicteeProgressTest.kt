@@ -43,7 +43,10 @@ class DicteeProgressTest {
             }
             assertEquals(1, dao.getMasteredCount("list").first())
             assertEquals(1, repository.getList("list").first()?.masteredCount)
-            assertEquals(listOf("solid"), repository.getWordsForList("list").first().filter { it.mastered }.map { it.id })
+            assertEquals(
+                listOf("solid"),
+                repository.getWordsForList("list").first().filter { it.mastered }.map { it.id },
+            )
             dao.deleteList("list")
             repository.recordAttempt("A", "word", true)
             assertNull(dao.findOwnedWord("A", "word"))

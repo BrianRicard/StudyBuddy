@@ -76,6 +76,7 @@ import com.studybuddy.core.domain.model.RewardCategory
 import com.studybuddy.core.domain.model.RewardItem
 import com.studybuddy.core.domain.model.StreakAndChestEngine
 import com.studybuddy.core.domain.usecase.avatar.TitleProgress
+import com.studybuddy.core.ui.R as CoreUiR
 import com.studybuddy.core.ui.adaptive.AdaptiveDimensDefaults
 import com.studybuddy.core.ui.animation.CelebrationOverlay
 import com.studybuddy.core.ui.components.AvatarTitleBadge
@@ -107,7 +108,6 @@ import com.studybuddy.core.ui.theme.CorrectGreen
 import com.studybuddy.core.ui.theme.StudyBuddyTheme
 import com.studybuddy.core.ui.theme.ThemeConfig
 import kotlinx.coroutines.launch
-import com.studybuddy.core.ui.R as CoreUiR
 
 @Composable
 fun RewardsShopScreen(
@@ -130,7 +130,9 @@ fun RewardsShopScreen(
                         CoreUiR.string.boutique_unlocked
                     }
                     launch {
-                        snackbarHostState.showSnackbar(RewardReveal(effect.item, context.getString(label, effect.itemName)))
+                        snackbarHostState.showSnackbar(
+                            RewardReveal(effect.item, context.getString(label, effect.itemName)),
+                        )
                     }
                 }
                 RewardsShopEffect.Equipped -> SoundEffectPlayer.play(SoundCue.EQUIP)
@@ -527,7 +529,10 @@ private fun AvatarCatalog(
 }
 
 @Composable
-private fun ShopExtras(state: RewardsShopState, onIntent: (RewardsShopIntent) -> Unit) {
+private fun ShopExtras(
+    state: RewardsShopState,
+    onIntent: (RewardsShopIntent) -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         BoutiqueSectionHeader(title = stringResource(CoreUiR.string.boutique_other))
         state.activeParentGoal?.let { ShopSavingsGoalBanner(goal = it, starBalance = state.starBalance) }

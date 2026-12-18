@@ -55,12 +55,18 @@ private val feminineWithE = setOf(
 )
 
 private val pluralInAux = mapOf(
-    "hôpitaux" to "hôpital", "journaux" to "journal", "métaux" to "métal",
-    "travaux" to "travail", "brutaux" to "brutal",
+    "hôpitaux" to "hôpital",
+    "journaux" to "journal",
+    "métaux" to "métal",
+    "travaux" to "travail",
+    "brutaux" to "brutal",
 )
 
 @StringRes
-private fun contrastHint(target: String, answer: String): Int? = when {
+private fun contrastHint(
+    target: String,
+    answer: String,
+): Int? = when {
     target == "bel" && (answer == "beau" || answer == "belle") -> R.string.spelling_bel
     target == "beau" && (answer == "bel" || answer == "belle") -> R.string.spelling_beau
     target == "belle" && (answer == "beau" || answer == "bel") -> R.string.spelling_belle

@@ -119,6 +119,7 @@ data class TablesDrillState(
             return if (isCurrentDivision) fact.divisionPrompt else fact.prompt
         }
     val total: Int get() = cards.size
+
     // Keep the first attempt (including the bonus lap) unaided.
     internal val coachingBoard: FactBoard?
         get() {
@@ -232,8 +233,13 @@ class TablesDrillViewModel @Inject constructor(
             sessionProfileId = activeProfile.currentProfileId()
             val createdAt = profiles?.getProfile(sessionProfileId)?.first()?.createdAt?.toEpochMilliseconds() ?: 0L
             val slot = PracticeKey(
-                sessionProfileId, createdAt, drafts.today(), "tables", drillMode.name,
-                table?.takeIf { drillMode == TablesMode.TABLE }?.toString(), drillStyle.name,
+                sessionProfileId,
+                createdAt,
+                drafts.today(),
+                "tables",
+                drillMode.name,
+                table?.takeIf { drillMode == TablesMode.TABLE }?.toString(),
+                drillStyle.name,
             )
             key = slot
             // Fall back to the standard strategy when review history is unavailable.

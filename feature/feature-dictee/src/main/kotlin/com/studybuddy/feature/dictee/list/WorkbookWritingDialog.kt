@@ -38,15 +38,21 @@ import com.studybuddy.core.ui.components.TutorStepButton
 import com.studybuddy.feature.dictee.R
 
 @Composable
-internal fun WorkbookWritingDialog(drill: WorkbookWriting, onClose: () -> Unit) {
+internal fun WorkbookWritingDialog(
+    drill: WorkbookWriting,
+    onClose: () -> Unit,
+) {
     var index by rememberSaveable { mutableIntStateOf(0) }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val current = index
         key(current) {
             val last = current == drill.questions.lastIndex
             WritingRound(
-                title = if (drill.questions.size == 1) drill.label()
-                    else "${drill.label()} · ${current + 1}/${drill.questions.size}",
+                title = if (drill.questions.size == 1) {
+                    drill.label()
+                } else {
+                    "${drill.label()} · ${current + 1}/${drill.questions.size}"
+                },
                 question = drill.questions[current],
                 last = last,
                 onNext = { if (last) onClose() else index = current + 1 },

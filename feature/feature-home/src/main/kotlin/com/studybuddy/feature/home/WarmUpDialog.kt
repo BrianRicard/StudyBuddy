@@ -67,7 +67,10 @@ internal fun PracticePick.question(): WarmUpQuestion {
 }
 
 @Composable
-internal fun WarmUpDialog(picks: List<PracticePick>, onClose: () -> Unit) {
+internal fun WarmUpDialog(
+    picks: List<PracticePick>,
+    onClose: () -> Unit,
+) {
     var index by remember { mutableIntStateOf(0) }
     Dialog(onDismissRequest = onClose) {
         key(index) {
@@ -111,10 +114,12 @@ internal fun WarmUpDialog(picks: List<PracticePick>, onClose: () -> Unit) {
                         }
                     }
                     response != question.answer -> TutorStepButton(
-                        stringResource(R.string.warm_again), { response = null },
+                        stringResource(R.string.warm_again),
+                        { response = null },
                     )
                     index < picks.lastIndex -> TutorStepButton(
-                        stringResource(R.string.warm_next), { index++ },
+                        stringResource(R.string.warm_next),
+                        { index++ },
                     )
                 }
                 TextButton(onClick = onClose) { Text(stringResource(R.string.warm_back)) }

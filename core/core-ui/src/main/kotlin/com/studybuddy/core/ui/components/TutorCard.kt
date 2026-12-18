@@ -59,7 +59,12 @@ fun TutorCard(
                     Box(modifier = Modifier.size(56.dp), contentAlignment = Alignment.Center) {
                         val portrait = LocalClubhouseCompanion.current?.portrait
                         if (portrait == null) {
-                            AvatarComposite(config = LocalAvatarConfig.current, size = 48.dp, showGroundShadow = false, mood = CompanionMood.ENCOURAGING)
+                            AvatarComposite(
+                                config = LocalAvatarConfig.current,
+                                size = 48.dp,
+                                showGroundShadow = false,
+                                mood = CompanionMood.ENCOURAGING,
+                            )
                         } else {
                             ClubhousePortrait(portrait, 48.dp, CompanionMood.ENCOURAGING, isReducedMotionEnabled())
                         }
@@ -97,6 +102,10 @@ fun TutorStepButton(
         shape = RoundedCornerShape(16.dp),
     ) {
         Text(label, modifier = Modifier.weight(1f, fill = false), fontWeight = FontWeight.Bold)
-        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, modifier = Modifier.padding(start = 8.dp))
+        Icon(
+            Icons.AutoMirrored.Rounded.ArrowForward,
+            contentDescription = null,
+            modifier = Modifier.padding(start = 8.dp),
+        )
     }
 }

@@ -35,7 +35,11 @@ private val mint = Color(0xFF76F4DB)
 private val petFur = listOf(Color(0xFFFFC694), Color(0xFFDECAFF), Color(0xFFFFEAB7))
 
 @Composable
-internal fun CountingMat(board: FactBoard, highlighted: Boolean, modifier: Modifier = Modifier) {
+internal fun CountingMat(
+    board: FactBoard,
+    highlighted: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val shape = RoundedCornerShape(20.dp)
     val drawn by animateFloatAsState(
         targetValue = board.placed.toFloat(),
@@ -115,7 +119,10 @@ private fun DrawScope.drawTreat(r: Float) {
     drawCircle(navy, r * 0.15f, Offset(0f, r * 0.39f))
 }
 
-private fun DrawScope.drawPet(r: Float, color: Color) {
+private fun DrawScope.drawPet(
+    r: Float,
+    color: Color,
+) {
     for (side in listOf(-1f, 1f)) {
         val ear = Offset(side * r * 0.54f, -r * 0.51f)
         drawCircle(color, r * 0.36f, ear)

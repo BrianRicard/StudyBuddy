@@ -6,7 +6,6 @@ import com.studybuddy.core.data.repository.LocalAtelierReviewRepository
 import com.studybuddy.core.data.repository.LocalAvatarRepository
 import com.studybuddy.core.data.repository.LocalBackupRepository
 import com.studybuddy.core.data.repository.LocalClubhouseStore
-import com.studybuddy.core.domain.repository.ClubhouseStore
 import com.studybuddy.core.data.repository.LocalConjugationRepository
 import com.studybuddy.core.data.repository.LocalDicteeRepository
 import com.studybuddy.core.data.repository.LocalMathFactsReviewRepository
@@ -22,6 +21,7 @@ import com.studybuddy.core.domain.repository.ActiveProfileProvider
 import com.studybuddy.core.domain.repository.AtelierReviewRepository
 import com.studybuddy.core.domain.repository.AvatarRepository
 import com.studybuddy.core.domain.repository.BackupRepository
+import com.studybuddy.core.domain.repository.ClubhouseStore
 import com.studybuddy.core.domain.repository.ConjugationRepository
 import com.studybuddy.core.domain.repository.DicteeRepository
 import com.studybuddy.core.domain.repository.MathFactsReviewRepository
@@ -44,7 +44,6 @@ import dagger.hilt.components.SingletonComponent
 abstract class RepositoryModule {
     @Binds
     abstract fun bindClubhouseStore(impl: LocalClubhouseStore): ClubhouseStore
-
 
     @Binds
     abstract fun bindActiveProfileProvider(impl: DataStoreActiveProfileProvider): ActiveProfileProvider

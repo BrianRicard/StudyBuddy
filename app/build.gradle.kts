@@ -17,8 +17,9 @@ val npm = if (System.getProperty("os.name").startsWith("Windows")) "npm.cmd" els
 val installClubhouseDependencies = tasks.register<Exec>("installClubhouseDependencies") {
     workingDir(studio)
     onlyIf {
+        val installedLock = studio.resolve("node_modules/.package-lock.json")
         !studio.resolve("node_modules/vite/bin/vite.js").isFile ||
-            studio.resolve("node_modules/.package-lock.json").lastModified() < studio.resolve("package-lock.json").lastModified()
+            installedLock.lastModified() < studio.resolve("package-lock.json").lastModified()
     }
     commandLine(npm, "ci", "--ignore-scripts", "--no-audit", "--no-fund")
     if (gradle.startParameter.isOffline) args("--offline")

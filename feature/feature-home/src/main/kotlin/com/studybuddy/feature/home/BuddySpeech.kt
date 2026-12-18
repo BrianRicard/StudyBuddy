@@ -3,7 +3,10 @@ package com.studybuddy.feature.home
 import java.util.Locale
 
 /** Match the room's French/English strings, preserving regional preferences when possible. */
-internal fun buddySpeechLocale(tag: String, system: Locale): Locale {
+internal fun buddySpeechLocale(
+    tag: String,
+    system: Locale,
+): Locale {
     val preferred = if (tag.isBlank() || tag.equals("system", ignoreCase = true)) {
         system
     } else {

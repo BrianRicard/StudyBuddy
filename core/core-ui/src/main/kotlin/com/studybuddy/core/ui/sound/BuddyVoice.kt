@@ -50,7 +50,11 @@ class BuddyVoice internal constructor(
         }
 
     /** The room must request the equipped character. A late callback may belong to the previous buddy. */
-    fun play(buddy: String?, clip: String?, feedback: Boolean = false) {
+    fun play(
+        buddy: String?,
+        clip: String?,
+        feedback: Boolean = false,
+    ) {
         val language = locale?.let { if (it.language == "fr") "fr" else "en" } ?: return
         if (closed || buddy == null || buddy != species || clip == null || !clipName.matches(clip)) return
         if (LessonAudio.active.value) return
@@ -101,23 +105,22 @@ class BuddyVoice internal constructor(
     }
 }
 
-private fun AssetManager.playerFor(path: String): MediaPlayer =
-    openFd(path).use { asset ->
-        val player = MediaPlayer()
-        try {
-            player.setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_GAME)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                    .build(),
-            )
-            player.setDataSource(asset.fileDescriptor, asset.startOffset, asset.length)
-            player
-        } catch (e: Exception) {
-            player.release()
-            throw e
-        }
+private fun AssetManager.playerFor(path: String): MediaPlayer = openFd(path).use { asset ->
+    val player = MediaPlayer()
+    try {
+        player.setAudioAttributes(
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_GAME)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                .build(),
+        )
+        player.setDataSource(asset.fileDescriptor, asset.startOffset, asset.length)
+        player
+    } catch (e: Exception) {
+        player.release()
+        throw e
     }
+}
 
 /** Drop feedback immediately when a lesson prompt or microphone needs the audio channel. */
 @Composable

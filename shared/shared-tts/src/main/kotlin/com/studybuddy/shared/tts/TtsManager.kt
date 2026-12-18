@@ -19,7 +19,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
 
 /** Some devices provide a generic French voice but no separate Canadian voice. */
-internal fun selectSpeechLanguage(preferred: Locale, select: (Locale) -> Int): Boolean {
+internal fun selectSpeechLanguage(
+    preferred: Locale,
+    select: (Locale) -> Int,
+): Boolean {
     if (select(preferred) >= TextToSpeech.LANG_AVAILABLE) return true
     val generic = Locale.forLanguageTag(preferred.language)
     return preferred != generic && select(generic) >= TextToSpeech.LANG_AVAILABLE

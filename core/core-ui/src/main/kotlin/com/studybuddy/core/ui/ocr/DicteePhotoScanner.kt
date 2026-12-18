@@ -23,7 +23,10 @@ import kotlinx.coroutines.withContext
 object DicteePhotoScanner {
     private const val MAX_SIDE = 2560
 
-    suspend fun scan(context: Context, uri: Uri): Result<List<String>> = withContext(Dispatchers.IO) {
+    suspend fun scan(
+        context: Context,
+        uri: Uri,
+    ): Result<List<String>> = withContext(Dispatchers.IO) {
         try {
             val bitmap = decodePage(context, uri)
             try {
@@ -55,7 +58,10 @@ object DicteePhotoScanner {
 
     // Bound memory before decoding a full-resolution camera image. ImageDecoder applies
     // EXIF rotation/mirroring. Older devices use the same rotation retries as untagged scans.
-    private fun decodePage(context: Context, uri: Uri): Bitmap {
+    private fun decodePage(
+        context: Context,
+        uri: Uri,
+    ): Bitmap {
         val resolver = context.contentResolver
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             return ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, info, _ ->

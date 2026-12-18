@@ -308,34 +308,42 @@ class BackupManager @Inject constructor(
 
         // Legacy review tables have no FK, so they can still contain deleted children.
         val owners = profiles.mapTo(mutableSetOf()) { it.id }
-        val atelierReviews = database.atelierReviewDao().getAllReviews().filter { it.profileId in owners }.map { entity ->
-            AtelierReviewBackup(
-                id = entity.id,
-                profileId = entity.profileId,
-                verbId = entity.verbId,
-                tense = entity.tense,
-                person = entity.person,
-                box = entity.box,
-                dueAt = entity.dueAt,
-                lapses = entity.lapses,
-                updatedAt = entity.updatedAt,
-                masteredAt = entity.masteredAt,
-            )
-        }
+        val atelierReviews = database
+            .atelierReviewDao()
+            .getAllReviews()
+            .filter { it.profileId in owners }
+            .map { entity ->
+                AtelierReviewBackup(
+                    id = entity.id,
+                    profileId = entity.profileId,
+                    verbId = entity.verbId,
+                    tense = entity.tense,
+                    person = entity.person,
+                    box = entity.box,
+                    dueAt = entity.dueAt,
+                    lapses = entity.lapses,
+                    updatedAt = entity.updatedAt,
+                    masteredAt = entity.masteredAt,
+                )
+            }
 
-        val mathFactReviews = database.mathFactsReviewDao().getAllReviews().filter { it.profileId in owners }.map { entity ->
-            MathFactReviewBackup(
-                id = entity.id,
-                profileId = entity.profileId,
-                tableNumber = entity.tableNumber,
-                multiplicand = entity.multiplicand,
-                box = entity.box,
-                dueAt = entity.dueAt,
-                lapses = entity.lapses,
-                updatedAt = entity.updatedAt,
-                masteredAt = entity.masteredAt,
-            )
-        }
+        val mathFactReviews = database
+            .mathFactsReviewDao()
+            .getAllReviews()
+            .filter { it.profileId in owners }
+            .map { entity ->
+                MathFactReviewBackup(
+                    id = entity.id,
+                    profileId = entity.profileId,
+                    tableNumber = entity.tableNumber,
+                    multiplicand = entity.multiplicand,
+                    box = entity.box,
+                    dueAt = entity.dueAt,
+                    lapses = entity.lapses,
+                    updatedAt = entity.updatedAt,
+                    masteredAt = entity.masteredAt,
+                )
+            }
 
         val plans = database.planDao()
         val usableLists = homeworkLists(dicteeLists, dicteeWords)
@@ -398,8 +406,11 @@ class BackupManager @Inject constructor(
         val incoming = backup.profiles.associate { it.id to it.createdAt }
         val retained = mutableListOf<String>()
         for (existing in profileDao.getAllProfiles()) {
-            if (incoming[existing.id] == existing.createdAt) retained.add(existing.id)
-            else profileDao.delete(existing.id)
+            if (incoming[existing.id] == existing.createdAt) {
+                retained.add(existing.id)
+            } else {
+                profileDao.delete(existing.id)
+            }
         }
         database.backupDao().apply {
             clearLists()

@@ -22,6 +22,7 @@ import com.studybuddy.core.domain.usecase.points.GetTotalPointsUseCase
 import com.studybuddy.core.ui.components.tryOn
 import com.studybuddy.core.ui.components.withoutAccessory
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,7 +35,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /**
  * Represents the currently selected tab in the Rewards Shop.
@@ -261,7 +261,10 @@ class RewardsShopViewModel @Inject constructor(
         _state.update { it.copy(showPurchaseDialog = item, missingStars = null) }
     }
 
-    private fun applySelection(buy: Boolean, wear: Boolean) {
+    private fun applySelection(
+        buy: Boolean,
+        wear: Boolean,
+    ) {
         val current = _state.value
         val profileId = current.profileId ?: return
         val item = (if (buy) current.showPurchaseDialog else current.previewItem) ?: return
@@ -359,7 +362,9 @@ class RewardsShopViewModel @Inject constructor(
                 _state.update {
                     if (it.profileId == profileId) {
                         it.copy(avatarConfig = updatedConfig, equippedTitle = nextTitle)
-                    } else it
+                    } else {
+                        it
+                    }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled

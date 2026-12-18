@@ -32,7 +32,9 @@ class BackupTransactionTest {
             val task = PlanTaskEntity("$child:1:TABLES", child, 1, "TABLES", 2, 123, "7")
             val activity = PlanActivityEntity("a", child, "TABLES", 200, "7", 9, 10, """["7 × 8"]""", true)
             val room = ClubhouseRoomEntity(
-                child, 1, """{"stars":10,"imported":30,"animal":"fox","owned":[],"garden":{},"plans":[]}""",
+                child,
+                1,
+                """{"stars":10,"imported":30,"animal":"fox","owned":[],"garden":{},"plans":[]}""",
             )
             db.profileDao().insert(profile)
             db.planDao().upsertTask(task)

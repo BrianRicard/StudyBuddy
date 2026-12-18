@@ -32,7 +32,10 @@ interface DicteeDao {
     // The child and parent screens can open the catalog concurrently. A second
     // seed must never REPLACE the first list or append another copy of its words.
     @Transaction
-    suspend fun installUnit(list: DicteeListEntity, words: List<DicteeWordEntity>) {
+    suspend fun installUnit(
+        list: DicteeListEntity,
+        words: List<DicteeWordEntity>,
+    ) {
         if (insertListIfMissing(list) != -1L) words.forEach { insertWord(it) }
     }
 
@@ -52,7 +55,10 @@ interface DicteeDao {
         "SELECT w.* FROM dictee_words w JOIN dictee_lists l ON l.id = w.listId " +
             "WHERE w.id = :wordId AND l.profileId = :profileId",
     )
-    suspend fun findOwnedWord(profileId: String, wordId: String): DicteeWordEntity?
+    suspend fun findOwnedWord(
+        profileId: String,
+        wordId: String,
+    ): DicteeWordEntity?
 
     // Retrying or reopening a lesson must never overwrite intervening attempts.
     @Transaction

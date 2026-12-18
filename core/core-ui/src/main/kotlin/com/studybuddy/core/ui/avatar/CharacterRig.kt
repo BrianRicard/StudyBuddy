@@ -107,7 +107,10 @@ private fun DrawScope.tail(rig: CharacterRig) {
     }
 }
 
-private fun DrawScope.torso(rig: CharacterRig, pose: Pose) {
+private fun DrawScope.torso(
+    rig: CharacterRig,
+    pose: Pose,
+) {
     val belly = if (rig == CharacterRig.CHEF) Color.White else cream
     shape("M74 125 C55 155 62 183 100 182 C138 183 145 155 126 125 Z", rig.fur)
     oval(100f, 157f, 23f, 22f, belly)
@@ -196,7 +199,10 @@ private fun DrawScope.head(rig: CharacterRig) {
     mark("M59 76 Q64 68 70 66", gleam)
 }
 
-private fun DrawScope.expression(rig: CharacterRig, pose: Pose) {
+private fun DrawScope.expression(
+    rig: CharacterRig,
+    pose: Pose,
+) {
     if (rig != CharacterRig.BUNNY) {
         oval(100f, 113f, 18f, 12f, cream)
     }

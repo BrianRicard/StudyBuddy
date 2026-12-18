@@ -16,6 +16,7 @@ import com.studybuddy.core.domain.usecase.points.GetTotalPointsUseCase
 import com.studybuddy.core.ui.components.tryOn
 import com.studybuddy.core.ui.components.withoutAccessory
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,7 +29,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /**
  * Categories available in the Avatar Closet for dressing up your buddy.
@@ -172,7 +172,10 @@ class AvatarClosetViewModel @Inject constructor(
         petId = if (config.petId == "none" || config.petId.isBlank()) "pet_none" else config.petId,
     )
 
-    private fun applySelection(buy: Boolean, wear: Boolean) {
+    private fun applySelection(
+        buy: Boolean,
+        wear: Boolean,
+    ) {
         val current = _state.value
         val profileId = current.profileId ?: return
         val config = current.avatarConfig ?: return

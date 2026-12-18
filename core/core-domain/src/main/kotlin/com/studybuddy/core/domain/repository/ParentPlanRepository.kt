@@ -38,9 +38,17 @@ interface ParentPlanRepository {
         completedAt: Instant,
     )
 
-    suspend fun recordPractice(profileId: String, completedAt: Instant, practice: PracticeSession)
+    suspend fun recordPractice(
+        profileId: String,
+        completedAt: Instant,
+        practice: PracticeSession,
+    )
 
-    fun getPractice(profileId: String, from: Instant, to: Instant): Flow<List<PracticeSession>>
+    fun getPractice(
+        profileId: String,
+        from: Instant,
+        to: Instant,
+    ): Flow<List<PracticeSession>>
 
     /** How many sessions of each mode were completed in the half-open range [from, to). */
     fun getSessionCounts(

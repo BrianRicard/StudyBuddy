@@ -62,7 +62,9 @@ internal data class DicteeCheckpoint(
                 !(i == index && retried) && answer.isCorrect &&
                     !answer.childAnswer.matchesWord(ordered[i].word, strict = answer.accentStrict)
             }
-        } else emptyList()
+        } else {
+            emptyList()
+        }
         return state.copy(
             words = ordered,
             currentIndex = index,

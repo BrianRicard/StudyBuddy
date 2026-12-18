@@ -68,18 +68,17 @@ class RewardsShopViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel(
-        activeProfile: ActiveProfileProvider = ActiveProfileProvider.Default,
-    ) = RewardsShopViewModel(
-        rewardsRepository = rewardsRepository,
-        settingsRepository = settingsRepository,
-        avatarRepository = avatarRepository,
-        pointsRepository = pointsRepository,
-        purchaseItemUseCase = purchaseItem,
-        getTotalPointsUseCase = getTotalPoints,
-        evaluateTitleUnlocksUseCase = evaluateTitleUnlocks,
-        activeProfile = activeProfile,
-    )
+    private fun createViewModel(activeProfile: ActiveProfileProvider = ActiveProfileProvider.Default) =
+        RewardsShopViewModel(
+            rewardsRepository = rewardsRepository,
+            settingsRepository = settingsRepository,
+            avatarRepository = avatarRepository,
+            pointsRepository = pointsRepository,
+            purchaseItemUseCase = purchaseItem,
+            getTotalPointsUseCase = getTotalPoints,
+            evaluateTitleUnlocksUseCase = evaluateTitleUnlocks,
+            activeProfile = activeProfile,
+        )
 
     @Test
     fun `init loads star balance, owned items, and evaluated title progress`() = runTest {

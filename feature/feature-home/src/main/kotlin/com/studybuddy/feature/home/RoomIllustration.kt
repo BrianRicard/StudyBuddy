@@ -48,7 +48,10 @@ internal const val ROOM_RATIO = WIDTH / HEIGHT
 
 /** All furniture shares a 400 × 276 drawing space with the tap targets in BuddyRoom. */
 @Composable
-internal fun RoomIllustration(decor: Set<RoomDecor>, modifier: Modifier = Modifier) {
+internal fun RoomIllustration(
+    decor: Set<RoomDecor>,
+    modifier: Modifier = Modifier,
+) {
     val theme = LocalThemeConfig.current
     val colors = theme.roomColors()
     BoxWithConstraints(modifier) {
@@ -80,15 +83,27 @@ internal fun RoomIllustration(decor: Set<RoomDecor>, modifier: Modifier = Modifi
     }
 }
 
-private fun DrawScope.plank(x: Float, y: Float, w: Float, h: Float, color: Color, radius: Float = 3f) =
-    drawRoundRect(color, Offset(x, y), Size(w, h), CornerRadius(radius))
+private fun DrawScope.plank(
+    x: Float,
+    y: Float,
+    w: Float,
+    h: Float,
+    color: Color,
+    radius: Float = 3f,
+) = drawRoundRect(color, Offset(x, y), Size(w, h), CornerRadius(radius))
 
-private fun DrawScope.wallsAndFloor(colors: RoomColors, decor: Set<RoomDecor>) {
+private fun DrawScope.wallsAndFloor(
+    colors: RoomColors,
+    decor: Set<RoomDecor>,
+) {
     drawRect(Brush.verticalGradient(listOf(colors.wall, colors.trim), endY = 228f), size = Size(WIDTH, 180f))
     repeat(20) { plank(20f * it, 0f, 9f, 166f, Color.White.copy(alpha = 0.08f)) }
     plank(0f, 163f, WIDTH, 15f, cream)
-    drawRect(Brush.verticalGradient(listOf(oak, Color(0xFFFFDC98)), startY = 175f, endY = HEIGHT),
-        Offset(0f, 175f), Size(WIDTH, 101f))
+    drawRect(
+        Brush.verticalGradient(listOf(oak, Color(0xFFFFDC98)), startY = 175f, endY = HEIGHT),
+        Offset(0f, 175f),
+        Size(WIDTH, 101f),
+    )
     for (i in -5..5) {
         drawLine(shadow, Offset(200f + 42f * i, 175f), Offset(200f + 77f * i, HEIGHT), 1.4f)
     }
@@ -115,7 +130,10 @@ private fun DrawScope.wallsAndFloor(colors: RoomColors, decor: Set<RoomDecor>) {
     }
 }
 
-private fun DrawScope.bed(fabric: Color, decor: Set<RoomDecor>) {
+private fun DrawScope.bed(
+    fabric: Color,
+    decor: Set<RoomDecor>,
+) {
     drawOval(shadow, Offset(2f, 179f), Size(127f, 20f))
     plank(11f, 113f, 15f, 80f, wood, 7f)
     plank(106f, 155f, 14f, 38f, wood)
@@ -156,7 +174,10 @@ private fun DrawScope.television() {
     star(235f, 63f, 5f)
 }
 
-private fun DrawScope.desk(colors: RoomColors, decor: Set<RoomDecor>) {
+private fun DrawScope.desk(
+    colors: RoomColors,
+    decor: Set<RoomDecor>,
+) {
     drawOval(shadow, Offset(270f, 180f), Size(129f, 18f))
     listOf(284f, 373f).forEach { plank(it, 143f, 12f, 47f, wood) }
     plank(277f, 139f, 115f, 15f, wood)
@@ -220,7 +241,11 @@ private fun DrawScope.mobile() {
     }
 }
 
-private fun DrawScope.star(x: Float, y: Float, radius: Float) {
+private fun DrawScope.star(
+    x: Float,
+    y: Float,
+    radius: Float,
+) {
     drawPath(
         Path().apply {
             moveTo(x, y - radius)

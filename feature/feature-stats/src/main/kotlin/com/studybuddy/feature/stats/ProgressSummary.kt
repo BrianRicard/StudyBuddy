@@ -61,7 +61,10 @@ internal fun progressSummary(
 }
 
 /** A streak may continue from yesterday if there has been no activity yet today. */
-internal fun calculateDayStreak(events: List<PointEvent>, today: LocalDate): Int {
+internal fun calculateDayStreak(
+    events: List<PointEvent>,
+    today: LocalDate,
+): Int {
     val zone = TimeZone.currentSystemDefault()
     val dates = events.mapTo(mutableSetOf()) { it.timestamp.toLocalDateTime(zone).date }
     val oneDay = DatePeriod(days = 1)

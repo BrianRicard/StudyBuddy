@@ -120,7 +120,9 @@ class StatsViewModelTest {
         every { atelierReviewRepository.getReviews(profileId) } returns flowOf(atelierReviews)
         every { mathFactsReviewRepository.getReviews(profileId) } returns flowOf(mathFactReviews)
         every { parentPlanRepository.getPlanForDay(profileId, any()) } returns flowOf(emptyList())
-        every { parentPlanRepository.getSessionCounts(profileId, Instant.DISTANT_PAST, any()) } returns flowOf(emptyMap())
+        every {
+            parentPlanRepository.getSessionCounts(profileId, Instant.DISTANT_PAST, any())
+        } returns flowOf(emptyMap())
     }
 
     private fun createViewModel(

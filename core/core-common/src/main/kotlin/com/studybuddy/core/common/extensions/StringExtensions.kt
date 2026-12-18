@@ -23,11 +23,10 @@ private val spellingApostrophes = Regex("[‘’ʼ]")
 private val spellingHyphens = Regex("[‐‑–]")
 
 /** Keyboards and dictation can change the typography, but separators still matter. */
-fun String.normalizedSpelling(): String =
-    Normalizer.normalize(trim().lowercase(), Normalizer.Form.NFC)
-        .replace(spellingApostrophes, "'")
-        .replace(spellingHyphens, "-")
-        .replace(spellingSpaces, " ")
+fun String.normalizedSpelling(): String = Normalizer.normalize(trim().lowercase(), Normalizer.Form.NFC)
+    .replace(spellingApostrophes, "'")
+    .replace(spellingHyphens, "-")
+    .replace(spellingSpaces, " ")
 
 /**
  * Strips diacritical marks from a string using Unicode NFD normalization.

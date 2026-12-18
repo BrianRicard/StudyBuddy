@@ -3,10 +3,9 @@ package com.studybuddy.core.data.db
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
-import com.studybuddy.core.data.db.dao.BackupDao
-import com.studybuddy.core.data.db.entity.ClubhouseRoomEntity
 import com.studybuddy.core.data.db.dao.AtelierReviewDao
 import com.studybuddy.core.data.db.dao.AvatarDao
+import com.studybuddy.core.data.db.dao.BackupDao
 import com.studybuddy.core.data.db.dao.ConjugationDao
 import com.studybuddy.core.data.db.dao.DicteeDao
 import com.studybuddy.core.data.db.dao.MathDao
@@ -21,6 +20,7 @@ import com.studybuddy.core.data.db.dao.VoicePackDao
 import com.studybuddy.core.data.db.entity.AtelierReviewEntity
 import com.studybuddy.core.data.db.entity.AvatarConfigEntity
 import com.studybuddy.core.data.db.entity.CachedPoemEntity
+import com.studybuddy.core.data.db.entity.ClubhouseRoomEntity
 import com.studybuddy.core.data.db.entity.ConjugationProgressEntity
 import com.studybuddy.core.data.db.entity.DicteeListEntity
 import com.studybuddy.core.data.db.entity.DicteeWordEntity

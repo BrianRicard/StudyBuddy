@@ -54,7 +54,12 @@ class FrenchWorkbookTest {
         val review = units.single { it.unit == "3.5" }.words.intersect(earlier)
         assertEquals(setOf("hôpital", "brutal", "brutale", "vieux"), review)
         val previousWords = units.take(15).flatMap { it.words }.toSet()
-        assertEquals(setOf("mauvais", "mauvaise", "joyeux"), units.subList(15, 19).flatMap { it.words }.intersect(previousWords))
+        assertEquals(
+            setOf("mauvais", "mauvaise", "joyeux"),
+            units.subList(15, 19).flatMap {
+                it.words
+            }.intersect(previousWords),
+        )
         val middle = units.filter { it.unit in setOf("5.2", "5.3") }.flatMap { it.words }
         assertEquals(
             setOf("enfant", "bientôt", "demain", "lendemain"),
@@ -68,7 +73,11 @@ class FrenchWorkbookTest {
         )
         assertTrue(units.single { it.unit == "6.4" }.words.containsAll(listOf("lèvre", "lièvre", "jeter", "rappeler")))
         assertTrue(units.single { it.unit == "6.5" }.words.containsAll(listOf("août", "bas", "basse", "vacances")))
-        assertTrue(words.containsAll(listOf("d’abord", "quelqu’un", "quelqu’une", "quelques-uns", "quelques-unes", "sans que")))
+        assertTrue(
+            words.containsAll(
+                listOf("d’abord", "quelqu’un", "quelqu’une", "quelques-uns", "quelques-unes", "sans que"),
+            ),
+        )
         assertTrue(words.containsAll(listOf("boîte", "clé", "moi", "mois", "quel", "quelle", "quels", "quelles")))
         for (word in words.distinct()) {
             val clues = (0..2).map { turn ->
@@ -83,7 +92,9 @@ class FrenchWorkbookTest {
 
     @Test
     fun `successive workbook imports keep review words and add only the missing lists`() = runTest {
-        val units = Json.decodeFromString<List<BundledDicteeList>>(File("src/main/res/raw/dictee_fr_default.json").readText())
+        val units = Json.decodeFromString<List<BundledDicteeList>>(
+            File("src/main/res/raw/dictee_fr_default.json").readText(),
+        )
         fun asCsv(selected: List<BundledDicteeList>) = buildString {
             appendLine("List,Language,Word")
             for (unit in selected) {
@@ -137,7 +148,11 @@ class FrenchWorkbookTest {
         every { dao.getActivities("child", 0L, 10L) } returns flowOf(
             listOf(row, row.copy(id = "b", assignment = "personal", review = """["chat"]""")),
         )
-        val history = repo.getPractice("child", Instant.fromEpochMilliseconds(0), Instant.fromEpochMilliseconds(10)).first()
+        val history = repo.getPractice(
+            "child",
+            Instant.fromEpochMilliseconds(0),
+            Instant.fromEpochMilliseconds(10),
+        ).first()
         assertTrue(history.first().eligible)
         assertEquals(3, history.first().correct)
         assertTrue(history.first().review.isEmpty())

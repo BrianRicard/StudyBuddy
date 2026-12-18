@@ -36,7 +36,10 @@ interface ReadingDao {
         WHERE p.language = :language ORDER BY p.tier, p.title
         """,
     )
-    fun getPassagesByLanguage(language: String, profileId: String): Flow<List<PassageWithProgress>>
+    fun getPassagesByLanguage(
+        language: String,
+        profileId: String,
+    ): Flow<List<PassageWithProgress>>
 
     @Query("SELECT * FROM reading_passages WHERE id = :id")
     suspend fun getPassageById(id: String): ReadingPassageEntity?
@@ -60,13 +63,19 @@ interface ReadingDao {
         "SELECT * FROM reading_results WHERE profileId = :profileId AND passageId = :passageId " +
             "ORDER BY completedAt DESC",
     )
-    fun getResultsForPassage(passageId: String, profileId: String): Flow<List<ReadingResultEntity>>
+    fun getResultsForPassage(
+        passageId: String,
+        profileId: String,
+    ): Flow<List<ReadingResultEntity>>
 
     @Query(
         "SELECT * FROM reading_results WHERE profileId = :profileId AND passageId = :passageId " +
             "ORDER BY score DESC, completedAt DESC, id DESC LIMIT 1",
     )
-    suspend fun getBestResultForPassage(passageId: String, profileId: String): ReadingResultEntity?
+    suspend fun getBestResultForPassage(
+        passageId: String,
+        profileId: String,
+    ): ReadingResultEntity?
 
     @Query("SELECT * FROM reading_results WHERE profileId = :profileId ORDER BY completedAt DESC")
     fun getAllResults(profileId: String): Flow<List<ReadingResultEntity>>

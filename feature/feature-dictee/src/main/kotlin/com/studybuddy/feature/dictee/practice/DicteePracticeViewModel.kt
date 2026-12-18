@@ -101,6 +101,7 @@ class DicteePracticeViewModel @Inject constructor(
     private var originalSummary: DicteePracticeState? = null
     private var scoringJob: Job? = null
     private var recognitionJob: Job? = null
+
     // A challenge can contain the same spelling from two different workbook units.
     private val nextSentenceTurns = mutableMapOf<String, Int>()
 
@@ -158,7 +159,9 @@ class DicteePracticeViewModel @Inject constructor(
         if (key == null) return
         if (intent != DicteePracticeIntent.ReturnToSummary && intent != DicteePracticeIntent.ReviewTrickyWords &&
             (isFinishing || state.value.sessionState == DicteeSessionState.CHECKING)
-        ) return
+        ) {
+            return
+        }
         when (intent) {
             DicteePracticeIntent.ReturnToSummary -> returnToSummary()
             DicteePracticeIntent.ReviewTrickyWords -> startReview()
@@ -292,7 +295,9 @@ class DicteePracticeViewModel @Inject constructor(
                 it.copy(
                     french = it.words.all { word -> isHomeworkLanguage(getCurrentLanguage(word)) },
                     sentenceTurn = if (it.resumed) it.sentenceTurn else it.currentWord?.attempts ?: 0,
-                    currentWordFrench = it.currentWord?.let { word -> isHomeworkLanguage(getCurrentLanguage(word)) } == true,
+                    currentWordFrench = it.currentWord?.let { word ->
+                        isHomeworkLanguage(getCurrentLanguage(word))
+                    } == true,
                 ).withVariantTiles()
             }
             // Re-index older drafts whose skipped words previously hid Continue.
@@ -442,7 +447,15 @@ class DicteePracticeViewModel @Inject constructor(
         val pool = letterTiles + extra.mapIndexed { i, letter -> LetterTile(letter, letterTiles.size + i) }
         val slots = answerSlots + List((variant.length - answerSlots.size).coerceAtLeast(0)) { null }
         return copy(
-            letterTiles = if (extra.isEmpty()) pool else pool.shuffled().mapIndexed { i, tile -> tile.copy(originalIndex = i) },
+            letterTiles = if (extra.isEmpty()) {
+                pool
+            } else {
+                pool.shuffled().mapIndexed { i, tile ->
+                    tile.copy(
+                        originalIndex = i,
+                    )
+                }
+            },
             answerSlots = slots,
         )
     }
@@ -592,7 +605,10 @@ class DicteePracticeViewModel @Inject constructor(
         }
     }
 
-    private fun presentWord(current: DicteePracticeState, index: Int) {
+    private fun presentWord(
+        current: DicteePracticeState,
+        index: Int,
+    ) {
         val word = current.words[index]
         val next = current.copy(
             currentIndex = index,
@@ -616,7 +632,10 @@ class DicteePracticeViewModel @Inject constructor(
         _state.value = if (next.inputMode == InputMode.LETTER_TILES) setupLetterTiles(next) else next
     }
 
-    private suspend fun finish(currentState: DicteePracticeState, slot: PracticeKey) {
+    private suspend fun finish(
+        currentState: DicteePracticeState,
+        slot: PracticeKey,
+    ) {
         val attempted = currentState.sessionResults.count { it.childAnswer.isNotBlank() }
         if (attempted == 0) {
             showSummary(awarded = 0, counted = false)
@@ -668,7 +687,10 @@ class DicteePracticeViewModel @Inject constructor(
         showSummary(awarded, counted)
     }
 
-    private fun showSummary(awarded: Int, counted: Boolean) {
+    private fun showSummary(
+        awarded: Int,
+        counted: Boolean,
+    ) {
         _state.update {
             it.copy(
                 currentIndex = it.words.size,

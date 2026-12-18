@@ -248,7 +248,10 @@ class DataStoreSettingsRepository internal constructor(
         prefs[scopedStringKey(activeId(prefs), "language_${activity.name}")] ?: prefs[Keys.APP_LOCALE] ?: "en"
     }
 
-    override suspend fun setStudyLanguage(activity: StudyActivity, language: String) {
+    override suspend fun setStudyLanguage(
+        activity: StudyActivity,
+        language: String,
+    ) {
         dataStore.edit { prefs ->
             prefs[scopedStringKey(activeId(prefs), "language_${activity.name}")] = language
         }
@@ -258,7 +261,10 @@ class DataStoreSettingsRepository internal constructor(
         prefs[scopedStringKey(profileId, "dictee_through")] == WORKBOOK_REVISION
     }
 
-    override suspend fun setDicteeSeeded(profileId: String, seeded: Boolean) {
+    override suspend fun setDicteeSeeded(
+        profileId: String,
+        seeded: Boolean,
+    ) {
         val key = scopedStringKey(profileId, "dictee_through")
         dataStore.edit { prefs ->
             if (seeded) prefs[key] = WORKBOOK_REVISION else prefs.remove(key)
@@ -281,7 +287,10 @@ class DataStoreSettingsRepository internal constructor(
         dataStore.edit { it[scopedBoolKey(activeId(it), "sound_enabled")] = enabled }
     }
 
-    override suspend fun setSoundIfActive(profileId: String, enabled: Boolean) {
+    override suspend fun setSoundIfActive(
+        profileId: String,
+        enabled: Boolean,
+    ) {
         // A queued WebView message may arrive after a profile switch.
         dataStore.edit { prefs ->
             if (activeId(prefs) == profileId) prefs[scopedBoolKey(profileId, "sound_enabled")] = enabled

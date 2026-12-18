@@ -45,7 +45,9 @@ class PointsDaoTest {
         )
         runBlocking {
             for (id in listOf("child", "sibling")) {
-                database.profileDao().insert(ProfileEntity(id = id, name = id, createdAt = startMs, updatedAt = startMs))
+                database.profileDao().insert(
+                    ProfileEntity(id = id, name = id, createdAt = startMs, updatedAt = startMs),
+                )
             }
         }
     }
@@ -55,7 +57,10 @@ class PointsDaoTest {
         database.close()
     }
 
-    private suspend fun award(timestamp: Long, points: Int) {
+    private suspend fun award(
+        timestamp: Long,
+        points: Int,
+    ) {
         database.pointsDao().insert(
             PointEventEntity(UUID.randomUUID().toString(), "child", "MATH", points, "practice", timestamp),
         )

@@ -50,8 +50,10 @@ object DailyMixEngine {
         val sentence: String,
     )
 
-    private fun workbookExample(word: String, vararg choices: String) =
-        SpellingQuickItem(word, choices.toList(), requireNotNull(frenchSpellingClue(word)))
+    private fun workbookExample(
+        word: String,
+        vararg choices: String,
+    ) = SpellingQuickItem(word, choices.toList(), requireNotNull(frenchSpellingClue(word)))
 
     private val fallbackSpelling = mapOf(
         SupportedLocale.FRENCH to listOf(
@@ -189,8 +191,10 @@ object DailyMixEngine {
             val otherForms = ConjugationPerson.entries.map { verb.cue(card.tense, it).answer }
             // Some verbs have fewer than four distinct forms. Fill with other tenses
             // of this verb, excluding all legitimate gender/number variants.
-            val alternatives = (otherForms.distinct().shuffled(random) +
-                ConjugationTense.entries.map { verb.cue(it, card.person).answer })
+            val alternatives = (
+                otherForms.distinct().shuffled(random) +
+                    ConjugationTense.entries.map { verb.cue(it, card.person).answer }
+                )
                 .distinct().filterNot { it in cue.acceptedForms }.take(3)
             DailyMixCard(
                 id = "mix_verb_${verb.id}_${card.tense.name}_${card.person.name}",
@@ -255,10 +259,14 @@ object DailyMixEngine {
                 subject = DailyMixSubject.SPELLING,
                 badgeEmoji = "📝",
                 prompt = item.sentence,
-                subPrompt = if ("___" in item.sentence) instruction else when (language) {
-                    SupportedLocale.FRENCH -> "Quel mot utilise exactement ces lettres ?"
-                    SupportedLocale.GERMAN -> "Welches Wort verwendet genau diese Buchstaben?"
-                    SupportedLocale.ENGLISH -> "Which word uses exactly these letters?"
+                subPrompt = if ("___" in item.sentence) {
+                    instruction
+                } else {
+                    when (language) {
+                        SupportedLocale.FRENCH -> "Quel mot utilise exactement ces lettres ?"
+                        SupportedLocale.GERMAN -> "Welches Wort verwendet genau diese Buchstaben?"
+                        SupportedLocale.ENGLISH -> "Which word uses exactly these letters?"
+                    }
                 },
                 options = (item.distractors + item.correct).shuffled(random),
                 correctAnswer = item.correct,

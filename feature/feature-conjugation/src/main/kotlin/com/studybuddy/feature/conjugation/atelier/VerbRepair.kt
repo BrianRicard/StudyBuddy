@@ -46,7 +46,10 @@ internal class VerbRepair(
         RepairStep.DONE -> emptyList()
     }
 
-    fun select(step: RepairStep, choice: String): RepairStep = when (step) {
+    fun select(
+        step: RepairStep,
+        choice: String,
+    ): RepairStep = when (step) {
         RepairStep.AUXILIARY -> if (choice == auxiliary) RepairStep.PARTICIPLE else step
         RepairStep.PARTICIPLE -> if (choice == participle) RepairStep.AGREEMENT else step
         RepairStep.AGREEMENT -> if (choice == ending) RepairStep.DONE else step

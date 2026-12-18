@@ -3,15 +3,15 @@ package com.studybuddy.core.domain.usecase.plan
 import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.PracticeSession
 import com.studybuddy.core.domain.model.matches
+import com.studybuddy.core.domain.repository.ParentPlanRepository
+import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.toLocalDateTime
-import com.studybuddy.core.domain.repository.ParentPlanRepository
-import javax.inject.Inject
-import kotlinx.datetime.Clock
 
 /**
  * Records that the child finished one session of [LearningMode].

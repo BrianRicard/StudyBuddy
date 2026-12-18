@@ -29,8 +29,7 @@ import com.studybuddy.feature.math.R
 import kotlin.random.Random
 
 /** Shuffle a mix of correct facts and plausible slips of one row. */
-internal fun buddyDeck(random: Random = Random.Default): IntArray =
-    listOf(0, 0, 1, -1).shuffled(random).toIntArray()
+internal fun buddyDeck(random: Random = Random.Default): IntArray = listOf(0, 0, 1, -1).shuffled(random).toIntArray()
 
 internal class BuddyGuess(fact: MathFact, division: Boolean, shift: Int) {
     val solution = FactBoard(fact, division, fact.multiplicand)
@@ -49,7 +48,11 @@ internal class BuddyGuess(fact: MathFact, division: Boolean, shift: Int) {
 }
 
 @Composable
-internal fun TeachMath(first: MathFact, division: Boolean, onBack: () -> Unit) {
+internal fun TeachMath(
+    first: MathFact,
+    division: Boolean,
+    onBack: () -> Unit,
+) {
     var deck by rememberSaveable { mutableStateOf(buddyDeck()) }
     var index by rememberSaveable { mutableIntStateOf(0) }
     var factor by rememberSaveable { mutableIntStateOf(first.multiplicand) }

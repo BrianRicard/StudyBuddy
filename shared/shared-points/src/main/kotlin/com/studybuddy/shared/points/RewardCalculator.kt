@@ -198,7 +198,12 @@ class RewardCalculator @Inject constructor() {
         return result(base, diffMultiplier, accMultiplier, volumeBonus)
     }
 
-    private fun result(base: Int, diffMultiplier: Float, accMultiplier: Float, volumeBonus: Int): RewardResult {
+    private fun result(
+        base: Int,
+        diffMultiplier: Float,
+        accMultiplier: Float,
+        volumeBonus: Int,
+    ): RewardResult {
         val raw = (base * diffMultiplier * accMultiplier).toInt()
         val total = (raw + volumeBonus).coerceAtLeast(1)
 

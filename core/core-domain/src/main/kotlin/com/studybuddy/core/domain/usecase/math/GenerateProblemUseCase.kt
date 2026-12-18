@@ -21,7 +21,10 @@ class GenerateProblemUseCase @Inject constructor() {
         // A streak should never take a child outside the selected times tables.
         val fixedTables = operators.singleOrNull() == Operator.MULTIPLY &&
             bounds.first >= MathFactsRoster.FIRST_TABLE && bounds.last <= MathFactsRoster.LAST_TABLE
-        val upper = if (!fixedTables && difficulty == Difficulty.ADAPTIVE && bounds.last < AppConstants.MAX_NUMBER_RANGE) {
+        val upper = if (
+            !fixedTables && difficulty == Difficulty.ADAPTIVE &&
+            bounds.last < AppConstants.MAX_NUMBER_RANGE
+        ) {
             (bounds.last + currentStreak.coerceAtLeast(0) / 5).coerceAtMost(AppConstants.MAX_NUMBER_RANGE)
         } else {
             bounds.last

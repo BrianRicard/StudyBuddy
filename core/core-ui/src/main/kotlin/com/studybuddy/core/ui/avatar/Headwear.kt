@@ -36,8 +36,10 @@ internal enum class Headwear(
 
     companion object {
         val socket = Offset(100f, 60f)
-        fun resolve(itemId: String, bodyId: String): Headwear? =
-            entries.firstOrNull { it.itemId == itemId } ?: CHEF.takeIf { bodyId == "chef_raccoon" }
+        fun resolve(
+            itemId: String,
+            bodyId: String,
+        ): Headwear? = entries.firstOrNull { it.itemId == itemId } ?: CHEF.takeIf { bodyId == "chef_raccoon" }
     }
 }
 

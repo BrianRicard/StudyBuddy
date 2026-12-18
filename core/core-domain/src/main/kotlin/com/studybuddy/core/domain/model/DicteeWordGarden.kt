@@ -61,11 +61,17 @@ object DicteeWordGardenScheduler {
     const val MASTERY_MIN_ATTEMPTS = 3
     const val MASTERY_PERCENT = 80
 
-    fun qualifiesForMastery(attempts: Int, correct: Int) =
-        attempts >= MASTERY_MIN_ATTEMPTS && correct in 0..attempts &&
-            correct.toLong() * 100 >= attempts.toLong() * MASTERY_PERCENT
+    fun qualifiesForMastery(
+        attempts: Int,
+        correct: Int,
+    ) = attempts >= MASTERY_MIN_ATTEMPTS && correct in 0..attempts &&
+        correct.toLong() * 100 >= attempts.toLong() * MASTERY_PERCENT
 
-    fun recordAttempt(word: DicteeWord, correct: Boolean, now: Instant): DicteeWord {
+    fun recordAttempt(
+        word: DicteeWord,
+        correct: Boolean,
+        now: Instant,
+    ): DicteeWord {
         val attempts = word.attempts + 1
         val successes = word.correctCount + if (correct) 1 else 0
         return word.copy(

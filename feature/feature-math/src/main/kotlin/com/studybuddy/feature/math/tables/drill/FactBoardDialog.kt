@@ -58,7 +58,10 @@ import com.studybuddy.core.ui.components.TutorStepButton
 import com.studybuddy.feature.math.R
 
 @Composable
-internal fun FactBoardButton(board: FactBoard, explore: Boolean) {
+internal fun FactBoardButton(
+    board: FactBoard,
+    explore: Boolean,
+) {
     var open by rememberSaveable(board) { mutableStateOf(false) }
     val label = when {
         explore -> R.string.board_explore
@@ -81,7 +84,11 @@ internal fun FactBoardButton(board: FactBoard, explore: Boolean) {
 }
 
 @Composable
-private fun BoardContent(initial: FactBoard, explore: Boolean, onClose: () -> Unit) {
+private fun BoardContent(
+    initial: FactBoard,
+    explore: Boolean,
+    onClose: () -> Unit,
+) {
     var table by rememberSaveable { mutableIntStateOf(initial.fact.table) }
     var factor by rememberSaveable { mutableIntStateOf(initial.fact.multiplicand) }
     var division by rememberSaveable { mutableStateOf(initial.division) }
@@ -159,7 +166,12 @@ private fun BoardContent(initial: FactBoard, explore: Boolean, onClose: () -> Un
 // Drag the group to the mat, or simply press the same button. Keep the hit
 // area stationary so the pointer's local coordinates stay stable while moving.
 @Composable
-private fun GroupButton(board: FactBoard, target: Rect, onHover: (Boolean) -> Unit, onAdd: () -> Unit) {
+private fun GroupButton(
+    board: FactBoard,
+    target: Rect,
+    onHover: (Boolean) -> Unit,
+    onAdd: () -> Unit,
+) {
     var origin by remember { mutableStateOf(Offset.Zero) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     Box(
@@ -254,7 +266,13 @@ private fun FactPicker(
 }
 
 @Composable
-private fun Stepper(value: Int, label: Int, bounds: IntRange, narrow: Boolean, onChange: (Int) -> Unit) {
+private fun Stepper(
+    value: Int,
+    label: Int,
+    bounds: IntRange,
+    narrow: Boolean,
+    onChange: (Int) -> Unit,
+) {
     val minus: @Composable () -> Unit = {
         IconButton(onClick = { onChange(value - 1) }, enabled = value > bounds.first) {
             Icon(Icons.Rounded.Remove, contentDescription = stringResource(R.string.board_less, label))

@@ -36,7 +36,10 @@ class ClubhouseHomeworkTest {
         val mixed = draft.copy(mode = "CHALLENGE", target = "spring|summer")
         val owned = listOf(list, list.copy(id = "summer"))
         assertEquals(StudyBuddyRoutes.dicteeWordGarden(), dicteeLink("child", owned, null, garden).route)
-        assertEquals(StudyBuddyRoutes.dicteeChallenge(listOf("spring", "summer")), dicteeLink("child", owned, null, mixed).route)
+        assertEquals(
+            StudyBuddyRoutes.dicteeChallenge(listOf("spring", "summer")),
+            dicteeLink("child", owned, null, mixed).route,
+        )
         assertFalse(dicteeLink("child", owned, "spring", mixed).resume)
         assertFalse(dicteeLink("child", listOf(list), null, mixed).resume)
     }

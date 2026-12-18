@@ -248,7 +248,11 @@ class DrillViewModel @Inject constructor(
                 speakCurrent(slow = true)
                 val card = _state.value.currentCard ?: return
                 val prefix = card.cue.withSubject("")
-                val typedLength = if (_state.value.input.trimStart().lowercase().replace('’', '\'').startsWith(prefix)) {
+                val typedLength = if (_state.value.input.trimStart().lowercase().replace(
+                        '’',
+                        '\'',
+                    ).startsWith(prefix)
+                ) {
                     matchedPrefixLength - prefix.length
                 } else {
                     matchedPrefixLength
@@ -410,7 +414,9 @@ class DrillViewModel @Inject constructor(
         val current = _state.value
         if (current.phase != DrillPhase.DRILLING || current.isResolved ||
             current.inputMode != DrillInputMode.STYLUS
-        ) return
+        ) {
+            return
+        }
         val request = ++inkRequest
         _state.update { it.copy(isRecognizingInk = true, inkFailed = false) }
         viewModelScope.launch {
@@ -434,12 +440,18 @@ class DrillViewModel @Inject constructor(
         } else {
             card.spokenClue
         }
-        if (slow) ttsManager.speak(text, Locale.FRENCH, speed = SLOW_SPEECH_RATE)
-        else ttsManager.speak(text, Locale.FRENCH)
+        if (slow) {
+            ttsManager.speak(text, Locale.FRENCH, speed = SLOW_SPEECH_RATE)
+        } else {
+            ttsManager.speak(text, Locale.FRENCH)
+        }
     }
 
     /** Keep at least one letter hidden, including single-letter forms like "a". */
-    private fun skeleton(expected: String, matchedPrefixLength: Int): String {
+    private fun skeleton(
+        expected: String,
+        matchedPrefixLength: Int,
+    ): String {
         val keep = maxOf(matchedPrefixLength, 1).coerceAtMost(expected.lastIndex)
         return expected.mapIndexed { i, c -> if (i < keep || c == ' ') c else '_' }.joinToString("")
     }

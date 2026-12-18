@@ -54,7 +54,13 @@ internal fun HomeState.clubhouseSnapshot(
     links: HomeworkLinks = HomeworkLinks(),
     hasWarmUp: Boolean = false,
 ): String {
-    val quest = buildHomeQuest(todayPlan, tablesDue, atelierDueVerbs, planBonusPoints, wordGardenDue) as? HomeQuest.Ready
+    val quest = buildHomeQuest(
+        todayPlan,
+        tablesDue,
+        atelierDueVerbs,
+        planBonusPoints,
+        wordGardenDue,
+    ) as? HomeQuest.Ready
     val remaining = quest?.tasks.orEmpty().filterNot { it.isDone }.map { task ->
         launchRoutes.entries.firstOrNull { it.value == task.intent }?.key
     }

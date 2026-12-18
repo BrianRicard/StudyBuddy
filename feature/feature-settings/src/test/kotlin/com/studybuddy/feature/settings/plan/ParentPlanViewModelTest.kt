@@ -7,8 +7,8 @@ import com.studybuddy.core.domain.model.LearningMode.DICTEE
 import com.studybuddy.core.domain.model.LearningMode.READING
 import com.studybuddy.core.domain.model.LearningMode.TABLES
 import com.studybuddy.core.domain.model.PlanTask
-import com.studybuddy.core.domain.model.PracticeSession
 import com.studybuddy.core.domain.model.PracticePick
+import com.studybuddy.core.domain.model.PracticeSession
 import com.studybuddy.core.domain.model.Profile
 import com.studybuddy.core.domain.repository.DicteeRepository
 import com.studybuddy.core.domain.repository.ParentPlanRepository
@@ -31,8 +31,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -101,8 +101,11 @@ class ParentPlanViewModelTest {
                 flowOf(emptyList())
             }
         }
-        fun list(id: String, owner: String = "a", language: String = "fr") =
-            DicteeList(id, owner, id, language, createdAt = timestamp, updatedAt = timestamp)
+        fun list(
+            id: String,
+            owner: String = "a",
+            language: String = "fr",
+        ) = DicteeList(id, owner, id, language, createdAt = timestamp, updatedAt = timestamp)
         val lists = listOf(
             list("Animals", language = "fr-CA"),
             list("Duplicates"),

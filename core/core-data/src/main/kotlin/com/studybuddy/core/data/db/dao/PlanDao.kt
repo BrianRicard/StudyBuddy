@@ -40,20 +40,31 @@ interface PlanDao {
     suspend fun clearRooms()
 
     @Query("SELECT state FROM clubhouse_rooms WHERE profileId = :id AND createdAt = :createdAt")
-    fun loadRoom(id: String, createdAt: Long): String?
+    fun loadRoom(
+        id: String,
+        createdAt: Long,
+    ): String?
 
     // Called only on the WebView bridge worker. A stale WebView must never write another child's room.
     @Query(
         "INSERT OR REPLACE INTO clubhouse_rooms (profileId, createdAt, state) " +
             "SELECT id, createdAt, :state FROM profiles WHERE id = :id AND createdAt = :createdAt",
     )
-    fun saveRoom(id: String, createdAt: Long, state: String)
+    fun saveRoom(
+        id: String,
+        createdAt: Long,
+        state: String,
+    )
 
     @Query(
         "SELECT * FROM plan_activity WHERE profileId = :profileId " +
             "AND completedAt >= :fromMs AND completedAt < :toMs ORDER BY completedAt",
     )
-    fun getActivities(profileId: String, fromMs: Long, toMs: Long): Flow<List<PlanActivityEntity>>
+    fun getActivities(
+        profileId: String,
+        fromMs: Long,
+        toMs: Long,
+    ): Flow<List<PlanActivityEntity>>
 
     @Query("SELECT * FROM plan_tasks WHERE profileId = :profileId ORDER BY dayOfWeek, mode")
     fun getPlan(profileId: String): Flow<List<PlanTaskEntity>>

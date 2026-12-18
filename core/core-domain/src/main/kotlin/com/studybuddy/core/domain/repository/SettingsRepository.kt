@@ -14,13 +14,19 @@ interface SettingsRepository {
 
     /** The active child's language choice for this activity defaults to the app language. */
     fun getStudyLanguage(activity: StudyActivity): Flow<String> = getAppLocale()
-    suspend fun setStudyLanguage(activity: StudyActivity, language: String) {}
+    suspend fun setStudyLanguage(
+        activity: StudyActivity,
+        language: String,
+    ) {}
 
     fun isAccentStrict(): Flow<Boolean>
     suspend fun setAccentStrict(strict: Boolean)
     fun isSoundEnabled(): Flow<Boolean>
     suspend fun setSoundEnabled(enabled: Boolean)
-    suspend fun setSoundIfActive(profileId: String, enabled: Boolean) {
+    suspend fun setSoundIfActive(
+        profileId: String,
+        enabled: Boolean,
+    ) {
         if (getActiveProfileId().first() == profileId) setSoundEnabled(enabled)
     }
     fun getDailyGoal(): Flow<Int>
@@ -36,7 +42,10 @@ interface SettingsRepository {
     fun getParentPinHash(): Flow<Int?>
     suspend fun setParentPinHash(hash: Int?)
     fun isDicteeSeeded(profileId: String): Flow<Boolean>
-    suspend fun setDicteeSeeded(profileId: String, seeded: Boolean)
+    suspend fun setDicteeSeeded(
+        profileId: String,
+        seeded: Boolean,
+    )
     fun getPlanCompletionBonus(): Flow<Int>
     suspend fun setPlanCompletionBonus(points: Int)
     fun getWhisperModel(): Flow<String>

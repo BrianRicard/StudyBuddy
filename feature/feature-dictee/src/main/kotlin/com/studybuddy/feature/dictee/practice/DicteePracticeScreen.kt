@@ -99,11 +99,11 @@ import com.studybuddy.core.ui.components.PointsBadge
 import com.studybuddy.core.ui.components.PracticeCompanion
 import com.studybuddy.core.ui.components.StreakIndicator
 import com.studybuddy.core.ui.components.StudyBuddyProgressBar
+import com.studybuddy.core.ui.components.TutorStepButton
 import com.studybuddy.core.ui.sound.SoundCue
 import com.studybuddy.core.ui.sound.SoundEffectPlayer
 import com.studybuddy.core.ui.theme.LocalAccessibilityConfig
 import com.studybuddy.core.ui.theme.LocalSelectedSound
-import com.studybuddy.core.ui.components.TutorStepButton
 import com.studybuddy.feature.dictee.R
 import com.studybuddy.shared.ink.HandwritingCanvas
 
@@ -631,7 +631,11 @@ private fun SlowReplayAndHint(
         ) {
             if (!state.hintVisible) {
                 OutlinedButton(onClick = { onIntent(DicteePracticeIntent.ShowHint) }) {
-                    Text(stringResource(if (copyMode) CoreUiR.string.dictee_show_word else CoreUiR.string.dictee_show_hint))
+                    Text(
+                        stringResource(
+                            if (copyMode) CoreUiR.string.dictee_show_word else CoreUiR.string.dictee_show_hint,
+                        ),
+                    )
                 }
             }
             if (state.hasAnotherSentence) {
@@ -812,8 +816,11 @@ private fun CheckSkipButtons(
         OutlinedButton(
             onClick = {
                 onIntent(
-                    if (state.mayFinishAsPractice) DicteePracticeIntent.FinishAsPractice
-                    else DicteePracticeIntent.SkipWord,
+                    if (state.mayFinishAsPractice) {
+                        DicteePracticeIntent.FinishAsPractice
+                    } else {
+                        DicteePracticeIntent.SkipWord
+                    },
                 )
             },
             enabled = state.isInputEnabled,
@@ -1117,9 +1124,21 @@ private fun SessionSummaryContent(
             val indices = groups[outcome] ?: continue
             val (label, background, ink) = when (outcome) {
                 SpellingOutcome.FIRST_TRY -> Triple(R.string.tricky_first, CorrectBg, CorrectText)
-                SpellingOutcome.CORRECTED -> Triple(R.string.tricky_fixed, colors.primaryContainer, colors.onPrimaryContainer)
-                SpellingOutcome.LEARNING -> Triple(R.string.tricky_learning, colors.tertiaryContainer, colors.onTertiaryContainer)
-                SpellingOutcome.SKIPPED -> Triple(R.string.tricky_skipped, colors.surfaceVariant, colors.onSurfaceVariant)
+                SpellingOutcome.CORRECTED -> Triple(
+                    R.string.tricky_fixed,
+                    colors.primaryContainer,
+                    colors.onPrimaryContainer,
+                )
+                SpellingOutcome.LEARNING -> Triple(
+                    R.string.tricky_learning,
+                    colors.tertiaryContainer,
+                    colors.onTertiaryContainer,
+                )
+                SpellingOutcome.SKIPPED -> Triple(
+                    R.string.tricky_skipped,
+                    colors.surfaceVariant,
+                    colors.onSurfaceVariant,
+                )
             }
             Text(
                 text = stringResource(label, indices.size),

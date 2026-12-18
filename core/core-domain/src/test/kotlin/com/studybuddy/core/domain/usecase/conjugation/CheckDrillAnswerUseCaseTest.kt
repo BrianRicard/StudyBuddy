@@ -201,7 +201,11 @@ class CheckDrillAnswerUseCaseTest {
         "avoir, JE, ai eue",
         "aller, JE, sont allées",
     )
-    fun `wrong agreement and number cannot earn credit`(verb: String, person: ConjugationPerson, input: String) {
+    fun `wrong agreement and number cannot earn credit`(
+        verb: String,
+        person: ConjugationPerson,
+        input: String,
+    ) {
         val card = card(verb, ConjugationTense.PASSE_COMPOSE, person)
         assertTrue(check(input, card).verdict != DrillVerdict.CORRECT)
     }

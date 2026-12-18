@@ -94,7 +94,10 @@ class LocalDicteeRepositorySeedTest {
         verifyWorkbookUpgrade(installed = 19, extraUnits = setOf("5.4", "5.5", "6.1", "6.2", "6.3", "6.4", "6.5"))
     }
 
-    private suspend fun verifyWorkbookUpgrade(installed: Int, extraUnits: Set<String> = emptySet()) {
+    private suspend fun verifyWorkbookUpgrade(
+        installed: Int,
+        extraUnits: Set<String> = emptySet(),
+    ) {
         val raw = File("src/main/res/raw/dictee_fr_default.json").readText()
         val units = Json.decodeFromString<List<BundledDicteeList>>(raw)
         every { loader.loadFrenchLists() } returns units
@@ -147,7 +150,9 @@ class LocalDicteeRepositorySeedTest {
         repository.seedDefaultLists("sibling")
 
         coVerify(exactly = 1) { dao.installUnit(any(), any()) }
-        coVerify(exactly = 1) { dao.installUnit(sibling, match { it.single().listId == sibling.id && it.single().word == "chat" }) }
+        coVerify(exactly = 1) {
+            dao.installUnit(sibling, match { it.single().listId == sibling.id && it.single().word == "chat" })
+        }
     }
 
     @Test
@@ -168,7 +173,8 @@ class LocalDicteeRepositorySeedTest {
         val scoped = legacy.map { it.copy(id = it.id + "_default") }
         val kept = listOf(
             existingList("custom"),
-            existingList("fr_dictee_02_edited"), existingList("fr_dictee_18"),
+            existingList("fr_dictee_02_edited"),
+            existingList("fr_dictee_18"),
             existingList("fr_dictee_05_default").copy(language = "de"),
             existingList("fr_dictee_unite_1_1"),
         )

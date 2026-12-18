@@ -6,7 +6,10 @@ import com.studybuddy.core.domain.model.conjugation.ConjugationStage
 import com.studybuddy.core.domain.model.conjugation.ConjugationTense
 
 /** A similar-looking ending cannot compensate for a missing or different spoken subject. */
-internal fun ConjugationStage.matchesSpokenForm(person: ConjugationPerson, transcript: String): Boolean {
+internal fun ConjugationStage.matchesSpokenForm(
+    person: ConjugationPerson,
+    transcript: String,
+): Boolean {
     val heard = transcript.spokenWords()
     val cue = verb.cue(tense, person)
     if (cue.acceptedForms.any { cue.withSubject(it).spokenWords() == heard }) return true

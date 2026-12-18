@@ -64,16 +64,15 @@ class AvatarClosetViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel(
-        activeProfile: ActiveProfileProvider = ActiveProfileProvider.Default,
-    ) = AvatarClosetViewModel(
-        getAvatarConfigUseCase = getAvatarConfig,
-        updateAvatarUseCase = updateAvatar,
-        purchaseItemUseCase = purchaseItem,
-        getTotalPointsUseCase = getTotalPoints,
-        rewardsRepository = rewardsRepository,
-        activeProfile = activeProfile,
-    )
+    private fun createViewModel(activeProfile: ActiveProfileProvider = ActiveProfileProvider.Default) =
+        AvatarClosetViewModel(
+            getAvatarConfigUseCase = getAvatarConfig,
+            updateAvatarUseCase = updateAvatar,
+            purchaseItemUseCase = purchaseItem,
+            getTotalPointsUseCase = getTotalPoints,
+            rewardsRepository = rewardsRepository,
+            activeProfile = activeProfile,
+        )
 
     @Test
     fun `init loads avatar config and star balance`() = runTest {

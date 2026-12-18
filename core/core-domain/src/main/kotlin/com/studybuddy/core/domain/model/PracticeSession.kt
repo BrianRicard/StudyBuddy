@@ -10,6 +10,5 @@ data class PracticeSession(
     val eligible: Boolean,
 )
 
-fun PracticeSession.matches(task: PlanTask): Boolean =
-    eligible && task.mode == mode && task.targetCount > 0 &&
-        (task.assignment == null || task.assignment == assignment)
+fun PracticeSession.matches(task: PlanTask): Boolean = eligible && task.mode == mode && task.targetCount > 0 &&
+    (task.assignment == null || task.assignment == assignment)

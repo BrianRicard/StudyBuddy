@@ -66,7 +66,10 @@ class FakeSettingsRepository : SettingsRepository {
     }
     override fun isDicteeSeeded(profileId: String): MutableStateFlow<Boolean> =
         dicteeSeeded.getOrPut(profileId) { MutableStateFlow(false) }
-    override suspend fun setDicteeSeeded(profileId: String, seeded: Boolean) {
+    override suspend fun setDicteeSeeded(
+        profileId: String,
+        seeded: Boolean,
+    ) {
         isDicteeSeeded(profileId).value = seeded
     }
     private val planCompletionBonus = MutableStateFlow(PointValues.DEFAULT_PLAN_COMPLETION_BONUS)

@@ -35,7 +35,10 @@ class RoomDecorStore @Inject constructor(
         RoomDecor.fromIds(preferences.getStringSet(profileId, null))
     }
 
-    fun save(profileId: String, selected: Set<RoomDecor>) {
+    fun save(
+        profileId: String,
+        selected: Set<RoomDecor>,
+    ) {
         preferences.edit().putStringSet(profileId, selected.mapTo(mutableSetOf()) { it.id }).apply()
     }
 }

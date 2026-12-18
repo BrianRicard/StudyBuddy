@@ -28,7 +28,8 @@ object DicteeOcrParser {
     private val space = Regex("""[\s\p{Zs}]+""")
     private val entry = Regex("""\p{L}+(?:[' -]\p{L}+)*""")
     private val heading = Regex(
-        """^(?:unit[ée]|chapitre|orthographe|dict[ée]e|spelling|diktat|liste?|semaine|week|woche|mots|words|w[oö]rter|quiz|[ée]valuation)\b""",
+        """^(?:unit[ée]|chapitre|orthographe|dict[ée]e|spelling|diktat|""" +
+            """liste?|semaine|week|woche|mots|words|w[oö]rter|quiz|[ée]valuation)\b""",
         RegexOption.IGNORE_CASE,
     )
     private val category = Regex(
@@ -36,7 +37,8 @@ object DicteeOcrParser {
         RegexOption.IGNORE_CASE,
     )
     private val studyNote = Regex(
-        """(?:[àa] l'|au |[àa] tous les )(?:[ée]tude|indicatif|imparfait|infinitif|futur|conditionnel|participe|temps)\b""",
+        """(?:[àa] l'|au |[àa] tous les )(?:[ée]tude|indicatif|imparfait|""" +
+            """infinitif|futur|conditionnel|participe|temps)\b""",
         RegexOption.IGNORE_CASE,
     )
     private val label = Regex(
@@ -66,7 +68,10 @@ object DicteeOcrParser {
     }
 
     /** Use the same comparison in preview and on import, leaving manually entered words intact. */
-    fun newWords(words: List<String>, existing: List<String> = emptyList()): List<String> {
+    fun newWords(
+        words: List<String>,
+        existing: List<String> = emptyList(),
+    ): List<String> {
         val seen = existing.mapTo(mutableSetOf()) { it.normalizedSpelling() }
         return words.map(::normalize).filter { it.isNotEmpty() && seen.add(it.normalizedSpelling()) }
     }

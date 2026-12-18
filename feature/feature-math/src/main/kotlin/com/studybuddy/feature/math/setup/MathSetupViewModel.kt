@@ -123,7 +123,14 @@ class MathSetupViewModel @Inject constructor() : ViewModel() {
         min: Int,
         max: Int,
     ) {
-        _state.update { it.copy(numberRangeMin = min, numberRangeMax = max, isCustomRange = false, invalidRange = null) }
+        _state.update {
+            it.copy(
+                numberRangeMin = min,
+                numberRangeMax = max,
+                isCustomRange = false,
+                invalidRange = null,
+            )
+        }
     }
 
     private fun setTimer(seconds: Int) {

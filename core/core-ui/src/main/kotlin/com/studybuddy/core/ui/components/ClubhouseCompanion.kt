@@ -70,7 +70,11 @@ class ClubhouseCompanion internal constructor(
         }
     }
 
-    fun equip(owner: String, created: Long, species: String?) {
+    fun equip(
+        owner: String,
+        created: Long,
+        species: String?,
+    ) {
         if (profileId == owner && createdAt == created && species in portraits) {
             selection.value = species
         }

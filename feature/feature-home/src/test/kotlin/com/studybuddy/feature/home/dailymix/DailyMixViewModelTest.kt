@@ -114,8 +114,12 @@ class DailyMixViewModelTest {
             ),
         )
         val vm = DailyMixViewModel(
-            mathRepo, atelierRepo, GetDicteeWordGardenUseCase(dicteeRepo),
-            settingsRepo, awardPoints, RecordSessionUseCase(planRepo),
+            mathRepo,
+            atelierRepo,
+            GetDicteeWordGardenUseCase(dicteeRepo),
+            settingsRepo,
+            awardPoints,
+            RecordSessionUseCase(planRepo),
         )
         advanceUntilIdle()
         val cards = vm.state.value.cards.filter { it.subject == DailyMixSubject.SPELLING }

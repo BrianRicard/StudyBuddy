@@ -115,7 +115,9 @@ class ReadingHomeViewModel @Inject constructor(
         val cleanBody = body.trim()
         if (cleanBody.isEmpty()) return
 
-        val normalizedLang = SupportedLocale.fromCode(language.ifBlank { _state.value.selectedLanguage }).code.uppercase()
+        val normalizedLang = SupportedLocale.fromCode(
+            language.ifBlank { _state.value.selectedLanguage },
+        ).code.uppercase()
         val cleanTitle = title.trim().ifBlank {
             cleanBody.lineSequence().firstOrNull()?.take(MAX_FALLBACK_TITLE_CHARS)?.trim().orEmpty()
                 .ifBlank { DEFAULT_SCANNED_TITLE }

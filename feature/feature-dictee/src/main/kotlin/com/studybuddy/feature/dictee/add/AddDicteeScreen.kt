@@ -625,8 +625,11 @@ private fun OcrReviewWordsDialog(
                 enabled = additions.isNotEmpty(),
             ) {
                 Text(
-                    if (additions.size == 1) stringResource(CoreUiR.string.ocr_add_one)
-                    else stringResource(CoreUiR.string.ocr_add_selected, additions.size),
+                    if (additions.size == 1) {
+                        stringResource(CoreUiR.string.ocr_add_one)
+                    } else {
+                        stringResource(CoreUiR.string.ocr_add_selected, additions.size)
+                    },
                 )
             }
         },

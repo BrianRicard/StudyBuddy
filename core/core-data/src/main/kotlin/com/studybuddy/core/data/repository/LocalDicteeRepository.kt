@@ -86,7 +86,11 @@ class LocalDicteeRepository @Inject constructor(
         dao.updateWord(word.toEntity())
     }
 
-    override suspend fun recordAttempt(profileId: String, wordId: String, correct: Boolean) {
+    override suspend fun recordAttempt(
+        profileId: String,
+        wordId: String,
+        correct: Boolean,
+    ) {
         dao.recordAttempt(profileId, wordId) { latest ->
             DicteeWordGardenScheduler.recordAttempt(latest.toDomain(), correct, Clock.System.now()).toEntity()
         }

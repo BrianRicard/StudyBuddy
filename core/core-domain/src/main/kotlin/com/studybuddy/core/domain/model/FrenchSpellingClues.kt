@@ -624,7 +624,10 @@ private object AdditionalSentences {
 }
 
 /** Advance with practice, keeping replay and slow speech on the same turn as the visible gap. */
-fun frenchSpellingClue(word: String, turn: Int = 0): String? {
+fun frenchSpellingClue(
+    word: String,
+    turn: Int = 0,
+): String? {
     val key = word.normalizedSpelling()
     val spelling = if (key in frenchSentences) key else frenchVariants[key] ?: return null
     val first = frenchSentences[spelling] ?: return null
@@ -633,7 +636,10 @@ fun frenchSpellingClue(word: String, turn: Int = 0): String? {
     return others.getOrNull(turn.mod(others.size + 1) - 1) ?: first
 }
 
-fun frenchSpellingPrompt(word: String, turn: Int = 0): String {
+fun frenchSpellingPrompt(
+    word: String,
+    turn: Int = 0,
+): String {
     val clue = frenchSpellingClue(word, turn) ?: return word
     return when (word.normalizedSpelling()) {
         "m." -> "Monsieur Dupont. Écris l’abréviation du mot monsieur, avec son point."

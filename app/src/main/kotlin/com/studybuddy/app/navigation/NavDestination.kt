@@ -145,7 +145,11 @@ internal enum class NavigationChrome { NONE, BOTTOM_BAR, RAIL, DRAWER }
 
 // The room and its profile menu own navigation in Clubhouse, including split screen.
 // Classic mode still needs its tabs and tablet navigation if WebGL is unavailable.
-internal fun navigationChrome(clubhouse: Boolean, layoutType: LayoutType, route: String?): NavigationChrome {
+internal fun navigationChrome(
+    clubhouse: Boolean,
+    layoutType: LayoutType,
+    route: String?,
+): NavigationChrome {
     if (clubhouse) return NavigationChrome.NONE
     return when (layoutType) {
         LayoutType.COMPACT -> if (route in PHONE_NAV_ROUTES) NavigationChrome.BOTTOM_BAR else NavigationChrome.NONE

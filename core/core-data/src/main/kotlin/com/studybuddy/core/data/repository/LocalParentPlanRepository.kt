@@ -7,8 +7,6 @@ import com.studybuddy.core.data.mapper.retiredFrenchList
 import com.studybuddy.core.domain.model.LearningMode
 import com.studybuddy.core.domain.model.PlanTask
 import com.studybuddy.core.domain.model.PracticeSession
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 import com.studybuddy.core.domain.repository.ParentPlanRepository
 import java.util.UUID
 import javax.inject.Inject
@@ -16,6 +14,8 @@ import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.Instant
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 @Singleton
 class LocalParentPlanRepository @Inject constructor(private val dao: PlanDao) : ParentPlanRepository {

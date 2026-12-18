@@ -61,7 +61,12 @@ class PracticeDrafts(
     }
 
     @Synchronized
-    fun latest(profileId: String, profileCreatedAt: Long, subject: String, assignment: String?): PracticeKey? {
+    fun latest(
+        profileId: String,
+        profileCreatedAt: Long,
+        subject: String,
+        assignment: String?,
+    ): PracticeKey? {
         refresh()
         return entries.filter { (key, entry) ->
             entry.eligible && key.profileId == profileId && key.profileCreatedAt == profileCreatedAt &&
@@ -76,7 +81,11 @@ class PracticeDrafts(
     }
 
     @Synchronized
-    fun save(key: PracticeKey, eligible: Boolean, data: String) {
+    fun save(
+        key: PracticeKey,
+        eligible: Boolean,
+        data: String,
+    ) {
         refresh()
         val previous = entries[key]
         if (key.day != today() || (previous != null && previous.data == data && previous.eligible == eligible)) return

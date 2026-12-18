@@ -18,7 +18,10 @@ data class DrillAnswerCheck(
 
 /** The subject is visible. Accept a bare verb or the entire matching phrase, never a different subject. */
 class CheckDrillAnswerUseCase @Inject constructor() {
-    operator fun invoke(input: String, card: AtelierCard): DrillAnswerCheck {
+    operator fun invoke(
+        input: String,
+        card: AtelierCard,
+    ): DrillAnswerCheck {
         val cue = card.cue
         val given = input.canonical()
         cue.acceptedForms.firstOrNull { given == it || given == cue.withSubject(it) }?.let {

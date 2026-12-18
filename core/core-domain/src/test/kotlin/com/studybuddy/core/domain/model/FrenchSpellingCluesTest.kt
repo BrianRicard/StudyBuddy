@@ -158,7 +158,11 @@ class FrenchSpellingCluesTest {
     @Test
     fun `accepted variants share a clue but the voice keeps the assigned spelling`() {
         val pairs = listOf(
-            "clé" to "clef", "boîte" to "boite", "fraîche" to "fraiche", "paraître" to "paraitre", "août" to "aout",
+            "clé" to "clef",
+            "boîte" to "boite",
+            "fraîche" to "fraiche",
+            "paraître" to "paraitre",
+            "août" to "aout",
         )
         for ((standard, variant) in pairs) {
             assertEquals(variant, frenchSpellingVariant(standard))

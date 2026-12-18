@@ -32,7 +32,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -78,6 +77,7 @@ private class ClubhouseBridge(
     private val onFallback: () -> Unit,
 ) {
     private val ui = Handler(Looper.getMainLooper())
+
     @Volatile private var disposed = false
 
     private fun dispatch(action: () -> Unit) {
@@ -132,7 +132,10 @@ private class ClubhouseBridge(
     }
 
     @JavascriptInterface
-    fun playBuddy(species: String?, clip: String?) = dispatch {
+    fun playBuddy(
+        species: String?,
+        clip: String?,
+    ) = dispatch {
         if (isResumed()) speech.play(species, clip)
     }
 
@@ -165,10 +168,12 @@ internal fun ClubhouseScreen(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val companion by rememberUpdatedState(LocalClubhouseCompanion.current)
     val homework = state.todayPlan?.homework
-    val links by produceState(HomeworkLinks(), homework, lifecycle) {
-        value = HomeworkLinks()
-        if (homework != null) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            viewModel.links(state.profileId, state.profileCreatedAt, homework).collect { value = it }
+    var links by remember(homework, lifecycle) { mutableStateOf(HomeworkLinks()) }
+    LaunchedEffect(homework, lifecycle) {
+        if (homework != null) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                viewModel.links(state.profileId, state.profileCreatedAt, homework).collect { links = it }
+            }
         }
     }
     val launchHomework by rememberUpdatedState<(String) -> Unit> { subject ->
@@ -179,10 +184,11 @@ internal fun ClubhouseScreen(
     val soundEnabled = LocalSoundEnabled.current
     // The bridge only needs availability. Keep review prompts, including
     // parent-supplied spellings, out of the web document and its storage.
-    val picks by key(state.profileId, homework) {
-        produceState(emptyList<PracticePick>(), lifecycle) {
-            if (homework != null) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                viewModel.warmUp(state.profileId, homework).collect { value = it }
+    var picks by remember(state.profileId, homework) { mutableStateOf(emptyList<PracticePick>()) }
+    LaunchedEffect(state.profileId, homework, lifecycle) {
+        if (homework != null) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                viewModel.warmUp(state.profileId, homework).collect { picks = it }
             }
         }
     }
@@ -219,15 +225,19 @@ internal fun ClubhouseScreen(
     LaunchedEffect(ready) {
         // A disabled WebView, old JavaScript engine or unsupported GPU must not
         // trap a child behind an empty launcher. Do not count time off-screen.
-        if (!ready) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            delay(STARTUP_TIMEOUT_MS)
-            onFallback()
+        if (!ready) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                delay(STARTUP_TIMEOUT_MS)
+                onFallback()
+            }
         }
     }
     LaunchedEffect(speech, soundEnabled, state.locale) {
         speech.locale = if (soundEnabled) {
             buddySpeechLocale(state.locale, Resources.getSystem().configuration.locales[0])
-        } else null
+        } else {
+            null
+        }
     }
     LaunchedEffect(snapshot, ready) {
         bridge.current = snapshot
@@ -364,15 +374,23 @@ private fun WebView.openClubhouse(
     overScrollMode = WebView.OVER_SCROLL_NEVER
     setDownloadListener { _, _, _, _, _ -> }
     webViewClient = object : WebViewClient() {
-        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = true
+        override fun shouldOverrideUrlLoading(
+            view: WebView,
+            request: WebResourceRequest,
+        ): Boolean = true
 
-        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-            when (request.url.scheme) {
-                "data", "blob" -> null
-                else -> WebResourceResponse("text/plain", "UTF-8", null)
-            }
+        override fun shouldInterceptRequest(
+            view: WebView,
+            request: WebResourceRequest,
+        ): WebResourceResponse? = when (request.url.scheme) {
+            "data", "blob" -> null
+            else -> WebResourceResponse("text/plain", "UTF-8", null)
+        }
 
-        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+        override fun onRenderProcessGone(
+            view: WebView,
+            detail: RenderProcessGoneDetail,
+        ): Boolean {
             onRendererLost()
             return true
         }

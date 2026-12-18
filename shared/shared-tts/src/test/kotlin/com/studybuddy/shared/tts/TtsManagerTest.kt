@@ -19,7 +19,12 @@ class TtsManagerTest {
         assertEquals(listOf(Locale.CANADA_FRENCH, Locale.FRENCH), calls)
         assertFalse(selectSpeechLanguage(Locale.FRANCE) { -1 })
         calls.clear()
-        assertTrue(selectSpeechLanguage(Locale.CANADA_FRENCH) { calls += it; 1 })
+        assertTrue(
+            selectSpeechLanguage(Locale.CANADA_FRENCH) {
+                calls += it
+                1
+            },
+        )
         assertEquals(listOf(Locale.CANADA_FRENCH), calls)
     }
 

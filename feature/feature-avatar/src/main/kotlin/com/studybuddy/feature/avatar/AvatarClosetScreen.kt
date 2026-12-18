@@ -50,6 +50,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studybuddy.core.domain.model.AvatarConfig
 import com.studybuddy.core.domain.model.RewardCatalog
 import com.studybuddy.core.domain.model.RewardCategory
+import com.studybuddy.core.ui.R as CoreUiR
 import com.studybuddy.core.ui.adaptive.AdaptiveDimensDefaults
 import com.studybuddy.core.ui.adaptive.LayoutType
 import com.studybuddy.core.ui.adaptive.LocalLayoutType
@@ -71,7 +72,6 @@ import com.studybuddy.core.ui.sound.SoundCue
 import com.studybuddy.core.ui.sound.SoundEffectPlayer
 import com.studybuddy.core.ui.theme.StudyBuddyTheme
 import kotlinx.coroutines.launch
-import com.studybuddy.core.ui.R as CoreUiR
 
 /**
  * Entry-point composable for the Avatar Closet screen.
@@ -99,7 +99,9 @@ fun AvatarClosetScreen(
                         CoreUiR.string.boutique_unlocked
                     }
                     launch {
-                        snackbarHostState.showSnackbar(RewardReveal(effect.item, context.getString(label, effect.itemName)))
+                        snackbarHostState.showSnackbar(
+                            RewardReveal(effect.item, context.getString(label, effect.itemName)),
+                        )
                     }
                 }
                 AvatarClosetEffect.Equipped -> SoundEffectPlayer.play(SoundCue.EQUIP)
@@ -207,7 +209,12 @@ private fun AvatarClosetContent(
                 ) { catalogModifier ->
                     Column(catalogModifier.fillMaxSize()) {
                         BoutiquePillTabBar(
-                            tabs = ClosetTab.entries.map { BoutiqueTabItem(stringResource(it.labelRes), icon = it.tabIcon) },
+                            tabs = ClosetTab.entries.map {
+                                BoutiqueTabItem(
+                                    stringResource(it.labelRes),
+                                    icon = it.tabIcon,
+                                )
+                            },
                             selectedIndex = state.selectedTab.ordinal,
                             onSelect = { onIntent(AvatarClosetIntent.SelectTab(ClosetTab.entries[it])) },
                         )

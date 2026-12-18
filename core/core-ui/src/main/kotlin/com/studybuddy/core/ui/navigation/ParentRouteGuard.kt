@@ -15,8 +15,7 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.yield
 
-fun isParentRoute(route: String?): Boolean =
-    route == StudyBuddyRoutes.PARENT_PLAN || route == StudyBuddyRoutes.BACKUP
+fun isParentRoute(route: String?): Boolean = route == StudyBuddyRoutes.PARENT_PLAN || route == StudyBuddyRoutes.BACKUP
 
 /** An unlock belongs to one live destination. It is never serialized into the navigation stack. */
 internal class ParentEntryGrant<T : Any> {
@@ -66,7 +65,10 @@ class ParentRouteGuard internal constructor(private val controller: NavControlle
     }
 
     @Composable
-    fun Protected(entry: NavBackStackEntry, content: @Composable () -> Unit) {
+    fun Protected(
+        entry: NavBackStackEntry,
+        content: @Composable () -> Unit,
+    ) {
         if (access.allows(entry)) {
             content()
         } else {

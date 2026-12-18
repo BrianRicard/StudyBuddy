@@ -9,11 +9,11 @@ import com.studybuddy.core.domain.model.PlanDayResult
 import com.studybuddy.core.domain.model.PlanTask
 import com.studybuddy.core.domain.model.PracticeSession
 import com.studybuddy.core.domain.model.WeeklySubject
-import com.studybuddy.core.domain.model.weeklyPractice
 import com.studybuddy.core.domain.model.isHomeworkLanguage
 import com.studybuddy.core.domain.model.isHomeworkList
 import com.studybuddy.core.domain.model.matches
 import com.studybuddy.core.domain.model.mathfacts.MathFactsRoster
+import com.studybuddy.core.domain.model.weeklyPractice
 import com.studybuddy.core.domain.repository.DicteeRepository
 import com.studybuddy.core.domain.repository.ParentPlanRepository
 import com.studybuddy.core.domain.repository.ProfileRepository
@@ -75,8 +75,10 @@ data class ParentPlanState(
     val weekly: List<WeeklySubject> = emptyList(),
     val isLoading: Boolean = true,
 ) {
-    fun taskFor(mode: LearningMode, day: Int = selectedDay): PlanTask? =
-        tasks.firstOrNull { it.dayOfWeek == day && it.mode == mode }
+    fun taskFor(
+        mode: LearningMode,
+        day: Int = selectedDay,
+    ): PlanTask? = tasks.firstOrNull { it.dayOfWeek == day && it.mode == mode }
 
     fun countFor(mode: LearningMode): Int = taskFor(mode)?.targetCount ?: mode.defaultCount()
 
@@ -245,8 +247,11 @@ class ParentPlanViewModel @Inject constructor(
         }
     }
 
-    private suspend fun find(owner: String, day: Int, mode: LearningMode) =
-        planRepository.findTask(planTaskId(owner, day, mode))
+    private suspend fun find(
+        owner: String,
+        day: Int,
+        mode: LearningMode,
+    ) = planRepository.findTask(planTaskId(owner, day, mode))
 
     private suspend fun write(
         owner: String,
@@ -274,7 +279,10 @@ class ParentPlanViewModel @Inject constructor(
         }
     }
 
-    private suspend fun copyDayToAll(owner: String, source: Int) {
+    private suspend fun copyDayToAll(
+        owner: String,
+        source: Int,
+    ) {
         // Read after earlier writes finish, keeping automatic rows absent and explicit opt-outs intact.
         val sourceTasks = LearningMode.entries.associateWith { find(owner, source, it) }
         for (day in ALL_DAYS) {

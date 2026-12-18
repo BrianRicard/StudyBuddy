@@ -40,8 +40,8 @@ import com.studybuddy.core.ui.animation.CorrectAnswerAnimation
 import com.studybuddy.core.ui.components.StudyBuddyButton
 import com.studybuddy.core.ui.components.praiseRes
 import com.studybuddy.core.ui.theme.StudyBuddyTheme
-import com.studybuddy.feature.conjugation.components.StepProgressBar
 import com.studybuddy.feature.conjugation.R
+import com.studybuddy.feature.conjugation.components.StepProgressBar
 import com.studybuddy.feature.conjugation.components.VerbPrompt
 
 @Composable

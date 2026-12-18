@@ -13,13 +13,20 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class WorkbookVerbTest {
-    private fun drills(id: String, language: String = "fr"): List<WorkbookDrill> {
+    private fun drills(
+        id: String,
+        language: String = "fr",
+    ): List<WorkbookDrill> {
         val now = Instant.fromEpochMilliseconds(0)
         val list = DicteeList(id, "child_A", "Unité 1.4", language, createdAt = now, updatedAt = now)
         return DicteeListItem(list).workbookDrills
     }
 
-    private fun assertRoutes(unit: String, tense: String, vararg verbs: String) {
+    private fun assertRoutes(
+        unit: String,
+        tense: String,
+        vararg verbs: String,
+    ) {
         for (suffix in listOf("", "_child_A")) {
             val choices = drills("fr_dictee_unite_$unit$suffix")
             assertEquals(

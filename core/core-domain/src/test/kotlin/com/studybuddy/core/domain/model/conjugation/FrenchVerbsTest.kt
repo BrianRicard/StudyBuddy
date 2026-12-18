@@ -527,7 +527,10 @@ class FrenchVerbsTest {
 
     @Test
     fun `context sentences match the person in the lesson and elide je before a vowel`() {
-        assertEquals("Aujourd'hui, nous ___ de bonne humeur.", ConjugationStages.byId("etre")!!.buildContextSentence(NOUS))
+        assertEquals(
+            "Aujourd'hui, nous ___ de bonne humeur.",
+            ConjugationStages.byId("etre")!!.buildContextSentence(NOUS),
+        )
         assertEquals("Maintenant, j'___ un grand sourire.", ConjugationStages.byId("avoir")!!.buildContextSentence(JE))
         assertEquals("J'___ les belles histoires.", ConjugationStages.byId("aimer")!!.buildContextSentence(JE))
         val stage = ConjugationStages.byId("aller_passe_compose")!!

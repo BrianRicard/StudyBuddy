@@ -208,8 +208,11 @@ private fun TryOnActions(
     if (fitted == null) {
         Text(
             stringResource(
-                if (item.category == RewardCategory.HAT) R.string.avatar_hat_not_supported_hint
-                else R.string.avatar_eyewear_not_supported_hint,
+                if (item.category == RewardCategory.HAT) {
+                    R.string.avatar_hat_not_supported_hint
+                } else {
+                    R.string.avatar_eyewear_not_supported_hint
+                },
             ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -245,8 +248,11 @@ fun BoutiqueCheckout(
             ) {
                 artwork()
                 Text(
-                    text = if (missing > 0) stringResource(R.string.boutique_more_stars, missing)
-                    else stringResource(R.string.boutique_balance, item.cost, remaining),
+                    text = if (missing > 0) {
+                        stringResource(R.string.boutique_more_stars, missing)
+                    } else {
+                        stringResource(R.string.boutique_balance, item.cost, remaining)
+                    },
                     color = if (missing > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                 )

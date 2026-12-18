@@ -17,7 +17,12 @@ import kotlinx.serialization.json.jsonPrimitive
 internal const val BACKUP_FORMAT = "StudyBuddy"
 
 private val originalSections = setOf(
-    "dicteeLists", "dicteeWords", "mathSessions", "pointEvents", "avatarConfigs", "ownedRewards",
+    "dicteeLists",
+    "dicteeWords",
+    "mathSessions",
+    "pointEvents",
+    "avatarConfigs",
+    "ownedRewards",
 )
 private val clubhouseSections = setOf("format", "planTasks", "planActivities", "clubhouseRooms")
 
@@ -81,10 +86,16 @@ internal fun BackupData.validate() {
     require(ownedRewards.distinctBy { it.profileId to it.rewardId }.size == ownedRewards.size)
     atelierReviews.checkIds { it.id }
     require(atelierReviews.all { it.profileId in children })
-    require(atelierReviews.distinctBy { listOf(it.profileId, it.verbId, it.tense, it.person) }.size == atelierReviews.size)
+    require(
+        atelierReviews.distinctBy { listOf(it.profileId, it.verbId, it.tense, it.person) }.size == atelierReviews.size,
+    )
     mathFactReviews.checkIds { it.id }
     require(mathFactReviews.all { it.profileId in children })
-    require(mathFactReviews.distinctBy { Triple(it.profileId, it.tableNumber, it.multiplicand) }.size == mathFactReviews.size)
+    require(
+        mathFactReviews.distinctBy {
+            Triple(it.profileId, it.tableNumber, it.multiplicand)
+        }.size == mathFactReviews.size,
+    )
 
     planTasks.checkIds { it.id }
     val homeworkLists = homeworkLists(dicteeLists, dicteeWords)

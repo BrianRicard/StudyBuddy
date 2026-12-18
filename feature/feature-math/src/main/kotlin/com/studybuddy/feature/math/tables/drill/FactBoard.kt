@@ -27,7 +27,11 @@ internal data class FactBoard(
     fun addRow() = if (complete) this else copy(rows = rows + 1)
 
     companion object {
-        fun start(fact: MathFact, division: Boolean, recurring: Boolean = false): FactBoard {
+        fun start(
+            fact: MathFact,
+            division: Boolean,
+            recurring: Boolean = false,
+        ): FactBoard {
             val rows = when {
                 division -> 0
                 // On a recurring miss, count on from the previous group of five.

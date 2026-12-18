@@ -36,9 +36,15 @@ internal fun DrawScope.shape(
     if (border != Color.Transparent) drawPath(path, border, style = outline)
 }
 
-internal fun DrawScope.patch(data: String, fill: Color) = shape(data, fill, Color.Transparent)
+internal fun DrawScope.patch(
+    data: String,
+    fill: Color,
+) = shape(data, fill, Color.Transparent)
 
-internal fun DrawScope.mark(data: String, color: Color = ink) = shape(data, Color.Transparent, color)
+internal fun DrawScope.mark(
+    data: String,
+    color: Color = ink,
+) = shape(data, Color.Transparent, color)
 
 internal fun DrawScope.oval(
     x: Float,
@@ -54,7 +60,12 @@ internal fun DrawScope.oval(
     if (border != Color.Transparent) drawOval(border, pos, extent, style = outline)
 }
 
-internal fun DrawScope.badge(x: Float, y: Float, radius: Float, color: Color = gold) {
+internal fun DrawScope.badge(
+    x: Float,
+    y: Float,
+    radius: Float,
+    color: Color = gold,
+) {
     translate(x, y) {
         scale(radius / 10f, pivot = Offset.Zero) {
             shape("M0 -10 L3 -4 L10 -3 L5 2 L6 9 L0 6 L-6 9 L-5 2 L-10 -3 L-3 -4 Z", color)

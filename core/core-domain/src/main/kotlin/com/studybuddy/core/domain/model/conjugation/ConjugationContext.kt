@@ -34,7 +34,11 @@ private val endings = mapOf(
 )
 
 /** Use the same sentence for the question and its correction, including the chosen agreement. */
-fun ConjugationCue.sentence(infinitive: String, tense: ConjugationTense, form: String? = null): String {
+fun ConjugationCue.sentence(
+    infinitive: String,
+    tense: ConjugationTense,
+    form: String? = null,
+): String {
     val phrase = withSubject(form ?: "___")
     val ending = endings[infinitive] ?: return phrase.replaceFirstChar { it.uppercase() }
     val whenCue = when (tense) {

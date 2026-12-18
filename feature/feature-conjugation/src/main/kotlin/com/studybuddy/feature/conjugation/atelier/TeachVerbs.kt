@@ -56,7 +56,11 @@ internal fun TeachVerbsButton() {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RepairRound(index: Int, onNext: () -> Unit, onClose: () -> Unit) {
+private fun RepairRound(
+    index: Int,
+    onNext: () -> Unit,
+    onClose: () -> Unit,
+) {
     val round = verbRepairs[index]
     var step by rememberSaveable { mutableStateOf(RepairStep.AUXILIARY) }
     var needsHint by rememberSaveable { mutableStateOf(false) }

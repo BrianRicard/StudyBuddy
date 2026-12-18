@@ -436,7 +436,10 @@ internal fun WorkbookDrill.label(): String {
 }
 
 @Composable
-private fun WorkbookVerbButton(drills: List<WorkbookDrill>, onNavigate: (String) -> Unit) {
+private fun WorkbookVerbButton(
+    drills: List<WorkbookDrill>,
+    onNavigate: (String) -> Unit,
+) {
     if (drills.isEmpty()) return
     val single = drills.singleOrNull()
     val groups = remember(drills) { drills.groupBy { it.verb.id } }

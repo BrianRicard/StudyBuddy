@@ -78,7 +78,9 @@ fun AvatarComposite(
             if (rig != null) Offset(100f, 96f) else ap.faceAnchor * 200f,
             if (rig != null) 166f else 200f * ap.faceScale,
         )
-    } else null
+    } else {
+        null
+    }
     val back = AvatarAccessoryDrawables.isBackLayerOutfit(config.outfitId)
     val outfit = accessory(
         config.outfitId,
@@ -107,7 +109,9 @@ fun AvatarComposite(
             animationSpec = infiniteRepeatable(animation = tween(12_000, easing = LinearEasing)),
             label = "breathing",
         )
-    } else null
+    } else {
+        null
+    }
     val reaction = remember { Animatable(1f) }
     val lastOutfit = remember { mutableStateOf(config) }
     LaunchedEffect(config, mood, motion) {
@@ -190,7 +194,10 @@ private fun DrawScope.drawIllustration(
     }
 }
 
-private fun AccessoryFit.drawHatLayer(scope: DrawScope, rear: Boolean) {
+private fun AccessoryFit.drawHatLayer(
+    scope: DrawScope,
+    rear: Boolean,
+) {
     if (hat == null) return
     scope.translate(socket.x - Headwear.socket.x, socket.y - Headwear.socket.y) {
         scale(hatScale, pivot = Headwear.socket) {
@@ -210,7 +217,11 @@ private class Sprite(val painter: Painter, val bounds: Rect) {
 }
 
 @Composable
-private fun accessory(id: String, anchor: Offset, span: Float): Sprite? {
+private fun accessory(
+    id: String,
+    anchor: Offset,
+    span: Float,
+): Sprite? {
     val spec = AvatarAccessoryDrawables.getSpecOrNull(id) ?: return null
     val painter = painterResource(spec.drawableRes)
     return remember(id, anchor, span, painter) {
@@ -227,7 +238,11 @@ private fun accessory(id: String, anchor: Offset, span: Float): Sprite? {
     }
 }
 
-private fun DrawScope.drawGrid(frame: AccessoryFit, rigged: Boolean, id: String) {
+private fun DrawScope.drawGrid(
+    frame: AccessoryFit,
+    rigged: Boolean,
+    id: String,
+) {
     val ap = AvatarCharacterRegistry.getSpec(id).attachmentPoints
     val grid = Color(0x55334155)
     for (step in 0..10) {

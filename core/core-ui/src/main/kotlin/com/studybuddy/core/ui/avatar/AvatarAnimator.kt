@@ -20,7 +20,12 @@ internal data class Pose(
 )
 
 internal object AvatarAnimator {
-    fun pose(seconds: Float, reaction: Float, mood: CompanionMood, walking: Boolean): Pose {
+    fun pose(
+        seconds: Float,
+        reaction: Float,
+        mood: CompanionMood,
+        walking: Boolean,
+    ): Pose {
         val happy = mood == CompanionMood.CHEERING || mood == CompanionMood.VICTORY ||
             mood == CompanionMood.STREAK_FIRE
         if (seconds < 0f) return Pose(happy = happy)

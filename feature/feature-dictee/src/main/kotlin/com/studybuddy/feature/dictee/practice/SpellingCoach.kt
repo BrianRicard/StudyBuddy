@@ -65,7 +65,9 @@ internal fun SpellingCoach(
                 // Syllable splitting may drop punctuation in hyphenated words.
                 SyllableHighlighter.formatLineForBackground(target, MaterialTheme.colorScheme.surface)
                     .takeIf { it.text == target }
-            } else null
+            } else {
+                null
+            }
             Text(
                 text = highlighted ?: AnnotatedString(target),
                 textAlign = TextAlign.Center,
@@ -97,7 +99,10 @@ internal fun SpellingCoach(
 }
 
 @Composable
-private fun FocusedAttempt(letters: List<ScoredLetter>, focus: Int) {
+private fun FocusedAttempt(
+    letters: List<ScoredLetter>,
+    focus: Int,
+) {
     val colors = MaterialTheme.colorScheme
     val highlight = SpanStyle(
         background = colors.primaryContainer,
@@ -107,8 +112,11 @@ private fun FocusedAttempt(letters: List<ScoredLetter>, focus: Int) {
     )
     val attempt = buildAnnotatedString {
         letters.forEachIndexed { index, letter ->
-            if (index == focus) withStyle(highlight) { append(letter.attemptGlyph()) }
-            else append(letter.attemptGlyph())
+            if (index == focus) {
+                withStyle(highlight) { append(letter.attemptGlyph()) }
+            } else {
+                append(letter.attemptGlyph())
+            }
         }
     }
     Text(

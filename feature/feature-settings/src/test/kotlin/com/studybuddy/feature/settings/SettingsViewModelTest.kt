@@ -89,26 +89,25 @@ class SettingsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel(
-        activeProfile: ActiveProfileProvider = ActiveProfileProvider.Default,
-    ) = SettingsViewModel(
-        activeProfile = activeProfile,
-        settingsRepository = settingsRepository,
-        profileRepository = profileRepository,
-        avatarRepository = avatarRepository,
-        backupRepository = backupRepository,
-        awardPointsUseCase = awardPointsUseCase,
-        redeemPointsUseCase = RedeemPointsUseCase(pointsRepository),
-        pointsRepository = pointsRepository,
-        modelDownloadManager = modelDownloadManager,
-        manageProfiles = com.studybuddy.core.domain.usecase.profile.ManageProfilesUseCase(
+    private fun createViewModel(activeProfile: ActiveProfileProvider = ActiveProfileProvider.Default) =
+        SettingsViewModel(
+            activeProfile = activeProfile,
+            settingsRepository = settingsRepository,
             profileRepository = profileRepository,
             avatarRepository = avatarRepository,
-            rewardsRepository = mockk(relaxed = true),
-            settingsRepository = settingsRepository,
-        ),
-        studyReminderScheduler = studyReminderScheduler,
-    )
+            backupRepository = backupRepository,
+            awardPointsUseCase = awardPointsUseCase,
+            redeemPointsUseCase = RedeemPointsUseCase(pointsRepository),
+            pointsRepository = pointsRepository,
+            modelDownloadManager = modelDownloadManager,
+            manageProfiles = com.studybuddy.core.domain.usecase.profile.ManageProfilesUseCase(
+                profileRepository = profileRepository,
+                avatarRepository = avatarRepository,
+                rewardsRepository = mockk(relaxed = true),
+                settingsRepository = settingsRepository,
+            ),
+            studyReminderScheduler = studyReminderScheduler,
+        )
 
     @Test
     fun `init loads settings state`() = runTest {
